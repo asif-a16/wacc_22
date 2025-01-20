@@ -1,0 +1,6 @@
+stages:
+  - compile
+
+compile:
+  script:
+    - scala compile .
