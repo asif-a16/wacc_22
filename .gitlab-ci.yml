@@ -2,5 +2,6 @@ stages:
   - compile
 
 compile:
+  stage: compile
   script:
     - scala compile .
