@@ -1,7 +1,6 @@
 #!/bin/bash
 
-
-
+# Global variables
 EXAMPLES_URL="https://gitlab.doc.ic.ac.uk/lab2425_spring/wacc-examples.git"
 EXAMPLES_DIR="testing"
 
@@ -13,11 +12,13 @@ PURPLE='\033[1;35m'
 NC='\033[0m'
 FAINT='\033[2;39m'
 
+# Make sure yq is installed on gitlab-runner, this is important.
 if ! command -v yq &> /dev/null; then
     printf "${RED}Error: yq is not installed. Please install yq before running this script.${NC}\n"
     exit 1
 fi
 
+# Usage function
 usage() {
   printf "${RED}Usage: $0 [-l] <scope> [suite]${NC}\n"
   printf "\t${YELLOW}[-l]${NC}\t${FAINT}List all available suites under the specified scope.${NC}\n"
@@ -26,6 +27,7 @@ usage() {
   exit 1
 }
 
+# Download the test files
 download() {
   if [ ! -d "${EXAMPLES_DIR}" ]; then
     printf "${FAINT} > Cloning examples repository...${NC}\n"

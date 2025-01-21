@@ -1,3 +1,6 @@
+# This file is auto generated.
+# It is required to allow more fine grained test controls if required.
+
 semantic:
   expected: 200
   suites:
