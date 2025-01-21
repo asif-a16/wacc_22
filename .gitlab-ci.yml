@@ -1,5 +1,8 @@
 default:
   image: gumjoe/wacc-ci-scala:slim
+  before_script:
+    - mkdir -p /tmp/apt-cache
+    - ln -s /tmp apt-cache /var/cache/apt/archives
 
 stages:
   - compile
