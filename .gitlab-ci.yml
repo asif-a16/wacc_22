@@ -1,5 +1,5 @@
 default:
-  image: gumjoe/wacc-ci-scala:slim
+  image: ts1223/wacc-ci-22:frontend
   before_script:
     - mkdir -p /tmp/apt-cache
     - ln -s /tmp apt-cache /var/cache/apt/archives
