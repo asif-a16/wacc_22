@@ -1,7 +1,26 @@
+default:
+  image: ts1223/wacc-ci-22:frontend
+
 stages:
   - compile
+  - test
 
 compile:
   stage: compile
   script:
-    - scala compile .
+    - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
+  artifacts:
+    paths:
+      - wacc-compiler
+  
+test:
+  stage: test
+  parallel:
+    matrix:
+      - TEST: syntax basic
+      - TEST: semantic none
+      - TEST: codegen none
+  script:
+    - ./test $TEST
+  needs:
+    - compile
