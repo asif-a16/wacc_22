@@ -192,7 +192,7 @@ syntax:
     - invalid/syntaxErr/variables/badintAssignments2.wacc
     - invalid/syntaxErr/variables/badintAssignments1.wacc
     - invalid/syntaxErr/variables/bigIntAssignment.wacc
-compile:
+codegen:
   expected: 0
   suites:
   - name: while

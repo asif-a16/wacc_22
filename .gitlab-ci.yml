@@ -10,3 +10,13 @@ compile:
   stage: compile
   script:
     - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
+
+test:
+  stage: test
+  parallel:
+    matrix:
+      - TEST: syntax
+      - TEST: semantic
+      - TEST: codegen
+  script:
+    - ./test $TEST all

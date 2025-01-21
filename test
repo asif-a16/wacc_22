@@ -22,7 +22,7 @@ fi
 usage() {
   printf "${RED}Usage: $0 [-l] <scope> [suite]${NC}\n"
   printf "\t${YELLOW}[-l]${NC}\t${FAINT}List all available suites under the specified scope.${NC}\n"
-  printf "\t${PURPLE}<scope>${NC}\t${FAINT} The scope of tests: 'semantic' | 'syntax' | 'compile'${NC}\n"
+  printf "\t${PURPLE}<scope>${NC}\t${FAINT} The scope of tests: 'semantic' | 'syntax' | 'codegen'${NC}\n"
   printf "\t${BLUE}[suite]${NC}\t${FAINT} The suite of tests to run: 'all' | ...${NC}\n"
   exit 1
 }
@@ -65,7 +65,7 @@ if [ $LIST = true ]; then
   if [ $# -ne 1 ]; then
     usage
   fi
-  if [ "$1" != "semantic" ] && [ "$1" != "syntax" ] && [ "$1" != "compile" ]; then
+  if [ "$1" != "semantic" ] && [ "$1" != "syntax" ] && [ "$1" != "codegen" ]; then
     usage
   fi
   SCOPE=$1
@@ -85,7 +85,7 @@ fi
 if [ $# -ne 2 ]; then
   usage
 fi
-if [ "$1" != "semantic" ] && [ "$1" != "syntax" ] && [ "$1" != "compile" ]; then
+if [ "$1" != "semantic" ] && [ "$1" != "syntax" ] && [ "$1" != "codegen" ]; then
   usage
 fi
 SCOPE=$1
