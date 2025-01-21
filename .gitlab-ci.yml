@@ -8,8 +8,7 @@ stages:
 compile:
   stage: compile
   script:
-    - df -ha
-    - apt install -y gcc
+    - apt-get install -y gcc
     - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
   artifacts:
     paths:
@@ -23,7 +22,7 @@ test:
       - TEST: semantic
       - TEST: codegen
   script:
-    - apt install -y yq
+    - apt-get install -y yq
     - ./test $TEST all
   needs:
     - compile
