@@ -5,6 +5,7 @@ default:
 
 stages:
   - compile
+  - test
 
 compile:
   stage: compile
