@@ -97,6 +97,7 @@ download
 printf "${FAINT} > Running tests for ${SCOPE}...${NC}\n"
 names=$(yq ".${SCOPE}.suites[].name" tests.yml)
 expected=$(yq ".${SCOPE}.expected" tests.yml)
+exitcode=0
 for name in $names; do
   name_proc=$(echo $name | tr -d '"')
   if [ "$name_proc" = "$SUITE" ] || [ "$SUITE" = "all" ]; then
@@ -110,8 +111,9 @@ for name in $names; do
       else
         printf "${RED}FAIL${NC}: ${test_proc}\n"
         printf "${FAINT}\n$output\n${NC}\n" 
+        exitcode=1
       fi
     done
   fi
 done
-exit 0
+exit $exitcode
