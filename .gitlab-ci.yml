@@ -1,7 +1,5 @@
 default:
   image: gumjoe/wacc-ci-scala:slim
-  before_script:
-    - apt install -y yq gcc
 
 stages:
   - compile
@@ -10,6 +8,7 @@ stages:
 compile:
   stage: compile
   script:
+    - apt install -y gcc
     - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
   artifacts:
     paths:
@@ -23,6 +22,7 @@ test:
       - TEST: semantic
       - TEST: codegen
   script:
+    - apt install -y yq
     - ./test $TEST all
   needs:
     - compile
