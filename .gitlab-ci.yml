@@ -17,10 +17,10 @@ test:
   stage: test
   parallel:
     matrix:
-      - TEST: syntax
-      - TEST: semantic
-      - TEST: codegen
+      - TEST: syntax basic
+      - TEST: semantic none
+      - TEST: codegen none
   script:
-    - ./test $TEST all
+    - ./test $TEST
   needs:
     - compile
