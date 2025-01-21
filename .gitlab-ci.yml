@@ -1,5 +1,5 @@
 default:
-  image: gumjoe/wacc-ci-scala:x86
+  image: gumjoe/wacc-ci-scala:slim
   before_script:
     apt install -y yq gcc
 
