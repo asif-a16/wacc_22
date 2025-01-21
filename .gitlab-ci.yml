@@ -17,7 +17,7 @@ test:
   stage: test
   parallel:
     matrix:
-      - TEST: syntax basic
+      - TEST: syntax none
       - TEST: semantic none
       - TEST: codegen none
   script:
