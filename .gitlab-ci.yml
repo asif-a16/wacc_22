@@ -1,7 +1,8 @@
 default:
   image: gumjoe/wacc-ci-scala:slim
   before_script:
-    apt install -y yq gcc
+    - du -ha
+    - apt install -y yq gcc
 
 stages:
   - compile
