@@ -66,7 +66,7 @@ enum Type { // would Naming be an issue?
 
 
 case class Program(funcs: List[Func], statement: List[Stmt])
-case class Func(t: Type, ident: Expr.Ident, params: List[Param], stmt: Stmt)
+case class Func(t: Type, ident: Expr.Ident, params: List[Param], stmt: List[Stmt])
 case class Param(t: Type, ident: Expr.Ident)
 
 enum Stmt {
