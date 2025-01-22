@@ -7,7 +7,7 @@ import parsley.generic
 
 enum Expr {
     case Not(e: Expr)                // !
-    case Negation(e: Expr)           // unary minus
+    case Neg(e: Expr)           // unary minus
     case Len(e: Expr)
     case Ord(e: Expr)
     case Chr(e: Expr)
@@ -15,30 +15,29 @@ enum Expr {
     case Div(x: Expr, y: Expr)
     case Mod(x: Expr, y: Expr)
     case Add(x: Expr, y: Expr)
-    case Min(x: Expr, y: Expr)       // binary minus
+    case Sub(x: Expr, y: Expr)       // binary minus
     case Greater(x: Expr, y: Expr)   // >
     case GreaterEq(x: Expr, y: Expr) // >=
     case Less(x: Expr, y: Expr)      // <
     case LessEq(x: Expr, y: Expr)    // <=
     case Eq(x: Expr, y: Expr)        // ==
-    case NEq(x: Expr, y: Expr)       // !=
+    case Neq(x: Expr, y: Expr)       // !=
     case And(x: Expr, y: Expr)       // &&
     case Or(x: Expr, y: Expr)        // ||
     
     // atom
-    case Val(x: BigInt)
-    case TBool
-    case FBool
-    case Char(c: Char)       // parse '' in parser. need to recognise illegal characrers too
-    case Str(v: String)     // parse "" in parser
-    case Null               // pair-liter is just null
-    case Ident(v: String)
-    case ArrayElem(i: Ident, es: List[Expr]) // parse [] properly, must be parsed [][][][] also >= 1
-    case Brackets           // deal with this case () in the parser code
+    case IntLiteral(x: BigInt)
+    case BoolLiteral(b: Boolean)
+    case CharLiteral(c: Char)       // parse '' in parser. need to recognise illegal characrers too
+    case StrLiteral(v: String)     // parse "" in parser
+    case Identifier(ident: String)
+    case PairLiteral               // pair-liter is just null
+    case ArrayElem(i: String, es: List[Expr]) // parse [] properly, must be parsed [][][][] also >= 1
+    // case Brackets           // deal with this case () in the parser code
 
     // lvalue
     // case Ident already defined
-    case ArrayElemAsgn(ident: Ident, ArrayElem: Expr)
+    case ArrayElemAsgn(ident: String, ArrayElem: Expr)
     // pair-elem
     case Fst(e: Expr)
     case Snd(e: Expr)
@@ -47,8 +46,45 @@ enum Expr {
     case ArrayLiter(es: List[Expr])    // may be otehr ways to implement this
     case NewPair(fst: Expr, snd: Expr) //
     // case PairElem done already as Fst and Snd
-    case Call(ident: Ident, args: List[Expr])
+    case Call(ident: String, args: List[Expr])
 }
+
+object Expr {
+    object Not extends generic.ParserBridge1[Expr,Expr]
+    object Neg extends generic.ParserBridge1[Expr,Expr]
+    object Len extends generic.ParserBridge1[Expr,Expr]
+    object Ord extends generic.ParserBridge1[Expr,Expr]
+    object Chr extends generic.ParserBridge1[Expr,Expr]
+    object Mul extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Div extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Mod extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Add extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Sub extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Greater extends generic.ParserBridge2[Expr,Expr,Expr]
+    object GreaterEq extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Less extends generic.ParserBridge2[Expr,Expr,Expr]
+    object LessEq extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Eq extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Neq extends generic.ParserBridge2[Expr,Expr,Expr]
+    object And extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Or extends generic.ParserBridge2[Expr,Expr,Expr]
+
+    object IntLiteral extends generic.ParserBridge1[BigInt,Expr]
+    object BoolLiteral extends generic.ParserBridge1[Boolean,Expr]
+    object CharLiteral extends generic.ParserBridge1[Char,Expr]
+    object StrLiteral extends generic.ParserBridge1[String,Expr]
+    object Identifier extends generic.ParserBridge1[String,Expr]
+    object ArrayElem extends generic.ParserBridge2[String,List[Expr],Expr]
+    
+    object ArrayElemAsgn extends generic.ParserBridge2[String,Expr,Expr]
+    object Fst extends generic.ParserBridge1[Expr,Expr]
+    object Snd extends generic.ParserBridge1[Expr,Expr]
+
+    object ArrayLiter extends generic.ParserBridge1[List[Expr],Expr]
+    object NewPair extends generic.ParserBridge2[Expr,Expr,Expr]
+    object Call extends generic.ParserBridge2[String,List[Expr],Expr]
+}
+
 
 enum Type { // would Naming be an issue?
     // base type
@@ -68,12 +104,12 @@ enum Type { // would Naming be an issue?
 
 case class Program(funcs: List[Func], statement: List[Stmt])
 object Program extends generic.ParserBridge2[List[Func],List[Stmt],Program]
-case class Func(t: Type, ident: Expr.Ident, params: List[Param], stmt: List[Stmt])
-case class Param(t: Type, ident: Expr.Ident)
+case class Func(t: Type, ident: String, params: List[Param], stmt: List[Stmt])
+case class Param(t: Type, ident: String)
 
 enum Stmt {
     case Skip
-    case Declare(t: Type, ident: Expr.Ident, rvalue: Expr)
+    case Declare(t: Type, ident: String, rvalue: Expr)
     case Asgn(l: Expr, r: Expr)
     case Read(l: Expr)
     case Free(e: Expr)
