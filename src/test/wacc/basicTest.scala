@@ -2,9 +2,7 @@ package wacc
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers.*
 
-import parsley.{Parsley, Result, Success}
-
-import Expr.*
+import parsley.{Result, Success}
 
 class basicTest extends AnyFlatSpec {
 

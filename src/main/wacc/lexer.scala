@@ -24,6 +24,10 @@ object lexer {
     private val lexer = Lexer(desc)
 
     val integer = lexer.lexeme.integer.decimal
+
+    // TODO: Exclude disallowed characters
+    val char = lexer.lexeme.character.ascii
+    val string = lexer.lexeme.string.ascii
     val ident: Parsley[String] = lexer.lexeme.names.identifier
     val implicits = lexer.lexeme.symbol.implicits
     def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
