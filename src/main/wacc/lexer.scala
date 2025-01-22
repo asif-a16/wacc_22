@@ -10,7 +10,9 @@ object lexer {
             identifierStart = Basic(c => c.isLetter || c == '_'),
             identifierLetter = Basic(c => c.isLetterOrDigit || c == '_'),
         ),
-        spaceDesc = SpaceDesc.plain,
+        spaceDesc = SpaceDesc.plain.copy(
+            lineCommentStart = "#",
+        ),
         symbolDesc = SymbolDesc.plain.copy(
             hardOperators = Set("!","-","len","ord","chr",
                                 "*","%","/",
@@ -19,7 +21,9 @@ object lexer {
                                 "==","!=",
                                 "&&",
                                 "||"),
-        )
+            hardKeywords = Set("begin","end","skip","read","free","return","exit","print","println","if","then","else","while","do","done","newpair","call"),
+        ),
+
     )
     private val lexer = Lexer(desc)
 

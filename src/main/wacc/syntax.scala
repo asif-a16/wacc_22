@@ -123,3 +123,17 @@ enum Stmt {
     // case Semicolon() 
     // parse semicolon in the parser, show as a list
 }
+
+object Stmt {
+    object Declare extends generic.ParserBridge3[Type,String,Expr,Stmt]
+    object Asgn extends generic.ParserBridge2[Expr,Expr,Stmt]
+    object Read extends generic.ParserBridge1[Expr,Stmt]
+    object Free extends generic.ParserBridge1[Expr,Stmt]
+    object Return extends generic.ParserBridge1[Expr,Stmt]
+    object Exit extends generic.ParserBridge1[Expr,Stmt]
+    object Print extends generic.ParserBridge1[Expr,Stmt]
+    object Println extends generic.ParserBridge1[Expr,Stmt]
+    object If extends generic.ParserBridge3[Expr,Stmt,Stmt,Stmt]
+    object While extends generic.ParserBridge2[Expr,Stmt,Stmt]
+    object Begin extends generic.ParserBridge1[Stmt,Stmt]
+}

@@ -8,7 +8,8 @@ stages:
 compile:
   stage: compile
   script:
-    - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
+    - make clean
+    - make
   artifacts:
     paths:
       - wacc-compiler

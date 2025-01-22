@@ -1,6 +1,6 @@
 package wacc
 
-import parsley.quick.{pure, manyN}
+import parsley.quick.{pure, manyN, sepBy1, sepBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.errors.ErrorBuilder
@@ -9,20 +9,40 @@ import parsley.errors.ErrorBuilder
 import lexer.{integer, ident, char, string, fully}
 import lexer.implicits.implicitSymbol
 import wacc.Expr.*
-
-// import Type.*
+import wacc.Stmt.*
+// import wacc.Type.*
 
 object parser { //Err will need to be Int in the future
     def parse[Err: ErrorBuilder](input: String): Result[Err, Program] = parser.parse(input)
     private lazy val parser = fully(program)
 
-    private lazy val program = Program(functions,stmts)
+    private lazy val program = "begin" ~> Program(functions,stmts) <~ "end"
 
     private lazy val functions = pure(List.empty[Func])
     private lazy val function = ???
-    private lazy val stmts = pure(List.empty[Stmt])
-    private lazy val stmt = ???
-    
+
+    private lazy val stmts = sepBy1(stmt, ";")
+    private lazy val stmt: Parsley[Stmt] = "skip" #> Skip
+        // | Declare(type_, ident, "=" ~> rvalue)
+        | Asgn(lvalue, "=" ~> rvalue)
+        | Read("read" ~> lvalue)
+        | Free("free" ~> expr)
+        | Return("return" ~> expr)
+        | Exit("exit" ~> expr)
+        | Print("print" ~> expr)
+        | Println("println" ~> expr)
+        | If("if" ~> expr, "then" ~> stmt, "else" ~> stmt)
+        | While("while" ~> expr, "do" ~> stmt <~ "done")
+        | "begin" ~> Begin(stmt) <~ "end"
+
+
+    private lazy val lvalue: Parsley[Expr] = Identifier(ident) | arrayElem | pairElem
+    private lazy val rvalue: Parsley[Expr] = expr
+        | arrayLiteral
+        | "newpair" ~> "(" ~> NewPair(expr, "," ~> expr) <~ ")"
+        | pairElem
+        | "call" ~> Call(ident, "(" ~> sepBy1(expr, ",") <~ ")")
+
     private lazy val expr: Parsley[Expr] = precedence(
         IntLiteral(integer),
         BoolLiteral("true" #> true | "false" #> false),
@@ -42,5 +62,7 @@ object parser { //Err will need to be Int in the future
         Ops(InfixR)(Or <# "||")
     )
     
-    private lazy val arrayElem: Parsley[Expr] = ArrayElem(ident, manyN(1, "[" ~> expr <~ "]"))
+    private lazy val arrayElem = ArrayElem(ident, manyN(1, "[" ~> expr <~ "]"))
+    private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+    private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 }
