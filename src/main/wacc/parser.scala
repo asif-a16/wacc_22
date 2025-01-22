@@ -1,6 +1,6 @@
 package wacc
 
-import parsley.quick.{pure, manyN, sepBy1, sepBy}
+import parsley.quick.{pure, atomic, manyN, sepBy1, sepBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
 import parsley.errors.ErrorBuilder
@@ -10,7 +10,7 @@ import lexer.{integer, ident, char, string, fully}
 import lexer.implicits.implicitSymbol
 import wacc.Expr.*
 import wacc.Stmt.*
-// import wacc.Type.*
+import wacc.Type.*
 
 object parser { //Err will need to be Int in the future
     def parse[Err: ErrorBuilder](input: String): Result[Err, Program] = parser.parse(input)
@@ -23,7 +23,7 @@ object parser { //Err will need to be Int in the future
 
     private lazy val stmts = sepBy1(stmt, ";")
     private lazy val stmt: Parsley[Stmt] = "skip" #> Skip
-        // | Declare(type_, ident, "=" ~> rvalue)
+        | Declare(anyType, ident, "=" ~> rvalue)
         | Asgn(lvalue, "=" ~> rvalue)
         | Read("read" ~> lvalue)
         | Free("free" ~> expr)
@@ -65,4 +65,10 @@ object parser { //Err will need to be Int in the future
     private lazy val arrayElem = ArrayElem(ident, manyN(1, "[" ~> expr <~ "]"))
     private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
     private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
+
+    private lazy val anyType: Parsley[Type] = baseType | arrayType | pairType
+    private lazy val baseType = "int" #> TInt | "bool" #> TBool | "char" #> TChar | "string" #> TString
+    private lazy val arrayType: Parsley[Type] = TArray(baseType | pairType)  <~ "[" <~ "]"
+    private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType, "," ~> pairElemType) <~ ")"
+    private lazy val pairElemType = baseType | arrayType | "pair" #> TErasedPair
 }

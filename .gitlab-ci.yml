@@ -20,7 +20,7 @@ test:
     matrix:
       - TEST: syntax all
       - TEST: semantic none
-      - TEST: codegen none
+      - TEST: codegen all
   script:
     - ./test $TEST
   needs:

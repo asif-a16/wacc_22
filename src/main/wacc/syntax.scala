@@ -88,17 +88,22 @@ object Expr {
 
 enum Type { // would Naming be an issue?
     // base type
-    case Int
-    case Bool
-    case Char
-    case String
+    case TInt
+    case TBool
+    case TChar
+    case TString
 
     // array type
-    case Array(t: Type)
+    case TArray(t: Type)
 
     // pair-type
-    case Pair(fst: Type, snd: Type)
-    case Erased
+    case TPair(fst: Type, snd: Type)
+    case TErasedPair
+}
+
+object Type {
+    object TArray extends generic.ParserBridge1[Type,Type]
+    object TPair extends generic.ParserBridge2[Type,Type,Type]
 }
 
 
