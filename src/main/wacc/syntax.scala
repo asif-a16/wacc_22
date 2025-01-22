@@ -1,8 +1,9 @@
-
+package wacc
 // declaration follows the same order as displayed in the WACCLangSpec.pdf
 // comments are left out bc we're meant to ignore it anyways
 // some of the types could be more specific, but shouldnt be necessary?
 
+import parsley.generic
 
 enum Expr {
     case Not(e: Expr)                // !
@@ -66,6 +67,7 @@ enum Type { // would Naming be an issue?
 
 
 case class Program(funcs: List[Func], statement: List[Stmt])
+object Program extends generic.ParserBridge2[List[Func],List[Stmt],Program]
 case class Func(t: Type, ident: Expr.Ident, params: List[Param], stmt: List[Stmt])
 case class Param(t: Type, ident: Expr.Ident)
 
