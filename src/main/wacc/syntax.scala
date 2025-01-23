@@ -26,7 +26,7 @@ enum Expr {
     case Or(x: Expr, y: Expr)        // ||
     
     // atom
-    case IntLiteral(x: BigInt)
+    case IntLiteral(x: Int)
     case BoolLiteral(b: Boolean)
     case CharLiteral(c: Char)       // parse '' in parser. need to recognise illegal characrers too
     case StrLiteral(v: String)     // parse "" in parser
@@ -69,7 +69,7 @@ object Expr {
     object And extends generic.ParserBridge2[Expr,Expr,Expr]
     object Or extends generic.ParserBridge2[Expr,Expr,Expr]
 
-    object IntLiteral extends generic.ParserBridge1[BigInt,Expr]
+    object IntLiteral extends generic.ParserBridge1[Int,Expr]
     object BoolLiteral extends generic.ParserBridge1[Boolean,Expr]
     object CharLiteral extends generic.ParserBridge1[Char,Expr]
     object StrLiteral extends generic.ParserBridge1[String,Expr]

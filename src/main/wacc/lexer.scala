@@ -53,7 +53,8 @@ object lexer {
         "newpair",
         "call",
         "fst",
-        "snd"
+        "snd",
+        "null"
       )
     ),
     textDesc = TextDesc.plain.copy(
@@ -109,7 +110,7 @@ object lexer {
   )
   private val lexer = Lexer(desc)
 
-  val integer = lexer.lexeme.integer.decimal
+  val integer = lexer.lexeme.integer.decimal32
 
   // TODO: Exclude disallowed characters
   val char = lexer.lexeme.character.ascii
