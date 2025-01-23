@@ -1,8 +1,8 @@
 package wacc
 
-import parsley.quick.{atomic, many, manyN, sepBy1, sepBy}
+import parsley.quick.{atomic, many, some, sepBy1, sepBy}
 import parsley.{Parsley, Result}
-import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR}
+import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
 
 
@@ -39,7 +39,7 @@ object parser { //Err will need to be Int in the future
         | "begin" ~> Begin(stmts) <~ "end"
 
 
-    private lazy val lvalue: Parsley[Expr] = Identifier(ident) | arrayElem | pairElem
+    private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
     private lazy val rvalue: Parsley[Expr] = expr
         | arrayLiteral
         | "newpair" ~> "(" ~> NewPair(expr, "," ~> expr) <~ ")"
@@ -52,8 +52,8 @@ object parser { //Err will need to be Int in the future
         CharLiteral(char),
         StrLiteral(string),
         "null" #> PairLiteral,
+        atomic(arrayElem),
         Identifier(ident),
-        arrayElem,
         "(" ~> expr <~ ")"
     )(
         Ops(Prefix)(Not <# "!", Neg <# "-", Len <# "len", Ord <# "ord", Chr <# "chr"),
@@ -65,13 +65,12 @@ object parser { //Err will need to be Int in the future
         Ops(InfixR)(Or <# "||")
     )
     
-    private lazy val arrayElem = ArrayElem(ident, manyN(1, "[" ~> expr <~ "]"))
+    private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))
     private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
     private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 
-    private lazy val anyType: Parsley[Type] = baseType | pairType
+    private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[" ~> "]"))
     private lazy val baseType = "int" #> TInt | "bool" #> TBool | "char" #> TChar | "string" #> TString
-    private lazy val arrayType: Parsley[Type] = TArray(anyType)  <~ "[" <~ "]"
     private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
-    private lazy val pairElemType = baseType | "pair" #> TErasedPair
+    private lazy val pairElemType = "pair" #> TErasedPair | anyType
 }
