@@ -124,9 +124,9 @@ enum Stmt {
     case Exit(e: Expr)
     case Print(e: Expr)
     case Println(e: Expr)
-    case If(e: Expr, stmt1: Stmt, stmt2: Stmt)
-    case While(e: Expr, stmt: Stmt)
-    case Begin(stmt: Stmt)
+    case If(e: Expr, stmt1: List[Stmt], stmt2: List[Stmt])
+    case While(e: Expr, stmt: List[Stmt])
+    case Begin(stmt: List[Stmt])
     // case Semicolon() 
     // parse semicolon in the parser, show as a list
 }
@@ -140,7 +140,7 @@ object Stmt {
     object Exit extends generic.ParserBridge1[Expr,Stmt]
     object Print extends generic.ParserBridge1[Expr,Stmt]
     object Println extends generic.ParserBridge1[Expr,Stmt]
-    object If extends generic.ParserBridge3[Expr,Stmt,Stmt,Stmt]
-    object While extends generic.ParserBridge2[Expr,Stmt,Stmt]
-    object Begin extends generic.ParserBridge1[Stmt,Stmt]
+    object If extends generic.ParserBridge3[Expr,List[Stmt],List[Stmt],Stmt]
+    object While extends generic.ParserBridge2[Expr,List[Stmt],Stmt]
+    object Begin extends generic.ParserBridge1[List[Stmt],Stmt]
 }
