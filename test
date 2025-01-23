@@ -18,6 +18,8 @@ if ! command -v yq &> /dev/null; then
     exit 1
 fi
 
+echo "" > "test.log"
+
 # Usage function
 usage() {
   printf "${RED}Usage: $0 [-l] <scope> [suite]${NC}\n"
@@ -113,7 +115,8 @@ for name in $names; do
         passed=$((passed+1))
       else
         printf "${RED}FAIL${NC}: ${test_proc}\n"
-        printf "${FAINT}\n$output\n${NC}\n" 
+        printf "${FAINT}\n${output@Q}\n${NC}\n"
+        echo "$output" >> "test.log"
         failed=$((failed+1))
         exitcode=1
       fi

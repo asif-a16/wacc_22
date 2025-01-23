@@ -18,6 +18,7 @@ object parser { //Err will need to be Int in the future
 
     private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
+    // TODO: Reconsider this atomic
     private lazy val functions = many(atomic(function))
     private lazy val function = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts)  <~ "end"
     private lazy val params = sepBy(param, ",")
@@ -68,9 +69,9 @@ object parser { //Err will need to be Int in the future
     private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
     private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 
-    private lazy val anyType: Parsley[Type] = baseType
+    private lazy val anyType: Parsley[Type] = baseType | pairType
     private lazy val baseType = "int" #> TInt | "bool" #> TBool | "char" #> TChar | "string" #> TString
-    private lazy val arrayType: Parsley[Type] = TArray(baseType | pairType)  <~ "[" <~ "]"
-    private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType, "," ~> pairElemType) <~ ")"
-    private lazy val pairElemType = baseType | arrayType | "pair" #> TErasedPair
+    private lazy val arrayType: Parsley[Type] = TArray(anyType)  <~ "[" <~ "]"
+    private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
+    private lazy val pairElemType = baseType | "pair" #> TErasedPair
 }
