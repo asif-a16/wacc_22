@@ -19,7 +19,9 @@ object parser { //Err will need to be Int in the future
     private lazy val program = "begin" ~> Program(functions,stmts) <~ "end"
 
     private lazy val functions = pure(List.empty[Func])
-    private lazy val function = ???
+    private lazy val function = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmt <~ "end")
+    private lazy val params = sepBy1(param, ",")
+    private lazy val param = Param(anyType, ident)
 
     private lazy val stmts = sepBy1(stmt, ";")
     private lazy val stmt: Parsley[Stmt] = "skip" #> Skip

@@ -110,7 +110,9 @@ object Type {
 case class Program(funcs: List[Func], statement: List[Stmt])
 object Program extends generic.ParserBridge2[List[Func],List[Stmt],Program]
 case class Func(t: Type, ident: String, params: List[Param], stmt: List[Stmt])
+object Func extends generic.ParserBridge4[Type,String,List[Param],List[Stmt],Func]
 case class Param(t: Type, ident: String)
+object Param extends generic.ParserBridge2[Type,String,Param]
 
 enum Stmt {
     case Skip
