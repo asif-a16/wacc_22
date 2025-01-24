@@ -4,6 +4,7 @@ import parsley.quick.{atomic, many, some, sepBy1, sepBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
+import parsley.errors.combinator.*
 
 import frontend.lexer.{integer, ident, char, string, fully}
 import frontend.lexer.implicits.implicitSymbol
@@ -19,10 +20,20 @@ object parser { // Err will need to be Int in the future
 
   private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
+  private def isReturning(stmt: Stmt): Boolean = stmt match {
+    case Return(_) => true
+    case Exit(_) => true
+    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
+    case Begin(b) => b.exists(isReturning)
+    case _ => false
+  }
+
   // TODO: Reconsider this atomic
   private lazy val functions = many(atomic(function))
-  private lazy val function =
-    Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts) <~ "end"
+  private lazy val function = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
+      case _ :+ stmt if !isReturning(stmt) => Seq("Cannot have a function without a return statement")
+    }) <~ "end"
+
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
@@ -77,7 +88,6 @@ object parser { // Err will need to be Int in the future
   private lazy val pairElem: Parsley[Expr] =
     "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
-
   private lazy val anyType: Parsley[Type] =
     chain.postfix(baseType | pairType)(TArray <# ("[" ~> "]"))
   private lazy val baseType =
