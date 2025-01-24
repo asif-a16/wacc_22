@@ -1,0 +1,8 @@
+begin
+    int f(char x, char y) is
+        println "x";
+        exit 0
+    end
+    println "hi";
+    exit 0
+end

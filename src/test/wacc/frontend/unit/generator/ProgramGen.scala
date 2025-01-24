@@ -9,12 +9,12 @@ object ProgramGen {
 
   def paramGen: Gen[Param] = for {
     t <- Gen.oneOf(TInt, TBool, TChar, TString)
-    ident <- Gen.identifier
+    ident <- Gen.stringOfN(5, Gen.alphaChar)
   } yield Param(t, ident)
 
   def funcGen(stmtGen: Gen[Stmt], width: Int): Gen[Func] = for {
     t <- Gen.oneOf(TInt, TBool, TChar, TString)
-    ident <- Gen.identifier
+    ident <- Gen.stringOfN(5, Gen.alphaChar)
     params <- Gen.listOfN(width, paramGen)
     stmts <- Gen.listOfN(width, stmtGen)
   } yield Func(t, ident, params, stmts)

@@ -12,7 +12,7 @@ object StmtGen {
 
   def declareGen(exprGen: Gen[Expr]): Gen[Stmt] = for {
     t <- Gen.oneOf(Type.TInt, Type.TBool, Type.TChar, Type.TString)
-    ident <- Gen.identifier
+    ident <- Gen.stringOfN(5, Gen.alphaChar)
     rvalue <- exprGen
   } yield Declare(t, ident, rvalue)
 

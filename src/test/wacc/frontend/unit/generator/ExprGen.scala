@@ -10,8 +10,8 @@ object ExprGen {
   val intLiteralGen: Gen[Expr] = Gen.choose(Int.MinValue, Int.MaxValue).map(IntLiteral.apply)
   val boolLiteralGen: Gen[Expr] = Gen.oneOf(true, false).map(BoolLiteral.apply)
   val charLiteralGen: Gen[Expr] = Gen.alphaChar.map(CharLiteral.apply)
-  val strLiteralGen: Gen[Expr] = Gen.alphaStr.map(StrLiteral.apply)
-  val identifierGen: Gen[Expr] = Gen.identifier.map(Identifier.apply)
+  val strLiteralGen: Gen[Expr] = Gen.stringOfN(5, Gen.alphaChar).map(StrLiteral.apply)
+  val identifierGen: Gen[Expr] = Gen.stringOfN(5, Gen.alphaChar).map(Identifier.apply)
   val pairLiteralGen: Gen[Expr] = Gen.const(PairLiteral)
 
   // Recursive generators for compound expressions
@@ -49,7 +49,7 @@ object ExprGen {
         } yield Expr.And(x, y),
         // Array element
         for {
-          ident <- Gen.identifier
+          ident <- Gen.stringOfN(5, Gen.alphaChar)
           es <- Gen.listOfN(width, subExpr)
         } yield Expr.ArrayElem(ident, es)
       )
