@@ -13,7 +13,7 @@ compile:
     paths:
       - wacc-compiler
   
-test:
+test-integration:
   stage: test
   parallel:
     matrix:

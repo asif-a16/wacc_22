@@ -2,7 +2,7 @@
 
 # Global variables
 EXAMPLES_URL="https://gitlab.doc.ic.ac.uk/lab2425_spring/wacc-examples.git"
-EXAMPLES_DIR="testing"
+EXAMPLES_DIR="test_integration"
 
 RED='\033[1;31m'
 GREEN='\033[1;32m'
@@ -32,15 +32,8 @@ usage() {
 # Download the test files
 download() {
   if [ ! -d "${EXAMPLES_DIR}" ]; then
-    printf "${FAINT} > Cloning examples repository...${NC}\n"
-    git clone "${EXAMPLES_URL}" "${EXAMPLES_DIR}"
-
-    if [ $? -eq 0 ]; then
-      printf "${FAINT} > Repository cloned.${NC}\n"
-    else
-      printf "${RED}Failed to clone repository. Exiting... ${NC}\n"
-      exit 1
-    fi
+    printf "${RED}No testing submodule found. Please clone properly! ${NC}\n"
+    exit 1
   fi
 }
 
@@ -109,7 +102,7 @@ for name in $names; do
     tests=$(yq ".${SCOPE}.suites[] | select(.name == ${name}) | .tests[]" tests.yml)
     for test in $tests; do
       test_proc=$(echo $test | tr -d '"')
-      output=$(./compile testing/${test_proc} 2>&1)
+      output=$(./compile ${EXAMPLES_DIR}/${test_proc} 2>&1)
       if [ $? -eq ${expected} ]; then
         printf "${GREEN}PASS${NC}: ${test_proc}\n"
         passed=$((passed+1))
