@@ -54,7 +54,12 @@ object lexer {
         "call",
         "fst",
         "snd",
-        "null"
+        "null",
+        "int",
+        "bool",
+        "char",
+        "string",
+        "pair"
       )
     ),
     textDesc = TextDesc.plain.copy(
