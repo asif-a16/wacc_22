@@ -1,7 +1,8 @@
 # This file is auto generated.
 # It is required to allow more fine grained test controls if required.
 
-semantic:
+scopes:
+- name: semantic
   expected: 200
   suites:
   - name: while
@@ -108,7 +109,7 @@ semantic:
     - invalid/semanticErr/variables/basicTypeErr01.wacc
     - invalid/semanticErr/variables/undeclaredVar.wacc
     - invalid/semanticErr/variables/basicTypeErr11.wacc
-syntax:
+- name: syntax
   expected: 100
   suites:
   - name: while
@@ -192,7 +193,7 @@ syntax:
     - invalid/syntaxErr/variables/badintAssignments2.wacc
     - invalid/syntaxErr/variables/badintAssignments1.wacc
     - invalid/syntaxErr/variables/bigIntAssignment.wacc
-codegen:
+- name: codegen
   expected: 0
   suites:
   - name: while
