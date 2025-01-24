@@ -1,4 +1,4 @@
-package wacc
+package wacc.frontend.syntax
 // declaration follows the same order as displayed in the WACCLangSpec.pdf
 // comments are left out bc we're meant to ignore it anyways
 // some of the types could be more specific, but shouldnt be necessary?

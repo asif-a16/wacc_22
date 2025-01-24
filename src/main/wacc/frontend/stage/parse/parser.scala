@@ -5,11 +5,12 @@ import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
 
-import lexer.{integer, ident, char, string, fully}
-import lexer.implicits.implicitSymbol
-import wacc.Expr.*
-import wacc.Stmt.*
-import wacc.Type.*
+import frontend.lexer.{integer, ident, char, string, fully}
+import frontend.lexer.implicits.implicitSymbol
+import frontend.syntax.*
+import frontend.syntax.Expr.*
+import frontend.syntax.Stmt.*
+import frontend.syntax.Type.*
 
 object parser { // Err will need to be Int in the future
   def parse[Err: ErrorBuilder](input: String): Result[Err, Program] =
