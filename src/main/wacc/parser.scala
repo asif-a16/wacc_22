@@ -1,6 +1,6 @@
 package wacc
 
-import parsley.quick.{atomic, many, some, sepBy1, sepBy, endBy, lift2}
+import parsley.quick.{atomic, many, some, sepBy1, sepBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
@@ -21,7 +21,7 @@ object parser { // Err will need to be Int in the future
   // TODO: Reconsider this atomic
   private lazy val functions = many(atomic(function))
   private lazy val function =
-    Func(anyType, ident, "(" ~> params <~ ")", "is" ~> returningStmts) <~ "end"
+    Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts) <~ "end"
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
@@ -38,11 +38,6 @@ object parser { // Err will need to be Int in the future
     | If("if" ~> expr, "then" ~> stmts, "else" ~> stmts) <~ "fi"
     | While("while" ~> expr, "do" ~> stmts <~ "done")
     | "begin" ~> Begin(stmts) <~ "end"
-
-  private lazy val returningStmts: Parsley[List[Stmt]] = lift2[List[Stmt],Stmt,List[Stmt]](_.:+(_), endBy(stmt, ";"), returningStmt)
-  private lazy val returningStmt: Parsley[Stmt] = Exit("exit" ~> expr)
-    | Return("return" ~> expr)
-    | If("if" ~> expr, "then" ~> returningStmts, "else" ~> returningStmts) <~ "fi" 
 
   private lazy val lvalue: Parsley[Expr] =
     atomic(arrayElem) | Identifier(ident) | pairElem
