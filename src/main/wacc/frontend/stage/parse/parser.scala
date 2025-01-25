@@ -1,6 +1,6 @@
 package wacc
 
-import parsley.quick.{atomic, many, some, sepBy1, sepBy}
+import parsley.quick.{atomic, many, some, sepBy1, sepBy, lookAhead}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
@@ -60,29 +60,29 @@ object parser { // Err will need to be Int in the future
     | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
 
   private lazy val expr: Parsley[Expr] = precedence(
-    IntLiteral(integer),
-    BoolLiteral("true" #> true | "false" #> false),
-    CharLiteral(char),
-    StrLiteral(string),
-    "null" #> PairLiteral,
-    atomic(arrayElem),
-    Identifier(ident),
-    "(" ~> expr <~ ")"
-  )(
-    Ops(Prefix)(
-      Not <# "!",
-      Neg <# "-",
-      Len <# "len",
-      Ord <# "ord",
-      Chr <# "chr"
-    ),
-    Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
-    Ops(InfixL)(Add <# "+", Sub <# "-"),
-    Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
-    Ops(InfixN)(Eq <# "==", Neq <# "!="),
-    Ops(InfixR)(And <# "&&"),
-    Ops(InfixR)(Or <# "||")
-  )
+      IntLiteral(integer),
+      BoolLiteral("true" #> true | "false" #> false),
+      CharLiteral(char),
+      StrLiteral(string),
+      "null" #> PairLiteral,
+      atomic(arrayElem),
+      Identifier(ident),
+      "(" ~> expr <~ ")"
+    )(
+      Ops(Prefix)(
+        Not <# "!",
+        Neg <# "-",
+        Len <# "len",
+        Ord <# "ord",
+        Chr <# "chr"
+      ),
+      Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
+      Ops(InfixL)(Add <# "+", Sub <# "-"),
+      Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
+      Ops(InfixN)(Eq <# "==", Neq <# "!="),
+      Ops(InfixR)(And <# "&&"),
+      Ops(InfixR)(Or <# "||")
+    )
 
   private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))
   private lazy val pairElem: Parsley[Expr] =
