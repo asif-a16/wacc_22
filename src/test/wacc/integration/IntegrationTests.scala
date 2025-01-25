@@ -25,7 +25,7 @@ abstract class IntegrationTests(val scope: String) extends AnyFlatSpec with Matc
         scope.suites.foreach {suite =>
             suite.tests.foreach {test =>
                 it should s"${scope.name} ${test}" in {
-                    wacc.compile(s"test_integration/$test") shouldBe 0 withClue s"Failed to compile ${test}."
+                    wacc.compile(s"test_integration/$test") shouldBe scope.expected withClue s"Failed to compile ${test}."
                 }
             }    
         }
