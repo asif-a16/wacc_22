@@ -60,8 +60,14 @@ object lexer {
         "char",
         "string",
         "pair",
-        "\"",
-        "\'"
+        "\\\"",
+        "\\\'",
+        "\\0",
+        "\\b",
+        "\\t",
+        "\\n",
+        "\\f",
+        "\\r",
       )
     ),
     textDesc = TextDesc.plain.copy( 
@@ -91,10 +97,7 @@ object lexer {
   }
 
   // TODO: Exclude disallowed characters
-  val char = lexer.lexeme.character.ascii.flatMap(c =>
-    if (c == '\'' | c == '"') then Parsley.empty
-    else Parsley.pure(c)
-  )
+  val char = lexer.lexeme.character.ascii
   val string = lexer.lexeme.string.ascii
   val ident: Parsley[String] = lexer.lexeme.names.identifier
   val implicits = lexer.lexeme.symbol.implicits
