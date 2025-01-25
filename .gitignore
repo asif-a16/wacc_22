@@ -3,6 +3,4 @@
 .scala-build/
 .vscode/
 cs
-testing/
 wacc-compiler
-test.log

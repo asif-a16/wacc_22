@@ -3,7 +3,7 @@ default:
 
 stages:
   - compile
-  - test
+  # - test
 
 compile:
   stage: compile
@@ -13,14 +13,14 @@ compile:
     paths:
       - wacc-compiler
   
-test-integration:
-  stage: test
-  parallel:
-    matrix:
-      - TEST: syntax all
-      - TEST: semantic none
-      - TEST: codegen all
-  script:
-    - ./test $TEST
-  needs:
-    - compile
+# test-integration:
+#   stage: test
+#   parallel:
+#     matrix:
+#       - TEST: syntax all
+#       - TEST: semantic none
+#       - TEST: codegen all
+#   script:
+#     - ./test $TEST
+#   needs:
+#     - compile

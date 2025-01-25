@@ -15,25 +15,22 @@ class IntegrationTests extends AnyFlatSpec with Matchers {
         result should be(4)
     }
 
-    // "codegen" should "parse" in {
-    //     val path = Paths.get("test_integration/")
-    //     Files.isDirectory(path) shouldBe true withClue s"$path is not a directory."
+    "codegen" should "parse" in {
+        val path = Paths.get("test_integration/")
+        Files.isDirectory(path) shouldBe true withClue s"$path is not a directory."
 
-    //     val scopes: List[TestScope] = TestParser.testConfig.right.get.scopes
-    //     scopes(2).name shouldBe "codegen" withClue s"First scope should be codegen."
+        val scopes: List[TestScope] = TestParser.testConfig match {
+            case Right(value) => value.scopes
+            case Left(value) => fail(value)
+        }
+        scopes(2).name shouldBe "codegen" withClue s"First scope should be codegen."
 
-    //     val suites = scopes(2).suites
+        val suites = scopes(2).suites
 
-    //     suites.foreach {suite =>
-    //         suite.tests.foreach {test => 
-    //             println(test)
-    //             // wacc.compile(s"$rootPath/test") shouldBe 0 withClue s"Failed to compile ${file.toString}."
-    //         }    
-    //     }
-
-
-    //     // files.foreach {file =>
-    //     //     wacc.compile(file.toString) shouldBe 0 withClue s"Failed to compile ${file.toString}."
-    //     // }
-    // }
+        suites.foreach {suite =>
+            suite.tests.foreach {test =>
+                wacc.compile(s"test_integration/$test") shouldBe 0 withClue s"Failed to compile ${test}."
+            }    
+        }
+    }
 }

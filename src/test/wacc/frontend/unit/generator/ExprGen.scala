@@ -1,6 +1,6 @@
 package wacc.frontend.unit.generator
 
-import org.scalacheck
+import org.scalacheck.Gen
 import wacc.frontend.syntax.Expr
 import wacc.frontend.syntax.Expr.*
 

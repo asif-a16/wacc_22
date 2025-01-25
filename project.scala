@@ -5,13 +5,12 @@
 //> using dep com.github.j-mie6::parsley::5.0.0-M10
 //> using dep com.lihaoyi::os-lib::0.11.3
 //> using test.dep org.scalatest::scalatest::3.2.19
-//> using test.dep org.scalacheck::scalacheck::1.17.0
-//> using test.dep org.scalatestplus::scalacheck-1-17::3.2.15.0
-//> using test.dep io.circe::circe-yaml::0.15.0
+//> using test.dep org.scalatestplus::scalacheck-1-18::3.2.19.0
+//> using test.dep io.circe::circe-yaml::1.15.0
 //> using test.dep io.circe::circe-generic::0.14.10
 //> using test.dep io.circe::circe-parser::0.14.10
 
-//> using test.framework "scala-test"
+//> using test-framework "org.scalatest.tools.Framework"
 
 // these are all sensible defaults to catch annoying issues
 //> using options -deprecation -unchecked -feature
