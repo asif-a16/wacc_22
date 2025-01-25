@@ -1,6 +1,6 @@
 stages:
   - compile
-  - test-integration
+  - test
 
 compile:
   stage: compile
