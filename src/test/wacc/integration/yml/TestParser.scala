@@ -8,7 +8,7 @@ import scala.util.Try
 object TestParser {
 
     case class TestConfig(scopes: List[TestScope])
-    case class TestScope(name: String, expected: Int, suites: List[TestSuite])
+    case class TestScope(name: String, expected: Int, should: String, suites: List[TestSuite])
     case class TestSuite(name: String, tests: List[String])
 
     def processJson(

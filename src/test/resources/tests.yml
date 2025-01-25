@@ -4,6 +4,7 @@
 scopes:
 - name: semantic
   expected: 200
+  should: fail
   suites:
   - name: while
     tests:
@@ -111,6 +112,7 @@ scopes:
     - invalid/semanticErr/variables/basicTypeErr11.wacc
 - name: syntax
   expected: 100
+  should: fail
   suites:
   - name: while
     tests:
@@ -194,6 +196,7 @@ scopes:
     - invalid/syntaxErr/variables/badintAssignments1.wacc
     - invalid/syntaxErr/variables/bigIntAssignment.wacc
 - name: codegen
+  should: succeed
   expected: 0
   suites:
   - name: while
