@@ -1,6 +1,9 @@
 default:
   image: ts1223/wacc-ci-22:frontend
 
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
 stages:
   - compile
   - test
