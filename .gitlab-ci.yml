@@ -1,26 +1,18 @@
-default:
-  image: ts1223/wacc-ci-22:frontend
-
 stages:
   - compile
-  # - test
+  - test-integration
 
 compile:
   stage: compile
   script:
-    - scala --power package . --server=false --jvm system --force -o wacc-compiler
-  artifacts:
-    paths:
-      - wacc-compiler
+    - scala compile . --test
   
-# test-integration:
-#   stage: test
-#   parallel:
-#     matrix:
-#       - TEST: syntax all
-#       - TEST: semantic none
-#       - TEST: codegen all
-#   script:
-#     - ./test $TEST
-#   needs:
-#     - compile
+test:
+  stage: test
+  parallel:
+    matrix:
+      TEST: ["CodeGenTests", "SyntaxTests"]
+  script:
+    - scala test . --require-tests --testonly '*.$TEST'
+  needs:
+    - compile

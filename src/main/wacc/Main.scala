@@ -16,7 +16,7 @@ def compile(file: String): Int = {
     val input = try source.mkString finally source.close()
     parser.parse(input) match {
         case Success(x) => {
-            println(x)
+            // println(x)
             0
         }
         case Failure(msg) => {
