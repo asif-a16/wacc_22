@@ -28,12 +28,13 @@ enum Expr {
     // atom
     case IntLiteral(x: Long)
     case BoolLiteral(b: Boolean)
-    case CharLiteral(c: Char)       // parse '' in parser. need to recognise illegal characrers too
-    case StrLiteral(v: String)     // parse "" in parser
+    case CharLiteral(c: Char)
+    // case EscapedCharLiteral(c: Char) failed implementation
+    case StrLiteral(v: String)
     case Identifier(ident: String)
     case PairLiteral               // pair-liter is just null
-    case ArrayElem(i: String, es: List[Expr]) // parse [] properly, must be parsed [][][][] also >= 1
-    // case Brackets           // deal with this case () in the parser code
+    case ArrayElem(i: String, es: List[Expr])
+    // case Brackets
 
     // lvalue
     // case Ident already defined
@@ -43,8 +44,8 @@ enum Expr {
     case Snd(e: Expr)
     
     // rvalue
-    case ArrayLiter(es: List[Expr])    // may be otehr ways to implement this
-    case NewPair(fst: Expr, snd: Expr) //
+    case ArrayLiter(es: List[Expr])
+    case NewPair(fst: Expr, snd: Expr) 
     // case PairElem done already as Fst and Snd
     case Call(ident: String, args: List[Expr])
 }
@@ -72,6 +73,7 @@ object Expr {
     object IntLiteral extends generic.ParserBridge1[Long,Expr]
     object BoolLiteral extends generic.ParserBridge1[Boolean,Expr]
     object CharLiteral extends generic.ParserBridge1[Char,Expr]
+    // object EscapedCharLiteral extends generic.ParserBridge1[Char,Expr]
     object StrLiteral extends generic.ParserBridge1[String,Expr]
     object Identifier extends generic.ParserBridge1[String,Expr]
     object ArrayElem extends generic.ParserBridge2[String,List[Expr],Expr]
@@ -86,7 +88,7 @@ object Expr {
 }
 
 
-enum Type { // would Naming be an issue?
+enum Type {
     // base type
     case TInt
     case TBool
@@ -127,8 +129,6 @@ enum Stmt {
     case If(e: Expr, stmt1: List[Stmt], stmt2: List[Stmt])
     case While(e: Expr, stmt: List[Stmt])
     case Begin(stmt: List[Stmt])
-    // case Semicolon() 
-    // parse semicolon in the parser, show as a list
 }
 
 object Stmt {

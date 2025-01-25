@@ -59,15 +59,7 @@ object lexer {
         "bool",
         "char",
         "string",
-        "pair",
-        "\\\"",
-        "\\\'",
-        "\\0",
-        "\\b",
-        "\\t",
-        "\\n",
-        "\\f",
-        "\\r",
+        "pair"
       )
     ),
     textDesc = TextDesc.plain.copy( 
@@ -83,21 +75,22 @@ object lexer {
           "r" -> 0x000d
         )
       )
-    ),
-    numericDesc = NumericDesc.plain.copy(
-
     )
   )
   private val lexer = Lexer(desc)
 
   //TODO: CURRENTLY ABLE TO PARSE 22147483648..
   val integer = lexer.lexeme.integer.decimal64.flatMap { n =>
-    if n <= 22147483648L then Parsley.pure(n)
+    if n <= 2147483648L then Parsley.pure(n)
     else Parsley.empty
   }
 
   // TODO: Exclude disallowed characters
-  val char = lexer.lexeme.character.ascii
+  val escapedChar = lexer.lexeme.character.ascii
+  val char = lexer.lexeme.character.ascii.flatMap { c => 
+    if c == '"' then Parsley.empty
+    else Parsley.pure(c)  
+  }
   val string = lexer.lexeme.string.ascii
   val ident: Parsley[String] = lexer.lexeme.names.identifier
   val implicits = lexer.lexeme.symbol.implicits

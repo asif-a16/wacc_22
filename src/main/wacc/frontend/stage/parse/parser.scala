@@ -12,6 +12,7 @@ import frontend.syntax.*
 import frontend.syntax.Expr.*
 import frontend.syntax.Stmt.*
 import frontend.syntax.Type.*
+import wacc.frontend.lexer.escapedChar
 
 object parser { // Err will need to be Int in the future
   def parse[Err: ErrorBuilder](input: String): Result[Err, Program] =
@@ -62,6 +63,7 @@ object parser { // Err will need to be Int in the future
   private lazy val expr: Parsley[Expr] = precedence(
       IntLiteral(integer),
       BoolLiteral("true" #> true | "false" #> false),
+      atomic(lookAhead("\'\\") ~> CharLiteral(escapedChar)), //atomic could be more precise
       CharLiteral(char),
       StrLiteral(string),
       "null" #> PairLiteral,
