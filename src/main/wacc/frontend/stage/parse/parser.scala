@@ -60,7 +60,7 @@ object parser { // Err will need to be Int in the future
     | pairElem
     | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
 
-  private lazy val expr: Parsley[Expr] = precedence(
+  private lazy val expr: Parsley[Expr] = IntLiteral(integer) | precedence(
       IntLiteral(integer),
       BoolLiteral("true" #> true | "false" #> false),
       atomic(lookAhead("\'\\") ~> CharLiteral(escapedChar)), //atomic could be more precise

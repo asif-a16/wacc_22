@@ -80,10 +80,7 @@ object lexer {
   private val lexer = Lexer(desc)
 
   //TODO: CURRENTLY ABLE TO PARSE 22147483648..
-  val integer = lexer.lexeme.integer.decimal64.flatMap { n =>
-    if n <= 2147483648L then Parsley.pure(n)
-    else Parsley.empty
-  }
+  val integer = lexer.lexeme.integer.decimal32
 
   // TODO: Exclude disallowed characters
   val escapedChar = lexer.lexeme.character.ascii
