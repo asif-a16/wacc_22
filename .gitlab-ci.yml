@@ -17,9 +17,9 @@ test:
   stage: test
   parallel:
     matrix:
-      - TEST: CodeGenTests
-      - TEST: SyntaxTests
+      - TEST: Codegen
+      - TEST: Syntax
   script:
-    - scala test . --require-tests --test-only *.$TEST
+    - scala test . --require-tests --test-only *.$TEST*
   needs:
     - compile

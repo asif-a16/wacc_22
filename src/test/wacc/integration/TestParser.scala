@@ -1,9 +1,10 @@
-package test.wacc.integration.yml
+package test.wacc.integration
+
+import scala.util.Try
+import java.io.FileReader
 
 import io.circe.{ParsingFailure, Json, Error, yaml}
 import io.circe.generic.auto.*
-import java.io.FileReader
-import scala.util.Try
 
 object TestParser {
 
@@ -16,7 +17,7 @@ object TestParser {
     ): Either[Error, TestConfig] = json.flatMap(_.as[TestConfig])
 
     val testFile: Either[Throwable, FileReader] = Try {
-         new FileReader("src/test/resources/tests.yml")
+        new FileReader("src/test/resources/tests.yml")
     }.toEither
 
     val testConfig: Either[Throwable, TestConfig] = 
