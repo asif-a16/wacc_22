@@ -36,9 +36,6 @@ enum Expr {
     case ArrayElem(i: String, es: List[Expr])
     // case Brackets
 
-    // lvalue
-    // case Ident already defined
-    case ArrayElemAsgn(ident: String, ArrayElem: Expr)
     // pair-elem
     case Fst(e: Expr)
     case Snd(e: Expr)
@@ -78,7 +75,6 @@ object Expr {
     object Identifier extends generic.ParserBridge1[String,Expr]
     object ArrayElem extends generic.ParserBridge2[String,List[Expr],Expr]
     
-    object ArrayElemAsgn extends generic.ParserBridge2[String,Expr,Expr]
     object Fst extends generic.ParserBridge1[Expr,Expr]
     object Snd extends generic.ParserBridge1[Expr,Expr]
 
@@ -111,7 +107,7 @@ object Type {
 
 case class Program(funcs: List[Func], statement: List[Stmt])
 object Program extends generic.ParserBridge2[List[Func],List[Stmt],Program]
-case class Func(t: Type, ident: String, params: List[Param], stmt: List[Stmt])
+case class Func(t: Type, ident: String, params: List[Param], stmts: List[Stmt])
 object Func extends generic.ParserBridge4[Type,String,List[Param],List[Stmt],Func]
 case class Param(t: Type, ident: String)
 object Param extends generic.ParserBridge2[Type,String,Param]

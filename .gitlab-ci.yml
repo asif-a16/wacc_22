@@ -1,6 +1,9 @@
 default:
   image: ts1223/wacc-ci-22:frontend
 
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
 stages:
   - compile
   - test
@@ -8,19 +11,15 @@ stages:
 compile:
   stage: compile
   script:
-    - scala --power package . --server=false --jvm system --force -o wacc-compiler
-  artifacts:
-    paths:
-      - wacc-compiler
+    - scala compile . --test
   
 test:
   stage: test
   parallel:
     matrix:
-      - TEST: syntax all
-      - TEST: semantic none
-      - TEST: codegen all
+      - TEST: Codegen
+      - TEST: Syntax
   script:
-    - ./test $TEST
+    - scala test . --require-tests --test-only *.$TEST*
   needs:
     - compile

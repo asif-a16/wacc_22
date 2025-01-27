@@ -1,0 +1,6 @@
+[submodule "wacc-examples"]
+	path = test_integration
+	url = https://gitlab.doc.ic.ac.uk/lab2425_spring/wacc-examples.git
+[submodule "wacc_22_golden"]
+	path = test_golden
+	url = https://gitlab.doc.ic.ac.uk/ts1223/wacc_22_golden.git

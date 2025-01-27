@@ -22,8 +22,7 @@ object parser { // Err will need to be Int in the future
   private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
   private def isReturning(stmt: Stmt): Boolean = stmt match {
-    case Return(_) => true
-    case Exit(_) => true
+    case Return(_) | Exit(_) => true
     case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
     case Begin(b) => b.exists(isReturning)
     case _ => false

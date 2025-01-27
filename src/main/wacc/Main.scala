@@ -1,24 +1,21 @@
 package wacc
 
-import parsley.{Success, Failure}
 import scala.io.Source
-
-def finish(msg: Any, code: Int): Nothing = {
-    println(msg)
-    System.exit(code)
-    throw new Exception("Unreachable")
-}
+import wacc.frontend.syntax.Program
+import parsley.{Result, Success, Failure}
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
-        case Some(filename) => {
-            val source = Source.fromFile(filename)
-            val input = try source.mkString finally source.close()
-            parser.parse(input) match {
-                case Success(x) => finish(x, 0)
-                case Failure(msg) => finish(msg, 100)
-            }
-        }
+        case Some(filename) => System.exit(compile(filename)._1)
         case None => println("No input file provided.")
+    }
+}
+
+def compile(file: String): (Int, Result[String, Program]) = {
+    val source = Source.fromFile(file)
+    val input = try source.mkString finally source.close()
+    parser.parse(input) match {
+        case x@Success(value) => (0, x)
+        case x@Failure(err) => (100, x)
     }
 }
