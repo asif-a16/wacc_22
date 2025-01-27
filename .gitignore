@@ -3,5 +3,5 @@
 .scala-build/
 .vscode/
 cs
-wacc-compiler
-wacc-compiler.exe
+wacc-compiler*
+PowerShell*7.4.6/
