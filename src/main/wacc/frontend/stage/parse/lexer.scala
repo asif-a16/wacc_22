@@ -88,6 +88,7 @@ object lexer {
     if c == '"' then Parsley.empty
     else Parsley.pure(c)  
   }
+  
   val string = lexer.lexeme.string.ascii
   val ident: Parsley[String] = lexer.lexeme.names.identifier
   val implicits = lexer.lexeme.symbol.implicits

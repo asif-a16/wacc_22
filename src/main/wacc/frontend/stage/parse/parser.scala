@@ -1,6 +1,6 @@
 package wacc
 
-import parsley.quick.{atomic, many, some, sepBy1, sepBy, lookAhead}
+import parsley.quick.{atomic, many, some, sepBy1, sepBy, lookAhead, notFollowedBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
@@ -59,7 +59,7 @@ object parser { // Err will need to be Int in the future
     | pairElem
     | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
 
-  private lazy val expr: Parsley[Expr] = IntLiteral(integer) | precedence(
+  private lazy val expr: Parsley[Expr] = precedence(
       IntLiteral(integer),
       BoolLiteral("true" #> true | "false" #> false),
       atomic(lookAhead("\'\\") ~> CharLiteral(escapedChar)), //atomic could be more precise
@@ -72,7 +72,7 @@ object parser { // Err will need to be Int in the future
     )(
       Ops(Prefix)(
         Not <# "!",
-        Neg <# "-",
+        notFollowedBy(integer) ~> (Neg <# "-"),
         Len <# "len",
         Ord <# "ord",
         Chr <# "chr"
