@@ -8,7 +8,7 @@ stages:
 compile:
   stage: compile
   script:
-    - scala compile . --test
+    - scala compile .
   
 test:
   stage: test
