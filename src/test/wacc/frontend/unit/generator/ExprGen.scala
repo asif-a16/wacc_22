@@ -1,8 +1,8 @@
 package wacc.frontend.unit.generator
 
 import org.scalacheck.Gen
-import wacc.frontend.syntax.Expr
-import wacc.frontend.syntax.Expr.*
+import wacc.frontend.parser.pt.Expr
+import wacc.frontend.parser.pt.Expr.*
 
 object ExprGen {
 
@@ -20,13 +20,11 @@ object ExprGen {
     else {
       val subExpr = exprGen(depth - 1, width)
       Gen.oneOf(
-        // Unary operators
         subExpr.map(Not.apply),
         subExpr.map(Neg.apply),
         subExpr.map(Len.apply),
         subExpr.map(Ord.apply),
         subExpr.map(Chr.apply),
-        // Binary operators
         for {
           x <- subExpr
           y <- subExpr
@@ -47,7 +45,6 @@ object ExprGen {
           x <- subExpr
           y <- subExpr
         } yield Expr.And(x, y),
-        // Array element
         for {
           ident <- Gen.stringOfN(5, Gen.alphaChar)
           es <- Gen.listOfN(width, subExpr)

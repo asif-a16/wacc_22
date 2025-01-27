@@ -2,8 +2,8 @@ package wacc.frontend.unit.generator
 
 import org.scalacheck.Gen
 
-import wacc.frontend.syntax.{Stmt, Expr, Type}
-import wacc.frontend.syntax.Stmt.*
+import wacc.frontend.parser.pt.{Stmt, Expr, Type}
+import wacc.frontend.parser.pt.Stmt.*
 
 object StmtGen {
 

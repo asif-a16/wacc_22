@@ -1,4 +1,4 @@
-package wacc.frontend
+package wacc.frontend.parser
 
 import parsley.Parsley
 import parsley.token.{Lexer, Basic, Unicode}

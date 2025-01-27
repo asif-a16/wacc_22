@@ -1,10 +1,10 @@
 package wacc.frontend.unit
 
-import wacc.frontend.syntax.{Program, Func, Stmt, Expr, Type}
-import wacc.frontend.syntax.Stmt.*
-import wacc.frontend.syntax.Expr.*
-import wacc.frontend.syntax.Type.*
-import wacc.frontend.syntax.Param
+import wacc.frontend.parser.pt.{Program, Func, Stmt, Expr, Type}
+import wacc.frontend.parser.pt.Stmt.*
+import wacc.frontend.parser.pt.Expr.*
+import wacc.frontend.parser.pt.Type.*
+import wacc.frontend.parser.pt.Param
 
 object PrettyPrint {
     def prettyPrint(program: Program): String = {

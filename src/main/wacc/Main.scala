@@ -1,7 +1,8 @@
 package wacc
 
 import scala.io.Source
-import wacc.frontend.syntax.Program
+import wacc.frontend.parser.pt.Program
+import wacc.frontend.parser.parser
 import parsley.{Result, Success, Failure}
 
 def main(args: Array[String]): Unit = {

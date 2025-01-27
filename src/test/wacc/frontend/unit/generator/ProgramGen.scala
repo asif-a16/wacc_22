@@ -2,8 +2,8 @@ package wacc.frontend.unit.generator
 
 import org.scalacheck.Gen
 
-import wacc.frontend.syntax.{Func, Param, Program, Stmt}
-import wacc.frontend.syntax.Type.*
+import wacc.frontend.parser.pt.{Func, Param, Program, Stmt}
+import wacc.frontend.parser.pt.Type.*
 
 object ProgramGen {
 

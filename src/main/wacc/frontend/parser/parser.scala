@@ -1,4 +1,4 @@
-package wacc
+package wacc.frontend.parser
 
 import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result}
@@ -6,18 +6,17 @@ import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.ErrorBuilder
 import parsley.errors.combinator.*
 
-import frontend.lexer.{integer, ident, char, string, fully}
-import frontend.lexer.implicits.implicitSymbol
-import frontend.syntax.*
-import frontend.syntax.Expr.*
-import frontend.syntax.Stmt.*
-import frontend.syntax.Type.*
+import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
+import wacc.frontend.parser.lexer.implicits.implicitSymbol
+import wacc.frontend.parser.pt.*
+import wacc.frontend.parser.pt.Expr.*
+import wacc.frontend.parser.pt.Stmt.*
+import wacc.frontend.parser.pt.Type.*
 
-object parser { // Err will need to be Int in the future
-  def parse[Err: ErrorBuilder](input: String): Result[Err, Program] =
-    parser.parse(input)
+object parser {
+  def parse[Err: ErrorBuilder](input: String): Result[Err, Program] = parser.parse(input)
+
   private lazy val parser = fully(program)
-
   private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
   private def isReturning(stmt: Stmt): Boolean = stmt match {
