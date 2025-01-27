@@ -1,10 +1,13 @@
 package wacc.frontend
 
 import parsley.Parsley
-import parsley.token.{Lexer, Basic}
+import parsley.token.{Lexer, Basic, Unicode}
 import parsley.token.descriptions.*
 
 object lexer {
+
+  private def isValidChar(char: Int) = char >= ' ' && char != '\'' && char != '\"' && char != '\\'
+
   private val desc = LexicalDesc.plain.copy(
     nameDesc = NameDesc.plain.copy(
       identifierStart = Basic(c => c.isLetter || c == '_'),
@@ -74,21 +77,14 @@ object lexer {
           "f" -> 0x000c,
           "r" -> 0x000d
         )
-      )
+      ),
+      graphicCharacter = Unicode(isValidChar)
     )
   )
   private val lexer = Lexer(desc)
-
-  //TODO: CURRENTLY ABLE TO PARSE 22147483648..
   val integer = lexer.lexeme.integer.decimal32
 
-  // TODO: Exclude disallowed characters
-  val escapedChar = lexer.lexeme.character.ascii
-  val char = lexer.lexeme.character.ascii.flatMap { c => 
-    if c == '"' then Parsley.empty
-    else Parsley.pure(c)  
-  }
-  
+  val char = lexer.lexeme.character.ascii
   val string = lexer.lexeme.string.ascii
   val ident: Parsley[String] = lexer.lexeme.names.identifier
   val implicits = lexer.lexeme.symbol.implicits

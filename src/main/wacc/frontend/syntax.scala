@@ -1,13 +1,10 @@
 package wacc.frontend.syntax
-// declaration follows the same order as displayed in the WACCLangSpec.pdf
-// comments are left out bc we're meant to ignore it anyways
-// some of the types could be more specific, but shouldnt be necessary?
 
 import parsley.generic
 
 enum Expr {
     case Not(e: Expr)                // !
-    case Neg(e: Expr)           // unary minus
+    case Neg(e: Expr)                // unary minus
     case Len(e: Expr)
     case Ord(e: Expr)
     case Chr(e: Expr)
@@ -29,21 +26,16 @@ enum Expr {
     case IntLiteral(x: Int)
     case BoolLiteral(b: Boolean)
     case CharLiteral(c: Char)
-    // case EscapedCharLiteral(c: Char) failed implementation
     case StrLiteral(v: String)
     case Identifier(ident: String)
-    case PairLiteral               // pair-liter is just null
+    case PairLiteral                 // null
     case ArrayElem(i: String, es: List[Expr])
-    // case Brackets
 
-    // pair-elem
     case Fst(e: Expr)
     case Snd(e: Expr)
     
-    // rvalue
     case ArrayLiter(es: List[Expr])
     case NewPair(fst: Expr, snd: Expr) 
-    // case PairElem done already as Fst and Snd
     case Call(ident: String, args: List[Expr])
 }
 
@@ -70,7 +62,6 @@ object Expr {
     object IntLiteral extends generic.ParserBridge1[Int,Expr]
     object BoolLiteral extends generic.ParserBridge1[Boolean,Expr]
     object CharLiteral extends generic.ParserBridge1[Char,Expr]
-    // object EscapedCharLiteral extends generic.ParserBridge1[Char,Expr]
     object StrLiteral extends generic.ParserBridge1[String,Expr]
     object Identifier extends generic.ParserBridge1[String,Expr]
     object ArrayElem extends generic.ParserBridge2[String,List[Expr],Expr]
@@ -83,18 +74,12 @@ object Expr {
     object Call extends generic.ParserBridge2[String,List[Expr],Expr]
 }
 
-
 enum Type {
-    // base type
     case TInt
     case TBool
     case TChar
     case TString
-
-    // array type
     case TArray(t: Type)
-
-    // pair-type
     case TPair(fst: Type, snd: Type)
     case TErasedPair
 }
@@ -103,7 +88,6 @@ object Type {
     object TArray extends generic.ParserBridge1[Type,Type]
     object TPair extends generic.ParserBridge2[Type,Type,Type]
 }
-
 
 case class Program(funcs: List[Func], statement: List[Stmt])
 object Program extends generic.ParserBridge2[List[Func],List[Stmt],Program]
