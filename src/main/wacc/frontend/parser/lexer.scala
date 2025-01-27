@@ -6,11 +6,14 @@ import parsley.token.descriptions.*
 
 object lexer {
 
+  // Function used to exclude invalid characters from the lexer
   private def isValidChar(char: Int) = char >= ' ' && char != '\'' && char != '\"' && char != '\\'
 
   private val desc = LexicalDesc.plain.copy(
     nameDesc = NameDesc.plain.copy(
+      // Variable name must start with a letter or an underscore
       identifierStart = Basic(c => c.isLetter || c == '_'),
+      // Variable name can contain letters, digits or underscores
       identifierLetter = Basic(c => c.isLetterOrDigit || c == '_')
     ),
     spaceDesc = SpaceDesc.plain.copy(
@@ -26,7 +29,7 @@ object lexer {
         "*",
         "%",
         "/",
-        "+", //  "-", this symbol has two meanings
+        "+",
         ">",
         ">=",
         "<",
@@ -67,6 +70,7 @@ object lexer {
     ),
     textDesc = TextDesc.plain.copy( 
       escapeSequences = EscapeDesc.plain.copy(
+        // Here we define the escape sequences that are valid in WACC
         escBegin = '\\',
         literals = Set('\'', '"', '\\'),
         mapping = Map(
@@ -78,15 +82,27 @@ object lexer {
           "r" -> 0x000d
         )
       ),
+      // We define the valid characters for a string
       graphicCharacter = Unicode(isValidChar)
     )
   )
   private val lexer = Lexer(desc)
+
+  // Integers are 32 bit signed integers
   val integer = lexer.lexeme.integer.decimal32
 
+  // Any ASCII character, applying the isValidChar function
   val char = lexer.lexeme.character.ascii
+
+  // A string of ASCII characters, applying the isValidChar function
   val string = lexer.lexeme.string.ascii
-  val ident: Parsley[String] = lexer.lexeme.names.identifier
+
+  // Variable names
+  val ident = lexer.lexeme.names.identifier
+
+  // Implicit symbols
   val implicits = lexer.lexeme.symbol.implicits
+
+  // Helper function to expose the fully method of the lexer
   def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
 }

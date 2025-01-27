@@ -14,17 +14,23 @@ import wacc.frontend.parser.pt.Stmt.*
 import wacc.frontend.parser.pt.Type.*
 
 object parser {
+
+  /* This is the entry point for the parser. It takes a string and returns a
+   * result containing either an error or a program.
+  */
   def parse[Err: ErrorBuilder](input: String): Result[Err, Program] = parser.parse(input)
-
   private lazy val parser = fully(program)
-  private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
+  // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt): Boolean = stmt match {
     case Return(_) | Exit(_) => true
     case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
     case Begin(b) => b.exists(isReturning)
     case _ => false
   }
+
+  // A program must begin with the keyword "begin" and end with "end"
+  private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
 
   // TODO: Reconsider this atomic
   private lazy val functions = many(atomic(function))
@@ -69,6 +75,8 @@ object parser {
     )(
       Ops(Prefix)(
         Not <# "!",
+        // We want to make sure we are not negating an integer,
+        // since that should be handled by IntLiteral.
         notFollowedBy(integer) ~> (Neg <# "-"),
         Len <# "len",
         Ord <# "ord",
@@ -83,14 +91,15 @@ object parser {
     )
 
   private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))
-  private lazy val pairElem: Parsley[Expr] =
-    "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
-  private lazy val anyType: Parsley[Type] =
-    chain.postfix(baseType | pairType)(TArray <# ("[" ~> "]"))
+
+  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[" ~> "]"))
   private lazy val baseType =
-    "int" #> TInt | "bool" #> TBool | "char" #> TChar | "string" #> TString
-  private lazy val pairType =
-    "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
+      "int" #> TInt
+    | "bool" #> TBool
+    | "char" #> TChar
+    | "string" #> TString
+  private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
   private lazy val pairElemType = "pair" #> TErasedPair | anyType
 }
