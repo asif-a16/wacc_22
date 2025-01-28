@@ -2,6 +2,8 @@ package wacc.frontend.parser
 
 import parsley.generic
 import parsley.Parsley
+import parsley.generic.ParserSingletonBridge
+import parsley.lift._
 
 object pt {
   case class Symbol(ty: Type)
@@ -36,16 +38,16 @@ object pt {
     }
   }
 
-  trait RawParserBridge2[-A, -B, C] extends RawParserBridge[C] {
+  trait RawParserBridge2[-A, -B, C] extends RawParserBridge[C] with ParserSingletonBridge[(A, B) => C]{
     def apply(x: A, y: B)(implicit ev: HasScopeable[C]): C
-    def apply(x: Parsley[A], y: Parsley[B])(implicit ev: HasScopeable[C]): Parsley[C] =
-      x.flatMap(a => y.map(b => apply(a, b)))
+    def apply(x: Parsley[A], y: Parsley[B])(implicit ev: HasScopeable[C]): Parsley[C] = lift2(this.con, x, y)
+    override final def con = this.apply(_, _)
   }
 
-  trait RawParserBridge4[-A, -B, -C, -D, E] extends RawParserBridge[E] {
+  trait RawParserBridge4[-A, -B, -C, -D, E] extends RawParserBridge[E] with ParserSingletonBridge[(A, B, C, D) => E] {
     def apply(w: A, x: B, y: C, z: D)(implicit ev: HasScopeable[E]): E
-    def apply(w: Parsley[A], x: Parsley[B], y: Parsley[C], z: Parsley[D])(implicit ev: HasScopeable[E]): Parsley[E] =
-      w.flatMap(a => x.flatMap(b => y.flatMap(c => z.map(d => apply(a, b, c, d)))))
+    def apply(w: Parsley[A], x: Parsley[B], y: Parsley[C], z: Parsley[D])(implicit ev: HasScopeable[E]): Parsley[E] = lift4(this.con, w, x, y, z)
+    override final def con = this.apply(_, _, _, _)
   }
 
   enum Expr {
