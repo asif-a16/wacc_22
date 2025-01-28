@@ -2,6 +2,7 @@ package wacc
 
 import scala.io.Source
 import wacc.frontend.parser.pt.Program
+import wacc.frontend.parser.pt.Scopeable
 import wacc.frontend.parser.parser
 import parsley.{Result, Success, Failure}
 
@@ -12,7 +13,7 @@ def main(args: Array[String]): Unit = {
     }
 }
 
-def compile(file: String): (Int, Result[String, Program]) = {
+def compile(file: String): (Int, Result[String, Program[Scopeable.Raw]]) = {
     val source = Source.fromFile(file)
     val input = try source.mkString finally source.close()
     parser.parse(input) match {

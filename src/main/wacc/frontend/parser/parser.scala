@@ -12,37 +12,38 @@ import wacc.frontend.parser.pt.*
 import wacc.frontend.parser.pt.Expr.*
 import wacc.frontend.parser.pt.Stmt.*
 import wacc.frontend.parser.pt.Type.*
+import wacc.frontend.parser.pt.Scopeable.*
 
 object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse[Err: ErrorBuilder](input: String): Result[Err, Program] = parser.parse(input)
+  def parse[Err: ErrorBuilder](input: String): Result[Err, Program[Raw]] = parser.parse(input)
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
-  private def isReturning(stmt: Stmt): Boolean = stmt match {
+  private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
-    case Begin(b) => b.exists(isReturning)
+    case If(_, t, e) => t._stmts.exists(isReturning) && e._stmts.exists(isReturning)
+    case Begin(b) => b._stmts.exists(isReturning)
     case _ => false
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program = "begin" ~> Program(functions, stmts) <~ "end"
+  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ "end"
 
   // TODO: Reconsider this atomic
-  private lazy val functions = many(atomic(function))
-  private lazy val function = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
+  private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
+  private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
       case _ :+ stmt if !isReturning(stmt) => Seq("Cannot have a function without a return statement")
     }) <~ "end"
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts = sepBy1(stmt, ";")
-  private lazy val stmt: Parsley[Stmt] = "skip" #> Skip
+  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";")
+  private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, "=" ~> rvalue)
     | Asgn(lvalue, "=" ~> rvalue)
     | Read("read" ~> lvalue)
