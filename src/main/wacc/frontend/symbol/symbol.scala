@@ -1,7 +1,7 @@
 package wacc.frontend.symbol
 
-import wacc.frontend.parser.pt.*
-import wacc.frontend.parser.pt.Scopeable.*
+import wacc.frontend.parser.parse_tree.*
+import wacc.frontend.parser.parse_tree.Scopeable.*
 
 object symbol {
   def symbol(original: Program[Raw]): Program[Scoped] = {

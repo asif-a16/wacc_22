@@ -1,8 +1,8 @@
 package wacc
 
 import scala.io.Source
-import wacc.frontend.parser.pt.Program
-import wacc.frontend.parser.pt.Scopeable
+import wacc.frontend.parser.parse_tree.Program
+import wacc.frontend.parser.parse_tree.Scopeable
 import wacc.frontend.parser.parser
 import parsley.{Result, Success, Failure}
 

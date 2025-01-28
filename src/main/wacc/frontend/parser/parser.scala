@@ -8,11 +8,11 @@ import parsley.errors.combinator.*
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
-import wacc.frontend.parser.pt.*
-import wacc.frontend.parser.pt.Expr.*
-import wacc.frontend.parser.pt.Stmt.*
-import wacc.frontend.parser.pt.Type.*
-import wacc.frontend.parser.pt.Scopeable.*
+import wacc.frontend.parser.parse_tree.*
+import wacc.frontend.parser.parse_tree.Expr.*
+import wacc.frontend.parser.parse_tree.Stmt.*
+import wacc.frontend.parser.parse_tree.Type.*
+import wacc.frontend.parser.parse_tree.Scopeable.*
 
 object parser {
 

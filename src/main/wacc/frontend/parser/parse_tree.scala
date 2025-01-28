@@ -5,7 +5,7 @@ import parsley.Parsley
 import parsley.generic.ParserSingletonBridge
 import parsley.lift._
 
-object pt {
+object parse_tree {
   case class Symbol(ty: Type)
   case class Scope(table: Map[String, Symbol])
 
