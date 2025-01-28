@@ -25,8 +25,8 @@ object parser {
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t._stmts.exists(isReturning) && e._stmts.exists(isReturning)
-    case Begin(b) => b._stmts.exists(isReturning)
+    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
+    case Begin(b) => b.exists(isReturning)
     case _ => false
   }
 
