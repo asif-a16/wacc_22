@@ -15,17 +15,17 @@ object pt {
   }
 
   object Scopeable {
-    class Raw(implicit val stmts: List[Stmt[Raw]]) extends Scopeable {
+    class Raw(val stmts: List[Stmt[Raw]]) extends Scopeable {
       type StmtType = Raw
     }
 
-    class Tabled(implicit val stmts: List[Stmt[Tabled]]) extends Scopeable {
-      type StmtType = Tabled
+    class Scoped(val stmts: List[Stmt[Scoped]], scope: Scope) extends Scopeable {
+      type StmtType = Scoped
     }
   }
 
   trait HasScopeable[T] {
-    type Inner <: Scopeable.Raw
+    type Inner <: Scopeable
   }
 
   object HasScopeable {
