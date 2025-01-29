@@ -42,6 +42,10 @@ object symbol {
       case Stmt.While(cond, body) =>
         val bodyScope = createScope(body, parent)
         Stmt.While(cond, bodyScope).asInstanceOf[Stmt[Scoped]]
+
+      case Stmt.Begin(body) =>
+        val bodyScope = createScope(body, parent)
+        Stmt.Begin(bodyScope).asInstanceOf[Stmt[Scoped]]
     }
   }
 }
