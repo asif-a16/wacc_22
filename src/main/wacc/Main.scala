@@ -13,11 +13,19 @@ def main(args: Array[String]): Unit = {
     }
 }
 
-def compile(file: String): (Int, Result[String, Program[Scopeable.Raw]]) = {
+def read(file: String): String = {
     val source = Source.fromFile(file)
     val input = try source.mkString finally source.close()
+    input
+}
+
+def parse(input: String): (Int, Result[String, Program[Scopeable.Raw]]) = {
     parser.parse(input) match {
         case x@Success(value) => (0, x)
         case x@Failure(err) => (100, x)
     }
+}
+
+def compile: String => (Int, Result[String, Program[Scopeable.Raw]]) = {
+    parse compose read
 }
