@@ -8,7 +8,7 @@ import wacc.frontend.parser.parse_tree._
 
 object parse_tree {
   case class Symbol(ty: Type)
-  case class Scope(table: Map[String, Symbol]) {
+  case class Scope(table: scala.collection.mutable.Map[String, Symbol]) {
     def add(ident: String, symbol: Symbol): Scope = {
       val newTable = table + (ident -> symbol)
       this.copy(table = newTable)
