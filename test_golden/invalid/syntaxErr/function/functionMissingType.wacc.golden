@@ -1,0 +1,7 @@
+Syntax error in functionMissingType.wacc (12, 4):
+  unexpected "("
+  expected "=" or "["
+  |begin
+  |  f() is
+  |   ^
+  |    return 0 

@@ -1,0 +1,7 @@
+Syntax error in donoErr.wacc (14, 3):
+  unexpected "dono"
+  expected ";" or done
+  |    skip
+  |  dono
+  |  ^^^^
+  |end

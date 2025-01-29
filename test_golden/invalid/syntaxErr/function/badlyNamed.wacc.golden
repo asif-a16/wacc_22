@@ -1,0 +1,7 @@
+Syntax error in badlyNamed.wacc (12, 7):
+  unexpected "("
+  expected "=" or "["
+  |begin
+  |  intf() is
+  |      ^
+  |    return 42

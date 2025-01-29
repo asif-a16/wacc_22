@@ -1,0 +1,7 @@
+Syntax error in unescapedChar.wacc (12, 13):
+  unexpected """
+  expected escape sequence or graphic character
+  |begin
+  |  char a = '"'
+  |            ^
+  |end

@@ -1,0 +1,7 @@
+Syntax error in ifNofi.wacc (17, 1):
+  unexpected "en"
+  expected ";" or fi
+  |    skip
+  |end
+  |^^
+  |

@@ -1,0 +1,7 @@
+Syntax error in functionEndingNotReturn.wacc (11, 8):
+  unexpected "("
+  expected "="
+  |begin
+  |  int f() is
+  |       ^
+  |    return 2;

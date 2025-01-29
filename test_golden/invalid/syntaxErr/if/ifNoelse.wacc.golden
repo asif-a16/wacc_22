@@ -1,0 +1,7 @@
+Syntax error in ifNoelse.wacc (15, 3):
+  unexpected "fi"
+  expected ";" or else
+  |    skip
+  |  fi
+  |  ^^
+  |end

@@ -1,0 +1,7 @@
+Syntax error in bgnErr.wacc (11, 1):
+  unexpected "bgn"
+  expected begin
+  |
+  |bgn skip end
+  |^^^
+  |

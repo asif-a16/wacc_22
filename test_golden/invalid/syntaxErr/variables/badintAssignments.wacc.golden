@@ -1,0 +1,7 @@
+Syntax error in badintAssignments.wacc (12, 14):
+  unexpected "0"
+  expected ";", end, or operator
+  |begin
+  |  int x = 22 0 ;
+  |             ^
+  |  int y = 1A4

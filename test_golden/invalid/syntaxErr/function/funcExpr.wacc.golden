@@ -1,0 +1,7 @@
+Syntax error in funcExpr.wacc (15, 12):
+  unexpected "()"
+  expected ";", "[", end, or operator
+  |  end
+  |  int x = f() + f()
+  |           ^^
+  |end

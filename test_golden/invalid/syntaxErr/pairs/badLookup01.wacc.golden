@@ -1,0 +1,7 @@
+Syntax error in badLookup01.wacc (13, 11):
+  unexpected keyword fst
+  expected !, """, "'", "(", "+", "-", "false", "true", -, chr, digit, identifier, len, null, or ord
+  | pair(int, char) p = newpair(10, 'a') ;
+  |  println fst p
+  |          ^^^
+  |end

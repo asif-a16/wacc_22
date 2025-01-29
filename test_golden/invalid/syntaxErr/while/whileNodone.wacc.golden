@@ -1,0 +1,7 @@
+Syntax error in whileNodone.wacc (14, 1):
+  unexpected "end"
+  expected ";" or done
+  |    skip
+  |end
+  |^^^
+  |
