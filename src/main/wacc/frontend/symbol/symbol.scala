@@ -27,6 +27,17 @@ object symbol {
             }
         }
         Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]]
+
+      case Stmt.Read(l) => Stmt.Read(l).asInstanceOf[Stmt[Scoped]]
+      case Stmt.Free(e) => Stmt.Free(e).asInstanceOf[Stmt[Scoped]]
+      case Stmt.Return(e) => Stmt.Return(e).asInstanceOf[Stmt[Scoped]]
+      case Stmt.Exit(e) => Stmt.Exit(e).asInstanceOf[Stmt[Scoped]]
+      case Stmt.Print(e) => Stmt.Print(e).asInstanceOf[Stmt[Scoped]]
+      case Stmt.Println(e) => Stmt.Println(e).asInstanceOf[Stmt[Scoped]]
+      case Stmt.If(cond, thenBranch, elseBranch) =>
+        val thenScope = createScope(thenBranch, parent)
+        val elseScope = createScope(elseBranch, parent)
+        Stmt.If(cond, thenScope, elseScope).asInstanceOf[Stmt[Scoped]]
     }
   }
 }
