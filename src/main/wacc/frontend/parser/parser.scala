@@ -3,7 +3,10 @@ package wacc.frontend.parser
 import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
+
 import parsley.errors.ErrorBuilder
+import parsley.errors.ErrorBuilder.{stringError => _, _}
+import parsley.errors.tokenextractors.TillNextWhitespace
 import parsley.errors.combinator._
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
@@ -13,13 +16,21 @@ import wacc.frontend.parser.parse_tree.Expr.*
 import wacc.frontend.parser.parse_tree.Stmt.*
 import wacc.frontend.parser.parse_tree.Type.*
 import wacc.frontend.parser.parse_tree.Scopeable.*
+import java.io.File
+import scala.util.Try
+import parsley.errors.DefaultErrorBuilder
 
 object parser {
+
+  implicit val stringError: ErrorBuilder[String] = new DefaultErrorBuilder with TillNextWhitespace {
+        override val trimToParserDemand = true
+        override def build(pos: String, source: Option[String], lines: Seq[String]): String = "AAA"
+    }
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse[Err: ErrorBuilder](input: String): Result[Err, Program[Raw]] = parser.parse(input)
+  def parse[Err: ErrorBuilder](input: File): Try[Result[Err, Program[Raw]]] = parser.parseFile(input)
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
