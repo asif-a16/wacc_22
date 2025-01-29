@@ -2,6 +2,9 @@ package wacc.frontend.parser
 
 import parsley.generic
 import parsley.lift._
+import parsley.generic.ParserSingletonBridge
+import parsley.Parsley
+import wacc.frontend.parser.parse_tree._
 
 object parse_tree {
   case class Symbol(ty: Type)
@@ -28,6 +31,24 @@ object parse_tree {
 
   object HasScopeable {
     type Aux[T, I <: Scopeable] = HasScopeable[T] { type Inner = I }
+  }
+
+  trait RawParserBridge[T] {
+    implicit val c: HasScopeable.Aux[T, Scopeable.Raw] = new HasScopeable[T] {
+      type Inner = Scopeable.Raw
+    }
+  }
+
+  trait RawParserBridge2[-A, -B, C] extends RawParserBridge[C] with ParserSingletonBridge[(A, B) => C] {
+    def apply(x: A, y: B)(implicit ev: HasScopeable[C]): C
+    def apply(x: Parsley[A], y: Parsley[B])(implicit ev: HasScopeable[C]): Parsley[C] = lift2(this.con, x, y)
+    override final def con = this.apply(_, _)
+  }
+
+  trait RawParserBridge4[-A, -B, -C, -D, E] extends RawParserBridge[E] with ParserSingletonBridge[(A, B, C, D) => E] {
+    def apply(w: A, x: B, y: C, z: D)(implicit ev: HasScopeable[E]): E
+    def apply(w: Parsley[A], x: Parsley[B], y: Parsley[C], z: Parsley[D])(implicit ev: HasScopeable[E]): Parsley[E] = lift4(this.con, w, x, y, z)
+    override final def con = this.apply(_, _, _, _)
   }
 
   enum Expr {
@@ -68,38 +89,39 @@ object parse_tree {
   }
 
   object Expr {
-    object Not extends generic.ParserBridge1[Expr, Expr]
-    object Neg extends generic.ParserBridge1[Expr, Expr]
-    object Len extends generic.ParserBridge1[Expr, Expr]
-    object Ord extends generic.ParserBridge1[Expr, Expr]
-    object Chr extends generic.ParserBridge1[Expr, Expr]
-    object Mul extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Div extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Mod extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Add extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Sub extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Greater extends generic.ParserBridge2[Expr, Expr, Expr]
-    object GreaterEq extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Less extends generic.ParserBridge2[Expr, Expr, Expr]
-    object LessEq extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Eq extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Neq extends generic.ParserBridge2[Expr, Expr, Expr]
-    object And extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Or extends generic.ParserBridge2[Expr, Expr, Expr]
+    import generic._
+    object Not extends ParserBridge1[Expr, Expr]
+    object Neg extends ParserBridge1[Expr, Expr]
+    object Len extends ParserBridge1[Expr, Expr]
+    object Ord extends ParserBridge1[Expr, Expr]
+    object Chr extends ParserBridge1[Expr, Expr]
+    object Mul extends ParserBridge2[Expr, Expr, Expr]
+    object Div extends ParserBridge2[Expr, Expr, Expr]
+    object Mod extends ParserBridge2[Expr, Expr, Expr]
+    object Add extends ParserBridge2[Expr, Expr, Expr]
+    object Sub extends ParserBridge2[Expr, Expr, Expr]
+    object Greater extends ParserBridge2[Expr, Expr, Expr]
+    object GreaterEq extends ParserBridge2[Expr, Expr, Expr]
+    object Less extends ParserBridge2[Expr, Expr, Expr]
+    object LessEq extends ParserBridge2[Expr, Expr, Expr]
+    object Eq extends ParserBridge2[Expr, Expr, Expr]
+    object Neq extends ParserBridge2[Expr, Expr, Expr]
+    object And extends ParserBridge2[Expr, Expr, Expr]
+    object Or extends ParserBridge2[Expr, Expr, Expr]
 
-    object IntLiteral extends generic.ParserBridge1[Int, Expr]
-    object BoolLiteral extends generic.ParserBridge1[Boolean, Expr]
-    object CharLiteral extends generic.ParserBridge1[Char, Expr]
-    object StrLiteral extends generic.ParserBridge1[String, Expr]
-    object Identifier extends generic.ParserBridge1[String, Expr]
-    object ArrayElem extends generic.ParserBridge2[String, List[Expr], Expr]
+    object IntLiteral extends ParserBridge1[Int, Expr]
+    object BoolLiteral extends ParserBridge1[Boolean, Expr]
+    object CharLiteral extends ParserBridge1[Char, Expr]
+    object StrLiteral extends ParserBridge1[String, Expr]
+    object Identifier extends ParserBridge1[String, Expr]
+    object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
 
-    object Fst extends generic.ParserBridge1[Expr, Expr]
-    object Snd extends generic.ParserBridge1[Expr, Expr]
+    object Fst extends ParserBridge1[Expr, Expr]
+    object Snd extends ParserBridge1[Expr, Expr]
 
-    object ArrayLiter extends generic.ParserBridge1[List[Expr], Expr]
-    object NewPair extends generic.ParserBridge2[Expr, Expr, Expr]
-    object Call extends generic.ParserBridge2[String, List[Expr], Expr]
+    object ArrayLiter extends ParserBridge1[List[Expr], Expr]
+    object NewPair extends ParserBridge2[Expr, Expr, Expr]
+    object Call extends ParserBridge2[String, List[Expr], Expr]
   }
 
   enum Type {
@@ -119,17 +141,22 @@ object parse_tree {
 
   case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: List[Stmt[T]])
   object Program extends RawParserBridge2[List[Func[Scopeable.Raw]], List[Stmt[Scopeable.Raw]], Program[Scopeable.Raw]] {
-    def apply(x: List[Func[Scopeable.Raw]], y: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Program[Scopeable.Raw]]) = Program[Scopeable.Raw](x, y)
+    def apply(functions: List[Func[Scopeable.Raw]], statements: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Program[Scopeable.Raw]]): Program[Scopeable.Raw] =
+      Program[Scopeable.Raw](functions, statements)
   }
+
   case class Func[T <: Scopeable](
       t: Type,
       ident: String,
       params: List[Param],
       stmts: List[Stmt[T]]
   )
+
   object Func extends RawParserBridge4[Type, String, List[Param], List[Stmt[Scopeable.Raw]], Func[Scopeable.Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Func[Scopeable.Raw]]) = Func[Scopeable.Raw](x1, x2, x3, x4)
+    def apply(x1: Type, x2: String, x3: List[Param], x4: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Func[Scopeable.Raw]]) =
+      Func[Scopeable.Raw](x1, x2, x3, x4)
   }
+
   case class Param(t: Type, ident: String)
   object Param extends generic.ParserBridge2[Type, String, Param]
 
