@@ -38,6 +38,10 @@ object symbol {
         val thenScope = createScope(thenBranch, parent)
         val elseScope = createScope(elseBranch, parent)
         Stmt.If(cond, thenScope, elseScope).asInstanceOf[Stmt[Scoped]]
+
+      case Stmt.While(cond, body) =>
+        val bodyScope = createScope(body, parent)
+        Stmt.While(cond, bodyScope).asInstanceOf[Stmt[Scoped]]
     }
   }
 }
