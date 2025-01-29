@@ -11,5 +11,9 @@ object symbol {
     }, createScope(original.stmts, scope))
   }
 
-  def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = ???
+  def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = {
+    x.map {
+      case Stmt.Skip => Stmt.Skip
+    }
+  }
 }
