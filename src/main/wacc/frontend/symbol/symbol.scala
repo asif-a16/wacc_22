@@ -16,7 +16,7 @@ object symbol {
       case Stmt.Skip => Stmt.Skip
       case Stmt.Declare(t, ident, rvalue) =>
         val symbol = Symbol(t)
-        val newScope = parent.add(ident, symbol)
+        parent.add(ident, symbol)
         Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]]
       
       case Stmt.Asgn(l, r) =>
