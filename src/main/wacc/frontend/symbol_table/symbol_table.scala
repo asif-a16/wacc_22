@@ -6,14 +6,14 @@ import scala.collection.mutable
 
 object symbol_table {
   def symbol_table(original: Program[Raw]): Program[Scoped] = {
-    val scope = Scope(mutable.Map())
+    val scope: Scope = mutable.Map()
     Program[Scoped](original.funcs.map { f =>
       Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) 
     }, createScope(original.stmts, scope))
   }
 
   def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = {
-    val currentScopeMap = parent.table.clone()
+    val currentScopeMap = parent.clone()
     x.map {
       case Stmt.Skip => Stmt.Skip
       case Stmt.Declare(t, ident, rvalue) =>
@@ -24,7 +24,7 @@ object symbol_table {
       case Stmt.Asgn(l, r) =>
         l match {
           case Expr.Identifier(ident) =>
-            if (!parent.table.contains(ident)) {
+            if (!parent.contains(ident)) {
               println(s"$ident where")
             }
         }

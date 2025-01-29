@@ -9,7 +9,7 @@ import scala.collection.mutable
 
 object parse_tree {
   case class Symbol(ty: Type)
-  case class Scope(table: mutable.Map[String, Symbol])
+  type Scope = mutable.Map[String, Symbol]
 
   trait Scopeable {
     type StmtType <: Scopeable
@@ -21,7 +21,7 @@ object parse_tree {
       type StmtType = Raw
     }
 
-    class Scoped(val stmts: List[Stmt[Scoped]], scope: Scope) extends Scopeable {
+    class Scoped(val stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
       type StmtType = Scoped
     }
   }
