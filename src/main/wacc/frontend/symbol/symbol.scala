@@ -14,6 +14,19 @@ object symbol {
   def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = {
     x.map {
       case Stmt.Skip => Stmt.Skip
+      case Stmt.Declare(t, ident, rvalue) =>
+        val symbol = Symbol(t)
+        val newScope = parent.add(ident, symbol)
+        Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]]
+      
+      case Stmt.Asgn(l, r) =>
+        l match {
+          case Expr.Identifier(ident) =>
+            if (!parent.table.contains(ident)) {
+              println(s"$ident where")
+            }
+        }
+        Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]]
     }
   }
 }
