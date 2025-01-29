@@ -2,7 +2,6 @@ package wacc.frontend.symbol
 
 import wacc.frontend.parser.parse_tree.*
 import wacc.frontend.parser.parse_tree.Scopeable.*
-import scala.collection.immutable.HashMapBuilder
 
 object symbol_table {
   def symbol_table(original: Program[Raw]): Program[Scoped] = {
@@ -13,41 +12,21 @@ object symbol_table {
   }
 
   def createScope(x: Raw, parent: Scope): Scoped = {
-    val currentScope = parent.clone()
+    val cur = Map.newBuilder[String, Symbol]
     val scopedStmts = x.stmts.map {
-      case Stmt.Skip => Stmt.Skip
       case Stmt.Declare(t, ident, rvalue) =>
-        currentScope(ident) = Symbol(t)
-        Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]]
-      
-      case Stmt.Asgn(l, r) =>
-        l match {
-          case Expr.Identifier(ident) =>
-            if (!parent.contains(ident)) {
-              println(s"$ident soon")
-            }
-        }
-        Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]]
+        cur += (ident -> Symbol(t))
+        Stmt.Declare(t, ident, rvalue)
 
-      case Stmt.Read(l) => Stmt.Read(l).asInstanceOf[Stmt[Scoped]]
-      case Stmt.Free(e) => Stmt.Free(e).asInstanceOf[Stmt[Scoped]]
-      case Stmt.Return(e) => Stmt.Return(e).asInstanceOf[Stmt[Scoped]]
-      case Stmt.Exit(e) => Stmt.Exit(e).asInstanceOf[Stmt[Scoped]]
-      case Stmt.Print(e) => Stmt.Print(e).asInstanceOf[Stmt[Scoped]]
-      case Stmt.Println(e) => Stmt.Println(e).asInstanceOf[Stmt[Scoped]]
       case Stmt.If(cond, thenBranch, elseBranch) =>
-        val thenScope = createScope(thenBranch, parent)
-        val elseScope = createScope(elseBranch, parent)
-        Stmt.If(cond, thenScope, elseScope).asInstanceOf[Stmt[Scoped]]
+        val thenScope = createScope(thenBranch, cur.result)
+        val elseScope = createScope(elseBranch, cur.result)
+        Stmt.If(cond, thenScope, elseScope)
 
-      case Stmt.While(cond, body) =>
-        val bodyScope = createScope(body, parent)
-        Stmt.While(cond, bodyScope).asInstanceOf[Stmt[Scoped]]
-
-      case Stmt.Begin(body) =>
-        val bodyScope = createScope(body, parent)
-        Stmt.Begin(bodyScope).asInstanceOf[Stmt[Scoped]]
-    }
-    return Scoped(scopedStmts, currentScope)
+      case Stmt.While(cond, body) => Stmt.While(cond, createScope(body, cur.result))
+      case Stmt.Begin(body) => Stmt.Begin(createScope(body, cur.result))
+      case stmt => stmt
+    }.map(_.asInstanceOf[Stmt[Scoped]])
+    return Scoped(scopedStmts, parent ++ cur.result)
   }
 }
