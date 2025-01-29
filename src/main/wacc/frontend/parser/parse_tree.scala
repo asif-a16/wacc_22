@@ -5,15 +5,11 @@ import parsley.lift._
 import parsley.generic.ParserSingletonBridge
 import parsley.Parsley
 import wacc.frontend.parser.parse_tree._
+import scala.collection.mutable
 
 object parse_tree {
   case class Symbol(ty: Type)
-  case class Scope(table: scala.collection.mutable.Map[String, Symbol]) {
-    def add(ident: String, symbol: Symbol): Scope = {
-      val newTable = table + (ident -> symbol)
-      this.copy(table = newTable)
-    }
-  }
+  case class Scope(table: mutable.Map[String, Symbol])
 
   trait Scopeable {
     type StmtType <: Scopeable

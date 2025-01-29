@@ -2,22 +2,23 @@ package wacc.frontend.symbol
 
 import wacc.frontend.parser.parse_tree.*
 import wacc.frontend.parser.parse_tree.Scopeable.*
+import scala.collection.mutable
 
-object symbol {
-  def symbol(original: Program[Raw]): Program[Scoped] = {
-    val scope = Scope(scala.collection.mutable.Map())
+object symbol_table {
+  def symbol_table(original: Program[Raw]): Program[Scoped] = {
+    val scope = Scope(mutable.Map())
     Program[Scoped](original.funcs.map { f =>
       Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) 
     }, createScope(original.stmts, scope))
   }
 
   def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = {
-    val currentScope = parent.copy()
+    val currentScopeMap = parent.table.clone()
     x.map {
       case Stmt.Skip => Stmt.Skip
       case Stmt.Declare(t, ident, rvalue) =>
         val symbol = Symbol(t)
-        currentScope.add(ident, symbol)
+        currentScopeMap(ident) = symbol
         Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]]
       
       case Stmt.Asgn(l, r) =>
