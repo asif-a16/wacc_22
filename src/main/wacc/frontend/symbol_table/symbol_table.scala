@@ -8,17 +8,16 @@ object symbol_table {
   def symbol_table(original: Program[Raw]): Program[Scoped] = {
     val scope: Scope = mutable.Map()
     Program[Scoped](original.funcs.map { f =>
-      Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) 
-    }, createScope(original.stmts, scope))
+       Func[Scoped](f.t, f.ident, f.params, Scoped(createScope(f.stmts, scope), scope)) },
+        createScope(original.stmts, scope))
   }
 
   def createScope(x: List[Stmt[Raw]], parent: Scope): List[Stmt[Scoped]] = {
-    val currentScopeMap = parent.clone()
-    x.map {
+    val currentScope = parent.clone()
+    val scopedStmts = x.map {
       case Stmt.Skip => Stmt.Skip
       case Stmt.Declare(t, ident, rvalue) =>
-        val symbol = Symbol(t)
-        currentScopeMap(ident) = symbol
+        currentScope(ident) = Symbol(t)
         Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]]
       
       case Stmt.Asgn(l, r) =>
@@ -49,5 +48,6 @@ object symbol_table {
         val bodyScope = createScope(body, parent)
         Stmt.Begin(bodyScope).asInstanceOf[Stmt[Scoped]]
     }
+    return scopedStmts
   }
 }

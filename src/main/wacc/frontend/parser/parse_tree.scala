@@ -150,7 +150,7 @@ object parse_tree {
       t: Type,
       ident: String,
       params: List[Param],
-      stmts: List[Stmt[T]]
+      stmts: T
   )
 
   object Func extends RawParserBridge4[Type, String, List[Param], List[Stmt[Scopeable.Raw]], Func[Scopeable.Raw]] {
