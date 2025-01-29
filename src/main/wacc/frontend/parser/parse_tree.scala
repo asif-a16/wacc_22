@@ -149,23 +149,32 @@ object parse_tree {
   }
 
   object Stmt {
-    object Declare
-        extends generic.ParserBridge3[Type, String, Expr, Stmt[Scopeable.Raw]] 
-    object Asgn extends generic.ParserBridge2[Expr, Expr, Stmt[Scopeable.Raw]]
-    object Read extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Free extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Return extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Exit extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Print extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Println extends generic.ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object If extends generic.ParserBridge3[Expr, List[Stmt[Scopeable.Raw]], List[Stmt[Scopeable.Raw]], Stmt[Scopeable.Raw]] {
-      def apply(x1: Expr, x2: List[Stmt[Scopeable.Raw]], x3: List[Stmt[Scopeable.Raw]]): Stmt[Scopeable.Raw] = If[Scopeable.Raw](x1, x2, x3)
+    import generic._
+    type StmtRaw = Stmt[Scopeable.Raw]
+    type StmtList = List[StmtRaw]
+
+    object Declare extends ParserBridge3[Type, String, Expr, StmtRaw]
+    object Asgn extends ParserBridge2[Expr, Expr, StmtRaw]
+    object Read extends ParserBridge1[Expr, StmtRaw]
+    object Free extends ParserBridge1[Expr, StmtRaw]
+    object Return extends ParserBridge1[Expr, StmtRaw]
+    object Exit extends ParserBridge1[Expr, StmtRaw]
+    object Print extends ParserBridge1[Expr, StmtRaw]
+    object Println extends ParserBridge1[Expr, StmtRaw]
+
+    object If extends ParserBridge3[Expr, StmtList, StmtList, StmtRaw] {
+      def apply(cond: Expr, thenBranch: StmtList, elseBranch: StmtList): StmtRaw =
+        If[Scopeable.Raw](cond, thenBranch, elseBranch)
     }
-    object While extends generic.ParserBridge2[Expr, List[Stmt[Scopeable.Raw]], Stmt[Scopeable.Raw]] {
-      def apply(x1: Expr, x2: List[Stmt[Scopeable.Raw]]): Stmt[Scopeable.Raw] = While[Scopeable.Raw](x1, x2)
+
+    object While extends ParserBridge2[Expr, StmtList, StmtRaw] {
+      def apply(cond: Expr, body: StmtList): StmtRaw =
+        While[Scopeable.Raw](cond, body)
     }
-    object Begin extends generic.ParserBridge1[List[Stmt[Scopeable.Raw]], Stmt[Scopeable.Raw]] {
-      def apply(x1: List[Stmt[Scopeable.Raw]]): Stmt[Scopeable.Raw] = Begin[Scopeable.Raw](x1)
+
+    object Begin extends ParserBridge1[StmtList, StmtRaw] {
+      def apply(body: StmtList): StmtRaw =
+        Begin[Scopeable.Raw](body)
     }
   }
 }
