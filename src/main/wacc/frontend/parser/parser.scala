@@ -25,8 +25,8 @@ object parser {
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
-    case Begin(b) => b.exists(isReturning)
+    case If(_, t, e) => t.stmts.exists(isReturning) && e.stmts.exists(isReturning)
+    case Begin(b) => b.stmts.exists(isReturning)
     case _ => false
   }
 
@@ -36,13 +36,13 @@ object parser {
   // TODO: Reconsider this atomic
   private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
   private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
-      case _ :+ stmt if !isReturning(stmt) => Seq("Cannot have a function without a return statement")
+      case raw if !isReturning(raw.stmts.last) => Seq("Cannot have a function without a return statement")
     }) <~ "end"
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";")
+  private lazy val stmts: Parsley[Raw] = sepBy1(stmt, ";").map(Raw.apply)
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, "=" ~> rvalue)
     | Asgn(lvalue, "=" ~> rvalue)

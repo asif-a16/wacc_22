@@ -19,6 +19,7 @@ object parse_tree {
   object Scopeable {
     class Raw(val stmts: List[Stmt[Raw]]) extends Scopeable {
       type StmtType = Raw
+
     }
 
     class Scoped(val stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
@@ -140,9 +141,9 @@ object parse_tree {
     object TPair extends generic.ParserBridge2[Type, Type, Type]
   }
 
-  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: List[Stmt[T]])
-  object Program extends RawParserBridge2[List[Func[Scopeable.Raw]], List[Stmt[Scopeable.Raw]], Program[Scopeable.Raw]] {
-    def apply(functions: List[Func[Scopeable.Raw]], statements: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Program[Scopeable.Raw]]): Program[Scopeable.Raw] =
+  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T)
+  object Program extends RawParserBridge2[List[Func[Scopeable.Raw]], Scopeable.Raw, Program[Scopeable.Raw]] {
+    def apply(functions: List[Func[Scopeable.Raw]], statements: Scopeable.Raw)(implicit ev: HasScopeable[Program[Scopeable.Raw]]): Program[Scopeable.Raw] =
       Program[Scopeable.Raw](functions, statements)
   }
 
@@ -153,8 +154,8 @@ object parse_tree {
       stmts: T
   )
 
-  object Func extends RawParserBridge4[Type, String, List[Param], List[Stmt[Scopeable.Raw]], Func[Scopeable.Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: List[Stmt[Scopeable.Raw]])(implicit ev: HasScopeable[Func[Scopeable.Raw]]) =
+  object Func extends RawParserBridge4[Type, String, List[Param], Scopeable.Raw, Func[Scopeable.Raw]] {
+    def apply(x1: Type, x2: String, x3: List[Param], x4: Scopeable.Raw)(implicit ev: HasScopeable[Func[Scopeable.Raw]]) =
       Func[Scopeable.Raw](x1, x2, x3, x4)
   }
 
@@ -171,15 +172,14 @@ object parse_tree {
     case Exit(e: Expr) extends Stmt[Nothing]
     case Print(e: Expr) extends Stmt[Nothing]
     case Println(e: Expr) extends Stmt[Nothing]
-    case If[T <: Scopeable](e: Expr, stmt1: List[Stmt[T]], stmt2: List[Stmt[T]]) extends Stmt[T]
-    case While[T <: Scopeable](e: Expr, stmt: List[Stmt[T]]) extends Stmt[T]
-    case Begin[T <: Scopeable](stmt: List[Stmt[T]]) extends Stmt[T]
+    case If[T <: Scopeable](e: Expr, stmt1: T, stmt2: T) extends Stmt[T]
+    case While[T <: Scopeable](e: Expr, stmt: T) extends Stmt[T]
+    case Begin[T <: Scopeable](stmt: T) extends Stmt[T]
   }
 
   object Stmt {
     import generic._
     type StmtRaw = Stmt[Scopeable.Raw]
-    type StmtList = List[StmtRaw]
 
     object Declare extends ParserBridge3[Type, String, Expr, StmtRaw]
     object Asgn extends ParserBridge2[Expr, Expr, StmtRaw]
@@ -190,18 +190,18 @@ object parse_tree {
     object Print extends ParserBridge1[Expr, StmtRaw]
     object Println extends ParserBridge1[Expr, StmtRaw]
 
-    object If extends ParserBridge3[Expr, StmtList, StmtList, StmtRaw] {
-      def apply(cond: Expr, thenBranch: StmtList, elseBranch: StmtList): StmtRaw =
+    object If extends ParserBridge3[Expr, Scopeable.Raw, Scopeable.Raw, StmtRaw] {
+      def apply(cond: Expr, thenBranch: Scopeable.Raw, elseBranch: Scopeable.Raw): StmtRaw =
         If[Scopeable.Raw](cond, thenBranch, elseBranch)
     }
 
-    object While extends ParserBridge2[Expr, StmtList, StmtRaw] {
-      def apply(cond: Expr, body: StmtList): StmtRaw =
+    object While extends ParserBridge2[Expr, Scopeable.Raw, StmtRaw] {
+      def apply(cond: Expr, body: Scopeable.Raw): StmtRaw =
         While[Scopeable.Raw](cond, body)
     }
 
-    object Begin extends ParserBridge1[StmtList, StmtRaw] {
-      def apply(body: StmtList): StmtRaw =
+    object Begin extends ParserBridge1[Scopeable.Raw, StmtRaw] {
+      def apply(body: Scopeable.Raw): StmtRaw =
         Begin[Scopeable.Raw](body)
     }
   }
