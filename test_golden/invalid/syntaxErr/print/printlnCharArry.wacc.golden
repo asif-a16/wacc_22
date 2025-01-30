@@ -1,6 +1,6 @@
 Syntax error in printlnCharArry.wacc (12, 11):
   unexpected "['H',"
-  expected """, "'", "(", "false", "true", binary operator, identifier, integer, null, or unary operator
+  expected "(", binary operator, boolean literal, character literal, identifier, integer literal, null, string literal, or unary operator
   |begin
   |  println ['H','e','l','l','o',' ','W','o','r','l','d','!']
   |          ^^^^^
