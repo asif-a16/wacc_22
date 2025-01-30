@@ -92,9 +92,13 @@ object lexer {
       unaryOperators.map(_ -> Label("unary operator")).toMap ++
         binaryOperators.map(_ -> Label("binary operator")).toMap
 
-    /** @inheritdoc */
     override def labelIntegerSignedDecimal: LabelWithExplainConfig = Label(
       "integer"
+    )
+
+    override def labelEscapeEnd: LabelWithExplainConfig = LabelAndReason(
+      "valid escape sequences are: \\', \\\", \\\\, \\0, \\b, \\t, \\n, \\f, \\r",
+      "end of escape sequence"
     )
   }
 
