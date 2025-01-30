@@ -55,7 +55,7 @@ object parser {
     | Println("println" ~> expr)
     | Exit("exit" ~> expr)
     | Return("return" ~> expr)
-    | If("if" ~> expr, "then" ~> stmts, "else" ~> stmts) <~ "fi"
+    | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
     | While("while" ~> expr, "do" ~> stmts <~ "done")
     | "begin" ~> Begin(stmts) <~ "end"
 
@@ -111,4 +111,8 @@ object parser {
   private lazy val assignment = "=".label("assignment")
   private lazy val arrIndexS = "[".label("array index")
   private lazy val arrIndexE = "]"
+  private lazy val ifStart = "if"
+  private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
+  private lazy val ifElse = "else".explain("all if statements must have an else clause")
+  private lazy val ifFi = "fi".explain("unclosed if statement")
 }

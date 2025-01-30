@@ -1,6 +1,7 @@
 Syntax error in ifNothen.wacc (13, 3):
   unexpected "else"
   expected binary operator or then
+  the condition of an if statement must be closed with `then`
   |  if true 
   |  else
   |  ^^^^

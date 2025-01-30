@@ -1,6 +1,7 @@
 Syntax error in ifNoelse.wacc (15, 3):
   unexpected "fi"
   expected else or end
+  all if statements must have an else clause
   |    skip
   |  fi
   |  ^^
