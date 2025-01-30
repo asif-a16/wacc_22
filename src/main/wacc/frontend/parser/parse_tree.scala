@@ -5,7 +5,6 @@ import parsley.lift._
 import parsley.generic.ParserSingletonBridge
 import parsley.Parsley
 import wacc.frontend.parser.parse_tree._
-import scala.collection.mutable
 
 object parse_tree {
   case class Symbol(ty: Type)
@@ -24,6 +23,8 @@ object parse_tree {
 
     class Scoped(val stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
       type StmtType = Scoped
+
+      override def toString(): String = s"\n\nScoped(\n<<$stmts>>, <<$scope>>\n)\n\n"
     }
   }
 
