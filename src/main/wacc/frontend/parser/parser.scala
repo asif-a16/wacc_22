@@ -39,7 +39,7 @@ object parser {
   // TODO: Reconsider this atomic
   private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
   private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
-      case _ :+ stmt if !isReturning(stmt) => Seq("cannot have a function without a return statement")
+      case _ :+ stmt if !isReturning(stmt) => Seq("function missing return or exit statement")
     }) <~ "end"
 
   private lazy val params = sepBy(param, ",")
@@ -56,7 +56,7 @@ object parser {
     | Exit("exit" ~> expr)
     | Return("return" ~> expr)
     | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
-    | While("while" ~> expr, whileDo ~> stmts <~ whileDone)
+    | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
     | "begin" ~> Begin(stmts) <~ "end"
 
   private lazy val lvalue: Parsley[Expr] =
@@ -115,6 +115,7 @@ object parser {
   private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
   private lazy val ifElse = "else".explain("all if statements must have an else clause")
   private lazy val ifFi = "fi".explain("unclosed if statement")
+  private lazy val whileStart = "while"
   private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
 }

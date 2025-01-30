@@ -19,8 +19,9 @@ test:
   stage: test
   parallel:
     matrix:
-      - TEST: Codegen
-      - TEST: Syntax
+      - TEST: CodegenIntegration
+      - TEST: SyntaxIntegration
+      - TEST: SyntaxError
   script:
     - scala test . --require-tests --test-only *.$TEST*
   needs:
