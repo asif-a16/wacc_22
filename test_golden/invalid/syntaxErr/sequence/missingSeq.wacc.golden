@@ -1,6 +1,6 @@
 Syntax error in missingSeq.wacc (13, 3):
   unexpected "ski"
-  expected ";" or end
+  expected end
   |  skip
   |  skip 
   |  ^^^

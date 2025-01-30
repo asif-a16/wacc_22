@@ -45,7 +45,7 @@ object parser {
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";")
+  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";".label("end"))
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, "=" ~> rvalue)
     | Asgn(lvalue, "=" ~> rvalue)
