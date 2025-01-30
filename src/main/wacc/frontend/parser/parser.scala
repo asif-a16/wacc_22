@@ -39,7 +39,7 @@ object parser {
   // TODO: Reconsider this atomic
   private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
   private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
-      case _ :+ stmt if !isReturning(stmt) => Seq("function missing return or exit statement")
+      case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
     }) <~ "end"
 
   private lazy val params = sepBy(param, ",")
