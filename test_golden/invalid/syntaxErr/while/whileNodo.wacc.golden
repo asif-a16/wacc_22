@@ -1,0 +1,8 @@
+Syntax error in whileNodo.wacc (13, 5):
+  unexpected "sk"
+  expected binary operator or do
+  the condition of a while loop must be closed with `do`
+  |  while false
+  |    skip
+  |    ^^
+  |  done

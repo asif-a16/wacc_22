@@ -1,0 +1,7 @@
+Syntax error in functionMissingPType.wacc (12, 8):
+  unexpected "("
+  expected assignment
+  |begin
+  |  int f(x) is
+  |       ^
+  |    return 0 

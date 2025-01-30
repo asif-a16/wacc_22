@@ -1,0 +1,6 @@
+Syntax error in beginNoend.wacc (12, 1):
+  unexpected end of input
+  expected ";" or end
+  |begin skip
+  |
+  |^

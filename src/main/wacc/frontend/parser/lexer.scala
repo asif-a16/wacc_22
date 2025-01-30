@@ -3,11 +3,30 @@ package wacc.frontend.parser
 import parsley.Parsley
 import parsley.token.{Lexer, Basic, Unicode}
 import parsley.token.descriptions.*
+import parsley.token.errors.*
 
 object lexer {
 
   // Function used to exclude invalid characters from the lexer
-  private def isValidChar(char: Int) = char >= ' ' && char != '\'' && char != '\"' && char != '\\'
+  private def isValidChar(char: Int) =
+    char >= ' ' && char != '\'' && char != '\"' && char != '\\'
+
+  private val unaryOperators = Set("!", "-", "len", "ord", "chr")
+  private val binaryOperators = Set(
+    "&&",
+    "||",
+    "==",
+    "!=",
+    ">",
+    ">=",
+    "<",
+    "<=",
+    "+",
+    "-",
+    "*",
+    "/",
+    "%"
+  )
 
   private val desc = LexicalDesc.plain.copy(
     nameDesc = NameDesc.plain.copy(
@@ -20,25 +39,7 @@ object lexer {
       lineCommentStart = "#"
     ),
     symbolDesc = SymbolDesc.plain.copy(
-      hardOperators = Set(
-        "!",
-        "-",
-        "len",
-        "ord",
-        "chr",
-        "*",
-        "%",
-        "/",
-        "+",
-        ">",
-        ">=",
-        "<",
-        "<=",
-        "==",
-        "!=",
-        "&&",
-        "||"
-      ),
+      hardOperators = unaryOperators ++ binaryOperators,
       hardKeywords = Set(
         "begin",
         "end",
@@ -65,10 +66,12 @@ object lexer {
         "bool",
         "char",
         "string",
-        "pair"
+        "pair",
+        "true",
+        "false"
       )
     ),
-    textDesc = TextDesc.plain.copy( 
+    textDesc = TextDesc.plain.copy(
       escapeSequences = EscapeDesc.plain.copy(
         // Here we define the escape sequences that are valid in WACC
         escBegin = '\\',
@@ -86,7 +89,36 @@ object lexer {
       graphicCharacter = Unicode(isValidChar)
     )
   )
-  private val lexer = Lexer(desc)
+  private val errorConfig = new ErrorConfig {
+    override def labelSymbol: Map[String, LabelWithExplainConfig] =
+      unaryOperators.map(_ -> Label("unary operator")).toMap ++
+        binaryOperators.map(_ -> Label("binary operator")).toMap
+
+    override def labelIntegerSignedDecimal: LabelWithExplainConfig = Label(
+      "integer"
+    )
+
+    override def filterIntegerOutOfBounds(min: BigInt, max: BigInt, nativeRadix: Int): FilterConfig[BigInt] = new SpecializedMessage[BigInt] {
+        def message(n: BigInt) = Seq(n match {
+          case n if n < min => s"literal $n is smaller than min value of $min"
+          case n if n > max => s"literal $n is larger than max value of $max"
+          case _ => ""
+        })
+    }
+
+    override def labelEscapeEnd: LabelWithExplainConfig = LabelAndReason(
+      "valid escape sequences are: \\', \\\", \\\\, \\0, \\b, \\t, \\n, \\f, \\r",
+      "end of escape sequence"
+    )
+
+    override def filterCharNonAscii: VanillaFilterConfig[Int] = new Because[Int] {
+      override def reason(x: Int): String = s"`${x.toChar}` is not a valid ASCII character"
+    }
+    override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
+    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
+  }
+
+  private val lexer = Lexer(desc, errorConfig)
 
   // Integers are 32 bit signed integers
   val integer = lexer.lexeme.integer.decimal32

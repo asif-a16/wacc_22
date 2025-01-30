@@ -1,0 +1,7 @@
+Syntax error in functionNoReturn.wacc (11, 8):
+  unexpected "("
+  expected assignment
+  |begin
+  |  int f() is
+  |       ^
+  |    bool b = true 

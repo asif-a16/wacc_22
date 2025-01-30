@@ -1,11 +1,12 @@
 package wacc
 
-import scala.io.Source
 import wacc.frontend.parser.parse_tree.Program
 import wacc.frontend.parser.parse_tree.Scopeable
 import wacc.frontend.parser.parser
 import parsley.{Result, Success, Failure}
 import wacc.frontend.symbol.symbol_table._
+import java.io.File
+import wacc.error._
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
@@ -14,11 +15,18 @@ def main(args: Array[String]): Unit = {
     }
 }
 
-def compile(file: String): (Int, Result[String, Program[Scopeable.Scoped]]) = {
-    val source = Source.fromFile(file)
-    val input = try source.mkString finally source.close()
-    parser.parse(input) match {
-        case x@Success(value) => (0, Success(symbol_table(value)))
-        case x@Failure(err) => (100, x)
+def read: String => File = File(_)
+
+def parse(input: File): (Int, Result[CompilationError, Program[Scopeable.Raw]]) = {
+    parser.parse[CompilationError](input) match {
+        case scala.util.Success(y) => y match {
+            case Success(x) => (0, Success(x))
+            case Failure(err) => (100, Failure(err))
+        }
+        case _ => (300, Failure(CompilationError(ErrorType.IO, "Failed to parse file")))
     }
+}
+
+def compile: String => (Int, Result[CompilationError, Program[Scopeable.Raw]]) = {
+    parse compose read
 }

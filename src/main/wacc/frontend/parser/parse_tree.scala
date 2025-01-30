@@ -112,10 +112,18 @@ object parse_tree {
     object And extends ParserBridge2[Expr, Expr, Expr]
     object Or extends ParserBridge2[Expr, Expr, Expr]
 
-    object IntLiteral extends ParserBridge1[Int, Expr]
-    object BoolLiteral extends ParserBridge1[Boolean, Expr]
-    object CharLiteral extends ParserBridge1[Char, Expr]
-    object StrLiteral extends ParserBridge1[String, Expr]
+    object IntLiteral extends ParserBridge1[Int, Expr] {
+      override def labels: List[String] = List("integer literal")
+    }
+    object BoolLiteral extends ParserBridge1[Boolean, Expr] {
+      override def labels: List[String] = List("boolean literal")
+    }
+    object CharLiteral extends ParserBridge1[Char, Expr] {
+      override def labels: List[String] = List("character literal")
+    }
+    object StrLiteral extends ParserBridge1[String, Expr] {
+      override def labels: List[String] = List("string literal")
+    }
     object Identifier extends ParserBridge1[String, Expr]
     object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
 
