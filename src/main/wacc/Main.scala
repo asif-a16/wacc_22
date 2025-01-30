@@ -4,6 +4,7 @@ import wacc.frontend.parser.parse_tree.Program
 import wacc.frontend.parser.parse_tree.Scopeable
 import wacc.frontend.parser.parser
 import parsley.{Result, Success, Failure}
+import wacc.frontend.symbol.symbol_table._
 import java.io.File
 import wacc.error._
 

@@ -28,8 +28,8 @@ object parser {
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
-    case Begin(b) => b.exists(isReturning)
+    case If(_, t, e) => t.stmts.exists(isReturning) && e.stmts.exists(isReturning)
+    case Begin(b) => b.stmts.exists(isReturning)
     case _ => false
   }
 
@@ -45,7 +45,7 @@ object parser {
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";")
+  private lazy val stmts: Parsley[Raw] = sepBy1(stmt, ";").map(Raw.apply)
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, assignment ~> rvalue)
     | Asgn(lvalue, assignment ~> rvalue)
