@@ -4,4 +4,4 @@ Syntax error in mutualRecursionNoReturn.wacc (23, 9):
   |
   |  int r2(int y) is
   |        ^
-  |    print "r2: received " ;
+  |    print "r2: received " ;

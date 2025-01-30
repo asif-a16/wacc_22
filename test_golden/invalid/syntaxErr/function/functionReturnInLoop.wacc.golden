@@ -4,4 +4,4 @@ Syntax error in functionReturnInLoop.wacc (12, 8):
   |begin
   |  int f(int n) is
   |       ^
-  |    int i = 0;
+  |    int i = 0;

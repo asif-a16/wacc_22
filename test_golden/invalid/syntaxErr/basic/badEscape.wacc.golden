@@ -5,4 +5,4 @@ Syntax error in badEscape.wacc (12, 14):
   |begin
   |  char a = '\H'
   |             ^
-  |end
+  |end

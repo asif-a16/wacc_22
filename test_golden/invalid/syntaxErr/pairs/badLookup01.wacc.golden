@@ -1,7 +1,7 @@
 Syntax error in badLookup01.wacc (13, 11):
   unexpected keyword fst
-  expected "(", binary operator, boolean literal, character literal, identifier, integer literal, null, string literal, or unary operator
+  expected "(", boolean literal, character literal, identifier, integer literal, null, string literal, or unary operator
   | pair(int, char) p = newpair(10, 'a') ;
   |  println fst p
   |          ^^^
-  |end
+  |end

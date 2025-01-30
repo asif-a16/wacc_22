@@ -4,4 +4,4 @@ Syntax error in badComment.wacc (12, 7):
   |begin
   |  oops, this is supposed to be a comment
   |      ^
-  |  print "Hello World!\n"
+  |  print "Hello World!\n"

@@ -4,4 +4,4 @@ Syntax error in badlyPlaced.wacc (11, 1):
   |
   |int foo() is
   |^^^
-  |  return 42
+  |  return 42

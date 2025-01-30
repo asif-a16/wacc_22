@@ -4,4 +4,4 @@ Syntax error in whileNodo.wacc (13, 5):
   |  while false
   |    skip
   |    ^^
-  |  done
+  |  done

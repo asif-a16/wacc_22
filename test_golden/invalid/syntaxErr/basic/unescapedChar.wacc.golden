@@ -4,4 +4,4 @@ Syntax error in unescapedChar.wacc (12, 13):
   |begin
   |  char a = '"'
   |            ^
-  |end
+  |end

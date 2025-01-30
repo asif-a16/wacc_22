@@ -81,13 +81,13 @@ object parser {
         Not <# "!",
         // We want to make sure we are not negating an integer,
         // since that should be handled by IntLiteral.
-        notFollowedBy(integer) ~> (Neg <# "-"),
+        notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
         Len <# "len",
         Ord <# "ord",
         Chr <# "chr"
       ),
       Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
-      Ops(InfixL)(Add <# "+", Sub <# "-"),
+      Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
       Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
       Ops(InfixN)(Eq <# "==", Neq <# "!="),
       Ops(InfixR)(And <# "&&"),
