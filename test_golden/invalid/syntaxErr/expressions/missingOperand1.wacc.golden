@@ -1,6 +1,6 @@
 Syntax error in missingOperand1.wacc (12, 11):
   unexpected "*"
-  expected """, "'", "(", "+", "-", "[", "false", "true", binary operator, call, digit, fst, identifier, newpair, null, snd, or unary operator
+  expected """, "'", "(", "[", "false", "true", binary operator, call, fst, identifier, integer, newpair, null, snd, or unary operator
   |begin
   |  int b = * 6
   |          ^

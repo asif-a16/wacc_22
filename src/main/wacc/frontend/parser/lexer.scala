@@ -92,8 +92,9 @@ object lexer {
       unaryOperators.map(_ -> Label("unary operator")).toMap ++
         binaryOperators.map(_ -> Label("binary operator")).toMap
 
-    override def labelIntegerUnsignedNumber: LabelWithExplainConfig = Label(
-      "number"
+    /** @inheritdoc */
+    override def labelIntegerSignedDecimal: LabelWithExplainConfig = Label(
+      "integer"
     )
   }
 

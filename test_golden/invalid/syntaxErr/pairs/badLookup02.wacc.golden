@@ -1,6 +1,6 @@
 Syntax error in badLookup02.wacc (13, 11):
   unexpected keyword snd
-  expected """, "'", "(", "+", "-", "false", "true", binary operator, digit, identifier, null, or unary operator
+  expected """, "'", "(", "false", "true", binary operator, identifier, integer, null, or unary operator
   | pair(int, char) p = newpair(10, 'a') ;
   |  println snd p
   |          ^^^
