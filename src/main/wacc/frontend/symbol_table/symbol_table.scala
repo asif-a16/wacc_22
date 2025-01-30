@@ -6,12 +6,9 @@ import wacc.frontend.parser.parse_tree.Scopeable.*
 object symbol_table {
   def symbol_table(original: Program[Raw]): Program[Scoped] = {
     val scope: Scope = Map()
-    val s = Program[Scoped](original.funcs.map { f =>
+    Program[Scoped](original.funcs.map { f =>
        Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) },
         createScope(original.stmts, scope))
-
-    println(s)
-    s
   }
 
   def createScope(x: Raw, parent: Scope): Scoped = {
