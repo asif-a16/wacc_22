@@ -98,6 +98,14 @@ object lexer {
       "integer"
     )
 
+    override def filterIntegerOutOfBounds(min: BigInt, max: BigInt, nativeRadix: Int): FilterConfig[BigInt] = new SpecializedMessage[BigInt] {
+        def message(n: BigInt) = Seq(n match {
+          case n if n < min => s"literal $n is smaller than min value of $min"
+          case n if n > max => s"literal $n is larger than max value of $max"
+          case _ => ""
+        })
+    }
+
     override def labelEscapeEnd: LabelWithExplainConfig = LabelAndReason(
       "valid escape sequences are: \\', \\\", \\\\, \\0, \\b, \\t, \\n, \\f, \\r",
       "end of escape sequence"
