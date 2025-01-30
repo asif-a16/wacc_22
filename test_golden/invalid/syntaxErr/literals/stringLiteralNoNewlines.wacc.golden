@@ -1,6 +1,6 @@
 Syntax error in stringLiteralNoNewlines.wacc (12, 22):
   unexpected newline
-  expected """ or string character
+  expected string character or string literal end
   |begin
   |    string s = "hello
   |                     ^

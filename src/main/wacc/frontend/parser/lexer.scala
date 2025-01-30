@@ -110,6 +110,12 @@ object lexer {
       "valid escape sequences are: \\', \\\", \\\\, \\0, \\b, \\t, \\n, \\f, \\r",
       "end of escape sequence"
     )
+
+    override def filterCharNonAscii: VanillaFilterConfig[Int] = new Because[Int] {
+      override def reason(x: Int): String = s"`${x.toChar}` is not a valid ASCII character"
+    }
+    override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
+    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
   }
 
   private val lexer = Lexer(desc, errorConfig)
