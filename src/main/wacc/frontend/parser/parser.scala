@@ -45,7 +45,7 @@ object parser {
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";".label("end"))
+  private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";")
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, assignment ~> rvalue)
     | Asgn(lvalue, assignment ~> rvalue)
@@ -56,7 +56,7 @@ object parser {
     | Exit("exit" ~> expr)
     | Return("return" ~> expr)
     | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
-    | While("while" ~> expr, "do" ~> stmts <~ "done")
+    | While("while" ~> expr, whileDo ~> stmts <~ whileDone)
     | "begin" ~> Begin(stmts) <~ "end"
 
   private lazy val lvalue: Parsley[Expr] =
@@ -115,4 +115,6 @@ object parser {
   private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
   private lazy val ifElse = "else".explain("all if statements must have an else clause")
   private lazy val ifFi = "fi".explain("unclosed if statement")
+  private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
+  private lazy val whileDone = "done".explain("unclosed while loop")
 }

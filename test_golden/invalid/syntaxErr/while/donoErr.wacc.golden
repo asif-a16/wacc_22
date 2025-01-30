@@ -1,6 +1,7 @@
 Syntax error in donoErr.wacc (14, 3):
   unexpected "dono"
-  expected done or end
+  expected ";" or done
+  unclosed while loop
   |    skip
   |  dono
   |  ^^^^

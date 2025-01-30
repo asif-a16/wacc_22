@@ -1,6 +1,6 @@
 Syntax error in ifNofi.wacc (17, 1):
   unexpected "en"
-  expected end or fi
+  expected ";" or fi
   unclosed if statement
   |    skip
   |end

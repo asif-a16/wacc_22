@@ -66,7 +66,9 @@ object lexer {
         "bool",
         "char",
         "string",
-        "pair"
+        "pair",
+        "true",
+        "false"
       )
     ),
     textDesc = TextDesc.plain.copy(
