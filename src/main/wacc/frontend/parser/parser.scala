@@ -86,12 +86,12 @@ object parser {
         Ord <# "ord",
         Chr <# "chr"
       ),
-      Ops(InfixL)(Mul <# "*".label("operator"), Mod <# "%".label("operator"), Div <# "/".label("operator")),
-      Ops(InfixL)(Add <# "+".label("operator"), Sub <# "-".label("operator")),
-      Ops(InfixN)(Greater <# ">".label("operator"), GreaterEq <# ">=".label("operator"), Less <# "<".label("operator"), LessEq <# "<=".label("operator")),
-      Ops(InfixN)(Eq <# "==".label("operator"), Neq <# "!=".label("operator")),
-      Ops(InfixR)(And <# "&&".label("operator")),
-      Ops(InfixR)(Or <# "||".label("operator"))
+      Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
+      Ops(InfixL)(Add <# "+", Sub <# "-"),
+      Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
+      Ops(InfixN)(Eq <# "==", Neq <# "!="),
+      Ops(InfixR)(And <# "&&"),
+      Ops(InfixR)(Or <# "||")
     )
 
   private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))

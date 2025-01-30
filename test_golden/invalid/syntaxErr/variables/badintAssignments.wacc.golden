@@ -1,6 +1,6 @@
 Syntax error in badintAssignments.wacc (12, 14):
   unexpected "0"
-  expected ";", end, or operator
+  expected ";", binary operator, or end
   |begin
   |  int x = 22 0 ;
   |             ^

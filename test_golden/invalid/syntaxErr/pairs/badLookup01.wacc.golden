@@ -1,6 +1,6 @@
 Syntax error in badLookup01.wacc (13, 11):
   unexpected keyword fst
-  expected !, """, "'", "(", "+", "-", "false", "true", -, chr, digit, identifier, len, null, or ord
+  expected """, "'", "(", "+", "-", "false", "true", binary operator, digit, identifier, null, or unary operator
   | pair(int, char) p = newpair(10, 'a') ;
   |  println fst p
   |          ^^^

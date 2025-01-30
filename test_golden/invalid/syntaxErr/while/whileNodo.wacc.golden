@@ -1,6 +1,6 @@
 Syntax error in whileNodo.wacc (13, 5):
   unexpected "sk"
-  expected do or operator
+  expected binary operator or do
   |  while false
   |    skip
   |    ^^
