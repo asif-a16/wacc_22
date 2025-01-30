@@ -1,8 +1,10 @@
 # This file is auto generated.
 # It is required to allow more fine grained test controls if required.
 
-semantic:
+scopes:
+- name: semantic
   expected: 200
+  should: fail
   suites:
   - name: while
     tests:
@@ -108,8 +110,9 @@ semantic:
     - invalid/semanticErr/variables/basicTypeErr01.wacc
     - invalid/semanticErr/variables/undeclaredVar.wacc
     - invalid/semanticErr/variables/basicTypeErr11.wacc
-syntax:
+- name: syntax
   expected: 100
+  should: fail
   suites:
   - name: while
     tests:
@@ -192,7 +195,8 @@ syntax:
     - invalid/syntaxErr/variables/badintAssignments2.wacc
     - invalid/syntaxErr/variables/badintAssignments1.wacc
     - invalid/syntaxErr/variables/bigIntAssignment.wacc
-codegen:
+- name: codegen
+  should: succeed
   expected: 0
   suites:
   - name: while
@@ -211,10 +215,8 @@ codegen:
     - valid/while/whileBoolFlip.wacc
   - name: runtimeErr
     tests:
-    - valid/runtimeErr/badChar
     - valid/runtimeErr/badChar/tooBigChr.wacc
     - valid/runtimeErr/badChar/negativeChr.wacc
-    - valid/runtimeErr/integerOverflow
     - valid/runtimeErr/integerOverflow/intWayOverflow.wacc
     - valid/runtimeErr/integerOverflow/intnegateOverflow4.wacc
     - valid/runtimeErr/integerOverflow/intmultOverflow.wacc
@@ -223,7 +225,6 @@ codegen:
     - valid/runtimeErr/integerOverflow/intJustOverflow.wacc
     - valid/runtimeErr/integerOverflow/intnegateOverflow3.wacc
     - valid/runtimeErr/integerOverflow/intUnderflow.wacc
-    - valid/runtimeErr/nullDereference
     - valid/runtimeErr/nullDereference/setNull2.wacc
     - valid/runtimeErr/nullDereference/useNull1.wacc
     - valid/runtimeErr/nullDereference/setNull1.wacc
@@ -231,11 +232,9 @@ codegen:
     - valid/runtimeErr/nullDereference/useNull2.wacc
     - valid/runtimeErr/nullDereference/readNull1.wacc
     - valid/runtimeErr/nullDereference/readNull2.wacc
-    - valid/runtimeErr/arrayOutOfBounds
     - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
     - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
     - valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
-    - valid/runtimeErr/divideByZero
     - valid/runtimeErr/divideByZero/divZero.wacc
     - valid/runtimeErr/divideByZero/divideByZero.wacc
     - valid/runtimeErr/divideByZero/modByZero.wacc
@@ -264,7 +263,6 @@ codegen:
   - name: IO
     tests:
     - valid/IO/IOSequence.wacc
-    - valid/IO/read
     - valid/IO/read/echoPuncChar.wacc
     - valid/IO/read/readAtEof.wacc
     - valid/IO/read/echoBigInt.wacc
@@ -273,7 +271,6 @@ codegen:
     - valid/IO/read/echoBigNegInt.wacc
     - valid/IO/read/read.wacc
     - valid/IO/read/echoInt.wacc
-    - valid/IO/print
     - valid/IO/print/printCharAsString.wacc
     - valid/IO/print/print.wacc
     - valid/IO/print/multipleStringsAssignment.wacc
@@ -339,12 +336,10 @@ codegen:
     - valid/array/lenArrayIndex.wacc
   - name: basic
     tests:
-    - valid/basic/exit
     - valid/basic/exit/exitWrap.wacc
     - valid/basic/exit/exitBasic.wacc
     - valid/basic/exit/exit-1.wacc
     - valid/basic/exit/exitBasic2.wacc
-    - valid/basic/skip
     - valid/basic/skip/skip.wacc
     - valid/basic/skip/comment.wacc
     - valid/basic/skip/commentInLine.wacc
@@ -414,7 +409,6 @@ codegen:
     - valid/advanced/binarySortTree.wacc
   - name: function
     tests:
-    - valid/function/nested_functions
     - valid/function/nested_functions/fixedPointRealArithmetic.wacc
     - valid/function/nested_functions/mutualRecursion.wacc
     - valid/function/nested_functions/printTriangle.wacc
@@ -423,7 +417,6 @@ codegen:
     - valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
     - valid/function/nested_functions/printInputTriangle.wacc
-    - valid/function/simple_functions
     - valid/function/simple_functions/sameArgName.wacc
     - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc

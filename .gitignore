@@ -3,5 +3,6 @@
 .scala-build/
 .vscode/
 cs
-testing/
-wacc-compiler
+wacc-compiler*
+PowerShell*7.4.6/
+.idea

@@ -1,5 +1,10 @@
-default:
-  image: ts1223/wacc-ci-22:frontend
+variables:
+  GIT_SUBMODULE_STRATEGY: recursive
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - .scala-build
 
 stages:
   - compile
@@ -8,19 +13,15 @@ stages:
 compile:
   stage: compile
   script:
-    - scala --power package . --server=false --jvm system --graalvm-jvm-id graalvm-java21 --native-image --force -o wacc-compiler
-  artifacts:
-    paths:
-      - wacc-compiler
+    - scala compile .
   
 test:
   stage: test
   parallel:
     matrix:
-      - TEST: syntax none
-      - TEST: semantic none
-      - TEST: codegen none
+      - TEST: CodegenIntegration
+      - TEST: SyntaxIntegration
   script:
-    - ./test $TEST
+    - scala test . --require-tests --test-only *.$TEST*
   needs:
     - compile
