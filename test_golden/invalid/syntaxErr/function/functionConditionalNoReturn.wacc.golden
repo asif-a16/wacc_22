@@ -1,6 +1,6 @@
 Syntax error in functionConditionalNoReturn.wacc (11, 10):
   unexpected "("
-  expected "="
+  expected assignment
   |begin
   |  bool f ( bool b ) is
   |         ^

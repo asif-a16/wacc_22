@@ -1,6 +1,6 @@
 Syntax error in functionReturnInLoop.wacc (12, 8):
   unexpected "("
-  expected "="
+  expected assignment
   |begin
   |  int f(int n) is
   |       ^

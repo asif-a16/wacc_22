@@ -1,6 +1,6 @@
 Syntax error in whilErr.wacc (12, 8):
   unexpected "f"
-  expected "=" or "["
+  expected array index or assignment
   |begin
   |  whil false do
   |       ^

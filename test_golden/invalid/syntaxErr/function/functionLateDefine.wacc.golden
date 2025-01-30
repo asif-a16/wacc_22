@@ -1,6 +1,6 @@
 Syntax error in functionLateDefine.wacc (17, 8):
   unexpected "("
-  expected "="
+  expected assignment
   |  println x ;
   |  int g() is
   |       ^

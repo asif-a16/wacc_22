@@ -1,6 +1,6 @@
 Syntax error in functionScopeDef.wacc (13, 10):
   unexpected "("
-  expected "="
+  expected assignment
   |  begin
   |    int f() is
   |         ^

@@ -1,6 +1,6 @@
 Syntax error in badComment.wacc (12, 7):
   unexpected ","
-  expected "=" or "["
+  expected array index or assignment
   |begin
   |  oops, this is supposed to be a comment
   |      ^

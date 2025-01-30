@@ -1,6 +1,6 @@
 Syntax error in badComment2.wacc (12, 20):
   unexpected "I"
-  expected "=" or "["
+  expected array index or assignment
   |begin
   |  int x = 10 ; can I put in-line comments after the ';'?
   |                   ^

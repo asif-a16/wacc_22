@@ -1,6 +1,6 @@
 Syntax error in funcExpr.wacc (15, 12):
   unexpected "()"
-  expected "[", binary operator, or end
+  expected array index, binary operator, or end
   |  end
   |  int x = f() + f()
   |           ^^

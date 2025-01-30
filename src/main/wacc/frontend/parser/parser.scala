@@ -47,8 +47,8 @@ object parser {
 
   private lazy val stmts: Parsley[List[Stmt[Raw]]] = sepBy1(stmt, ";".label("end"))
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
-    | Declare(anyType, ident, "=" ~> rvalue)
-    | Asgn(lvalue, "=" ~> rvalue)
+    | Declare(anyType, ident, assignment ~> rvalue)
+    | Asgn(lvalue, assignment ~> rvalue)
     | Read("read" ~> lvalue)
     | Free("free" ~> expr)
     | Print("print" ~> expr)
@@ -94,7 +94,7 @@ object parser {
       Ops(InfixR)(Or <# "||")
     )
 
-  private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))
+  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
   private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 
@@ -106,4 +106,9 @@ object parser {
     | "string" #> TString
   private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
   private lazy val pairElemType = "pair" #> TErasedPair | anyType
+
+
+  private lazy val assignment = "=".label("assignment")
+  private lazy val arrIndexS = "[".label("array index")
+  private lazy val arrIndexE = "]"
 }

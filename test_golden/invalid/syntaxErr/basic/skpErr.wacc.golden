@@ -1,6 +1,6 @@
 Syntax error in skpErr.wacc (11, 11):
   unexpected "e"
-  expected "=" or "["
+  expected array index or assignment
   |
   |begin skp end
   |          ^

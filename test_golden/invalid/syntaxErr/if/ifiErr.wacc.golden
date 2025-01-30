@@ -1,6 +1,6 @@
 Syntax error in ifiErr.wacc (12, 7):
   unexpected "t"
-  expected "=" or "["
+  expected array index or assignment
   |begin
   |  ifi true 
   |      ^

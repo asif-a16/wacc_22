@@ -1,6 +1,6 @@
 Syntax error in functionMissingType.wacc (12, 4):
   unexpected "("
-  expected "=" or "["
+  expected array index or assignment
   |begin
   |  f() is
   |   ^

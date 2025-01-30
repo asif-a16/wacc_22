@@ -1,6 +1,6 @@
 Syntax error in functionNoReturn.wacc (11, 8):
   unexpected "("
-  expected "="
+  expected assignment
   |begin
   |  int f() is
   |       ^
