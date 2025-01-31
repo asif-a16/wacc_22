@@ -1,31 +1,28 @@
 package wacc
 
-import wacc.frontend.ast.*
-import wacc.frontend.parser.parser
-import parsley.{Result, Success, Failure}
-import wacc.frontend.symbol.symbol_table.*
 import java.io.File
-import wacc.error._
+import parsley.{Result, Success, Failure}
+import wacc.frontend.parser.parser
+import wacc.error.WaccError
+import wacc.util.ResultComposition
+import wacc.frontend.symbol.symbol_table.symbol
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
-        case Some(filename) => System.exit(compile(filename)._1)
+        case Some(filename) => {
+            compile(filename) match {
+                case Success(tree) => println(tree)
+                case Failure(err) => {
+                    println(err.map(_.toString).mkString("\n"))
+                    System.exit(err(0).code)
+                }
+            }
+        }
         case None => println("No input file provided.")
     }
 }
 
-def read: String => File = File(_)
-
-def parse(input: File): (Int, Result[CompilationError, AST]) = {
-    parser.parse[CompilationError](input) match {
-        case scala.util.Success(y) => y match {
-            case Success(x) => (0, Success(symbol_table(x)))
-            case Failure(err) => (100, Failure(err))
-        }
-        case _ => (300, Failure(CompilationError(ErrorType.IO, "Failed to parse file")))
-    }
-}
-
-def compile: String => (Int, Result[CompilationError, AST]) = {
-    parse compose read
-}
+def read(input: String): Result[List[WaccError], File] = Success(File(input))
+ 
+def compile = read ->> parser.parse ->> symbol
+def parse = read ->> parser.parse
