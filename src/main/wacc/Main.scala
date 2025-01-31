@@ -5,6 +5,7 @@ import parsley.{Result, Success, Failure}
 import wacc.frontend.parser.parser
 import wacc.error.WaccError
 import wacc.util.ResultComposition
+import wacc.frontend.symbol.symbol_table.symbol_table
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
@@ -22,6 +23,6 @@ def main(args: Array[String]): Unit = {
 }
 
 def read(input: String): Result[WaccError, File] = Success(File(input))
-
-def compile = read ->> parser.parse
+ 
+def compile = read ->> parser.parse ->> symbol_table
 def parse = read ->> parser.parse

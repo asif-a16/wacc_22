@@ -1,9 +1,11 @@
 package wacc.frontend.symbol
 
 import wacc.frontend.ast.*
+import parsley.Result
+import wacc.error.WaccError
 
 object symbol_table {
-  def symbol_table(original: ParseTree): AST = {
+  def symbol_table(original: ParseTree): Result[WaccError, AST] = {
     val scope: Scope = Map()
     Program[Scoped](original.funcs.map { f =>
        Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) },
