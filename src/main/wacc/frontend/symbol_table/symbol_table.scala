@@ -26,6 +26,17 @@ object symbol_table {
           process(rest, newScope, Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]] :: acc)
         }
 
+      case Stmt.Asgn(l, r) :: rest =>
+        def verifyIdentifiers(e: Expr): Unit = e match {
+          case Expr.Identifier(ident) if true => 
+            System.exit(200)
+          case _ =>
+        }
+        
+        verifyIdentifiers(l)
+        verifyIdentifiers(r)
+        process(rest, cur, Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]] :: acc)
+
       case Stmt.If(cond, thenBranch, elseBranch) :: rest =>
         val thenScope = createScope(thenBranch, cur)
         val elseScope = createScope(elseBranch, cur)
