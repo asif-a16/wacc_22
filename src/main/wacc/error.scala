@@ -33,10 +33,11 @@ object error {
         extends WaccError("IO", 300, None, None, error)
   }
 
-  implicit val errorBuilder: ErrorBuilder[WaccError.SyntaxError] = ErrorReport()
+  implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
+    ErrorReport()
 
   class ErrorReport
-      extends ErrorBuilder[WaccError.SyntaxError]
+      extends ErrorBuilder[List[WaccError.SyntaxError]]
       with TillNextWhitespace {
 
     override val trimToParserDemand = true
@@ -46,13 +47,15 @@ object error {
         pos: Position,
         source: Source,
         lines: ErrorInfoLines
-    ): WaccError.SyntaxError = {
-      WaccError.SyntaxError(
-        pos,
-        source,
-        indentAndUnlines(
-          lines,
-          2
+    ): List[WaccError.SyntaxError] = {
+      List(
+        WaccError.SyntaxError(
+          pos,
+          source,
+          indentAndUnlines(
+            lines,
+            2
+          )
         )
       )
     }

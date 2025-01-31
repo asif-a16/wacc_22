@@ -20,9 +20,9 @@ object parser {
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse(file: File): Result[WaccError, ParseTree] = parser.parseFile[WaccError](file) match {
+  def parse(file: File): Result[List[WaccError], ParseTree] = parser.parseFile[List[WaccError]](file) match {
     case scala.util.Success(y) => y
-    case _ => Failure(IOError("Failed to parse file"))
+    case _ => Failure(List(IOError("Failed to parse file")))
   }
   private lazy val parser = fully(program)
 

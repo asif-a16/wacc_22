@@ -14,7 +14,7 @@ abstract class ParserGoldenTests(private val name: String) extends AnyFlatSpec w
     TestParser.foreach(name){(scope, test) => 
         it should s"error well for ${test}" in {
             wacc.parse(s"test_integration/$test") match {
-                case Failure(x) => x.asStr should matchGolden(s"test_golden/${test}.golden")
+                case Failure(x) => x.map(_.asStr).mkString("\n") should matchGolden(s"test_golden/${test}.golden")
                 case _ => fail("No error message provided.")
             }
         }
