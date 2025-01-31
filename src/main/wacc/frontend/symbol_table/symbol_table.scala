@@ -1,10 +1,10 @@
 package wacc.frontend.symbol
 
-import wacc.frontend.parser.parse_tree.*
-import wacc.frontend.parser.parse_tree.Scopeable.*
+import wacc.frontend.ast.*
+import wacc.frontend.ast.Scopeable.*
 
 object symbol_table {
-  def symbol_table(original: Program[Raw]): Program[Scoped] = {
+  def symbol_table(original: ParseTree): AST = {
     val scope: Scope = Map()
     Program[Scoped](original.funcs.map { f =>
        Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) },

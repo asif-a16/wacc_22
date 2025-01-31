@@ -8,18 +8,18 @@ import parsley.errors.combinator.*
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
-import wacc.frontend.parser.parse_tree.*
-import wacc.frontend.parser.parse_tree.Expr.*
-import wacc.frontend.parser.parse_tree.Stmt.*
-import wacc.frontend.parser.parse_tree.Type.*
-import wacc.frontend.parser.parse_tree.Scopeable.*
+import wacc.frontend.ast.*
+import wacc.frontend.ast.Expr.*
+import wacc.frontend.ast.Stmt.*
+import wacc.frontend.ast.Type.*
+import wacc.frontend.ast.Scopeable.*
 
 object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse[Err: ErrorBuilder](input: String): Result[Err, Program[Raw]] = parser.parse(input)
+  def parse[Err: ErrorBuilder](input: String): Result[Err, ParseTree] = parser.parse(input)
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning

@@ -1,30 +1,33 @@
-package wacc.frontend.parser
+package wacc.frontend
 
-import parsley.generic
 import parsley.lift._
-import parsley.generic.ParserSingletonBridge
+import parsley.generic._
 import parsley.Parsley
-import wacc.frontend.parser.parse_tree._
 
-object parse_tree {
+object ast {
   case class Symbol(ty: Type)
   type Scope = Map[String, Symbol]
 
-  trait Scopeable {
+  protected sealed trait ASTLeaf[+T <: Scopeable] {
+    def prettyPrint(indent: Int): String
+  } 
+
+  abstract class Scopeable extends ASTLeaf {
     type StmtType <: Scopeable
     implicit val stmts: List[Stmt[StmtType]]
+
+    def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
   object Scopeable {
-    class Raw(val stmts: List[Stmt[Raw]]) extends Scopeable {
+    class Raw(val _stmts: List[Stmt[Raw]]) extends Scopeable {
       type StmtType = Raw
-
+      implicit val stmts = _stmts
     }
 
-    class Scoped(val stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
+    case class Scoped(val _stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
       type StmtType = Scoped
-
-      override def toString(): String = s"\n\nScoped(\n<<$stmts>>, <<$scope>>\n)\n\n"
+      implicit val stmts = _stmts
     }
   }
 
@@ -54,7 +57,7 @@ object parse_tree {
     override final def con = this.apply(_, _, _, _)
   }
 
-  enum Expr {
+  enum Expr extends ASTLeaf {
     case Not(e: Expr) // !
     case Neg(e: Expr) // unary minus
     case Len(e: Expr)
@@ -89,10 +92,42 @@ object parse_tree {
     case ArrayLiter(es: List[Expr])
     case NewPair(fst: Expr, snd: Expr)
     case Call(ident: String, args: List[Expr])
+
+    def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
+      case Not(e) => s"!(${e.prettyPrint})"
+      case Neg(e) => s"-(${e.prettyPrint})"
+      case Len(e) => s"len ${e.prettyPrint}"
+      case Ord(e) => s"ord ${e.prettyPrint}"
+      case Chr(e) => s"chr ${e.prettyPrint}"
+      case Mul(x, y) => s"(${x.prettyPrint} * ${y.prettyPrint})"
+      case Div(x, y) => s"(${x.prettyPrint} / ${y.prettyPrint})"
+      case Mod(x, y) => s"(${x.prettyPrint} % ${y.prettyPrint})"
+      case Add(x, y) => s"(${x.prettyPrint} + ${y.prettyPrint})"
+      case Sub(x, y) => s"(${x.prettyPrint} - ${y.prettyPrint})"
+      case Greater(x, y) => s"(${x.prettyPrint} > ${y.prettyPrint})"
+      case GreaterEq(x, y) => s"(${x.prettyPrint} >= ${y.prettyPrint})"
+      case Less(x, y) => s"(${x.prettyPrint} < ${y.prettyPrint})"
+      case LessEq(x, y) => s"(${x.prettyPrint} <= ${y.prettyPrint})"
+      case Eq(x, y) => s"(${x.prettyPrint} == ${y.prettyPrint})"
+      case Neq(x, y) => s"(${x.prettyPrint} != ${y.prettyPrint})"
+      case And(x, y) => s"(${x.prettyPrint} && ${y.prettyPrint})"
+      case Or(x, y) => s"(${x.prettyPrint} || ${y.prettyPrint})"
+      case IntLiteral(x) => x.toString
+      case BoolLiteral(b) => b.toString
+      case CharLiteral(c) => s"'$c'"
+      case StrLiteral(v) => s""""$v""""
+      case Identifier(ident) => ident
+      case PairLiteral => "null"
+      case ArrayElem(i, es) => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
+      case Fst(e) => s"fst ${e.prettyPrint}"
+      case Snd(e) => s"snd ${e.prettyPrint}"
+      case ArrayLiter(es) => s"[${es.map(_.prettyPrint).mkString(", ")}]"
+      case NewPair(fst, snd) => s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
+      case Call(ident, args) => s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
+    })
   }
 
   object Expr {
-    import generic._
     object Not extends ParserBridge1[Expr, Expr]
     object Neg extends ParserBridge1[Expr, Expr]
     object Len extends ParserBridge1[Expr, Expr]
@@ -127,7 +162,7 @@ object parse_tree {
     object Call extends ParserBridge2[String, List[Expr], Expr]
   }
 
-  enum Type {
+  enum Type extends ASTLeaf {
     case TInt
     case TBool
     case TChar
@@ -135,14 +170,26 @@ object parse_tree {
     case TArray(t: Type)
     case TPair(fst: Type, snd: Type)
     case TErasedPair
+
+    def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
+      case TInt => "int"
+      case TBool => "bool"
+      case TChar => "char"
+      case TString => "string"
+      case TArray(t) => s"${t.prettyPrint}[]"
+      case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
+      case TErasedPair => "pair"
+    })
   }
 
   object Type {
-    object TArray extends generic.ParserBridge1[Type, Type]
-    object TPair extends generic.ParserBridge2[Type, Type, Type]
+    object TArray extends ParserBridge1[Type, Type]
+    object TPair extends ParserBridge2[Type, Type, Type]
   }
 
-  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T)
+  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
+    def prettyPrint(ident: Int): String = ???
+  }
   object Program extends RawParserBridge2[List[Func[Scopeable.Raw]], Scopeable.Raw, Program[Scopeable.Raw]] {
     def apply(functions: List[Func[Scopeable.Raw]], statements: Scopeable.Raw)(implicit ev: HasScopeable[Program[Scopeable.Raw]]): Program[Scopeable.Raw] =
       Program[Scopeable.Raw](functions, statements)
@@ -153,17 +200,21 @@ object parse_tree {
       ident: String,
       params: List[Param],
       stmts: T
-  )
+  ) extends ASTLeaf {
+    def prettyPrint(indent: Int): String = ???
+  }
 
   object Func extends RawParserBridge4[Type, String, List[Param], Scopeable.Raw, Func[Scopeable.Raw]] {
     def apply(x1: Type, x2: String, x3: List[Param], x4: Scopeable.Raw)(implicit ev: HasScopeable[Func[Scopeable.Raw]]) =
       Func[Scopeable.Raw](x1, x2, x3, x4)
   }
 
-  case class Param(t: Type, ident: String)
-  object Param extends generic.ParserBridge2[Type, String, Param]
+  case class Param(t: Type, ident: String) extends ASTLeaf {
+    def prettyPrint(indent: Int): String = s"${t.prettyPrint} $ident"
+  }
+  object Param extends ParserBridge2[Type, String, Param]
 
-  enum Stmt[+T <: Scopeable] {
+  enum Stmt[+T <: Scopeable] extends ASTLeaf[T] {
     case Skip extends Stmt[Nothing]
     case Declare(t: Type, ident: String, rvalue: Expr) extends Stmt[Nothing]
     case Asgn(l: Expr, r: Expr) extends Stmt[Nothing]
@@ -176,34 +227,49 @@ object parse_tree {
     case If[T <: Scopeable](e: Expr, stmt1: T, stmt2: T) extends Stmt[T]
     case While[T <: Scopeable](e: Expr, stmt: T) extends Stmt[T]
     case Begin[T <: Scopeable](stmt: T) extends Stmt[T]
+
+    def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
+      case Skip => "skip"
+      case Declare(t, ident, rvalue) => s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
+      case Asgn(l, r) => s"${l.prettyPrint} = ${r.prettyPrint}"
+      case Read(l) => s"read ${l.prettyPrint}"
+      case Free(e) => s"free ${e.prettyPrint}"
+      case Return(e) => s"return ${e.prettyPrint}"
+      case Exit(e) => s"exit ${e.prettyPrint}"
+      case Print(e) => s"print ${e.prettyPrint}"
+      case Println(e) => s"println ${e.prettyPrint}"
+      case If(e, stmt1, stmt2) => s"if ${e.prettyPrint} then ${stmt1.prettyPrint(indent + 1)} else ${stmt2.prettyPrint(indent + 1)} fi"
+      case While(e, stmt) => s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
+      case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
+    })
   }
 
   object Stmt {
-    import generic._
-    type StmtRaw = Stmt[Scopeable.Raw]
+    object Declare extends ParserBridge3[Type, String, Expr, Stmt[Scopeable.Raw]]
+    object Asgn extends ParserBridge2[Expr, Expr, Stmt[Scopeable.Raw]]
+    object Read extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Free extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Return extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Exit extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Print extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Println extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
 
-    object Declare extends ParserBridge3[Type, String, Expr, StmtRaw]
-    object Asgn extends ParserBridge2[Expr, Expr, StmtRaw]
-    object Read extends ParserBridge1[Expr, StmtRaw]
-    object Free extends ParserBridge1[Expr, StmtRaw]
-    object Return extends ParserBridge1[Expr, StmtRaw]
-    object Exit extends ParserBridge1[Expr, StmtRaw]
-    object Print extends ParserBridge1[Expr, StmtRaw]
-    object Println extends ParserBridge1[Expr, StmtRaw]
-
-    object If extends ParserBridge3[Expr, Scopeable.Raw, Scopeable.Raw, StmtRaw] {
-      def apply(cond: Expr, thenBranch: Scopeable.Raw, elseBranch: Scopeable.Raw): StmtRaw =
+    object If extends ParserBridge3[Expr, Scopeable.Raw, Scopeable.Raw, Stmt[Scopeable.Raw]] {
+      def apply(cond: Expr, thenBranch: Scopeable.Raw, elseBranch: Scopeable.Raw): Stmt[Scopeable.Raw] =
         If[Scopeable.Raw](cond, thenBranch, elseBranch)
     }
 
-    object While extends ParserBridge2[Expr, Scopeable.Raw, StmtRaw] {
-      def apply(cond: Expr, body: Scopeable.Raw): StmtRaw =
+    object While extends ParserBridge2[Expr, Scopeable.Raw, Stmt[Scopeable.Raw]] {
+      def apply(cond: Expr, body: Scopeable.Raw): Stmt[Scopeable.Raw] =
         While[Scopeable.Raw](cond, body)
     }
 
-    object Begin extends ParserBridge1[Scopeable.Raw, StmtRaw] {
-      def apply(body: Scopeable.Raw): StmtRaw =
+    object Begin extends ParserBridge1[Scopeable.Raw, Stmt[Scopeable.Raw]] {
+      def apply(body: Scopeable.Raw): Stmt[Scopeable.Raw] =
         Begin[Scopeable.Raw](body)
     }
   }
+
+  type ParseTree = Program[Scopeable.Raw]
+  type AST = Program[Scopeable.Scoped]
 }
