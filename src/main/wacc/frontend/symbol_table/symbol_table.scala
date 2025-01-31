@@ -11,43 +11,39 @@ object symbol_table {
   }
 
   def createScope(x: Raw, parent: Scope): Scoped = {
-    def process(stmts: List[Stmt[Raw]], cur: Scope): (List[Stmt[Scoped]], Scope) = stmts match {
-      case Nil => (Nil, cur)
+    @annotation.tailrec
+    def process(stmts: List[Stmt[Raw]], cur: Scope, acc: List[Stmt[Scoped]]): (List[Stmt[Scoped]], Scope) = stmts match {
+      case Nil => (acc.reverse, cur)
 
       case Stmt.Declare(t, ident, rvalue) :: rest =>
         if (cur.contains(ident)) {
           val newScope = cur - ident
           val scopedDecl = createScope(Raw(List(Stmt.Declare(t, ident, rvalue))), newScope)
           val scopedRest = createScope(Raw(rest), cur)
-          (Stmt.Begin(scopedDecl) :: scopedRest.stmts, cur)
+          process(Nil, cur, (Stmt.Begin(scopedDecl) :: scopedRest.stmts) ::: acc)
         } else {
           val newScope = cur + (ident -> Symbol(t))
-          val (processedRest, finalScope) = process(rest, newScope)
-          (Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]] :: processedRest, finalScope)
+          process(rest, newScope, Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]] :: acc)
         }
 
       case Stmt.If(cond, thenBranch, elseBranch) :: rest =>
         val thenScope = createScope(thenBranch, cur)
         val elseScope = createScope(elseBranch, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.If(cond, thenScope, elseScope) :: processedRest, finalScope)
+        process(rest, cur, Stmt.If(cond, thenScope, elseScope) :: acc)
 
       case Stmt.While(cond, body) :: rest =>
         val loopBody = createScope(body, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.While(cond, loopBody) :: processedRest, finalScope)
+        process(rest, cur, Stmt.While(cond, loopBody) :: acc)
 
       case Stmt.Begin(body) :: rest =>
         val blockScope = createScope(body, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.Begin(blockScope) :: processedRest, finalScope)
+        process(rest, cur, Stmt.Begin(blockScope) :: acc)
 
       case stmt :: rest =>
-        val (processedRest, finalScope) = process(rest, cur)
-        (stmt.asInstanceOf[Stmt[Scoped]] :: processedRest, finalScope)
+        process(rest, cur, stmt.asInstanceOf[Stmt[Scoped]] :: acc)
     }
 
-    val (scopedStmts, finalScope) = process(x.stmts, parent)
+    val (scopedStmts, finalScope) = process(x.stmts, parent, Nil)
     Scoped(scopedStmts, finalScope)
   }
 }
