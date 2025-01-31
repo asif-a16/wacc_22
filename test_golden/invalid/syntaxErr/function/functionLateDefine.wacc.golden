@@ -1,0 +1,7 @@
+Syntax error in functionLateDefine.wacc (17, 8):
+  unexpected "("
+  expected assignment
+  |  println x ;
+  |  int g() is
+  |       ^
+  |    return 1

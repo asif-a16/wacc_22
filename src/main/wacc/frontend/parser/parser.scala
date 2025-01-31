@@ -3,8 +3,9 @@ package wacc.frontend.parser
 import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
+
 import parsley.errors.ErrorBuilder
-import parsley.errors.combinator.*
+import parsley.errors.combinator._
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -12,13 +13,15 @@ import wacc.frontend.ast.*
 import wacc.frontend.ast.Expr.*
 import wacc.frontend.ast.Stmt.*
 import wacc.frontend.ast.Type.*
+import java.io.File
+import scala.util.Try
 
 object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse[Err: ErrorBuilder](input: String): Result[Err, ParseTree] = parser.parse(input)
+  def parse[Err: ErrorBuilder](file: File): Try[Result[Err, ParseTree]] = parser.parseFile(file)
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
@@ -35,7 +38,7 @@ object parser {
   // TODO: Reconsider this atomic
   private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
   private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
-      case raw if !isReturning(raw.stmts.last) => Seq("Cannot have a function without a return statement")
+      case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
     }) <~ "end"
 
   private lazy val params = sepBy(param, ",")
@@ -43,16 +46,16 @@ object parser {
 
   private lazy val stmts: Parsley[Raw] = Raw(sepBy1(stmt, ";"))
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
-    | Declare(anyType, ident, "=" ~> rvalue)
-    | Asgn(lvalue, "=" ~> rvalue)
+    | Declare(anyType, ident, assignment ~> rvalue)
+    | Asgn(lvalue, assignment ~> rvalue)
     | Read("read" ~> lvalue)
     | Free("free" ~> expr)
     | Print("print" ~> expr)
     | Println("println" ~> expr)
     | Exit("exit" ~> expr)
     | Return("return" ~> expr)
-    | If("if" ~> expr, "then" ~> stmts, "else" ~> stmts) <~ "fi"
-    | While("while" ~> expr, "do" ~> stmts <~ "done")
+    | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
+    | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
     | "begin" ~> Begin(stmts) <~ "end"
 
   private lazy val lvalue: Parsley[Expr] =
@@ -77,24 +80,24 @@ object parser {
         Not <# "!",
         // We want to make sure we are not negating an integer,
         // since that should be handled by IntLiteral.
-        notFollowedBy(integer) ~> (Neg <# "-"),
+        notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
         Len <# "len",
         Ord <# "ord",
         Chr <# "chr"
       ),
       Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
-      Ops(InfixL)(Add <# "+", Sub <# "-"),
+      Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
       Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
       Ops(InfixN)(Eq <# "==", Neq <# "!="),
       Ops(InfixR)(And <# "&&"),
       Ops(InfixR)(Or <# "||")
     )
 
-  private lazy val arrayElem = ArrayElem(ident, some("[" ~> expr <~ "]"))
+  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
   private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 
-  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[" ~> "]"))
+  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
   private lazy val baseType =
       "int" #> TInt
     | "bool" #> TBool
@@ -102,4 +105,16 @@ object parser {
     | "string" #> TString
   private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
   private lazy val pairElemType = "pair" #> TErasedPair | anyType
+
+
+  private lazy val assignment = "=".label("assignment")
+  private lazy val arrIndexS = "[".label("array index")
+  private lazy val arrIndexE = "]"
+  private lazy val ifStart = "if"
+  private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
+  private lazy val ifElse = "else".explain("all if statements must have an else clause")
+  private lazy val ifFi = "fi".explain("unclosed if statement")
+  private lazy val whileStart = "while"
+  private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
+  private lazy val whileDone = "done".explain("unclosed while loop")
 }

@@ -1,0 +1,7 @@
+Syntax error in badLookup02.wacc (13, 11):
+  unexpected keyword snd
+  expected """, "'", "(", false, identifier, integer, null, true, or unary operator
+  | pair(int, char) p = newpair(10, 'a') ;
+  |  println snd p
+  |          ^^^
+  |end

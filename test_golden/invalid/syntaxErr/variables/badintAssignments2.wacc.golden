@@ -1,0 +1,7 @@
+Syntax error in badintAssignments2.wacc (12, 12):
+  unexpected "A4"
+  expected ";", binary operator, digit, or end
+  |begin
+  |  int y = 1A4
+  |           ^^
+  |end 
