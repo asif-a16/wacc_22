@@ -1,7 +1,6 @@
 package wacc.frontend.symbol
 
 import wacc.frontend.ast.*
-import wacc.frontend.ast.Scopeable.*
 
 object symbol_table {
   def symbol_table(original: ParseTree): AST = {

@@ -1,60 +1,36 @@
 package wacc.frontend
 
-import parsley.lift._
 import parsley.generic._
-import parsley.Parsley
+import scala.language.implicitConversions
 
 object ast {
   case class Symbol(ty: Type)
   type Scope = Map[String, Symbol]
 
-  protected sealed trait ASTLeaf[+T <: Scopeable] {
+  protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
   } 
 
-  abstract class Scopeable extends ASTLeaf {
+  protected trait Scopeable extends ASTLeaf {
     type StmtType <: Scopeable
-    implicit val stmts: List[Stmt[StmtType]]
+    val stmts: List[Stmt[StmtType]]
 
     def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
-  object Scopeable {
-    class Raw(val _stmts: List[Stmt[Raw]]) extends Scopeable {
-      type StmtType = Raw
-      implicit val stmts = _stmts
-    }
-
-    case class Scoped(val _stmts: List[Stmt[Scoped]], val scope: Scope) extends Scopeable {
-      type StmtType = Scoped
-      implicit val stmts = _stmts
-    }
+  case class Raw(val s: List[Stmt[Raw]]) extends Scopeable {
+    type StmtType = Raw
+    val stmts = s
   }
 
-  trait HasScopeable[T] {
-    type Inner <: Scopeable
+  object Raw extends ParserBridge1[List[Stmt[Raw]], Raw] {
+    def apply(x: List[Stmt[Raw]]): Raw = new Raw(x)
+    implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
 
-  object HasScopeable {
-    type Aux[T, I <: Scopeable] = HasScopeable[T] { type Inner = I }
-  }
-
-  trait RawParserBridge[T] {
-    implicit val c: HasScopeable.Aux[T, Scopeable.Raw] = new HasScopeable[T] {
-      type Inner = Scopeable.Raw
-    }
-  }
-
-  trait RawParserBridge2[-A, -B, C] extends RawParserBridge[C] with ParserSingletonBridge[(A, B) => C] {
-    def apply(x: A, y: B)(implicit ev: HasScopeable[C]): C
-    def apply(x: Parsley[A], y: Parsley[B])(implicit ev: HasScopeable[C]): Parsley[C] = lift2(this.con, x, y)
-    override final def con = this.apply(_, _)
-  }
-
-  trait RawParserBridge4[-A, -B, -C, -D, E] extends RawParserBridge[E] with ParserSingletonBridge[(A, B, C, D) => E] {
-    def apply(w: A, x: B, y: C, z: D)(implicit ev: HasScopeable[E]): E
-    def apply(w: Parsley[A], x: Parsley[B], y: Parsley[C], z: Parsley[D])(implicit ev: HasScopeable[E]): Parsley[E] = lift4(this.con, w, x, y, z)
-    override final def con = this.apply(_, _, _, _)
+  case class Scoped(s: List[Stmt[Scoped]], scope: Scope) extends Scopeable {
+    type StmtType = Scoped
+    val stmts = s
   }
 
   enum Expr extends ASTLeaf {
@@ -76,8 +52,6 @@ object ast {
     case Neq(x: Expr, y: Expr) // !=
     case And(x: Expr, y: Expr) // &&
     case Or(x: Expr, y: Expr) // ||
-
-    // atom
     case IntLiteral(x: Int)
     case BoolLiteral(b: Boolean)
     case CharLiteral(c: Char)
@@ -85,10 +59,8 @@ object ast {
     case Identifier(ident: String)
     case PairLiteral // null
     case ArrayElem(i: String, es: List[Expr])
-
     case Fst(e: Expr)
     case Snd(e: Expr)
-
     case ArrayLiter(es: List[Expr])
     case NewPair(fst: Expr, snd: Expr)
     case Call(ident: String, args: List[Expr])
@@ -146,17 +118,14 @@ object ast {
     object Neq extends ParserBridge2[Expr, Expr, Expr]
     object And extends ParserBridge2[Expr, Expr, Expr]
     object Or extends ParserBridge2[Expr, Expr, Expr]
-
     object IntLiteral extends ParserBridge1[Int, Expr]
     object BoolLiteral extends ParserBridge1[Boolean, Expr]
     object CharLiteral extends ParserBridge1[Char, Expr]
     object StrLiteral extends ParserBridge1[String, Expr]
     object Identifier extends ParserBridge1[String, Expr]
     object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
-
     object Fst extends ParserBridge1[Expr, Expr]
     object Snd extends ParserBridge1[Expr, Expr]
-
     object ArrayLiter extends ParserBridge1[List[Expr], Expr]
     object NewPair extends ParserBridge2[Expr, Expr, Expr]
     object Call extends ParserBridge2[String, List[Expr], Expr]
@@ -190,9 +159,9 @@ object ast {
   case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
-  object Program extends RawParserBridge2[List[Func[Scopeable.Raw]], Scopeable.Raw, Program[Scopeable.Raw]] {
-    def apply(functions: List[Func[Scopeable.Raw]], statements: Scopeable.Raw)(implicit ev: HasScopeable[Program[Scopeable.Raw]]): Program[Scopeable.Raw] =
-      Program[Scopeable.Raw](functions, statements)
+
+  object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
+    def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
   }
 
   case class Func[T <: Scopeable](
@@ -203,10 +172,8 @@ object ast {
   ) extends ASTLeaf {
     def prettyPrint(indent: Int): String = ???
   }
-
-  object Func extends RawParserBridge4[Type, String, List[Param], Scopeable.Raw, Func[Scopeable.Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: Scopeable.Raw)(implicit ev: HasScopeable[Func[Scopeable.Raw]]) =
-      Func[Scopeable.Raw](x1, x2, x3, x4)
+  object Func extends ParserBridge4[Type, String, List[Param], Raw, Func[Raw]] {
+    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw): Func[Raw] = Func[Raw](x1, x2, x3, x4)
   }
 
   case class Param(t: Type, ident: String) extends ASTLeaf {
@@ -214,7 +181,7 @@ object ast {
   }
   object Param extends ParserBridge2[Type, String, Param]
 
-  enum Stmt[+T <: Scopeable] extends ASTLeaf[T] {
+  enum Stmt[+T <: Scopeable] extends ASTLeaf {
     case Skip extends Stmt[Nothing]
     case Declare(t: Type, ident: String, rvalue: Expr) extends Stmt[Nothing]
     case Asgn(l: Expr, r: Expr) extends Stmt[Nothing]
@@ -224,9 +191,9 @@ object ast {
     case Exit(e: Expr) extends Stmt[Nothing]
     case Print(e: Expr) extends Stmt[Nothing]
     case Println(e: Expr) extends Stmt[Nothing]
-    case If[T <: Scopeable](e: Expr, stmt1: T, stmt2: T) extends Stmt[T]
-    case While[T <: Scopeable](e: Expr, stmt: T) extends Stmt[T]
-    case Begin[T <: Scopeable](stmt: T) extends Stmt[T]
+    case If(e: Expr, stmt1: T, stmt2: T) extends Stmt[T]
+    case While(e: Expr, stmt: T) extends Stmt[T]
+    case Begin(stmt: T) extends Stmt[T]
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
       case Skip => "skip"
@@ -245,31 +212,31 @@ object ast {
   }
 
   object Stmt {
-    object Declare extends ParserBridge3[Type, String, Expr, Stmt[Scopeable.Raw]]
-    object Asgn extends ParserBridge2[Expr, Expr, Stmt[Scopeable.Raw]]
-    object Read extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Free extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Return extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Exit extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Print extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
-    object Println extends ParserBridge1[Expr, Stmt[Scopeable.Raw]]
+    object Declare extends ParserBridge3[Type, String, Expr, Stmt[Raw]]
+    object Asgn extends ParserBridge2[Expr, Expr, Stmt[Raw]]
+    object Read extends ParserBridge1[Expr, Stmt[Raw]]
+    object Free extends ParserBridge1[Expr, Stmt[Raw]]
+    object Return extends ParserBridge1[Expr, Stmt[Raw]]
+    object Exit extends ParserBridge1[Expr, Stmt[Raw]]
+    object Print extends ParserBridge1[Expr, Stmt[Raw]]
+    object Println extends ParserBridge1[Expr, Stmt[Raw]]
 
-    object If extends ParserBridge3[Expr, Scopeable.Raw, Scopeable.Raw, Stmt[Scopeable.Raw]] {
-      def apply(cond: Expr, thenBranch: Scopeable.Raw, elseBranch: Scopeable.Raw): Stmt[Scopeable.Raw] =
-        If[Scopeable.Raw](cond, thenBranch, elseBranch)
+    object If extends ParserBridge3[Expr, Raw, Raw, Stmt[Raw]] {
+      def apply(cond: Expr, thenBranch: Raw, elseBranch: Raw): Stmt[Raw] =
+        If[Raw](cond, thenBranch, elseBranch)
     }
 
-    object While extends ParserBridge2[Expr, Scopeable.Raw, Stmt[Scopeable.Raw]] {
-      def apply(cond: Expr, body: Scopeable.Raw): Stmt[Scopeable.Raw] =
-        While[Scopeable.Raw](cond, body)
+    object While extends ParserBridge2[Expr, Raw, Stmt[Raw]] {
+      def apply(cond: Expr, body: Raw): Stmt[Raw] =
+        While[Raw](cond, body)
     }
 
-    object Begin extends ParserBridge1[Scopeable.Raw, Stmt[Scopeable.Raw]] {
-      def apply(body: Scopeable.Raw): Stmt[Scopeable.Raw] =
-        Begin[Scopeable.Raw](body)
+    object Begin extends ParserBridge1[Raw, Stmt[Raw]] {
+      def apply(body: Raw): Stmt[Raw] =
+        Begin[Raw](body)
     }
   }
 
-  type ParseTree = Program[Scopeable.Raw]
-  type AST = Program[Scopeable.Scoped]
+  type ParseTree = Program[Raw]
+  type AST = Program[Scoped]
 }
