@@ -119,7 +119,9 @@ object symbol_table {
       }
     }
 
-    val processed = process(x.stmts, Errorable(parent, List.empty), Nil, Nil)
-    Errorable(Scoped(processed.value._1, processed.value._2), processed.errors)
+    val Errorable((stmts, scope), errors) = 
+      process(x.stmts, Errorable(parent, List.empty), Nil, Nil)
+      
+    Errorable(Scoped(stmts, scope), errors)
   }
 }
