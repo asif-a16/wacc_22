@@ -38,70 +38,88 @@ object symbol_table {
     @annotation.tailrec
     def process(
         stmts: List[Stmt[Raw]],
-        cur: Errorable[Scope],
-        acc: List[Stmt[Scoped]],
-        errorsAcc: List[WaccError.SemanticError]
-    ): Errorable[(List[Stmt[Scoped]], Scope)] = stmts match {
-      case Nil => Errorable((acc, cur.value), cur.errors ::: errorsAcc)
+        currentScope: Errorable[Scope],
+        scopedStatements: List[Stmt[Scoped]],
+        collectedErrors: List[WaccError.SemanticError]
+    ): Errorable[(List[Stmt[Scoped]], Scope)] = {
+      if (stmts.isEmpty) {
+        return Errorable(
+          (scopedStatements.reverse, currentScope.value), 
+          currentScope.errors ::: collectedErrors
+        )
+      }
 
-      case Stmt.Declare(t, ident, rvalue) :: rest =>
-        if (cur.value.contains(ident)) {
-          val newScope = cur.value - ident
-          val scopedDecl = createScope(Raw(List(Stmt.Declare(t, ident, rvalue))), newScope)
-          val scopedRest = createScope(Raw(rest), cur.value)
-          process(
-            Nil,
-            cur,
-            Stmt.Begin(scopedDecl.value) :: scopedRest.value.stmts ::: acc,
-            scopedDecl.errors ::: scopedRest.errors ::: errorsAcc
-          )
-        } else {
-          val newScope = cur.value + (ident -> Symbol(t))
-          process(
-            rest,
-            Errorable(newScope, List.empty),
-            Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]] :: acc,
-            errorsAcc
-          )
-        }
+      val (stmt, rest) = (stmts.head, stmts.tail)
 
-      case Stmt.Asgn(l, r) :: rest =>
-          val newErrors = if (!verifyIdentifiers(l, cur.value) || 
-                             !verifyIdentifiers(r, cur.value)) {
+      stmt match {
+        case Stmt.Declare(t, ident, rvalue) =>
+          if (currentScope.value.contains(ident)) {
+            val newScope = currentScope.value - ident
+            val scopedDecl = createScope(Raw(List(stmt)), newScope)
+            val scopedRest = createScope(Raw(rest), currentScope.value)
+            val newErrors = scopedDecl.errors ::: scopedRest.errors ::: collectedErrors
+            val newStatements = Stmt.Begin(scopedDecl.value) :: scopedRest.value.stmts ::: scopedStatements
+            return process(Nil, currentScope, newStatements, newErrors)
+          }
+
+          val newScope = currentScope.value + (ident -> Symbol(t))
+          val newStmt = stmt.asInstanceOf[Stmt[Scoped]]
+          return process(rest, Errorable(newScope, List.empty), newStmt :: scopedStatements, collectedErrors)
+
+        case Stmt.Asgn(l, r) =>
+          val newErrors = if (!verifyIdentifiers(l, currentScope.value) || 
+                             !verifyIdentifiers(r, currentScope.value)) {
             val error = WaccError.SemanticError((0, 0), None, "Assignment to undeclared variable")
-            error :: errorsAcc
-          } else errorsAcc
+            error :: collectedErrors
+          } else collectedErrors
           
           return process(
             rest, 
-            cur, 
-            Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]] :: acc, 
+            currentScope, 
+            stmt.asInstanceOf[Stmt[Scoped]] :: scopedStatements, 
             newErrors
           )
 
-      case Stmt.If(cond, thenBranch, elseBranch) :: rest =>
-        val thenScope = createScope(thenBranch, cur.value)
-        val elseScope = createScope(elseBranch, cur.value)
-        process(
-          rest,
-          cur,
-          Stmt.If(cond, thenScope.value, elseScope.value) :: acc,
-          thenScope.errors ::: elseScope.errors ::: errorsAcc
-        )
+        case Stmt.If(cond, thenBranch, elseBranch) =>
+          val thenScope = createScope(thenBranch, currentScope.value)
+          val elseScope = createScope(elseBranch, currentScope.value)
+          val newErrors = thenScope.errors ::: elseScope.errors ::: collectedErrors
+          return process(
+            rest,
+            currentScope,
+            Stmt.If(cond, thenScope.value, elseScope.value) :: scopedStatements,
+            newErrors
+          )
 
-      case Stmt.While(cond, body) :: rest =>
-        val loopBody = createScope(body, cur.value)
-        process(rest, cur, Stmt.While(cond, loopBody.value) :: acc, loopBody.errors ::: errorsAcc)
+        case Stmt.While(cond, body) =>
+          val loopBody = createScope(body, currentScope.value)
+          return process(
+            rest, 
+            currentScope, 
+            Stmt.While(cond, loopBody.value) :: scopedStatements, 
+            loopBody.errors ::: collectedErrors
+          )
 
-      case Stmt.Begin(body) :: rest =>
-        val blockScope = createScope(body, cur.value)
-        process(rest, cur, Stmt.Begin(blockScope.value) :: acc, blockScope.errors ::: errorsAcc)
+        case Stmt.Begin(body) =>
+          val blockScope = createScope(body, currentScope.value)
+          return process(
+            rest,
+            currentScope,
+            Stmt.Begin(blockScope.value) :: scopedStatements,
+            blockScope.errors ::: collectedErrors
+          )
 
-      case stmt :: rest =>
-        process(rest, cur, stmt.asInstanceOf[Stmt[Scoped]] :: acc, errorsAcc)
+        case _ =>
+          process(
+            rest, 
+            currentScope, 
+            stmt.asInstanceOf[Stmt[Scoped]] :: scopedStatements, 
+            collectedErrors
+          )
+      }
     }
 
     val processed = process(x.stmts, Errorable(parent, List.empty), Nil, Nil)
-    Errorable(Scoped(processed.value._1.reverse, processed.value._2), processed.errors)
+    Errorable(Scoped(processed.value._1, processed.value._2), processed.errors)
   }
 }
