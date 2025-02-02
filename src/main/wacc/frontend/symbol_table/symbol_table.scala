@@ -30,6 +30,10 @@ object symbol_table {
   }
 
   def createScope(x: Raw, parent: Scope): Errorable[Scoped] = {
+    def verifyIdentifiers(e: Expr, scope: Scope): Boolean = e match {
+      case Expr.Identifier(ident) => scope.contains(ident)
+      case _                      => true
+    }
 
     @annotation.tailrec
     def process(
@@ -62,21 +66,18 @@ object symbol_table {
         }
 
       case Stmt.Asgn(l, r) :: rest =>
-        def verifyIdentifiers(e: Expr): Boolean = e match {
-          case Expr.Identifier(ident) => cur.value.contains(ident)
-          case _                      => true
-        }
-
-        val newErrors =
-          if (!verifyIdentifiers(l) || !verifyIdentifiers(r))
-            WaccError.SemanticError(
-              (0, 0),
-              None,
-              "Assignment to undeclared variable"
-            ) :: errorsAcc
-          else errorsAcc
-
-        process(rest, cur, Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]] :: acc, newErrors)
+          val newErrors = if (!verifyIdentifiers(l, cur.value) || 
+                             !verifyIdentifiers(r, cur.value)) {
+            val error = WaccError.SemanticError((0, 0), None, "Assignment to undeclared variable")
+            error :: errorsAcc
+          } else errorsAcc
+          
+          return process(
+            rest, 
+            cur, 
+            Stmt.Asgn(l, r).asInstanceOf[Stmt[Scoped]] :: acc, 
+            newErrors
+          )
 
       case Stmt.If(cond, thenBranch, elseBranch) :: rest =>
         val thenScope = createScope(thenBranch, cur.value)
