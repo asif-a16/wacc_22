@@ -18,18 +18,19 @@ object symbol_table {
   }
 
   def symbol_table(original: ParseTree): Errorable[AST] = {
-    val funcScopes = original.funcs.map { f => 
+    val funcScopes = original.funcs.map { f =>
       val scope = createScope(f.stmts, f.params.map(p => p.ident -> Symbol(p.t)).toMap)
       Errorable(Func(f.t, f.ident, f.params, scope.value), scope.errors)
     }
-    val mainScope = createScope(original.stmts, Map())
 
-    Errorable(Program[Scoped](funcScopes.map(_.value),
-        mainScope.value), funcScopes.foldLeft(mainScope.errors)(_ ::: _.errors))
+    val mainScope = createScope(original.stmts, Map())
+    val allErrors = funcScopes.flatMap(_.errors) ::: mainScope.errors
+
+    Errorable(Program[Scoped](funcScopes.map(_.value), mainScope.value), allErrors)
   }
 
   def createScope(x: Raw, parent: Scope): Errorable[Scoped] = {
-    
+
     @annotation.tailrec
     def process(
         stmts: List[Stmt[Raw]],
