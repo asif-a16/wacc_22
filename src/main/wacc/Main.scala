@@ -6,6 +6,7 @@ import wacc.frontend.parser.parser
 import wacc.error.WaccError
 import wacc.util.ResultComposition
 import wacc.frontend.symbol.symbol_table.symbol
+import wacc.frontend.semantic
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
@@ -24,5 +25,5 @@ def main(args: Array[String]): Unit = {
 
 def read(input: String): Result[List[WaccError], File] = Success(File(input))
  
-def compile = read ->> parser.parse ->> symbol
+def compile = read ->> parser.parse ->> symbol ->> semantic
 def parse = read ->> parser.parse
