@@ -9,13 +9,14 @@ object ast {
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
-  } 
+  }
 
   protected trait Scopeable extends ASTLeaf {
     type StmtType <: Scopeable
     val stmts: List[Stmt[StmtType]]
 
-    def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
+    def prettyPrint(indent: Int): String =
+      stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
   case class Raw(val s: List[Stmt[Raw]]) extends Scopeable {
@@ -66,36 +67,38 @@ object ast {
     case Call(ident: String, args: List[Expr])
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
-      case Not(e) => s"!(${e.prettyPrint})"
-      case Neg(e) => s"-(${e.prettyPrint})"
-      case Len(e) => s"len ${e.prettyPrint}"
-      case Ord(e) => s"ord ${e.prettyPrint}"
-      case Chr(e) => s"chr ${e.prettyPrint}"
-      case Mul(x, y) => s"(${x.prettyPrint} * ${y.prettyPrint})"
-      case Div(x, y) => s"(${x.prettyPrint} / ${y.prettyPrint})"
-      case Mod(x, y) => s"(${x.prettyPrint} % ${y.prettyPrint})"
-      case Add(x, y) => s"(${x.prettyPrint} + ${y.prettyPrint})"
-      case Sub(x, y) => s"(${x.prettyPrint} - ${y.prettyPrint})"
-      case Greater(x, y) => s"(${x.prettyPrint} > ${y.prettyPrint})"
-      case GreaterEq(x, y) => s"(${x.prettyPrint} >= ${y.prettyPrint})"
-      case Less(x, y) => s"(${x.prettyPrint} < ${y.prettyPrint})"
-      case LessEq(x, y) => s"(${x.prettyPrint} <= ${y.prettyPrint})"
-      case Eq(x, y) => s"(${x.prettyPrint} == ${y.prettyPrint})"
-      case Neq(x, y) => s"(${x.prettyPrint} != ${y.prettyPrint})"
-      case And(x, y) => s"(${x.prettyPrint} && ${y.prettyPrint})"
-      case Or(x, y) => s"(${x.prettyPrint} || ${y.prettyPrint})"
-      case IntLiteral(x) => x.toString
-      case BoolLiteral(b) => b.toString
-      case CharLiteral(c) => s"'$c'"
-      case StrLiteral(v) => s""""$v""""
+      case Not(e)            => s"!(${e.prettyPrint})"
+      case Neg(e)            => s"-(${e.prettyPrint})"
+      case Len(e)            => s"len ${e.prettyPrint}"
+      case Ord(e)            => s"ord ${e.prettyPrint}"
+      case Chr(e)            => s"chr ${e.prettyPrint}"
+      case Mul(x, y)         => s"(${x.prettyPrint} * ${y.prettyPrint})"
+      case Div(x, y)         => s"(${x.prettyPrint} / ${y.prettyPrint})"
+      case Mod(x, y)         => s"(${x.prettyPrint} % ${y.prettyPrint})"
+      case Add(x, y)         => s"(${x.prettyPrint} + ${y.prettyPrint})"
+      case Sub(x, y)         => s"(${x.prettyPrint} - ${y.prettyPrint})"
+      case Greater(x, y)     => s"(${x.prettyPrint} > ${y.prettyPrint})"
+      case GreaterEq(x, y)   => s"(${x.prettyPrint} >= ${y.prettyPrint})"
+      case Less(x, y)        => s"(${x.prettyPrint} < ${y.prettyPrint})"
+      case LessEq(x, y)      => s"(${x.prettyPrint} <= ${y.prettyPrint})"
+      case Eq(x, y)          => s"(${x.prettyPrint} == ${y.prettyPrint})"
+      case Neq(x, y)         => s"(${x.prettyPrint} != ${y.prettyPrint})"
+      case And(x, y)         => s"(${x.prettyPrint} && ${y.prettyPrint})"
+      case Or(x, y)          => s"(${x.prettyPrint} || ${y.prettyPrint})"
+      case IntLiteral(x)     => x.toString
+      case BoolLiteral(b)    => b.toString
+      case CharLiteral(c)    => s"'$c'"
+      case StrLiteral(v)     => s""""$v""""
       case Identifier(ident) => ident
-      case PairLiteral => "null"
-      case ArrayElem(i, es) => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
-      case Fst(e) => s"fst ${e.prettyPrint}"
-      case Snd(e) => s"snd ${e.prettyPrint}"
-      case ArrayLiter(es) => s"[${es.map(_.prettyPrint).mkString(", ")}]"
-      case NewPair(fst, snd) => s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
-      case Call(ident, args) => s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
+      case PairLiteral       => "null"
+      case ArrayElem(i, es)  => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
+      case Fst(e)            => s"fst ${e.prettyPrint}"
+      case Snd(e)            => s"snd ${e.prettyPrint}"
+      case ArrayLiter(es)    => s"[${es.map(_.prettyPrint).mkString(", ")}]"
+      case NewPair(fst, snd) =>
+        s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
+      case Call(ident, args) =>
+        s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
     })
   }
 
@@ -141,13 +144,13 @@ object ast {
     case TErasedPair
 
     def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
-      case TInt => "int"
-      case TBool => "bool"
-      case TChar => "char"
-      case TString => "string"
-      case TArray(t) => s"${t.prettyPrint}[]"
+      case TInt            => "int"
+      case TBool           => "bool"
+      case TChar           => "char"
+      case TString         => "string"
+      case TArray(t)       => s"${t.prettyPrint}[]"
       case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
-      case TErasedPair => "pair"
+      case TErasedPair     => "pair"
     })
   }
 
@@ -156,7 +159,8 @@ object ast {
     object TPair extends ParserBridge2[Type, Type, Type]
   }
 
-  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
+  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T)
+      extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
 
@@ -173,7 +177,8 @@ object ast {
     def prettyPrint(indent: Int): String = ???
   }
   object Func extends ParserBridge4[Type, String, List[Param], Raw, Func[Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw): Func[Raw] = Func[Raw](x1, x2, x3, x4)
+    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw): Func[Raw] =
+      Func[Raw](x1, x2, x3, x4)
   }
 
   case class Param(t: Type, ident: String) extends ASTLeaf {
@@ -197,16 +202,19 @@ object ast {
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
       case Skip => "skip"
-      case Declare(t, ident, rvalue) => s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
+      case Declare(t, ident, rvalue) =>
+        s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
       case Asgn(l, r) => s"${l.prettyPrint} = ${r.prettyPrint}"
-      case Read(l) => s"read ${l.prettyPrint}"
-      case Free(e) => s"free ${e.prettyPrint}"
-      case Return(e) => s"return ${e.prettyPrint}"
-      case Exit(e) => s"exit ${e.prettyPrint}"
-      case Print(e) => s"print ${e.prettyPrint}"
+      case Read(l)    => s"read ${l.prettyPrint}"
+      case Free(e)    => s"free ${e.prettyPrint}"
+      case Return(e)  => s"return ${e.prettyPrint}"
+      case Exit(e)    => s"exit ${e.prettyPrint}"
+      case Print(e)   => s"print ${e.prettyPrint}"
       case Println(e) => s"println ${e.prettyPrint}"
-      case If(e, stmt1, stmt2) => s"if ${e.prettyPrint} then ${stmt1.prettyPrint(indent + 1)} else ${stmt2.prettyPrint(indent + 1)} fi"
-      case While(e, stmt) => s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
+      case If(e, stmt1, stmt2) =>
+        s"if ${e.prettyPrint} then ${stmt1.prettyPrint(indent + 1)} else ${stmt2.prettyPrint(indent + 1)} fi"
+      case While(e, stmt) =>
+        s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
       case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
     })
   }
