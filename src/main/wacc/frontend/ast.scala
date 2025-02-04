@@ -112,11 +112,13 @@ object ast {
   
   trait ParserBridgePos1[-A, +B] extends ParserBridge1[A, B] {
     def apply(x: A)(pos: Pos): B
-    def apply(x: Parsley[A]): Parsley[B] = pos <**> x.map(this.apply(_))
+    def apply(x: A): B = apply(x)((0,0))
+    override def apply(x: Parsley[A]): Parsley[B] = pos <**> x.map(this.apply(_))
   }
 
   trait ParserBridgePos2[-A, -B, +C] extends ParserBridge2[A, B, C] {
       def apply(x: A, y: B)(pos: Pos): C
+      def apply(x: A, y: B): C = apply(x, y)((0,0))
       def apply(x: Parsley[A], y: Parsley[B]): Parsley[C] =
           lift2((p: Pos, xy: (A, B)) => this.apply(xy._1, xy._2)(p), pos, x <~> y)
   }
