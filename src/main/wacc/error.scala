@@ -4,6 +4,7 @@ import parsley.errors.ErrorBuilder
 import parsley.errors.DefaultErrorBuilder
 import parsley.errors.tokenextractors.TillNextWhitespace
 
+
 object error {
 
   private type Position = (Int, Int)
@@ -32,6 +33,8 @@ object error {
     case class IOError(error: String)
         extends WaccError("IO", 300, None, None, error)
   }
+
+  case class Errorable[T, S <: WaccError](val value: T, val errors: List[S]) 
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
     ErrorReport()

@@ -31,6 +31,8 @@ object ast {
   case class Scoped(s: List[Stmt[Scoped]], scope: Scope) extends Scopeable {
     type StmtType = Scoped
     val stmts = s
+    
+    def <+>[T <: Scopeable](x: Stmt[T]): Scoped = Scoped(x.asInstanceOf[Stmt[Scoped]] :: s, scope)
   }
 
   enum Expr extends ASTLeaf {
