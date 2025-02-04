@@ -7,6 +7,11 @@ import wacc.frontend.ast.{Stmt, Scoped, Expr, Scope, Type}
 import scala.collection.mutable
 import scala.util.control.Breaks._
 
+type SemType = ast.Type | UnknownType.type | TUnit.type
+object UnknownType
+object TUnit
+val ? = UnknownType
+
 case class TypedAst(stmts: List[TypedStmt])
 
 case class TypedStmt(stmt: Stmt[Scoped], ty: SemType) {
@@ -47,13 +52,9 @@ def semantic(ast: AST): Result[List[SemanticError], TypedAst] = {
   return if (errors.isEmpty) Success(newAst) else Failure(errors)
 }
 
-type SemType = ast.Type | UnknownType.type
-object UnknownType
-val ? = UnknownType
-
 def checkStmt(stmt: Stmt[Scoped])(implicit ctx: TypecheckContext): SemType = stmt match {
   case Stmt.Skip => 
-    Type.TUnit
+    TUnit
   
   case Stmt.Declare(t, ident, rvalue) => {
     val rtype = check(rvalue)
@@ -87,7 +88,7 @@ def checkStmt(stmt: Stmt[Scoped])(implicit ctx: TypecheckContext): SemType = stm
       case ? => ()
       case _ => ctx.errors += SemanticError(expr.pos, None, "Can only free arrays and pairs")
     }
-    Type.TUnit
+    TUnit
   }
   
   case Stmt.Return(expr) => 
@@ -98,16 +99,16 @@ def checkStmt(stmt: Stmt[Scoped])(implicit ctx: TypecheckContext): SemType = stm
     if (etype != Type.TInt && etype != ?) {
       ctx.errors += SemanticError(expr.pos, None, "Exit code must be an integer")
     }
-    Type.TUnit
+    TUnit
   }
   
   case Stmt.Print(expr) =>
     check(expr) // All types are printable
-    Type.TUnit
+    TUnit
 
   case Stmt.Println(expr) =>
     check(expr) // All types are printable
-    Type.TUnit
+    TUnit
   
   case Stmt.If(cond, thenStmt, elseStmt) => {
     val condType = check(cond)
@@ -129,7 +130,7 @@ def checkStmt(stmt: Stmt[Scoped])(implicit ctx: TypecheckContext): SemType = stm
       ctx.errors += SemanticError(cond.pos, None, "Condition must be boolean")
     }
     checkStmt(body.asInstanceOf[Stmt[Scoped]])
-    Type.TUnit
+    TUnit
   }
   
   case Stmt.Begin(body) => 
@@ -191,7 +192,7 @@ def check(expr: Expr)(implicit ctx: TypecheckContext): SemType = expr match {
   case _: Expr.BoolLiteral => Type.TBool
   case _: Expr.CharLiteral => Type.TChar
   case _: Expr.StrLiteral => Type.TString
-  case _: Expr.PairLiteral => Type.TErasedPair
+  case Expr.PairLiteral => Type.TErasedPair
   case expr: Expr.Identifier => getTypeOfIdentifier(expr.ident)
   case expr: Expr.ArrayElem => getTypeOfArrayElements(expr.es)
   case expr: Expr.Fst => {
@@ -230,19 +231,19 @@ def check(expr: Expr)(implicit ctx: TypecheckContext): SemType = expr match {
 private def checkBinOp(expr: BinOp)(implicit ctx: TypecheckContext): SemType = {
   // Extract x and y based on specific case
   val (x, y) = expr match {
-    case Expr.Mul(x, y,_) => (x, y)
-    case Expr.Div(x, y,_) => (x, y)
-    case Expr.Mod(x, y,_) => (x, y)
-    case Expr.Add(x, y,_) => (x, y)
-    case Expr.Sub(x, y,_) => (x, y)
-    case Expr.Greater(x, y,_) => (x, y)
-    case Expr.GreaterEq(x, y,_) => (x, y)
-    case Expr.Less(x, y,_) => (x, y)
-    case Expr.LessEq(x, y,_) => (x, y)
-    case Expr.Eq(x, y,_) => (x, y)
-    case Expr.Neq(x, y,_) => (x, y)
-    case Expr.And(x, y,_) => (x, y)
-    case Expr.Or(x, y,_) => (x, y)
+    case Expr.Mul(x, y) => (x, y)
+    case Expr.Div(x, y) => (x, y)
+    case Expr.Mod(x, y) => (x, y)
+    case Expr.Add(x, y) => (x, y)
+    case Expr.Sub(x, y) => (x, y)
+    case Expr.Greater(x, y) => (x, y)
+    case Expr.GreaterEq(x, y) => (x, y)
+    case Expr.Less(x, y) => (x, y)
+    case Expr.LessEq(x, y) => (x, y)
+    case Expr.Eq(x, y) => (x, y)
+    case Expr.Neq(x, y) => (x, y)
+    case Expr.And(x, y) => (x, y)
+    case Expr.Or(x, y) => (x, y)
   }
   
   val xType = check(x)
