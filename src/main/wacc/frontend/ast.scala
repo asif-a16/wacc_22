@@ -4,6 +4,7 @@ import parsley.generic._
 import scala.language.implicitConversions
 import parsley.Parsley
 import parsley.position.pos
+import parsley.quick.lift2
 
 type Pos = (Int, Int)
 
@@ -108,41 +109,47 @@ object ast {
 
   
   trait ParserBridgePos1[-A, +B] extends ParserBridge1[A, B] {
-    def apply(x: A)(pos: (Int, Int)): B
+    def apply(x: A)(pos: Pos): B
     def apply(x: Parsley[A]): Parsley[B] = pos <**> x.map(this.apply(_))
+  }
+
+  trait ParserBridgePos2[-A, -B, +C] extends ParserBridge2[A, B, C] {
+      def apply(x: A, y: B)(pos: Pos): C
+      def apply(x: Parsley[A], y: Parsley[B]): Parsley[C] =
+          lift2((p: Pos, xy: (A, B)) => this.apply(xy._1, xy._2)(p), pos, x <~> y)
   }
 
 
   object Expr {
     object Not extends ParserBridgePos1[Expr, Expr]
-    object Neg extends ParserBridge1[Expr, Expr]
-    object Len extends ParserBridge1[Expr, Expr]
-    object Ord extends ParserBridge1[Expr, Expr]
-    object Chr extends ParserBridge1[Expr, Expr]
-    object Mul extends ParserBridge2[Expr, Expr, Expr]
-    object Div extends ParserBridge2[Expr, Expr, Expr]
-    object Mod extends ParserBridge2[Expr, Expr, Expr]
-    object Add extends ParserBridge2[Expr, Expr, Expr]
-    object Sub extends ParserBridge2[Expr, Expr, Expr]
-    object Greater extends ParserBridge2[Expr, Expr, Expr]
-    object GreaterEq extends ParserBridge2[Expr, Expr, Expr]
-    object Less extends ParserBridge2[Expr, Expr, Expr]
-    object LessEq extends ParserBridge2[Expr, Expr, Expr]
-    object Eq extends ParserBridge2[Expr, Expr, Expr]
-    object Neq extends ParserBridge2[Expr, Expr, Expr]
-    object And extends ParserBridge2[Expr, Expr, Expr]
-    object Or extends ParserBridge2[Expr, Expr, Expr]
-    object IntLiteral extends ParserBridge1[Int, Expr]
-    object BoolLiteral extends ParserBridge1[Boolean, Expr]
-    object CharLiteral extends ParserBridge1[Char, Expr]
-    object StrLiteral extends ParserBridge1[String, Expr]
-    object Identifier extends ParserBridge1[String, Expr]
-    object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
-    object Fst extends ParserBridge1[Expr, Expr]
-    object Snd extends ParserBridge1[Expr, Expr]
-    object ArrayLiter extends ParserBridge1[List[Expr], Expr]
-    object NewPair extends ParserBridge2[Expr, Expr, Expr]
-    object Call extends ParserBridge2[String, List[Expr], Expr]
+    object Neg extends ParserBridgePos1[Expr, Expr]
+    object Len extends ParserBridgePos1[Expr, Expr]
+    object Ord extends ParserBridgePos1[Expr, Expr]
+    object Chr extends ParserBridgePos1[Expr, Expr]
+    object Mul extends ParserBridgePos2[Expr, Expr, Expr]
+    object Div extends ParserBridgePos2[Expr, Expr, Expr]
+    object Mod extends ParserBridgePos2[Expr, Expr, Expr]
+    object Add extends ParserBridgePos2[Expr, Expr, Expr]
+    object Sub extends ParserBridgePos2[Expr, Expr, Expr]
+    object Greater extends ParserBridgePos2[Expr, Expr, Expr]
+    object GreaterEq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Less extends ParserBridgePos2[Expr, Expr, Expr]
+    object LessEq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Eq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Neq extends ParserBridgePos2[Expr, Expr, Expr]
+    object And extends ParserBridgePos2[Expr, Expr, Expr]
+    object Or extends ParserBridgePos2[Expr, Expr, Expr]
+    object IntLiteral extends ParserBridgePos1[Int, Expr]
+    object BoolLiteral extends ParserBridgePos1[Boolean, Expr]
+    object CharLiteral extends ParserBridgePos1[Char, Expr]
+    object StrLiteral extends ParserBridgePos1[String, Expr]
+    object Identifier extends ParserBridgePos1[String, Expr]
+    object ArrayElem extends ParserBridgePos2[String, List[Expr], Expr]
+    object Fst extends ParserBridgePos1[Expr, Expr]
+    object Snd extends ParserBridgePos1[Expr, Expr]
+    object ArrayLiter extends ParserBridgePos1[List[Expr], Expr]
+    object NewPair extends ParserBridgePos2[Expr, Expr, Expr]
+    object Call extends ParserBridgePos2[String, List[Expr], Expr]
   }
 
   enum Type extends ASTLeaf {
