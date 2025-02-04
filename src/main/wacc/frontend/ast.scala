@@ -2,6 +2,10 @@ package wacc.frontend
 
 import parsley.generic._
 import scala.language.implicitConversions
+import parsley.Parsley
+import parsley.position.pos
+
+type Pos = (Int, Int)
 
 object ast {
   case class Symbol(ty: Type)
@@ -35,7 +39,7 @@ object ast {
   }
 
   enum Expr extends ASTLeaf {
-    case Not(e: Expr) // !
+    case Not(e: Expr)(pos: Pos) // !
     case Neg(e: Expr) // unary minus
     case Len(e: Expr)
     case Ord(e: Expr)
@@ -102,8 +106,15 @@ object ast {
     })
   }
 
+  
+  trait ParserBridgePos1[-A, +B] extends ParserBridge1[A, B] {
+    def apply(x: A)(pos: (Int, Int)): B
+    def apply(x: Parsley[A]): Parsley[B] = pos <**> x.map(this.apply(_))
+  }
+
+
   object Expr {
-    object Not extends ParserBridge1[Expr, Expr]
+    object Not extends ParserBridgePos1[Expr, Expr]
     object Neg extends ParserBridge1[Expr, Expr]
     object Len extends ParserBridge1[Expr, Expr]
     object Ord extends ParserBridge1[Expr, Expr]
