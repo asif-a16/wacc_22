@@ -41,35 +41,35 @@ object ast {
 
   enum Expr extends ASTLeaf {
     case Not(e: Expr)(pos: Pos) // !
-    case Neg(e: Expr) // unary minus
-    case Len(e: Expr)
-    case Ord(e: Expr)
-    case Chr(e: Expr)
-    case Mul(x: Expr, y: Expr)
-    case Div(x: Expr, y: Expr)
-    case Mod(x: Expr, y: Expr)
-    case Add(x: Expr, y: Expr)
-    case Sub(x: Expr, y: Expr) // binary minus
-    case Greater(x: Expr, y: Expr) // >
-    case GreaterEq(x: Expr, y: Expr) // >=
-    case Less(x: Expr, y: Expr) // <
-    case LessEq(x: Expr, y: Expr) // <=
-    case Eq(x: Expr, y: Expr) // ==
-    case Neq(x: Expr, y: Expr) // !=
-    case And(x: Expr, y: Expr) // &&
-    case Or(x: Expr, y: Expr) // ||
-    case IntLiteral(x: Int)
-    case BoolLiteral(b: Boolean)
-    case CharLiteral(c: Char)
-    case StrLiteral(v: String)
-    case Identifier(ident: String)
+    case Neg(e: Expr)(pos: Pos) // unary minus
+    case Len(e: Expr)(pos: Pos)
+    case Ord(e: Expr)(pos: Pos)
+    case Chr(e: Expr)(pos: Pos)
+    case Mul(x: Expr, y: Expr)(pos: Pos)
+    case Div(x: Expr, y: Expr)(pos: Pos)
+    case Mod(x: Expr, y: Expr)(pos: Pos)
+    case Add(x: Expr, y: Expr)(pos: Pos)
+    case Sub(x: Expr, y: Expr)(pos: Pos) // binary minus
+    case Greater(x: Expr, y: Expr)(pos: Pos) // >
+    case GreaterEq(x: Expr, y: Expr)(pos: Pos) // >=
+    case Less(x: Expr, y: Expr)(pos: Pos) // <
+    case LessEq(x: Expr, y: Expr)(pos: Pos) // <=
+    case Eq(x: Expr, y: Expr)(pos: Pos) // ==
+    case Neq(x: Expr, y: Expr)(pos: Pos) // !=
+    case And(x: Expr, y: Expr)(pos: Pos) // &&
+    case Or(x: Expr, y: Expr)(pos: Pos) // ||
+    case IntLiteral(x: Int)(pos: Pos)
+    case BoolLiteral(b: Boolean)(pos: Pos)
+    case CharLiteral(c: Char)(pos: Pos)
+    case StrLiteral(v: String)(pos: Pos)
+    case Identifier(ident: String)(pos: Pos)
     case PairLiteral // null
-    case ArrayElem(i: String, es: List[Expr])
-    case Fst(e: Expr)
-    case Snd(e: Expr)
-    case ArrayLiter(es: List[Expr])
-    case NewPair(fst: Expr, snd: Expr)
-    case Call(ident: String, args: List[Expr])
+    case ArrayElem(i: String, es: List[Expr])(pos: Pos)
+    case Fst(e: Expr)(pos: Pos)
+    case Snd(e: Expr)(pos: Pos)
+    case ArrayLiter(es: List[Expr])(pos: Pos)
+    case NewPair(fst: Expr, snd: Expr)(pos: Pos)
+    case Call(ident: String, args: List[Expr])(pos: Pos)
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
       case Not(e)            => s"!(${e.prettyPrint})"
@@ -105,6 +105,8 @@ object ast {
       case Call(ident, args) =>
         s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
     })
+
+    def pos: Pos = this.pos
   }
 
   
