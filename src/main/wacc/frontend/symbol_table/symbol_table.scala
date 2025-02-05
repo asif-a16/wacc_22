@@ -36,48 +36,44 @@ object symbol_table {
 
   def createScope(originalStatements: List[Stmt[Raw]], parentScope: Scope, errors: Builder[SemanticError, List[SemanticError]]): Scoped = {
 
-    def process(stmts: List[Stmt[Raw]], currentScope: Scope): Scoped = stmts match {
+    @annotation.tailrec
+    def process(stmts: List[Stmt[Raw]], currentScope: Scope, scopedStmts: Scoped): Scoped = stmts match {
       case Nil => Scoped(Nil, currentScope)
       case stmt :: rest =>
         stmt match {
         case Stmt.Declare(t: Type, ident: String, _) => 
           if (currentScope.contains(ident)) {
-            val next = process(rest, currentScope)
             errors += SemanticError((0, 0), None, s"Redefinition error of $ident with symbol table $currentScope")
-            next <+> stmt
+            process(rest, currentScope, scopedStmts <+> stmt)
           } else if (parentScope.contains(ident)) {
             val newscope = parentScope ++ currentScope
             val newscoped = createScope(rest, newscope, errors)
             val newstmt = Stmt.Begin[Scoped](newscoped)
             Scoped(newstmt :: Nil, newscope)
           } else {
-            val next = process(rest, currentScope + (ident -> Symbol(t)))
-            next <+> stmt
+            process(rest, currentScope + (ident -> Symbol(t)), scopedStmts <+> stmt)
           }
         
         case Stmt.Begin(sub: Raw) =>
           val newstmt = Stmt.Begin(createScope(sub, parentScope ++ currentScope, errors))
-          val next = process(rest, currentScope)
-          next <+> newstmt
+          process(rest, currentScope, scopedStmts <+> newstmt)
 
         case Stmt.While(e: Expr, sub: Raw) =>
           val newstmt = Stmt.While(e, createScope(sub, parentScope ++ currentScope, errors))
-          val next = process(rest, currentScope)
-          next <+> newstmt
+          process(rest, currentScope, scopedStmts <+> newstmt)
 
         case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
           val scope = parentScope ++ currentScope
           val sub1 = createScope(x1, scope, errors)
           val sub2 = createScope(x2, scope, errors)
-          val next = process(rest, currentScope)
-          next <+> Stmt.If(e, sub1, sub2)
+          process(rest, currentScope, scopedStmts <+> Stmt.If(e, sub1, sub2))
 
         case _ =>
-          process(rest, currentScope) <+> stmt
+          process(rest, currentScope, scopedStmts <+> stmt)
       }
     }
 
-    val real = process(originalStatements, Map.empty)
+    val real = process(originalStatements, Map.empty, Scoped(Nil, Map.empty))
     Scoped(real.s, parentScope ++ real.scope)
   }
 
