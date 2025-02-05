@@ -40,7 +40,22 @@ object typechecking {
                 Type.TUnknown
             }
         }
-
+        case Expr.Fst(e: Expr) => getLValueType(e) match {
+            case t@Type.TPair(x, _) => x
+            case Type.TErasedPair => Type.TUnknown
+            case _ => {
+                errors += TypeError(e.pos, None, "Expected to be a pair")
+                Type.TUnknown
+            }
+        }
+        case Expr.Snd(e: Expr) => getLValueType(e) match {
+            case t@Type.TPair(_, y) => y
+            case Type.TErasedPair => Type.TUnknown
+            case _ => {
+                errors += TypeError(e.pos, None, "Expected to be a pair")
+                Type.TUnknown
+            }
+        }
     }
 
 
