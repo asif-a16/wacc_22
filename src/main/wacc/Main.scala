@@ -1,32 +1,44 @@
 package wacc
 
-import wacc.frontend.parser.parse_tree.Program
-import wacc.frontend.parser.parse_tree.Scopeable
-import wacc.frontend.parser.parser
-import parsley.{Result, Success, Failure}
-import wacc.frontend.symbol.symbol_table._
 import java.io.File
-import wacc.error._
+import parsley.{Result, Success, Failure}
+import wacc.frontend.parser.parser
+import wacc.error.WaccError
+import wacc.util.ResultComposition
+import wacc.util.ErrorableComposition
+import wacc.frontend.symbol.symbol_table.symbol
+import wacc.error.Errorable
+import wacc.error.SemanticError
+import wacc.frontend.ast.ParseTree
+import wacc.frontend.ast.AST
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
-        case Some(filename) => System.exit(compile(filename)._1)
+        case Some(filename) => {
+            compile(filename) match {
+                case Success(tree) => println(tree)
+                case Failure(err) => {
+                    println(err.map(_.toString).mkString("\n"))
+                    System.exit(err(0).code)
+                }
+            }
+        }
         case None => println("No input file provided.")
     }
 }
 
-def read: String => File = File(_)
+def read(input: String): Result[List[WaccError], File] = Success(File(input))
 
-def parse(input: File): (Int, Result[CompilationError, Program[Scopeable.Raw]]) = {
-    parser.parse[CompilationError](input) match {
-        case scala.util.Success(y) => y match {
-            case Success(x) => (0, Success(x))
-            case Failure(err) => (100, Failure(err))
-        }
-        case _ => (300, Failure(CompilationError(ErrorType.IO, "Failed to parse file")))
+def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[SemanticError])
+
+def semantic(original: ParseTree): Result[List[WaccError], AST] = {
+    val sem = make(original) ->> symbol
+
+    sem.errors.result() match {
+        case Nil => Success(sem.t)
+        case v => Failure(v)
     }
 }
-
-def compile: String => (Int, Result[CompilationError, Program[Scopeable.Raw]]) = {
-    parse compose read
-}
+ 
+def compile = read ->> parser.parse ->> semantic
+def parse = read ->> parser.parse

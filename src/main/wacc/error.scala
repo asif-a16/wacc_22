@@ -4,28 +4,52 @@ import parsley.errors.ErrorBuilder
 import parsley.errors.DefaultErrorBuilder
 import parsley.errors.tokenextractors.TillNextWhitespace
 
+import scala.collection.mutable.Builder
+
 object error {
-  sealed abstract class ErrorType(val msg: String, val code: Int) {
-    override def toString: String = msg
+
+  type Errors = Builder[SemanticError, List[SemanticError]]
+  case class Errorable[T](t: T, val errors: Errors)
+
+  private type Position = (Int, Int)
+
+  abstract class WaccError(
+      val name: String,
+      val code: Int,
+      val source: Option[String],
+      val position: Option[Position],
+      val err: String
+  ) {
+
+    private def src: String = source.fold("")(name => s" in $name")
+
+    def asStr: String = position match {
+      case Some(line, col) => s"$name error$src ($line, $col):\n$err"
+      case None            => s"$name error: $err"
+    }
   }
 
-  object ErrorType {
-    case object IO extends ErrorType("IO error", 50)
-    case object Syntax extends ErrorType("Syntax error", 100)
-    case object Semantic extends ErrorType("Semantic error", 200)
-  }
+  abstract class SemanticError(
+      override val name: String,
+      override val source: Option[String],
+      val _pos: Position,
+      override val err: String
+  ) extends WaccError(name, 200, source, Some(_pos), err)
 
-  case class CompilationError(errorType: ErrorType, message: String)
-      extends Exception {
-    override def toString: String = f"$errorType$message"
-  }
+  object WaccError {
+    case class SyntaxError(pos: Position, src: Option[String], error: String)
+        extends WaccError("Syntax", 100, src, Some(pos), error)
+    case class IOError(error: String)
+        extends WaccError("IO", 300, None, None, error)
+    case class RedefinitionError(pos: Position, src: Option[String], error: String)
+      extends SemanticError("RedefinitonError", src, pos, error)
+  } 
 
-  implicit val errorBuilder: ErrorBuilder[CompilationError] = new ErrorReport(
-    ErrorType.Syntax
-  )
+  implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
+    ErrorReport()
 
-  class ErrorReport(private val errorType: ErrorType)
-      extends ErrorBuilder[CompilationError]
+  class ErrorReport
+      extends ErrorBuilder[List[WaccError.SyntaxError]]
       with TillNextWhitespace {
 
     override val trimToParserDemand = true
@@ -35,22 +59,19 @@ object error {
         pos: Position,
         source: Source,
         lines: ErrorInfoLines
-    ): CompilationError = {
-      CompilationError(
-        errorType,
-        blockError(
-          s"${source.fold("")(name => s" in $name")} (${pos._1}, ${pos._2})",
-          lines,
-          2
+    ): List[WaccError.SyntaxError] = {
+      List(
+        WaccError.SyntaxError(
+          pos,
+          source,
+          indentAndUnlines(
+            lines,
+            2
+          )
         )
       )
     }
 
-    private def blockError(
-        header: String,
-        lines: Iterable[String],
-        indent: Int
-    ): String = s"$header:\n${indentAndUnlines(lines, indent)}"
     private def indentAndUnlines(lines: Iterable[String], indent: Int): String =
       lines.mkString(" " * indent, "\n" + " " * indent, "")
 
@@ -142,7 +163,14 @@ object error {
         errorPointsAt: Int,
         errorWidth: Int
     ): LineInfo = {
-      Seq.concat(linesBefore.map('|'+:_), Seq('|' +: line, '|' +: DefaultErrorBuilder.caretLine(errorPointsAt - 1, errorWidth)), linesAfter.map('|'+:_))
+      Seq.concat(
+        linesBefore.map('|' +: _),
+        Seq(
+          '|' +: line,
+          '|' +: DefaultErrorBuilder.caretLine(errorPointsAt - 1, errorWidth)
+        ),
+        linesAfter.map('|' +: _)
+      )
     }
 
     /** @inheritdoc */

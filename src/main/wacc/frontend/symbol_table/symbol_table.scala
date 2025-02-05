@@ -1,54 +1,64 @@
 package wacc.frontend.symbol
 
-import wacc.frontend.parser.parse_tree.*
-import wacc.frontend.parser.parse_tree.Scopeable.*
+import wacc.frontend.ast.*
+import wacc.error.WaccError
+import wacc.error.Errors
+import wacc.error.Errorable
+import wacc.error.WaccError.RedefinitionError
 
 object symbol_table {
-  def symbol_table(original: Program[Raw]): Program[Scoped] = {
-    val scope: Scope = Map()
-    Program[Scoped](original.funcs.map { f =>
-       Func[Scoped](f.t, f.ident, f.params, createScope(f.stmts, scope)) },
-        createScope(original.stmts, scope))
-  }
 
-  def createScope(x: Raw, parent: Scope): Scoped = {
-    def process(stmts: List[Stmt[Raw]], cur: Scope): (List[Stmt[Scoped]], Scope) = stmts match {
-      case Nil => (Nil, cur)
-
-      case Stmt.Declare(t, ident, rvalue) :: rest =>
-        if (cur.contains(ident)) {
-          val newScope = cur - ident
-          val scopedDecl = createScope(Raw(List(Stmt.Declare(t, ident, rvalue))), newScope)
-          val scopedRest = createScope(Raw(rest), cur)
-          (Stmt.Begin(scopedDecl) :: scopedRest.stmts, cur)
-        } else {
-          val newScope = cur + (ident -> Symbol(t))
-          val (processedRest, finalScope) = process(rest, newScope)
-          (Stmt.Declare(t, ident, rvalue).asInstanceOf[Stmt[Scoped]] :: processedRest, finalScope)
-        }
-
-      case Stmt.If(cond, thenBranch, elseBranch) :: rest =>
-        val thenScope = createScope(thenBranch, cur)
-        val elseScope = createScope(elseBranch, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.If(cond, thenScope, elseScope) :: processedRest, finalScope)
-
-      case Stmt.While(cond, body) :: rest =>
-        val loopBody = createScope(body, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.While(cond, loopBody) :: processedRest, finalScope)
-
-      case Stmt.Begin(body) :: rest =>
-        val blockScope = createScope(body, cur)
-        val (processedRest, finalScope) = process(rest, cur)
-        (Stmt.Begin(blockScope) :: processedRest, finalScope)
-
-      case stmt :: rest =>
-        val (processedRest, finalScope) = process(rest, cur)
-        (stmt.asInstanceOf[Stmt[Scoped]] :: processedRest, finalScope)
+  def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
+    val funcSymbolTables = original.t.funcs.map { f =>
+      val scope = createSymbolTable(f.stmts, f.params.map(p => p.ident -> Symbol(p.t)).toMap, original.errors)
+      Func(f.t, f.ident, f.params, scope)
     }
 
-    val (scopedStmts, finalScope) = process(x.stmts, parent)
-    Scoped(scopedStmts, finalScope)
+    val mainSymbolTable = createSymbolTable(original.t.stmts, Map(), original.errors)
+    Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
+
+  def createSymbolTable(originalStatements: List[Stmt[Raw]], parentSymbolTable: SymbolTable, errors: Errors): SymbolTabled = {
+
+    @annotation.tailrec
+    def process(stmts: List[Stmt[Raw]], currentSymbolTable: SymbolTable, scopedStmts: SymbolTabled): SymbolTabled = stmts match {
+      case Nil => SymbolTabled(Nil, currentSymbolTable)
+      case stmt :: rest =>
+        stmt match {
+        case Stmt.Declare(t: Type, ident: String, _) => 
+          if (currentSymbolTable.contains(ident)) {
+            errors += RedefinitionError((0, 0), None, s"Redefinition error of $ident with symbol table $currentSymbolTable")
+            process(rest, currentSymbolTable, scopedStmts <+> stmt)
+          } else if (parentSymbolTable.contains(ident)) {
+            val newscope = parentSymbolTable ++ currentSymbolTable
+            val newscoped = createSymbolTable(rest, newscope, errors)
+            val newstmt = Stmt.Begin[SymbolTabled](newscoped)
+            SymbolTabled(newstmt :: Nil, newscope)
+          } else {
+            process(rest, currentSymbolTable + (ident -> Symbol(t)), scopedStmts <+> stmt)
+          }
+        
+        case Stmt.Begin(sub: Raw) =>
+          val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))
+          process(rest, currentSymbolTable, scopedStmts <+> newstmt)
+
+        case Stmt.While(e: Expr, sub: Raw) =>
+          val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))
+          process(rest, currentSymbolTable, scopedStmts <+> newstmt)
+
+        case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
+          val scope = parentSymbolTable ++ currentSymbolTable
+          val thenSymbolTable = createSymbolTable(x1, scope, errors)
+          val elseSymbolTable = createSymbolTable(x2, scope, errors)
+          process(rest, currentSymbolTable, scopedStmts <+> Stmt.If(e, thenSymbolTable, elseSymbolTable))
+
+        case _ =>
+          process(rest, currentSymbolTable, scopedStmts <+> stmt)
+      }
+    }
+
+    val real = process(originalStatements, Map.empty, SymbolTabled(Nil, Map.empty))
+    SymbolTabled(real.s, parentSymbolTable ++ real.scope)
+  }
+
 }

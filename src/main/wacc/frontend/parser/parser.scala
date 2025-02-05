@@ -1,35 +1,36 @@
 package wacc.frontend.parser
 
 import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
-import parsley.{Parsley, Result}
+import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
-
-import parsley.errors.ErrorBuilder
 import parsley.errors.combinator._
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
-import wacc.frontend.parser.parse_tree.*
-import wacc.frontend.parser.parse_tree.Expr.*
-import wacc.frontend.parser.parse_tree.Stmt.*
-import wacc.frontend.parser.parse_tree.Type.*
-import wacc.frontend.parser.parse_tree.Scopeable.*
+import wacc.frontend.ast.*
+import wacc.frontend.ast.Expr.*
+import wacc.frontend.ast.Stmt.*
+import wacc.frontend.ast.Type.*
 import java.io.File
-import scala.util.Try
+import wacc.error.WaccError
+import wacc.error.WaccError.IOError
 
 object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
   */
-  def parse[Err : ErrorBuilder](input: File): Try[Result[Err, Program[Raw]]] = parser.parseFile(input)
+  def parse(file: File): Result[List[WaccError], ParseTree] = parser.parseFile[List[WaccError]](file) match {
+    case scala.util.Success(y) => y
+    case _ => Failure(List(IOError("Failed to parse file")))
+  }
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.stmts.exists(isReturning) && e.stmts.exists(isReturning)
-    case Begin(b) => b.stmts.exists(isReturning)
+    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
+    case Begin(b) => b.exists(isReturning)
     case _ => false
   }
 
@@ -45,7 +46,7 @@ object parser {
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[Raw] = sepBy1(stmt, ";").map(Raw.apply)
+  private lazy val stmts: Parsley[Raw] = Raw(sepBy1(stmt, ";"))
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident, assignment ~> rvalue)
     | Asgn(lvalue, assignment ~> rvalue)
