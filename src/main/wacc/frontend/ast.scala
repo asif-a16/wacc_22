@@ -9,6 +9,7 @@ object ast {
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
+    val pos: Pos
   } 
 
   protected trait SymbolTableable extends ASTLeaf {
@@ -18,54 +19,54 @@ object ast {
     def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
-  case class Raw(val s: List[Stmt[Raw]]) extends SymbolTableable {
+  case class Raw(val s: List[Stmt[Raw]])(override val pos: Pos) extends SymbolTableable {
     type StmtType = Raw
     val stmts = s
   }
 
   object Raw extends ParserBridgePos1[List[Stmt[Raw]], Raw] {
-    def apply(x: List[Stmt[Raw]]): Raw = new Raw(x)
+    def apply(x: List[Stmt[Raw]])(pos: Pos): Raw = new Raw(x)(pos)
     implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
 
-  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable) extends SymbolTableable {
+  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable)(override val pos: Pos) extends SymbolTableable {
     type StmtType = SymbolTabled
     val stmts = s
     
-    def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)
+    def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)(x.pos)
   }
 
   enum Expr extends ASTLeaf {
-    case Not(e: Expr) // !
-    case Neg(e: Expr) // unary minus
-    case Len(e: Expr)
-    case Ord(e: Expr)
-    case Chr(e: Expr)
-    case Mul(x: Expr, y: Expr)
-    case Div(x: Expr, y: Expr)
-    case Mod(x: Expr, y: Expr)
-    case Add(x: Expr, y: Expr)
-    case Sub(x: Expr, y: Expr) // binary minus
-    case Greater(x: Expr, y: Expr) // >
-    case GreaterEq(x: Expr, y: Expr) // >=
-    case Less(x: Expr, y: Expr) // <
-    case LessEq(x: Expr, y: Expr) // <=
-    case Eq(x: Expr, y: Expr) // ==
-    case Neq(x: Expr, y: Expr) // !=
-    case And(x: Expr, y: Expr) // &&
-    case Or(x: Expr, y: Expr) // ||
-    case IntLiteral(x: Int)
-    case BoolLiteral(b: Boolean)
-    case CharLiteral(c: Char)
-    case StrLiteral(v: String)
-    case Identifier(ident: String)
-    case PairLiteral // null
-    case ArrayElem(i: String, es: List[Expr])
-    case Fst(e: Expr)
-    case Snd(e: Expr)
-    case ArrayLiter(es: List[Expr])
-    case NewPair(fst: Expr, snd: Expr)
-    case Call(ident: String, args: List[Expr])
+    case Not(e: Expr)(override val pos: Pos) // !
+    case Neg(e: Expr)(override val pos: Pos) // unary minus
+    case Len(e: Expr)(override val pos: Pos)
+    case Ord(e: Expr)(override val pos: Pos)
+    case Chr(e: Expr)(override val pos: Pos)
+    case Mul(x: Expr, y: Expr)(override val pos: Pos)
+    case Div(x: Expr, y: Expr)(override val pos: Pos)
+    case Mod(x: Expr, y: Expr)(override val pos: Pos)
+    case Add(x: Expr, y: Expr)(override val pos: Pos)
+    case Sub(x: Expr, y: Expr)(override val pos: Pos) // binary minus
+    case Greater(x: Expr, y: Expr)(override val pos: Pos) // >
+    case GreaterEq(x: Expr, y: Expr)(override val pos: Pos) // >=
+    case Less(x: Expr, y: Expr)(override val pos: Pos) // <
+    case LessEq(x: Expr, y: Expr)(override val pos: Pos) // <=
+    case Eq(x: Expr, y: Expr)(override val pos: Pos) // ==
+    case Neq(x: Expr, y: Expr)(override val pos: Pos) // !=
+    case And(x: Expr, y: Expr)(override val pos: Pos) // &&
+    case Or(x: Expr, y: Expr)(override val pos: Pos) // ||
+    case IntLiteral(x: Int)(override val pos: Pos)
+    case BoolLiteral(b: Boolean)(override val pos: Pos)
+    case CharLiteral(c: Char)(override val pos: Pos)
+    case StrLiteral(v: String)(override val pos: Pos)
+    case Identifier(ident: String)(override val pos: Pos)
+    case PairLiteral(override val pos: Pos) // null
+    case ArrayElem(i: String, es: List[Expr])(override val pos: Pos)
+    case Fst(e: Expr)(override val pos: Pos)
+    case Snd(e: Expr)(override val pos: Pos)
+    case ArrayLiter(es: List[Expr])(override val pos: Pos)
+    case NewPair(fst: Expr, snd: Expr)(override val pos: Pos)
+    case Call(ident: String, args: List[Expr])(override val pos: Pos)
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
       case Not(e) => s"!(${e.prettyPrint})"
@@ -91,7 +92,7 @@ object ast {
       case CharLiteral(c) => s"'$c'"
       case StrLiteral(v) => s""""$v""""
       case Identifier(ident) => ident
-      case PairLiteral => "null"
+      case PairLiteral(_) => "null"
       case ArrayElem(i, es) => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
       case Fst(e) => s"fst ${e.prettyPrint}"
       case Snd(e) => s"snd ${e.prettyPrint}"
@@ -136,36 +137,41 @@ object ast {
   }
 
   enum Type extends ASTLeaf {
-    case TInt
-    case TBool
-    case TChar
-    case TString
-    case TArray(t: Type)
-    case TPair(fst: Type, snd: Type)
-    case TErasedPair
+    case TInt(override val pos: Pos)
+    case TBool(override val pos: Pos)
+    case TChar(override val pos: Pos)
+    case TString(override val pos: Pos)
+    case TArray(t: Type)(override val pos: Pos)
+    case TPair(fst: Type, snd: Type)(override val pos: Pos)
+    case TErasedPair(override val pos: Pos)
 
     def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
-      case TInt => "int"
-      case TBool => "bool"
-      case TChar => "char"
-      case TString => "string"
+      case TInt(_) => "int"
+      case TBool(_) => "bool"
+      case TChar(_) => "char"
+      case TString(_) => "string"
       case TArray(t) => s"${t.prettyPrint}[]"
       case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
-      case TErasedPair => "pair"
+      case TErasedPair(_) => "pair"
     })
   }
 
-  object Type {
+  object Type { 
+    object TInt extends ParserBridgePos0[Type]
+    object TBool extends ParserBridgePos0[Type]
+    object TChar extends ParserBridgePos0[Type]
+    object TString extends ParserBridgePos0[Type]
     object TArray extends ParserBridgePos1[Type, Type]
     object TPair extends ParserBridgePos2[Type, Type, Type]
+    object TErasedPair extends ParserBridgePos0[Type]
   }
 
-  case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
+  case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)(override val pos: Pos) extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
 
   object Program extends ParserBridgePos2[List[Func[Raw]], Raw, Program[Raw]] {
-    def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
+    def apply(x1: List[Func[Raw]], x2: Raw)(pos: Pos): Program[Raw] = Program[Raw](x1, x2)(pos)
   }
 
   case class Func[T <: SymbolTableable](
@@ -173,34 +179,34 @@ object ast {
       ident: String,
       params: List[Param],
       stmts: T
-  ) extends ASTLeaf {
+  )(override val pos: Pos) extends ASTLeaf {
     def prettyPrint(indent: Int): String = ???
   }
   object Func extends ParserBridgePos4[Type, String, List[Param], Raw, Func[Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw): Func[Raw] = Func[Raw](x1, x2, x3, x4)
+    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw)(pos: Pos): Func[Raw] = Func[Raw](x1, x2, x3, x4)(pos)
   }
 
-  case class Param(t: Type, ident: String) extends ASTLeaf {
+  case class Param(t: Type, ident: String)(override val pos: Pos) extends ASTLeaf {
     def prettyPrint(indent: Int): String = s"${t.prettyPrint} $ident"
   }
   object Param extends ParserBridgePos2[Type, String, Param]
 
   enum Stmt[+T <: SymbolTableable] extends ASTLeaf {
-    case Skip extends Stmt[Nothing]
-    case Declare(t: Type, ident: String, rvalue: Expr) extends Stmt[Nothing]
-    case Asgn(l: Expr, r: Expr) extends Stmt[Nothing]
-    case Read(l: Expr) extends Stmt[Nothing]
-    case Free(e: Expr) extends Stmt[Nothing]
-    case Return(e: Expr) extends Stmt[Nothing]
-    case Exit(e: Expr) extends Stmt[Nothing]
-    case Print(e: Expr) extends Stmt[Nothing]
-    case Println(e: Expr) extends Stmt[Nothing]
-    case If(e: Expr, stmt1: T, stmt2: T) extends Stmt[T]
-    case While(e: Expr, stmt: T) extends Stmt[T]
-    case Begin(stmt: T) extends Stmt[T]
+    case Skip(override val pos: Pos) extends Stmt[Nothing]
+    case Declare(t: Type, ident: String, rvalue: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Asgn(l: Expr, r: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Read(l: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Free(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Return(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Exit(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Print(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Println(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case If(e: Expr, stmt1: T, stmt2: T)(override val pos: Pos) extends Stmt[T]
+    case While(e: Expr, stmt: T)(override val pos: Pos) extends Stmt[T]
+    case Begin(stmt: T)(override val pos: Pos) extends Stmt[T]
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
-      case Skip => "skip"
+      case Skip(_) => "skip"
       case Declare(t, ident, rvalue) => s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
       case Asgn(l, r) => s"${l.prettyPrint} = ${r.prettyPrint}"
       case Read(l) => s"read ${l.prettyPrint}"
@@ -216,6 +222,7 @@ object ast {
   }
 
   object Stmt {
+    object Skip extends ParserBridgePos0[Stmt[Raw]]
     object Declare extends ParserBridgePos3[Type, String, Expr, Stmt[Raw]]
     object Asgn extends ParserBridgePos2[Expr, Expr, Stmt[Raw]]
     object Read extends ParserBridgePos1[Expr, Stmt[Raw]]
@@ -226,18 +233,18 @@ object ast {
     object Println extends ParserBridgePos1[Expr, Stmt[Raw]]
 
     object If extends ParserBridgePos3[Expr, Raw, Raw, Stmt[Raw]] {
-      def apply(cond: Expr, thenBranch: Raw, elseBranch: Raw): Stmt[Raw] =
-        If[Raw](cond, thenBranch, elseBranch)
+      def apply(cond: Expr, thenBranch: Raw, elseBranch: Raw)(pos: Pos): Stmt[Raw] =
+        If[Raw](cond, thenBranch, elseBranch)(pos)
     }
 
     object While extends ParserBridgePos2[Expr, Raw, Stmt[Raw]] {
-      def apply(cond: Expr, body: Raw): Stmt[Raw] =
-        While[Raw](cond, body)
+      def apply(cond: Expr, body: Raw)(pos: Pos): Stmt[Raw] =
+        While[Raw](cond, body)(pos)
     }
 
     object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
-      def apply(body: Raw): Stmt[Raw] =
-        Begin[Raw](body)
+      def apply(body: Raw)(pos: Pos): Stmt[Raw] =
+        Begin[Raw](body)(pos)
     }
   }
 
