@@ -1,6 +1,7 @@
 Syntax error in functionMissingCall.wacc (15, 12):
   unexpected "()"
   expected array index, binary operator, or end
+  Function or body is unclosed.
   |  end
   |  int x = f()
   |           ^^

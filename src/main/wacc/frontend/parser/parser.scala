@@ -4,6 +4,7 @@ import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
+import parsley.combinator
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -38,8 +39,9 @@ object parser {
   private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ "end"
 
   // TODO: Reconsider this atomic
-  private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
-  private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
+  private lazy val looksLikeFunction: Parsley[Unit] = anyType ~> ident ~> ("(" ~> params <~ ")") ~> "is".void
+  private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
+  private lazy val function: Parsley[Func[Raw]] = guard(looksLikeFunction) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
     }) <~ "end"
 
@@ -48,7 +50,7 @@ object parser {
 
   private lazy val stmts: Parsley[Raw] = Raw(sepBy1(stmt, ";".hide))
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
-    | Declare(anyType, ident, assignment ~> rvalue)
+    | Declare(anyType, notFollowedBy("(") ~> ident , assignment ~> rvalue)
     | Asgn(lvalue, assignment ~> rvalue)
     | Read("read" ~> lvalue)
     | Free("free" ~> expr)
