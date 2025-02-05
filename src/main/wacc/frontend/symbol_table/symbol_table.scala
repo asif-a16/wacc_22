@@ -33,7 +33,6 @@ object symbol_table {
     Program(funcScopes, mainScope)
   }
 
-
   def createScope(originalStatements: List[Stmt[Raw]], parentScope: Scope, errors: Builder[SemanticError, List[SemanticError]]): Scoped = {
 
     @annotation.tailrec
@@ -64,9 +63,9 @@ object symbol_table {
 
         case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
           val scope = parentScope ++ currentScope
-          val sub1 = createScope(x1, scope, errors)
-          val sub2 = createScope(x2, scope, errors)
-          process(rest, currentScope, scopedStmts <+> Stmt.If(e, sub1, sub2))
+          val thenScope = createScope(x1, scope, errors)
+          val elseScope = createScope(x2, scope, errors)
+          process(rest, currentScope, scopedStmts <+> Stmt.If(e, thenScope, elseScope))
 
         case _ =>
           process(rest, currentScope, scopedStmts <+> stmt)
