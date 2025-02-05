@@ -42,18 +42,13 @@ object ast {
   }
   object Ident extends ParserBridgePos1[String, Ident]
 
-  sealed trait BinOp {
-    val x: Expr
-    val y: Expr
-  }
-
   enum Expr extends ASTLeaf {
     case Not(e: Expr)(override val pos: Pos) // !
     case Neg(e: Expr)(override val pos: Pos) // unary minus
     case Len(e: Expr)(override val pos: Pos)
     case Ord(e: Expr)(override val pos: Pos)
     case Chr(e: Expr)(override val pos: Pos)
-    case Mul(override val x: Expr, override val y: Expr)(override val pos: Pos) extends Expr with BinOp
+    case Mul(x: Expr, y: Expr)(override val pos: Pos)
     case Div(x: Expr, y: Expr)(override val pos: Pos)
     case Mod(x: Expr, y: Expr)(override val pos: Pos)
     case Add(x: Expr, y: Expr)(override val pos: Pos)
@@ -167,6 +162,9 @@ object ast {
       case TErasedPair => "pair"
       case TUnknown => "unknown"
     })
+
+    def ~(t: Type): Boolean = (this == t) || this == Type.TUnknown || t == Type.TUnknown
+    def !~(t: Type): Boolean = !(this ~ t)
   }
 
   object Type { 

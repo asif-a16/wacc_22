@@ -5,8 +5,6 @@ import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError._
-import wacc.error.errorBuilder
-
 
 
 object typechecking {
@@ -61,14 +59,170 @@ object typechecking {
 
     def assertType(e: Expr, t: Type)(implicit errors: Errors, tbl: SymbolTable): Unit = e match {
         case Expr.PairLiteral =>
-            if(t != Type.TErasedPair) {
+            if(t !~ Type.TErasedPair) {
                 errors += TypeError(e.pos, None, s"Expected ${Type.TErasedPair} but got $t")
             }
         case Expr.Add(e1: Expr, e2: Expr) => {
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
-
         }
+        case Expr.And(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TBool)
+            assertType(e2, Type.TBool)
+        }
+        case Expr.Or(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TBool)
+            assertType(e2, Type.TBool)
+        }
+        case Expr.Mul(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+        }
+        case Expr.Div(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+        }
+        case Expr.Mod(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+        }
+        case Expr.Sub(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+        }
+        case Expr.Greater(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.GreaterEq(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.Less(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.LessEq(e1: Expr, e2: Expr) => {
+            assertType(e1, Type.TInt)
+            assertType(e2, Type.TInt)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.Eq(e1: Expr, e2: Expr) => {
+            val t1 = getExprType(e1)
+            assertType(e2, t1)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.Neq(e1: Expr, e2: Expr) => {
+            val t1 = getExprType(e1)
+            assertType(e2, t1)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.Not(e1) => {
+            assertType(e1, Type.TBool)
+            if (t !~ Type.TBool) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+            }
+        }
+        case Expr.Neg(e1) => {
+            assertType(e1, Type.TInt)
+            if (t !~ Type.TInt) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TInt}")
+            }
+        }
+        case Expr.Len(e1) => {
+            if (!isArray(getExprType(e1))) {
+                errors += TypeError(e.pos, None, "Expected array type")
+            }
+            if (t !~ Type.TInt) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TInt}")
+            }
+        }
+        case Expr.Ord(e1) => {
+            assertType(e1, Type.TChar)
+            if (t !~ Type.TInt) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TInt}")
+            }
+        }
+        case Expr.Chr(e1) => {
+            assertType(e1, Type.TInt)
+            if (t !~ Type.TChar) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TChar}")
+            }
+        }
+        case Expr.IntLiteral(_) if t !~ Type.TInt =>
+            errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TInt}")
+        case Expr.BoolLiteral(_) if t !~ Type.TBool =>
+            errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
+        case Expr.CharLiteral(_) if t !~ Type.TChar =>
+            errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TChar}")
+        case Expr.StrLiteral(_) if t !~ Type.TString =>
+            errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TString}")
+        case Expr.Identifier(ident) => {
+            val actualType = getLValueType(e)
+            if (actualType !~ t) {
+                errors += TypeError(e.pos, None, s"Expected $t but got $actualType")
+            }
+        }
+        case Expr.ArrayElem(ident, indices) => {
+            val baseType = getLValueType(e)
+            if (baseType !~ t) {
+                errors += TypeError(e.pos, None, s"Expected $t but got $baseType")
+            }
+            indices.foreach(idx => assertType(idx, Type.TInt))
+        }
+        case Expr.ArrayLiter(es) => {
+            if (es.nonEmpty) {
+                val elemType = getExprType(es.head)
+                es.foreach(e => assertType(e, elemType))
+            }
+        }
+        case Expr.NewPair(e1, e2) => {
+            if (!isPairType(t)) {
+                errors += TypeError(e.pos, None, s"Expected pair type but got $t")
+            }
+        }
+        case Expr.Call(ident, args) => {
+            // Function return type checking would be handled elsewhere
+            if (getExprType(e) !~ t) {
+                errors += TypeError(e.pos, None, s"Expected $t but got ${getExprType(e)}")
+            }
+        }
+        case _ => ()
+    }
+
+    private def isArray(t: Type): Boolean = t match {
+        case Type.TArray(_) => true
+        case _ => false
+    }
+
+    private def isPairType(t: Type): Boolean = t match {
+        case Type.TPair(_, _) | Type.TErasedPair => true
+        case _ => false
+    }
+
+    private def getExprType(e: Expr)(implicit errors: Errors, tbl: SymbolTable): Type = e match {
+        case _: Expr.IntLiteral => Type.TInt
+        case _: Expr.BoolLiteral => Type.TBool
+        case _: Expr.CharLiteral => Type.TChar
+        case _: Expr.StrLiteral => Type.TString
+        case id: Expr.Identifier => getLValueType(id)
+        case arr: Expr.ArrayElem => getLValueType(arr)
+        case _ => Type.TUnknown  // Simplified - would need more complete implementation
     }
 
     def reduceArrayType(t: Type, i: Int)(implicit errors: Errors): Type = {
@@ -80,4 +234,5 @@ object typechecking {
                 Type.TUnknown
         }
     }
+
 }
