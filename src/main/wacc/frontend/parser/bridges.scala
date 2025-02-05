@@ -10,10 +10,10 @@ object bridges {
 
     trait ParserBridgePos0[+R] extends ParserSingletonBridge[R] {
         def apply(pos: Pos): R
-        def apply: R = apply((0,0))
+        def apply(): R = apply((0,0))
         def apply(x: Parsley[Unit]): Parsley[R] = 
             lift2((p: Pos, _) => this.apply(p), pos, x)
-        override final def con: R = this.apply
+        override final def con: R = this.apply()
     }
 
     trait ParserBridgePos1[-T1, +R] extends ParserBridge1[T1, R] {

@@ -106,7 +106,7 @@ object parser {
     | "char" #> TChar
     | "string" #> TString
   private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
-  private lazy val pairElemType = "pair" #> TErasedPair | anyType
+  private lazy val pairElemType: Parsley[Type] = "pair" #> TErasedPair.apply() | anyType
 
 
   private lazy val assignment = "=".label("assignment")
