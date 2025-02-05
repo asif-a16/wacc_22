@@ -4,6 +4,7 @@ import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
+import parsley.position.pos
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -61,21 +62,21 @@ object parser {
     | "begin" ~> Begin(stmts) <~ "end"
 
   private lazy val lvalue: Parsley[Expr] =
-    atomic(arrayElem) | Identifier(ident) | pairElem
+    atomic(arrayElem) | Identifier(ident,pos) | pairElem
   private lazy val rvalue: Parsley[Expr] = expr
     | arrayLiteral
-    | "newpair" ~> "(" ~> NewPair(expr, "," ~> expr) <~ ")"
+    | "newpair" ~> "(" ~> NewPair(expr, "," ~> expr,pos) <~ ")"
     | pairElem
-    | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
+    | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")",pos)
 
   private lazy val expr: Parsley[Expr] = precedence(
-      IntLiteral(integer),
-      BoolLiteral("true" #> true | "false" #> false),
-      CharLiteral(char),
-      StrLiteral(string),
-      "null" #> PairLiteral,
+      IntLiteral(integer,pos),
+      BoolLiteral("true" #> true | "false" #> false,pos),
+      CharLiteral(char,pos),
+      StrLiteral(string,pos),
+      "null" #> PairLiteral(pos),
       atomic(arrayElem),
-      Identifier(ident),
+      Identifier(ident,pos),
       "(" ~> expr <~ ")"
     )(
       Ops(Prefix)(
@@ -95,9 +96,9 @@ object parser {
       Ops(InfixR)(Or <# "||")
     )
 
-  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
-  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
-  private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
+  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE),pos)
+  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue,pos) | "snd" ~> Snd(lvalue)
+  private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ","),pos) <~ "]"
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
   private lazy val baseType =

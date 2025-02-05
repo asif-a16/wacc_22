@@ -36,101 +36,103 @@ object ast {
   }
 
   enum Expr extends ASTLeaf {
-    case Not(e: Expr) // !
-    case Neg(e: Expr) // unary minus
-    case Len(e: Expr)
-    case Ord(e: Expr)
-    case Chr(e: Expr)
-    case Mul(x: Expr, y: Expr)
-    case Div(x: Expr, y: Expr)
-    case Mod(x: Expr, y: Expr)
-    case Add(x: Expr, y: Expr)
-    case Sub(x: Expr, y: Expr) // binary minus
-    case Greater(x: Expr, y: Expr) // >
-    case GreaterEq(x: Expr, y: Expr) // >=
-    case Less(x: Expr, y: Expr) // <
-    case LessEq(x: Expr, y: Expr) // <=
-    case Eq(x: Expr, y: Expr) // ==
-    case Neq(x: Expr, y: Expr) // !=
-    case And(x: Expr, y: Expr) // &&
-    case Or(x: Expr, y: Expr) // ||
-    case IntLiteral(x: Int)
-    case BoolLiteral(b: Boolean)
-    case CharLiteral(c: Char)
-    case StrLiteral(v: String)
-    case Identifier(ident: String)
-    case PairLiteral // null
-    case ArrayElem(i: String, es: List[Expr])
-    case Fst(e: Expr)
-    case Snd(e: Expr)
-    case ArrayLiter(es: List[Expr])
-    case NewPair(fst: Expr, snd: Expr)
-    case Call(ident: String, args: List[Expr])
+    case Not(e: Expr, p:(Int,Int)) // !
+    case Neg(e: Expr, p:(Int,Int)) // unary minus
+    case Len(e: Expr, p:(Int,Int))
+    case Ord(e: Expr, p:(Int,Int))
+    case Chr(e: Expr, p:(Int,Int))
+    case Mul(x: Expr, y: Expr, p:(Int,Int))
+    case Div(x: Expr, y: Expr, p:(Int,Int))
+    case Mod(x: Expr, y: Expr, p:(Int,Int))
+    case Add(x: Expr, y: Expr, p:(Int,Int))
+    case Sub(x: Expr, y: Expr, p:(Int,Int)) // binary minus
+    case Greater(x: Expr, y: Expr, p:(Int,Int)) // >
+    case GreaterEq(x: Expr, y: Expr, p:(Int,Int)) // >=
+    case Less(x: Expr, y: Expr, p:(Int,Int)) // <
+    case LessEq(x: Expr, y: Expr, p:(Int,Int)) // <=
+    case Eq(x: Expr, y: Expr, p:(Int,Int)) // ==
+    case Neq(x: Expr, y: Expr, p:(Int,Int)) // !=
+    case And(x: Expr, y: Expr, p:(Int,Int)) // &&
+    case Or(x: Expr, y: Expr, p:(Int,Int)) // ||
+    case IntLiteral(x: Int, p:(Int,Int))
+    case BoolLiteral(b: Boolean, p:(Int,Int))
+    case CharLiteral(c: Char, p:(Int,Int))
+    case StrLiteral(v: String, p:(Int,Int))
+    case Identifier(ident: String, p:(Int,Int))
+    case PairLiteral(p:(Int,Int)) // null
+    case ArrayElem(i: String, es: List[Expr], p:(Int,Int))
+    case Fst(e: Expr, p:(Int,Int))
+    case Snd(e: Expr, p:(Int,Int))
+    case ArrayLiter(es: List[Expr], p:(Int,Int))
+    case NewPair(fst: Expr, snd: Expr, p:(Int,Int))
+    case Call(ident: String, args: List[Expr], p:(Int,Int))
 
+    // TODO: if parameter NOT used, replace p with _
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
-      case Not(e) => s"!(${e.prettyPrint})"
-      case Neg(e) => s"-(${e.prettyPrint})"
-      case Len(e) => s"len ${e.prettyPrint}"
-      case Ord(e) => s"ord ${e.prettyPrint}"
-      case Chr(e) => s"chr ${e.prettyPrint}"
-      case Mul(x, y) => s"(${x.prettyPrint} * ${y.prettyPrint})"
-      case Div(x, y) => s"(${x.prettyPrint} / ${y.prettyPrint})"
-      case Mod(x, y) => s"(${x.prettyPrint} % ${y.prettyPrint})"
-      case Add(x, y) => s"(${x.prettyPrint} + ${y.prettyPrint})"
-      case Sub(x, y) => s"(${x.prettyPrint} - ${y.prettyPrint})"
-      case Greater(x, y) => s"(${x.prettyPrint} > ${y.prettyPrint})"
-      case GreaterEq(x, y) => s"(${x.prettyPrint} >= ${y.prettyPrint})"
-      case Less(x, y) => s"(${x.prettyPrint} < ${y.prettyPrint})"
-      case LessEq(x, y) => s"(${x.prettyPrint} <= ${y.prettyPrint})"
-      case Eq(x, y) => s"(${x.prettyPrint} == ${y.prettyPrint})"
-      case Neq(x, y) => s"(${x.prettyPrint} != ${y.prettyPrint})"
-      case And(x, y) => s"(${x.prettyPrint} && ${y.prettyPrint})"
-      case Or(x, y) => s"(${x.prettyPrint} || ${y.prettyPrint})"
-      case IntLiteral(x) => x.toString
-      case BoolLiteral(b) => b.toString
-      case CharLiteral(c) => s"'$c'"
-      case StrLiteral(v) => s""""$v""""
-      case Identifier(ident) => ident
-      case PairLiteral => "null"
-      case ArrayElem(i, es) => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
-      case Fst(e) => s"fst ${e.prettyPrint}"
-      case Snd(e) => s"snd ${e.prettyPrint}"
-      case ArrayLiter(es) => s"[${es.map(_.prettyPrint).mkString(", ")}]"
-      case NewPair(fst, snd) => s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
-      case Call(ident, args) => s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
+      case Not(e,p) => s"!(${e.prettyPrint})"
+      case Neg(e,p) => s"-(${e.prettyPrint})"
+      case Len(e,p) => s"len ${e.prettyPrint}"
+      case Ord(e,p) => s"ord ${e.prettyPrint}"
+      case Chr(e,p) => s"chr ${e.prettyPrint}"
+      case Mul(x, y,p) => s"(${x.prettyPrint} * ${y.prettyPrint})"
+      case Div(x, y,p) => s"(${x.prettyPrint} / ${y.prettyPrint})"
+      case Mod(x, y,p) => s"(${x.prettyPrint} % ${y.prettyPrint})"
+      case Add(x, y,p) => s"(${x.prettyPrint} + ${y.prettyPrint})"
+      case Sub(x, y,p) => s"(${x.prettyPrint} - ${y.prettyPrint})"
+      case Greater(x, y,p) => s"(${x.prettyPrint} > ${y.prettyPrint})"
+      case GreaterEq(x, y,p) => s"(${x.prettyPrint} >= ${y.prettyPrint})"
+      case Less(x, y,p) => s"(${x.prettyPrint} < ${y.prettyPrint})"
+      case LessEq(x, y,p) => s"(${x.prettyPrint} <= ${y.prettyPrint})"
+      case Eq(x, y,p) => s"(${x.prettyPrint} == ${y.prettyPrint})"
+      case Neq(x, y,p) => s"(${x.prettyPrint} != ${y.prettyPrint})"
+      case And(x, y,p) => s"(${x.prettyPrint} && ${y.prettyPrint})"
+      case Or(x, y,p) => s"(${x.prettyPrint} || ${y.prettyPrint})"
+      case IntLiteral(x,p) => x.toString
+      case BoolLiteral(b,p) => b.toString
+      case CharLiteral(c,p) => s"'$c'"
+      case StrLiteral(v,p) => s""""$v""""
+      case Identifier(ident,p) => ident
+      case PairLiteral(p) => "null"
+      case ArrayElem(i, es,p) => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
+      case Fst(e,p) => s"fst ${e.prettyPrint}"
+      case Snd(e,p) => s"snd ${e.prettyPrint}"
+      case ArrayLiter(es,p) => s"[${es.map(_.prettyPrint).mkString(", ")}]"
+      case NewPair(fst, snd,p) => s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
+      case Call(ident, args,p) => s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
     })
   }
 
   object Expr {
-    object Not extends ParserBridge1[Expr, Expr]
-    object Neg extends ParserBridge1[Expr, Expr]
-    object Len extends ParserBridge1[Expr, Expr]
-    object Ord extends ParserBridge1[Expr, Expr]
-    object Chr extends ParserBridge1[Expr, Expr]
-    object Mul extends ParserBridge2[Expr, Expr, Expr]
-    object Div extends ParserBridge2[Expr, Expr, Expr]
-    object Mod extends ParserBridge2[Expr, Expr, Expr]
-    object Add extends ParserBridge2[Expr, Expr, Expr]
-    object Sub extends ParserBridge2[Expr, Expr, Expr]
-    object Greater extends ParserBridge2[Expr, Expr, Expr]
-    object GreaterEq extends ParserBridge2[Expr, Expr, Expr]
-    object Less extends ParserBridge2[Expr, Expr, Expr]
-    object LessEq extends ParserBridge2[Expr, Expr, Expr]
-    object Eq extends ParserBridge2[Expr, Expr, Expr]
-    object Neq extends ParserBridge2[Expr, Expr, Expr]
-    object And extends ParserBridge2[Expr, Expr, Expr]
-    object Or extends ParserBridge2[Expr, Expr, Expr]
-    object IntLiteral extends ParserBridge1[Int, Expr]
-    object BoolLiteral extends ParserBridge1[Boolean, Expr]
-    object CharLiteral extends ParserBridge1[Char, Expr]
-    object StrLiteral extends ParserBridge1[String, Expr]
-    object Identifier extends ParserBridge1[String, Expr]
-    object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
-    object Fst extends ParserBridge1[Expr, Expr]
-    object Snd extends ParserBridge1[Expr, Expr]
-    object ArrayLiter extends ParserBridge1[List[Expr], Expr]
-    object NewPair extends ParserBridge2[Expr, Expr, Expr]
-    object Call extends ParserBridge2[String, List[Expr], Expr]
+    object Not extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Neg extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Len extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Ord extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Chr extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Mul extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Div extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Mod extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Add extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Sub extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Greater extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object GreaterEq extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Less extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object LessEq extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Eq extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Neq extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object And extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Or extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object IntLiteral extends ParserBridge2[Int, (Int,Int), Expr]
+    object BoolLiteral extends ParserBridge2[Boolean, (Int,Int), Expr]
+    object CharLiteral extends ParserBridge2[Char, (Int,Int), Expr]
+    object StrLiteral extends ParserBridge2[String, (Int,Int), Expr]
+    object Identifier extends ParserBridge2[String, (Int,Int), Expr]
+    object PairLiteral extends ParserBridge1[(Int, Int), Expr]
+    object ArrayElem extends ParserBridge3[String, List[Expr], (Int,Int), Expr]
+    object Fst extends ParserBridge2[Expr, (Int,Int), Expr]
+    object Snd extends ParserBridge2[Expr, (Int,Int), Expr]
+    object ArrayLiter extends ParserBridge2[List[Expr], (Int,Int), Expr]
+    object NewPair extends ParserBridge3[Expr, Expr, (Int,Int), Expr]
+    object Call extends ParserBridge3[String, List[Expr], (Int,Int), Expr]
   }
 
   enum Type extends ASTLeaf {
