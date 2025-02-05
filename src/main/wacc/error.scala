@@ -4,8 +4,12 @@ import parsley.errors.ErrorBuilder
 import parsley.errors.DefaultErrorBuilder
 import parsley.errors.tokenextractors.TillNextWhitespace
 
+import scala.collection.mutable.Builder
 
 object error {
+
+  type Errors = Builder[SemanticError, List[SemanticError]]
+  case class Errorable[T](t: T, val errors: Errors)
 
   private type Position = (Int, Int)
 
