@@ -5,7 +5,8 @@ import wacc.error.WaccError
 import parsley.Result
 import parsley.Failure
 import parsley.Success
-import wacc.error.WaccError.SemanticError
+import wacc.error.SemanticError
+import wacc.error.WaccError.RedefinitionError
 import scala.collection.mutable.Builder
 
 object symbol_table {
@@ -42,7 +43,7 @@ object symbol_table {
         stmt match {
         case Stmt.Declare(t: Type, ident: String, _) => 
           if (currentScope.contains(ident)) {
-            errors += SemanticError((0, 0), None, s"Redefinition error of $ident with symbol table $currentScope")
+            errors += RedefinitionError((0, 0), None, s"Redefinition error of $ident with symbol table $currentScope")
             process(rest, currentScope, scopedStmts <+> stmt)
           } else if (parentScope.contains(ident)) {
             val newscope = parentScope ++ currentScope

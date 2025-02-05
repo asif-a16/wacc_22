@@ -1,0 +1,2 @@
+RedefinitonError error (0, 0):
+Redefinition error of x with symbol table Map(x -> Symbol(TInt))
