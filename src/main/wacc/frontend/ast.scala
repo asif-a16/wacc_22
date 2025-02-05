@@ -5,20 +5,20 @@ import scala.language.implicitConversions
 
 object ast {
   case class Symbol(ty: Type)
-  type Scope = Map[String, Symbol]
+  type SymbolTable = Map[String, Symbol]
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
   } 
 
-  protected trait Scopeable extends ASTLeaf {
-    type StmtType <: Scopeable
+  protected trait SymbolTableable extends ASTLeaf {
+    type StmtType <: SymbolTableable
     val stmts: List[Stmt[StmtType]]
 
     def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
-  case class Raw(val s: List[Stmt[Raw]]) extends Scopeable {
+  case class Raw(val s: List[Stmt[Raw]]) extends SymbolTableable {
     type StmtType = Raw
     val stmts = s
   }
@@ -28,9 +28,11 @@ object ast {
     implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
 
-  case class Scoped(s: List[Stmt[Scoped]], scope: Scope) extends Scopeable {
-    type StmtType = Scoped
+  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable) extends SymbolTableable {
+    type StmtType = SymbolTabled
     val stmts = s
+    
+    def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)
   }
 
   enum Expr extends ASTLeaf {
@@ -99,6 +101,8 @@ object ast {
     })
   }
 
+  sealed trait Binop
+
   object Expr {
     object Not extends ParserBridge1[Expr, Expr]
     object Neg extends ParserBridge1[Expr, Expr]
@@ -156,7 +160,7 @@ object ast {
     object TPair extends ParserBridge2[Type, Type, Type]
   }
 
-  case class Program[T <: Scopeable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
+  case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
 
@@ -164,7 +168,7 @@ object ast {
     def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
   }
 
-  case class Func[T <: Scopeable](
+  case class Func[T <: SymbolTableable](
       t: Type,
       ident: String,
       params: List[Param],
@@ -181,7 +185,7 @@ object ast {
   }
   object Param extends ParserBridge2[Type, String, Param]
 
-  enum Stmt[+T <: Scopeable] extends ASTLeaf {
+  enum Stmt[+T <: SymbolTableable] extends ASTLeaf {
     case Skip extends Stmt[Nothing]
     case Declare(t: Type, ident: String, rvalue: Expr) extends Stmt[Nothing]
     case Asgn(l: Expr, r: Expr) extends Stmt[Nothing]
@@ -238,5 +242,5 @@ object ast {
   }
 
   type ParseTree = Program[Raw]
-  type AST = Program[Scoped]
+  type AST = Program[SymbolTabled]
 }

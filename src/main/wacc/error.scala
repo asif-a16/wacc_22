@@ -4,7 +4,12 @@ import parsley.errors.ErrorBuilder
 import parsley.errors.DefaultErrorBuilder
 import parsley.errors.tokenextractors.TillNextWhitespace
 
+import scala.collection.mutable.Builder
+
 object error {
+
+  type Errors = Builder[SemanticError, List[SemanticError]]
+  case class Errorable[T](t: T, val errors: Errors)
 
   private type Position = (Int, Int)
 
@@ -24,14 +29,21 @@ object error {
     }
   }
 
+  abstract class SemanticError(
+      override val name: String,
+      override val source: Option[String],
+      val _pos: Position,
+      override val err: String
+  ) extends WaccError(name, 200, source, Some(_pos), err)
+
   object WaccError {
     case class SyntaxError(pos: Position, src: Option[String], error: String)
         extends WaccError("Syntax", 100, src, Some(pos), error)
-    case class SemanticError(pos: Position, src: Option[String], error: String)
-        extends WaccError("Semantic", 200, src, Some(pos), error)
     case class IOError(error: String)
         extends WaccError("IO", 300, None, None, error)
-  }
+    case class RedefinitionError(pos: Position, src: Option[String], error: String)
+      extends SemanticError("RedefinitonError", src, pos, error)
+  } 
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
     ErrorReport()

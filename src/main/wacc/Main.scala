@@ -5,7 +5,12 @@ import parsley.{Result, Success, Failure}
 import wacc.frontend.parser.parser
 import wacc.error.WaccError
 import wacc.util.ResultComposition
+import wacc.util.ErrorableComposition
 import wacc.frontend.symbol.symbol_table.symbol
+import wacc.error.Errorable
+import wacc.error.SemanticError
+import wacc.frontend.ast.ParseTree
+import wacc.frontend.ast.AST
 
 def main(args: Array[String]): Unit = {
     args.headOption match {
@@ -23,6 +28,17 @@ def main(args: Array[String]): Unit = {
 }
 
 def read(input: String): Result[List[WaccError], File] = Success(File(input))
+
+def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[SemanticError])
+
+def semantic(original: ParseTree): Result[List[WaccError], AST] = {
+    val sem = make(original) ->> symbol
+
+    sem.errors.result() match {
+        case Nil => Success(sem.t)
+        case v => Failure(v)
+    }
+}
  
-def compile = read ->> parser.parse ->> symbol
+def compile = read ->> parser.parse ->> semantic
 def parse = read ->> parser.parse
