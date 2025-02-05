@@ -14,7 +14,6 @@
 //> using test-framework "org.scalatest.tools.Framework"
 
 // these are all sensible defaults to catch annoying issues
-//> using options -Ypartial-unification
 //> using options -deprecation -unchecked -feature
 //> using options -Wimplausible-patterns -Wunused:all
 //> using options -Yexplicit-nulls -Wsafe-init -Xkind-projector:underscores
