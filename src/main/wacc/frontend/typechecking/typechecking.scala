@@ -24,7 +24,15 @@ object typechecking {
                 val lt = getLValueType(l)
                 assertType(r, lt)
 
-        case _ => ()
+            case Stmt.Exit(e) => assertType(e, Type.TInt)
+            case Stmt.Free(e: Expr) => ???
+            case Stmt.If(e, stmt1, stmt2) => ???
+            case Stmt.Print(e: Expr) => assertType(e, Type.TUnknown)
+            case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
+            case Stmt.Read(e: Expr) => ???
+            case Stmt.Return(e: Expr) => ???
+            case Stmt.While(e, stmt) => ???
+            case _ => ()
     }
 }
 
@@ -175,7 +183,7 @@ object typechecking {
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
         case Expr.CharLiteral(_) if t !~ Type.TChar =>
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TChar}")
-        case Expr.StrLiteral(_) if t !~ Type.TString =>
+        case Expr.StrLiteral(_) if !(t !~ Type.TString || t !~ Type.TArray(Type.TChar)) =>
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TString}")
         case Expr.Identifier(ident) => {
             val actualType = getLValueType(e)
@@ -193,7 +201,12 @@ object typechecking {
         case Expr.ArrayLiter(es) => {
             if (es.nonEmpty) {
                 val elemType = getExprType(es.head)
-                es.foreach(e => assertType(e, elemType))
+                // Allow string to char array conversion
+                if (isStringOrCharArray(t) && isStringOrCharArray(Type.TArray(elemType))) {
+                    // Valid conversion, no error
+                } else {
+                    es.foreach(e => assertType(e, elemType))
+                }
             }
         }
         case Expr.NewPair(e1, e2) => {
@@ -220,11 +233,17 @@ object typechecking {
         case _ => false
     }
 
+    private def isStringOrCharArray(t: Type): Boolean = t match {
+        case Type.TString => true
+        case Type.TArray(Type.TChar) => true
+        case _ => false
+    }
+
     private def getExprType(e: Expr)(implicit errors: Errors, tbl: SymbolTable): Type = e match {
         case _: Expr.IntLiteral => Type.TInt
         case _: Expr.BoolLiteral => Type.TBool
         case _: Expr.CharLiteral => Type.TChar
-        case _: Expr.StrLiteral => Type.TString
+        case _: Expr.StrLiteral => Type.TArray(Type.TChar) // Changed from TString to make it consistent
         case id: Expr.Identifier => getLValueType(id)
         case arr: Expr.ArrayElem => getLValueType(arr)
         case _ => Type.TUnknown  // Simplified - would need more complete implementation
