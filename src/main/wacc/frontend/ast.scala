@@ -20,7 +20,7 @@ object ast {
     def prettyPrint(indent: Int): String = stmts.map(_.prettyPrint(indent)).mkString("\n")
   }
 
-  case class Raw(val s: List[Stmt[Raw]])(override val pos: Pos) extends SymbolTableable {
+  case class Raw(private val s: List[Stmt[Raw]])(override val pos: Pos) extends SymbolTableable {
     type StmtType = Raw
     val stmts = s
   }
@@ -30,7 +30,7 @@ object ast {
     implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
 
-  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable) extends SymbolTableable {
+  case class SymbolTabled(private val s: List[Stmt[SymbolTabled]], scope: SymbolTable) extends SymbolTableable {
     type StmtType = SymbolTabled
     val stmts = s
     
@@ -42,13 +42,18 @@ object ast {
   }
   object Ident extends ParserBridgePos1[String, Ident]
 
+  sealed trait BinOp {
+    val x: Expr
+    val y: Expr
+  }
+
   enum Expr extends ASTLeaf {
     case Not(e: Expr)(override val pos: Pos) // !
     case Neg(e: Expr)(override val pos: Pos) // unary minus
     case Len(e: Expr)(override val pos: Pos)
     case Ord(e: Expr)(override val pos: Pos)
     case Chr(e: Expr)(override val pos: Pos)
-    case Mul(x: Expr, y: Expr)(override val pos: Pos)
+    case Mul(override val x: Expr, override val y: Expr)(override val pos: Pos) extends Expr with BinOp
     case Div(x: Expr, y: Expr)(override val pos: Pos)
     case Mod(x: Expr, y: Expr)(override val pos: Pos)
     case Add(x: Expr, y: Expr)(override val pos: Pos)
@@ -150,6 +155,7 @@ object ast {
     case TArray(t: Type)(override val pos: Pos)
     case TPair(fst: Type, snd: Type)(override val pos: Pos)
     case TErasedPair
+    case TUnknown /* For use in typechecking */
 
     def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
       case TInt => "int"
@@ -159,14 +165,11 @@ object ast {
       case TArray(t) => s"${t.prettyPrint}[]"
       case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
       case TErasedPair => "pair"
+      case TUnknown => "unknown"
     })
   }
 
   object Type { 
-    // object TInt
-    // object TBool
-    // object TChar
-    // object TString
     object TArray extends ParserBridgePos1[Type, Type]
     object TPair extends ParserBridgePos2[Type, Type, Type]
   }
