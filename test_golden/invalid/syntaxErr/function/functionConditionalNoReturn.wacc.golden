@@ -1,7 +1,6 @@
-Syntax error in functionConditionalNoReturn.wacc (11, 10):
-  unexpected "("
-  expected assignment
-  |begin
+Syntax error in functionConditionalNoReturn.wacc (12, 5):
+  function missing return or exit statement
   |  bool f ( bool b ) is
-  |         ^
-  |    if ( b ) then
+  |    if ( b ) then
+  |    ^^^^^^^^^^^^^^^
+  |      return b

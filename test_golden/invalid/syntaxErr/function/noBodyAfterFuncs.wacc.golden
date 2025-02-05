@@ -1,7 +1,6 @@
-Syntax error in noBodyAfterFuncs.wacc (15, 1):
-  unexpected keyword end
-  expected begin, bool, char, exit, free, fst, identifier, if, int, pair, print, println, read, return, skip, snd, string, or while
+Syntax error in noBodyAfterFuncs.wacc (14, 3):
+  block must be closed with `end`
+  |  return 0 
   |  end
-  |end
-  |^^^
-  | 
+  |  ^^^^^
+  |end

@@ -1,8 +1,6 @@
-Syntax error in funcExpr.wacc (15, 12):
-  unexpected "()"
-  expected array index, binary operator, or end
-  Function or body is unclosed.
+Syntax error in funcExpr.wacc (14, 3):
+  block must be closed with `end`
+  |    return 0 
   |  end
-  |  int x = f() + f()
-  |           ^^
-  |end
+  |  ^^^^^
+  |  int x = f() + f()

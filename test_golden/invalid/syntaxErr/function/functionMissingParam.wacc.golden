@@ -1,7 +1,7 @@
-Syntax error in functionMissingParam.wacc (12, 8):
-  unexpected "("
-  expected assignment
+Syntax error in functionMissingParam.wacc (12, 22):
+  unexpected ")"
+  expected bool, char, int, pair, or string
   |begin
   |  int f(int x, int y,) is
-  |       ^
+  |                     ^
   |    return 0 

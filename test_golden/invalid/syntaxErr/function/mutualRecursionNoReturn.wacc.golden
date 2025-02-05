@@ -1,7 +1,6 @@
-Syntax error in mutualRecursionNoReturn.wacc (23, 9):
-  unexpected "("
-  expected assignment
-  |
-  |  int r2(int y) is
-  |        ^
-  |    print "r2: received " ;
+Syntax error in mutualRecursionNoReturn.wacc (21, 3):
+  block must be closed with `end`
+  |    return 42  
+  |  end
+  |  ^^^^^
+  |

@@ -1,7 +1,6 @@
-Syntax error in endSeq.wacc (11, 15):
-  unexpected ";"
-  expected end of input
+Syntax error in endSeq.wacc (11, 12):
+  block must be closed with `end`
   |
   |begin skip end;
-  |              ^
+  |           ^^^
   |

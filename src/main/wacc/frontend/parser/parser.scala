@@ -35,14 +35,18 @@ object parser {
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ "end"
+  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ endS.guardAgainst {
+    case _ => Seq("block must be closed with `end`")
+  }
 
   // TODO: Reconsider this atomic
   private lazy val looksLikeDeclaration = anyType ~> ident ~> "="
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
   private lazy val function: Parsley[Func[Raw]] = notFollowedBy(looksLikeDeclaration) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
-    }) <~ "end"
+    }) <~ endS.guardAgainst {
+    case _ => Seq("block must be closed with `end`")
+  }
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
@@ -59,7 +63,9 @@ object parser {
     | Return("return" ~> expr)
     | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
     | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
-    | "begin" ~> Begin(stmts) <~ "end"
+    | "begin" ~> Begin(stmts) <~ endS.guardAgainst {
+      case _ => Seq("block must be closed with `end`")
+    }
 
   private lazy val lvalue: Parsley[Expr] =
     atomic(arrayElem) | Identifier(ident) | pairElem
@@ -120,4 +126,5 @@ object parser {
   private lazy val whileStart = "while"
   private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
+  private lazy val endS = "end"
 }
