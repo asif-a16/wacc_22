@@ -5,7 +5,7 @@ import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
 
-import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
+import wacc.frontend.parser.lexer.{integer, identifier, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
 import wacc.frontend.ast.*
 import wacc.frontend.ast.Expr.*
@@ -108,6 +108,7 @@ object parser {
   private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
   private lazy val pairElemType: Parsley[Type] = "pair" #> TErasedPair | anyType
 
+  private lazy val ident = Ident(identifier)
 
   private lazy val assignment = "=".label("assignment")
   private lazy val arrIndexS = "[".label("array index")

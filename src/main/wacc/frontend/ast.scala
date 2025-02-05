@@ -6,7 +6,7 @@ import parsley.generic._
 
 object ast {
   case class Symbol(ty: Type)
-  type SymbolTable = Map[String, Symbol]
+  type SymbolTable = Map[Ident, Symbol]
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
@@ -37,6 +37,11 @@ object ast {
     def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)
   }
 
+  case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
+    override def prettyPrint(indent: Int): String = ???
+  }
+  object Ident extends ParserBridgePos1[String, Ident]
+
   enum Expr extends ASTLeaf {
     case Not(e: Expr)(override val pos: Pos) // !
     case Neg(e: Expr)(override val pos: Pos) // unary minus
@@ -60,14 +65,14 @@ object ast {
     case BoolLiteral(b: Boolean)(override val pos: Pos)
     case CharLiteral(c: Char)(override val pos: Pos)
     case StrLiteral(v: String)(override val pos: Pos)
-    case Identifier(ident: String)(override val pos: Pos)
+    case Identifier(ident: Ident)(override val pos: Pos)
     case PairLiteral // null
-    case ArrayElem(i: String, es: List[Expr])(override val pos: Pos)
+    case ArrayElem(i: Ident, es: List[Expr])(override val pos: Pos)
     case Fst(e: Expr)(override val pos: Pos)
     case Snd(e: Expr)(override val pos: Pos)
     case ArrayLiter(es: List[Expr])(override val pos: Pos)
     case NewPair(fst: Expr, snd: Expr)(override val pos: Pos)
-    case Call(ident: String, args: List[Expr])(override val pos: Pos)
+    case Call(ident: Ident, args: List[Expr])(override val pos: Pos)
 
     def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
       case Not(e) => s"!(${e.prettyPrint})"
@@ -128,13 +133,13 @@ object ast {
     object BoolLiteral extends ParserBridgePos1[Boolean, Expr]
     object CharLiteral extends ParserBridgePos1[Char, Expr]
     object StrLiteral extends ParserBridgePos1[String, Expr]
-    object Identifier extends ParserBridgePos1[String, Expr]
-    object ArrayElem extends ParserBridgePos2[String, List[Expr], Expr]
+    object Identifier extends ParserBridgePos1[Ident, Expr]
+    object ArrayElem extends ParserBridgePos2[Ident, List[Expr], Expr]
     object Fst extends ParserBridgePos1[Expr, Expr]
     object Snd extends ParserBridgePos1[Expr, Expr]
     object ArrayLiter extends ParserBridgePos1[List[Expr], Expr]
     object NewPair extends ParserBridgePos2[Expr, Expr, Expr]
-    object Call extends ParserBridgePos2[String, List[Expr], Expr]
+    object Call extends ParserBridgePos2[Ident, List[Expr], Expr]
   }
 
   enum Type extends ASTLeaf {
@@ -176,24 +181,24 @@ object ast {
 
   case class Func[T <: SymbolTableable](
       t: Type,
-      ident: String,
+      ident: Ident,
       params: List[Param],
       stmts: T
   )(override val pos: Pos) extends ASTLeaf {
     def prettyPrint(indent: Int): String = ???
   }
-  object Func extends ParserBridgePos4[Type, String, List[Param], Raw, Func[Raw]] {
-    def apply(x1: Type, x2: String, x3: List[Param], x4: Raw)(pos: Pos): Func[Raw] = Func[Raw](x1, x2, x3, x4)(pos)
+  object Func extends ParserBridgePos4[Type, Ident, List[Param], Raw, Func[Raw]] {
+    def apply(x1: Type, x2: Ident, x3: List[Param], x4: Raw)(pos: Pos): Func[Raw] = Func[Raw](x1, x2, x3, x4)(pos)
   }
 
-  case class Param(t: Type, ident: String)(override val pos: Pos) extends ASTLeaf {
+  case class Param(t: Type, ident: Ident)(override val pos: Pos) extends ASTLeaf {
     def prettyPrint(indent: Int): String = s"${t.prettyPrint} $ident"
   }
-  object Param extends ParserBridgePos2[Type, String, Param]
+  object Param extends ParserBridgePos2[Type, Ident, Param]
 
   enum Stmt[+T <: SymbolTableable] extends ASTLeaf {
     case Skip extends Stmt[Nothing]
-    case Declare(t: Type, ident: String, rvalue: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case Declare(t: Type, ident: Ident, rvalue: Expr)(override val pos: Pos) extends Stmt[Nothing]
     case Asgn(l: Expr, r: Expr)(override val pos: Pos) extends Stmt[Nothing]
     case Read(l: Expr)(override val pos: Pos) extends Stmt[Nothing]
     case Free(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
@@ -222,7 +227,7 @@ object ast {
   }
 
   object Stmt {
-    object Declare extends ParserBridgePos3[Type, String, Expr, Stmt[Raw]]
+    object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]
     object Asgn extends ParserBridgePos2[Expr, Expr, Stmt[Raw]]
     object Read extends ParserBridgePos1[Expr, Stmt[Raw]]
     object Free extends ParserBridgePos1[Expr, Stmt[Raw]]

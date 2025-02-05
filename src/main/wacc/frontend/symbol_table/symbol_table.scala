@@ -25,9 +25,9 @@ object symbol_table {
       case Nil => SymbolTabled(Nil, currentSymbolTable)
       case stmt :: rest =>
         stmt match {
-        case Stmt.Declare(t: Type, ident: String, _) => 
+        case Stmt.Declare(t: Type, ident: Ident, _) => 
           if (currentSymbolTable.contains(ident)) {
-            errors += RedefinitionError((0, 0), None, s"Redefinition error of $ident with symbol table $currentSymbolTable")
+            errors += RedefinitionError(ident.pos, None, s"Redefinition error of $ident with symbol table $currentSymbolTable")
             process(rest, currentSymbolTable, scopedStmts <+> stmt)
           } else if (parentSymbolTable.contains(ident)) {
             val newscope = parentSymbolTable ++ currentSymbolTable

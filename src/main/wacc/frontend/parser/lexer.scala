@@ -130,7 +130,7 @@ object lexer {
   val string = lexer.lexeme.string.ascii
 
   // Variable names
-  val ident = lexer.lexeme.names.identifier
+  val identifier = lexer.lexeme.names.identifier
 
   // Implicit symbols
   val implicits = lexer.lexeme.symbol.implicits
