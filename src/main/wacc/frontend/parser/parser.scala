@@ -120,5 +120,5 @@ object parser {
   private lazy val whileStart = "while"
   private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
-  private lazy val endS = "end"
+  private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
 }
