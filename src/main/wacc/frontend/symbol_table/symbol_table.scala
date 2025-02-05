@@ -20,7 +20,7 @@ object symbol_table {
 
   def createSymbolTable(originalStatements: List[Stmt[Raw]], parentSymbolTable: SymbolTable, errors: Errors): SymbolTabled = {
 
-    @annotation.tailrec
+    // @annotation.tailrec
     def process(stmts: List[Stmt[Raw]], currentSymbolTable: SymbolTable, scopedStmts: SymbolTabled): SymbolTabled = stmts match {
       case Nil => SymbolTabled(Nil, currentSymbolTable)
       case stmt :: rest =>
@@ -28,32 +28,32 @@ object symbol_table {
         case Stmt.Declare(t: Type, ident: Ident, _) => 
           if (currentSymbolTable.contains(ident)) {
             errors += RedefinitionError(ident.pos, None, s"Redefinition error of $ident with symbol table $currentSymbolTable")
-            process(rest, currentSymbolTable, scopedStmts <+> stmt)
+            process(rest, currentSymbolTable, scopedStmts) <+> stmt
           } else if (parentSymbolTable.contains(ident)) {
             val newscope = parentSymbolTable ++ currentSymbolTable
             val newscoped = createSymbolTable(rest, newscope, errors)
             val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
             SymbolTabled(newstmt :: Nil, newscope)
           } else {
-            process(rest, currentSymbolTable + (ident -> Symbol(t)), scopedStmts <+> stmt)
+            process(rest, currentSymbolTable + (ident -> Symbol(t)), scopedStmts) <+> stmt
           }
         
         case Stmt.Begin(sub: Raw) =>
           val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
-          process(rest, currentSymbolTable, scopedStmts <+> newstmt)
+          process(rest, currentSymbolTable, scopedStmts) <+> newstmt
 
         case Stmt.While(e: Expr, sub: Raw) =>
           val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
-          process(rest, currentSymbolTable, scopedStmts <+> newstmt)
+          process(rest, currentSymbolTable, scopedStmts) <+> newstmt
 
         case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
           val scope = parentSymbolTable ++ currentSymbolTable
           val thenSymbolTable = createSymbolTable(x1, scope, errors)
           val elseSymbolTable = createSymbolTable(x2, scope, errors)
-          process(rest, currentSymbolTable, scopedStmts <+> Stmt.If(e, thenSymbolTable, elseSymbolTable)(stmt.pos))
+          process(rest, currentSymbolTable, scopedStmts)<+> Stmt.If(e, thenSymbolTable, elseSymbolTable)(stmt.pos)
 
         case _ =>
-          process(rest, currentSymbolTable, scopedStmts <+> stmt)
+          process(rest, currentSymbolTable, scopedStmts) <+> stmt
       }
     }
 

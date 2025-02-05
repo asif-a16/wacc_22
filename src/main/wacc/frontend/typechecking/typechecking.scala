@@ -8,16 +8,21 @@ import wacc.error.WaccError._
 
 
 object typechecking {
-    def typecheck(ast: Errorable[AST]): Errorable[AST] = ???
+    def typecheck(ast: Errorable[AST]): Errorable[AST] = {
+        val stmts = ast.t.stmts
+        stmts.stmts.foreach(checkStmt(_, stmts.scope, ast.errors))
+        ast
+    }
 
     def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors) = {
         implicit val errors = es
         implicit val symbolTable = tbl
         stmt match {
-        case Stmt.Asgn(l: Expr, r: Expr) => {
-            val lt = getLValueType(l)
-            assertType(r, lt)
-        }
+            case Stmt.Declare(t: Type, _, e: Expr) =>
+                assertType(e, t)
+            case Stmt.Asgn(l: Expr, r: Expr) =>
+                val lt = getLValueType(l)
+                assertType(r, lt)
 
         case _ => ()
     }
