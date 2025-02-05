@@ -63,10 +63,10 @@ object typechecking {
 
 
     def assertType(e: Expr, t: Type)(implicit errors: Errors, tbl: SymbolTable): Unit = e match {
-        case Expr.PairLiteral =>
-            if(t !~ Type.TErasedPair) {
-                errors += TypeError(e.pos, None, s"Expected ${Type.TErasedPair} but got $t")
-            }
+        case Expr.PairLiteral => 
+        if (!isPairType(t)) {
+            errors += TypeError(e.pos, None, s"Expected pair type but got $t")
+        }
         case Expr.Add(e1: Expr, e2: Expr) => {
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)

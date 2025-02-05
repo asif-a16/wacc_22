@@ -17,7 +17,9 @@ abstract class IntegrationTests(private val name: String) extends AnyFlatSpec wi
         it should s"${scope.should} for ${test}" in {
             (wacc.compile(s"test_integration/$test") match {
                 case Success(x) => 0
-                case Failure(x) => x(0).code
+                case Failure(x) => 
+                    println(x.map(_.toString).mkString("\n"))
+                    x(0).code
             }) shouldEqual scope.expected
         }
     }
