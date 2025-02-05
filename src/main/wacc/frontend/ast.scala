@@ -2,6 +2,7 @@ package wacc.frontend
 
 import scala.language.implicitConversions
 import wacc.frontend.parser.bridges._
+import parsley.generic._
 
 object ast {
   case class Symbol(ty: Type)
@@ -9,7 +10,7 @@ object ast {
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
-    val pos: Pos
+    val pos: Pos = (0, 0)
   } 
 
   protected trait SymbolTableable extends ASTLeaf {
@@ -29,11 +30,11 @@ object ast {
     implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
 
-  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable)(override val pos: Pos) extends SymbolTableable {
+  case class SymbolTabled(s: List[Stmt[SymbolTabled]], scope: SymbolTable) extends SymbolTableable {
     type StmtType = SymbolTabled
     val stmts = s
     
-    def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)(x.pos)
+    def <+>[T <: SymbolTableable](x: Stmt[T]): SymbolTabled = SymbolTabled(x.asInstanceOf[Stmt[SymbolTabled]] :: s, scope)
   }
 
   enum Expr extends ASTLeaf {
@@ -165,12 +166,12 @@ object ast {
     object TPair extends ParserBridgePos2[Type, Type, Type]
   }
 
-  case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)(override val pos: Pos) extends ASTLeaf {
+  case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
 
-  object Program extends ParserBridgePos2[List[Func[Raw]], Raw, Program[Raw]] {
-    def apply(x1: List[Func[Raw]], x2: Raw)(pos: Pos): Program[Raw] = Program[Raw](x1, x2)(pos)
+  object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
+    def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
   }
 
   case class Func[T <: SymbolTableable](

@@ -11,7 +11,7 @@ object symbol_table {
   def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
     val funcSymbolTables = original.t.funcs.map { f =>
       val scope = createSymbolTable(f.stmts, f.params.map(p => p.ident -> Symbol(p.t)).toMap, original.errors)
-      Func(f.t, f.ident, f.params, scope)
+      Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
     val mainSymbolTable = createSymbolTable(original.t.stmts, Map(), original.errors)
@@ -32,25 +32,25 @@ object symbol_table {
           } else if (parentSymbolTable.contains(ident)) {
             val newscope = parentSymbolTable ++ currentSymbolTable
             val newscoped = createSymbolTable(rest, newscope, errors)
-            val newstmt = Stmt.Begin[SymbolTabled](newscoped)
+            val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
             SymbolTabled(newstmt :: Nil, newscope)
           } else {
             process(rest, currentSymbolTable + (ident -> Symbol(t)), scopedStmts <+> stmt)
           }
         
         case Stmt.Begin(sub: Raw) =>
-          val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))
+          val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
           process(rest, currentSymbolTable, scopedStmts <+> newstmt)
 
         case Stmt.While(e: Expr, sub: Raw) =>
-          val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))
+          val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
           process(rest, currentSymbolTable, scopedStmts <+> newstmt)
 
         case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
           val scope = parentSymbolTable ++ currentSymbolTable
           val thenSymbolTable = createSymbolTable(x1, scope, errors)
           val elseSymbolTable = createSymbolTable(x2, scope, errors)
-          process(rest, currentSymbolTable, scopedStmts <+> Stmt.If(e, thenSymbolTable, elseSymbolTable))
+          process(rest, currentSymbolTable, scopedStmts <+> Stmt.If(e, thenSymbolTable, elseSymbolTable)(stmt.pos))
 
         case _ =>
           process(rest, currentSymbolTable, scopedStmts <+> stmt)
