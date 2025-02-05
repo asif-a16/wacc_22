@@ -1,7 +1,7 @@
 Syntax error in stringLiteralNoNewlines.wacc (12, 22):
-  unexpected newline
+  unexpected carriage return
   expected string character or string literal end
   |begin
   |    string s = "hello
   |                     ^
-  | world"
+  | world"

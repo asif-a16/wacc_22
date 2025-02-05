@@ -4,4 +4,4 @@ Syntax error in badlyNamed.wacc (12, 7):
   |begin
   |  intf() is
   |      ^
-  |    return 42
+  |    return 42

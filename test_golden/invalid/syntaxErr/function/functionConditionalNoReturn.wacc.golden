@@ -4,4 +4,4 @@ Syntax error in functionConditionalNoReturn.wacc (11, 10):
   |begin
   |  bool f ( bool b ) is
   |         ^
-  |    if ( b ) then
+  |    if ( b ) then

@@ -4,4 +4,4 @@ Syntax error in badintAssignments.wacc (12, 14):
   |begin
   |  int x = 22 0 ;
   |             ^
-  |  int y = 1A4
+  |  int y = 1A4

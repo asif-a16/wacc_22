@@ -4,4 +4,4 @@ Syntax error in functionMissingPType.wacc (12, 8):
   |begin
   |  int f(x) is
   |       ^
-  |    return 0 
+  |    return 0 

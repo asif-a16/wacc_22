@@ -4,4 +4,4 @@ Syntax error in badComment2.wacc (12, 20):
   |begin
   |  int x = 10 ; can I put in-line comments after the ';'?
   |                   ^
-  |  x = 20 ; #yes, but only if you remember to use the '#' charcter!
+  |  x = 20 ; #yes, but only if you remember to use the '#' charcter!

@@ -4,4 +4,4 @@ Syntax error in functionEndingNotReturn.wacc (11, 8):
   |begin
   |  int f() is
   |       ^
-  |    return 2;
+  |    return 2;
