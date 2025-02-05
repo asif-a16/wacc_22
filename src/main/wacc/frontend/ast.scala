@@ -1,7 +1,7 @@
 package wacc.frontend
 
-import parsley.generic._
 import scala.language.implicitConversions
+import wacc.frontend.parser.bridges._
 
 object ast {
   case class Symbol(ty: Type)
@@ -23,7 +23,7 @@ object ast {
     val stmts = s
   }
 
-  object Raw extends ParserBridge1[List[Stmt[Raw]], Raw] {
+  object Raw extends ParserBridgePos1[List[Stmt[Raw]], Raw] {
     def apply(x: List[Stmt[Raw]]): Raw = new Raw(x)
     implicit def rawToList(raw: Raw): List[Stmt[Raw]] = raw.stmts
   }
@@ -104,35 +104,35 @@ object ast {
   sealed trait Binop
 
   object Expr {
-    object Not extends ParserBridge1[Expr, Expr]
-    object Neg extends ParserBridge1[Expr, Expr]
-    object Len extends ParserBridge1[Expr, Expr]
-    object Ord extends ParserBridge1[Expr, Expr]
-    object Chr extends ParserBridge1[Expr, Expr]
-    object Mul extends ParserBridge2[Expr, Expr, Expr]
-    object Div extends ParserBridge2[Expr, Expr, Expr]
-    object Mod extends ParserBridge2[Expr, Expr, Expr]
-    object Add extends ParserBridge2[Expr, Expr, Expr]
-    object Sub extends ParserBridge2[Expr, Expr, Expr]
-    object Greater extends ParserBridge2[Expr, Expr, Expr]
-    object GreaterEq extends ParserBridge2[Expr, Expr, Expr]
-    object Less extends ParserBridge2[Expr, Expr, Expr]
-    object LessEq extends ParserBridge2[Expr, Expr, Expr]
-    object Eq extends ParserBridge2[Expr, Expr, Expr]
-    object Neq extends ParserBridge2[Expr, Expr, Expr]
-    object And extends ParserBridge2[Expr, Expr, Expr]
-    object Or extends ParserBridge2[Expr, Expr, Expr]
-    object IntLiteral extends ParserBridge1[Int, Expr]
-    object BoolLiteral extends ParserBridge1[Boolean, Expr]
-    object CharLiteral extends ParserBridge1[Char, Expr]
-    object StrLiteral extends ParserBridge1[String, Expr]
-    object Identifier extends ParserBridge1[String, Expr]
-    object ArrayElem extends ParserBridge2[String, List[Expr], Expr]
-    object Fst extends ParserBridge1[Expr, Expr]
-    object Snd extends ParserBridge1[Expr, Expr]
-    object ArrayLiter extends ParserBridge1[List[Expr], Expr]
-    object NewPair extends ParserBridge2[Expr, Expr, Expr]
-    object Call extends ParserBridge2[String, List[Expr], Expr]
+    object Not extends ParserBridgePos1[Expr, Expr]
+    object Neg extends ParserBridgePos1[Expr, Expr]
+    object Len extends ParserBridgePos1[Expr, Expr]
+    object Ord extends ParserBridgePos1[Expr, Expr]
+    object Chr extends ParserBridgePos1[Expr, Expr]
+    object Mul extends ParserBridgePos2[Expr, Expr, Expr]
+    object Div extends ParserBridgePos2[Expr, Expr, Expr]
+    object Mod extends ParserBridgePos2[Expr, Expr, Expr]
+    object Add extends ParserBridgePos2[Expr, Expr, Expr]
+    object Sub extends ParserBridgePos2[Expr, Expr, Expr]
+    object Greater extends ParserBridgePos2[Expr, Expr, Expr]
+    object GreaterEq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Less extends ParserBridgePos2[Expr, Expr, Expr]
+    object LessEq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Eq extends ParserBridgePos2[Expr, Expr, Expr]
+    object Neq extends ParserBridgePos2[Expr, Expr, Expr]
+    object And extends ParserBridgePos2[Expr, Expr, Expr]
+    object Or extends ParserBridgePos2[Expr, Expr, Expr]
+    object IntLiteral extends ParserBridgePos1[Int, Expr]
+    object BoolLiteral extends ParserBridgePos1[Boolean, Expr]
+    object CharLiteral extends ParserBridgePos1[Char, Expr]
+    object StrLiteral extends ParserBridgePos1[String, Expr]
+    object Identifier extends ParserBridgePos1[String, Expr]
+    object ArrayElem extends ParserBridgePos2[String, List[Expr], Expr]
+    object Fst extends ParserBridgePos1[Expr, Expr]
+    object Snd extends ParserBridgePos1[Expr, Expr]
+    object ArrayLiter extends ParserBridgePos1[List[Expr], Expr]
+    object NewPair extends ParserBridgePos2[Expr, Expr, Expr]
+    object Call extends ParserBridgePos2[String, List[Expr], Expr]
   }
 
   enum Type extends ASTLeaf {
@@ -156,15 +156,15 @@ object ast {
   }
 
   object Type {
-    object TArray extends ParserBridge1[Type, Type]
-    object TPair extends ParserBridge2[Type, Type, Type]
+    object TArray extends ParserBridgePos1[Type, Type]
+    object TPair extends ParserBridgePos2[Type, Type, Type]
   }
 
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T) extends ASTLeaf {
     def prettyPrint(ident: Int): String = ???
   }
 
-  object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
+  object Program extends ParserBridgePos2[List[Func[Raw]], Raw, Program[Raw]] {
     def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
   }
 
@@ -176,14 +176,14 @@ object ast {
   ) extends ASTLeaf {
     def prettyPrint(indent: Int): String = ???
   }
-  object Func extends ParserBridge4[Type, String, List[Param], Raw, Func[Raw]] {
+  object Func extends ParserBridgePos4[Type, String, List[Param], Raw, Func[Raw]] {
     def apply(x1: Type, x2: String, x3: List[Param], x4: Raw): Func[Raw] = Func[Raw](x1, x2, x3, x4)
   }
 
   case class Param(t: Type, ident: String) extends ASTLeaf {
     def prettyPrint(indent: Int): String = s"${t.prettyPrint} $ident"
   }
-  object Param extends ParserBridge2[Type, String, Param]
+  object Param extends ParserBridgePos2[Type, String, Param]
 
   enum Stmt[+T <: SymbolTableable] extends ASTLeaf {
     case Skip extends Stmt[Nothing]
@@ -216,26 +216,26 @@ object ast {
   }
 
   object Stmt {
-    object Declare extends ParserBridge3[Type, String, Expr, Stmt[Raw]]
-    object Asgn extends ParserBridge2[Expr, Expr, Stmt[Raw]]
-    object Read extends ParserBridge1[Expr, Stmt[Raw]]
-    object Free extends ParserBridge1[Expr, Stmt[Raw]]
-    object Return extends ParserBridge1[Expr, Stmt[Raw]]
-    object Exit extends ParserBridge1[Expr, Stmt[Raw]]
-    object Print extends ParserBridge1[Expr, Stmt[Raw]]
-    object Println extends ParserBridge1[Expr, Stmt[Raw]]
+    object Declare extends ParserBridgePos3[Type, String, Expr, Stmt[Raw]]
+    object Asgn extends ParserBridgePos2[Expr, Expr, Stmt[Raw]]
+    object Read extends ParserBridgePos1[Expr, Stmt[Raw]]
+    object Free extends ParserBridgePos1[Expr, Stmt[Raw]]
+    object Return extends ParserBridgePos1[Expr, Stmt[Raw]]
+    object Exit extends ParserBridgePos1[Expr, Stmt[Raw]]
+    object Print extends ParserBridgePos1[Expr, Stmt[Raw]]
+    object Println extends ParserBridgePos1[Expr, Stmt[Raw]]
 
-    object If extends ParserBridge3[Expr, Raw, Raw, Stmt[Raw]] {
+    object If extends ParserBridgePos3[Expr, Raw, Raw, Stmt[Raw]] {
       def apply(cond: Expr, thenBranch: Raw, elseBranch: Raw): Stmt[Raw] =
         If[Raw](cond, thenBranch, elseBranch)
     }
 
-    object While extends ParserBridge2[Expr, Raw, Stmt[Raw]] {
+    object While extends ParserBridgePos2[Expr, Raw, Stmt[Raw]] {
       def apply(cond: Expr, body: Raw): Stmt[Raw] =
         While[Raw](cond, body)
     }
 
-    object Begin extends ParserBridge1[Raw, Stmt[Raw]] {
+    object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
       def apply(body: Raw): Stmt[Raw] =
         Begin[Raw](body)
     }
