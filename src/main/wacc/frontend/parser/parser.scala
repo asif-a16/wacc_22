@@ -35,7 +35,7 @@ object parser {
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts) <~ endS <~ eof
+  private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts) <~ endS <~ eofP
 
   // TODO: Reconsider this atomic
   private lazy val looksLikeDeclaration = anyType ~> ident ~> "="
@@ -122,4 +122,5 @@ object parser {
   private lazy val whileDone = "done".explain("unclosed while loop")
   private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
   private lazy val beginP = "begin".explain("all programs must start with `begin`")
+  private lazy val eofP = eof.explain("the program must end with `end`, with nothing following it")
 }
