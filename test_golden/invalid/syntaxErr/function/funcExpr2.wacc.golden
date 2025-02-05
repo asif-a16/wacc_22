@@ -1,6 +1,8 @@
-Syntax error in funcExpr2.wacc (14, 3):
-  block must be closed with `end`
-  |    return 0
-  |  end
-  |  ^^^^^
-  |  println "init x" ;
+Syntax error in funcExpr2.wacc (17, 14):
+  unexpected "(x"
+  expected array index, binary operator, or do
+  the condition of a while loop must be closed with `do`
+  |  int x = 2 ;
+  |  while x > f(x) do
+  |             ^^
+  |    println x ;

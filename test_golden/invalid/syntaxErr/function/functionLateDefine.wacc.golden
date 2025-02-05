@@ -1,6 +1,7 @@
-Syntax error in functionLateDefine.wacc (14, 3):
-  block must be closed with `end`
-  |    return 0 
-  |  end 
-  |  ^^^^^^
-  |  int x = call f();
+Syntax error in functionLateDefine.wacc (17, 8):
+  unexpected "("
+  expected assignment
+  |  println x ;
+  |  int g() is
+  |       ^
+  |    return 1

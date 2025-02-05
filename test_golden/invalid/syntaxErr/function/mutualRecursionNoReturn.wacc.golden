@@ -1,6 +1,6 @@
-Syntax error in mutualRecursionNoReturn.wacc (21, 3):
-  block must be closed with `end`
-  |    return 42  
-  |  end
-  |  ^^^^^
-  |
+Syntax error in mutualRecursionNoReturn.wacc (24, 5):
+  function missing return or exit statement
+  |  int r2(int y) is
+  |    print "r2: received " ;
+  |    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |    println y ;

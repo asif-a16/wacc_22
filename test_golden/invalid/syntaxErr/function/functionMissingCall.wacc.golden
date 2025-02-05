@@ -1,6 +1,7 @@
-Syntax error in functionMissingCall.wacc (14, 3):
-  block must be closed with `end`
-  |    return 0 
+Syntax error in functionMissingCall.wacc (15, 12):
+  unexpected "()"
+  expected array index, binary operator, or end
   |  end
-  |  ^^^^^
-  |  int x = f()
+  |  int x = f()
+  |           ^^
+  |end

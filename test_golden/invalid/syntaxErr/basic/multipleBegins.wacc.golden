@@ -1,6 +1,7 @@
-Syntax error in multipleBegins.wacc (13, 1):
-  block must be closed with `end`
-  |  skip 
-  |end
-  |^^^^^
-  |
+Syntax error in multipleBegins.wacc (15, 1):
+  unexpected "b"
+  expected end of input
+  |
+  |begin 
+  |^
+  |  skip 

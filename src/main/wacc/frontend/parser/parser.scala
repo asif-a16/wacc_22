@@ -1,6 +1,6 @@
 package wacc.frontend.parser
 
-import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
+import parsley.quick.{atomic, many, some, eof, sepBy1, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
@@ -35,18 +35,14 @@ object parser {
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ endS.guardAgainst {
-    case _ => Seq("block must be closed with `end`")
-  }
+  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ endS <~ eof
 
   // TODO: Reconsider this atomic
   private lazy val looksLikeDeclaration = anyType ~> ident ~> "="
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
   private lazy val function: Parsley[Func[Raw]] = notFollowedBy(looksLikeDeclaration) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
-    }) <~ endS.guardAgainst {
-    case _ => Seq("block must be closed with `end`")
-  }
+    }) <~ endS
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
@@ -63,9 +59,7 @@ object parser {
     | Return("return" ~> expr)
     | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
     | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
-    | "begin" ~> Begin(stmts) <~ endS.guardAgainst {
-      case _ => Seq("block must be closed with `end`")
-    }
+    | "begin" ~> Begin(stmts) <~ endS
 
   private lazy val lvalue: Parsley[Expr] =
     atomic(arrayElem) | Identifier(ident) | pairElem
