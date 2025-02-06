@@ -1,5 +1,5 @@
 Syntax error in functionMissingParam.wacc (12, 22):
-  unexpected ")"
+  unexpected closing parenthesis
   expected bool, char, int, pair, or string
   missing parameter after ","
   |begin

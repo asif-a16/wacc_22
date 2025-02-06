@@ -86,6 +86,9 @@ object error {
       arrayLiteral.as("array literal"),
       pairLiteral.as("pair literal"),
       symbol(" ").as("")
+    ) ++ Seq(
+      symbol("(").as("opening parenthesis"),
+      symbol(")").as("closing parenthesis")
     )
 
     private def indentAndUnlines(lines: Iterable[String], indent: Int): String =

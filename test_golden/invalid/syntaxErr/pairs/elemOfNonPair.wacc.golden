@@ -1,5 +1,5 @@
 Syntax error in elemOfNonPair.wacc (15, 15):
-  unexpected "("
+  unexpected opening parenthesis
   expected fst, identifier, or snd
   |  int b = fst a;
   |  int c = snd (5 + 'a')
