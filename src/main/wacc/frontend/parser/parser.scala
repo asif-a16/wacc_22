@@ -41,7 +41,6 @@ object parser {
   // A program must begin with the keyword "begin" and end with "end"
   private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts("main program")) <~ endS <~ eofP
 
-  // TODO: Reconsider this atomic
   private lazy val isFunction = notFollowedBy(anyType ~> ident ~> "=")
   private lazy val noFuncType = (ident ~> params ~> "is").preventativeExplain("function definition missing type")
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
@@ -54,7 +53,7 @@ object parser {
 
   private lazy val funcDecl = (anyType <~ ident <~ openP <~ sepBy(expr, ",") <~ closeP)
 
-  private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide).guardAgainst {
+  private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide <~ ";".preventativeExplain("multiple consecutive `;` are not allowed")).guardAgainst {
     case raw if raw.isEmpty => Seq(s"empty $t body")
   })
   private lazy val stmt: Parsley[Stmt[Raw]] = funcDecl.preventWith(new VanillaGen {
@@ -73,7 +72,7 @@ object parser {
       | If(ifStart ~> expr, ifThen ~> stmts("then"), ifElse ~> stmts("else")) <~ ifFi
       | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
       | "begin" ~> Begin(stmts("scope")) <~ endS
-    )
+    ).label("statement")
 
   private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
   private lazy val rvalue: Parsley[Expr] = expr | arrayLiteral | pairLiteral | pairElem | functionCall
@@ -81,7 +80,6 @@ object parser {
   private lazy val expr: Parsley[Expr] =
     precedence(
       (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
-      ("fst" | "snd").preventativeExplain("tuple extraction is only allowed in assignments") ~>
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
