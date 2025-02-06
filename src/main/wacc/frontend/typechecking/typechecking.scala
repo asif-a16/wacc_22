@@ -296,8 +296,41 @@ object typechecking {
       }
     }
     case Expr.Call(ident, args) => {
-      // Function return type checking would be handled elsewhere
-      if (getExprType(e) !~ t) {
+      val func = ctx.funcs.find(_ == ident) match {
+        case Some(f) => f
+        case None => {
+          ctx.errors += UndeclaredError(
+            e.pos,
+            None,
+            s"Function $ident has not been declared in this scope"
+          )
+          return
+        }
+      }
+      // Check arguments
+      if (args.length != func.params.length) {
+        ctx.errors += IllegalArguments(
+          e.pos,
+          None,
+          s"Expected ${func.params.length} arguments to function $func but got ${args.length}"
+        )
+      }
+
+      for (i <- 0 until args.length) {
+        val arg = args(i)
+        val expectedType = func.params(i).t
+        val actualType = getExprType(arg)
+        if (expectedType !~ actualType) {
+          ctx.errors += TypeError(
+            arg.pos,
+            None,
+            s"Expected $expectedType but got $actualType"
+          )
+        }
+      }
+
+      // Check type
+      if (func.t !~ t) {
         ctx.errors += TypeError(
           e.pos,
           None,
