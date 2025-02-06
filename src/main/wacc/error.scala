@@ -42,16 +42,16 @@ object error {
     case class IOError(error: String)
         extends WaccError("IO", 300, None, None, error)
     case class RedefinitionError(pos: Pos, src: Option[String], error: String)
-      extends SemanticError("RedefinitonError", src, pos, error)
+        extends SemanticError("RedefinitonError", src, pos, error)
     case class TypeError(pos: Pos, src: Option[String], error: String)
-      extends SemanticError("TypeError", src, pos, error)
+        extends SemanticError("TypeError", src, pos, error)
     case class UndeclaredError(pos: Pos, src: Option[String], error: String)
-      extends SemanticError("UndeclaredError", src, pos, error)
+        extends SemanticError("UndeclaredError", src, pos, error)
     case class IllegalReturn(pos: Pos, src: Option[String], error: String)
-      extends SemanticError("IllegalReturn", src, pos, error)
+        extends SemanticError("IllegalReturn", src, pos, error)
     case class IllegalArguments(pos: Pos, src: Option[String], error: String)
-      extends SemanticError("IllegalArguments", src, pos, error)
-  } 
+        extends SemanticError("IllegalArguments", src, pos, error)
+  }
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
     ErrorReport()

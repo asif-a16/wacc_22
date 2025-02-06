@@ -19,29 +19,37 @@ object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
-  */
-  def parse(file: File): Result[List[WaccError], ParseTree] = parser.parseFile[List[WaccError]](file) match {
-    case scala.util.Success(y) => y
-    case _ => Failure(List(IOError("Failed to parse file")))
-  }
+   */
+  def parse(file: File): Result[List[WaccError], ParseTree] =
+    parser.parseFile[List[WaccError]](file) match {
+      case scala.util.Success(y) => y
+      case _ => Failure(List(IOError("Failed to parse file")))
+    }
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
-    case Begin(b) => b.exists(isReturning)
-    case _ => false
+    case If(_, t, e)         => t.exists(isReturning) && e.exists(isReturning)
+    case Begin(b)            => b.exists(isReturning)
+    case _                   => false
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] = "begin" ~> Program(functions, stmts) <~ "end"
+  private lazy val program: Parsley[Program[Raw]] =
+    "begin" ~> Program(functions, stmts) <~ "end"
 
   // TODO: Reconsider this atomic
   private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
-  private lazy val function: Parsley[Func[Raw]] = Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
-      case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
-    }) <~ "end"
+  private lazy val function: Parsley[Func[Raw]] = Func(
+    anyType,
+    ident,
+    "(" ~> params <~ ")",
+    "is" ~> stmts.guardAgainst {
+      case raw if !isReturning(raw.stmts.last) =>
+        Seq("function missing return or exit statement")
+    }
+  ) <~ "end"
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
@@ -69,43 +77,48 @@ object parser {
     | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
 
   private lazy val expr: Parsley[Expr] = precedence(
-      IntLiteral(integer),
-      BoolLiteral("true" #> true | "false" #> false),
-      CharLiteral(char),
-      StrLiteral(string),
-      "null" #> PairLiteral,
-      atomic(arrayElem),
-      Identifier(ident),
-      "(" ~> expr <~ ")"
-    )(
-      Ops(Prefix)(
-        Not <# "!",
-        // We want to make sure we are not negating an integer,
-        // since that should be handled by IntLiteral.
-        notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
-        Len <# "len",
-        Ord <# "ord",
-        Chr <# "chr"
-      ),
-      Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
-      Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
-      Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
-      Ops(InfixN)(Eq <# "==", Neq <# "!="),
-      Ops(InfixR)(And <# "&&"),
-      Ops(InfixR)(Or <# "||")
-    )
+    IntLiteral(integer),
+    BoolLiteral("true" #> true | "false" #> false),
+    CharLiteral(char),
+    StrLiteral(string),
+    "null" #> PairLiteral,
+    atomic(arrayElem),
+    Identifier(ident),
+    "(" ~> expr <~ ")"
+  )(
+    Ops(Prefix)(
+      Not <# "!",
+      // We want to make sure we are not negating an integer,
+      // since that should be handled by IntLiteral.
+      notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
+      Len <# "len",
+      Ord <# "ord",
+      Chr <# "chr"
+    ),
+    Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
+    Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
+    Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
+    Ops(InfixN)(Eq <# "==", Neq <# "!="),
+    Ops(InfixR)(And <# "&&"),
+    Ops(InfixR)(Or <# "||")
+  )
 
-  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
-  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+  private lazy val arrayElem =
+    ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
+  private lazy val pairElem: Parsley[Expr] =
+    "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
 
-  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
+  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(
+    TArray <# ("[".label("array type") ~> "]")
+  )
   private lazy val baseType =
-      "int" #> TInt
-    | "bool" #> TBool
-    | "char" #> TChar
-    | "string" #> TString
-  private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
+    "int" #> TInt
+      | "bool" #> TBool
+      | "char" #> TChar
+      | "string" #> TString
+  private lazy val pairType =
+    "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
   private lazy val pairElemType: Parsley[Type] = "pair" #> TErasedPair | anyType
 
   private lazy val ident = Ident(identifier)
@@ -114,10 +127,14 @@ object parser {
   private lazy val arrIndexS = "[".label("array index")
   private lazy val arrIndexE = "]"
   private lazy val ifStart = "if"
-  private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
-  private lazy val ifElse = "else".explain("all if statements must have an else clause")
+  private lazy val ifThen = "then".explain(
+    "the condition of an if statement must be closed with `then`"
+  )
+  private lazy val ifElse =
+    "else".explain("all if statements must have an else clause")
   private lazy val ifFi = "fi".explain("unclosed if statement")
   private lazy val whileStart = "while"
-  private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
+  private lazy val whileDo =
+    "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
 }

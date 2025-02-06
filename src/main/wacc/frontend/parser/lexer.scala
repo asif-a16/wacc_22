@@ -98,12 +98,16 @@ object lexer {
       "integer"
     )
 
-    override def filterIntegerOutOfBounds(min: BigInt, max: BigInt, nativeRadix: Int): FilterConfig[BigInt] = new SpecializedMessage[BigInt] {
-        def message(n: BigInt) = Seq(n match {
-          case n if n < min => s"literal $n is smaller than min value of $min"
-          case n if n > max => s"literal $n is larger than max value of $max"
-          case _ => ""
-        })
+    override def filterIntegerOutOfBounds(
+        min: BigInt,
+        max: BigInt,
+        nativeRadix: Int
+    ): FilterConfig[BigInt] = new SpecializedMessage[BigInt] {
+      def message(n: BigInt) = Seq(n match {
+        case n if n < min => s"literal $n is smaller than min value of $min"
+        case n if n > max => s"literal $n is larger than max value of $max"
+        case _            => ""
+      })
     }
 
     override def labelEscapeEnd: LabelWithExplainConfig = LabelAndReason(
@@ -111,11 +115,16 @@ object lexer {
       "end of escape sequence"
     )
 
-    override def filterCharNonAscii: VanillaFilterConfig[Int] = new Because[Int] {
-      override def reason(x: Int): String = s"`${x.toChar}` is not a valid ASCII character"
-    }
+    override def filterCharNonAscii: VanillaFilterConfig[Int] =
+      new Because[Int] {
+        override def reason(x: Int): String =
+          s"`${x.toChar}` is not a valid ASCII character"
+      }
     override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
-    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
+    override def labelStringAsciiEnd(
+        multi: Boolean,
+        raw: Boolean
+    ): LabelConfig = Label("string literal end")
   }
 
   private val lexer = Lexer(desc, errorConfig)
