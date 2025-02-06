@@ -10,7 +10,14 @@ object symbol_table {
 
   def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
     val funcSymbolTables = original.t.funcs.map { f =>
-      val scope = createSymbolTable(f.stmts, f.params.map(p => p.ident -> Symbol.Variable(p.t)).toMap, original.errors)
+      val scope = createSymbolTable(f.stmts, f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
+        if (acc.contains(param.ident)) {
+          original.errors += RedefinitionError(param.ident.pos, None, s"Redefinition error of parameter ${param.ident}")
+          acc
+        } else {
+          acc + (param.ident -> Symbol.Variable(param.t))
+        }
+      }, original.errors)
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
