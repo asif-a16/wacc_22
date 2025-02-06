@@ -27,7 +27,8 @@ object symbol_table {
           },
           Map.empty[Ident, Symbol.Function]
         ),
-        original.errors
+        original.errors,
+        f.params.map(_.ident)
       )
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
@@ -56,7 +57,8 @@ object symbol_table {
   def createSymbolTable(
       originalStatements: List[Stmt[Raw]],
       parentSymbolTable: SymbolTable,
-      errors: Errors
+      errors: Errors,
+      params: List[Ident] = Nil
   ): SymbolTabled = {
 
     // @annotation.tailrec
@@ -70,12 +72,20 @@ object symbol_table {
         stmt match {
           case Stmt.Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
-              errors += RedefinitionError(
-                ident.pos,
-                None,
-                s"Redefinition error of $ident with symbol table $currentSymbolTable"
-              )
-              process(rest, currentSymbolTable, scopedStmts) <+> stmt
+              if (params.contains(ident)) {
+                // Then we are redefining a parameter
+                process(
+                  rest,
+                  currentSymbolTable + (ident -> Symbol.Variable(t)),
+                  scopedStmts) <+> stmt
+              } else {
+                errors += RedefinitionError(
+                  ident.pos,
+                  None,
+                  s"Redefinition error of $ident with symbol table $currentSymbolTable"
+                )
+                process(rest, currentSymbolTable, scopedStmts) <+> stmt
+              }
             } else if (parentSymbolTable._1.contains(ident)) {
               val newscope: SymbolTable =
                 (parentSymbolTable `merge` currentSymbolTable)
