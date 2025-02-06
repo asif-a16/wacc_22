@@ -14,7 +14,14 @@ object symbol_table {
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
-    val funcTable = funcSymbolTables.map(f => f.ident -> Symbol.Function(f.t, f.params.map(_.t))).toMap
+    val funcTable = funcSymbolTables.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
+      if (acc.contains(f.ident)) {
+        original.errors += RedefinitionError(f.ident.pos, None, s"Redefinition error of function ${f.ident}")
+        acc
+      } else {
+        acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
+      }
+    }
     val mainSymbolTable = createSymbolTable(original.t.stmts, funcTable, original.errors)
     Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
