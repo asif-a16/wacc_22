@@ -117,6 +117,8 @@ object lexer {
       '\\'.toInt -> "backslash must be escaped as `\\\\`"
     ))
 
+    override def labelIntegerNumberEnd: LabelConfig = Label("end of integer")
+
     override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
     override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
   }
