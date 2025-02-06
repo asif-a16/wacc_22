@@ -183,11 +183,12 @@ object ast {
       case TErased         => "erased"
     })
 
-    def ~(t: Type): Boolean = this match {
+    // "Reduces to"
+    def ~~(t: Type): Boolean = this match {
       case TArray(tarr) =>
-        if (tarr == TChar) return t == TString || t == TArray(TChar) || t == TUnknown
+        //if (tarr == TChar) return t == TString || t == TArray(TChar) || t == TUnknown
         t match {
-          case TArray(tarr_) => tarr ~ tarr_
+          case TArray(tarr_) => tarr ~~ tarr_
           case TUnknown      => true
           case TFreeable     => true
           case _             => false
@@ -195,8 +196,8 @@ object ast {
 
       case TPair(t1, t2) =>
         t match {
-          case TPair(t1_, t2_) => t1 ~ t1_ && t2 ~ t2_
-          case TErasedPair     => true // Pair(Int, Int) ~ Pair
+          case TPair(t1_, t2_) => t1 ~~ t1_ && t2 ~~ t2_
+          case TErasedPair     => true // Pair(Int, Int) ~~ Pair
           case TFreeable       => true
           case TUnknown        => true // TUnknown matches with anything
           case _               => false
@@ -227,7 +228,7 @@ object ast {
       case _ => (this == t) || t == TUnknown
     }
 
-    def !~(t: Type): Boolean = !(this ~ t)
+    def !~~(t: Type): Boolean = !(this ~~ t)
   }
 
   object Type {
