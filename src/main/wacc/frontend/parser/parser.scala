@@ -1,6 +1,6 @@
 package wacc.frontend.parser
 
-import parsley.quick.{atomic, many, some, eof, sepBy1, sepBy, notFollowedBy}
+import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
@@ -35,19 +35,21 @@ object parser {
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts) <~ endS <~ eofP
+  private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts("main program")) <~ endS <~ eofP
 
   // TODO: Reconsider this atomic
   private lazy val looksLikeDeclaration = anyType ~> ident ~> "="
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
-  private lazy val function: Parsley[Func[Raw]] = notFollowedBy(looksLikeDeclaration) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts.guardAgainst {
+  private lazy val function: Parsley[Func[Raw]] = notFollowedBy(looksLikeDeclaration) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts("function").guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
     }) <~ endS
 
   private lazy val params = sepBy(param, ",")
   private lazy val param = Param(anyType, ident)
 
-  private lazy val stmts: Parsley[Raw] = Raw(sepBy1(stmt, ";".hide))
+  private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide).guardAgainst {
+    case raw if raw.isEmpty => Seq(s"empty $t body")
+  })
   private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
     | Declare(anyType, ident , assignment ~> rvalue)
     | Asgn(lvalue, assignment ~> rvalue)
@@ -57,9 +59,9 @@ object parser {
     | Println("println" ~> expr)
     | Exit("exit" ~> expr)
     | Return("return" ~> expr)
-    | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
-    | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
-    | "begin" ~> Begin(stmts) <~ endS
+    | If(ifStart ~> expr, ifThen ~> stmts("then"), ifElse ~> stmts("else")) <~ ifFi
+    | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
+    | "begin" ~> Begin(stmts("scope")) <~ endS
 
   private lazy val lvalue: Parsley[Expr] =
     atomic(arrayElem) | Identifier(ident) | pairElem

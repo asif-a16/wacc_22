@@ -1,7 +1,6 @@
 Syntax error in emptySeq.wacc (11, 7):
-  unexpected ";"
-  expected begin, bool, char, exit, free, fst, identifier, if, int, pair, print, println, read, return, skip, snd, string, or while
+  empty main program body
   |
   |begin ; end
-  |      ^
+  |      
   |
