@@ -72,10 +72,10 @@ object parser {
     | functionCall
 
   private lazy val expr: Parsley[Expr] = precedence(
-      IntLiteral(integer),
-      BoolLiteral("true" #> true | "false" #> false),
-      CharLiteral(char),
-      StrLiteral(string),
+      IntLiteral(integer).label("integer literal"),
+      BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
+      CharLiteral(char).label("character literal"),
+      StrLiteral(string).label("string literal"),
       "null" #> PairLiteral,
       atomic(arrayElem),
       Identifier(ident),
