@@ -108,33 +108,37 @@ object typechecking {
       assertType(e2, Type.TInt)
     }
     case Expr.And(e1: Expr, e2: Expr) => {
+      if (t !~ Type.TBool)
+        errors += TypeError(e.pos, None, s"Expected bool type but got $t")
       assertType(e1, Type.TBool)
       assertType(e2, Type.TBool)
     }
     case Expr.Or(e1: Expr, e2: Expr) => {
+      if (t !~ Type.TBool)
+        errors += TypeError(e.pos, None, s"Expected bool type but got $t")
       assertType(e1, Type.TBool)
       assertType(e2, Type.TBool)
     }
     case Expr.Mul(e1: Expr, e2: Expr) => {
-      if (t != Type.TInt)
+      if (t !~ Type.TInt)
         errors += TypeError(e.pos, None, s"Expected int type but got $t")
       assertType(e1, Type.TInt)
       assertType(e2, Type.TInt)
     }
     case Expr.Div(e1: Expr, e2: Expr) => {
-      if (t != Type.TInt)
+      if (t !~ Type.TInt)
         errors += TypeError(e.pos, None, s"Expected int type but got $t")
       assertType(e1, Type.TInt)
       assertType(e2, Type.TInt)
     }
     case Expr.Mod(e1: Expr, e2: Expr) => {
-      if (t != Type.TInt)
+      if (t !~ Type.TInt)
         errors += TypeError(e.pos, None, s"Expected int type but got $t")
       assertType(e1, Type.TInt)
       assertType(e2, Type.TInt)
     }
     case Expr.Sub(e1: Expr, e2: Expr) => {
-      if (t != Type.TInt)
+      if (t !~ Type.TInt)
         errors += TypeError(e.pos, None, s"Expected int type but got $t")
       assertType(e1, Type.TInt)
       assertType(e2, Type.TInt)
@@ -194,7 +198,8 @@ object typechecking {
       }
     }
     case Expr.Len(e1) => {
-      if (!isArray(getExprType(e1))) {
+      val t1 = getExprType(e1)
+      if (t1 !~ Type.TArray(Type.TUnknown)) {
         errors += TypeError(e.pos, None, "Expected array type")
       }
       if (t !~ Type.TInt) {
@@ -263,11 +268,6 @@ object typechecking {
     //     case Type.TPair(pos) =>
     // }
     case _ => ()
-  }
-
-  def isArray(t: Type): Boolean = t match {
-    case Type.TArray(_) => true
-    case _              => false
   }
 
   def getExprType(e: Expr)(implicit errors: Errors, tbl: SymbolTable): Type =
