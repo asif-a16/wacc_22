@@ -73,7 +73,9 @@ object parser {
     | pairElem
     | functionCall
 
-  private lazy val expr: Parsley[Expr] = precedence(
+  private lazy val expr: Parsley[Expr] =
+    (ident ~> openP ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
+    precedence(
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
@@ -81,8 +83,7 @@ object parser {
       "null" #> PairLiteral,
       atomic(arrayElem),
       Identifier(ident),
-      openP ~> expr <~ closeP,
-
+      openP ~> expr <~ closeP
     )(
       Ops(Prefix)(
         Not <# "!",

@@ -1,7 +1,7 @@
-Syntax error in funcExpr.wacc (15, 12):
-  unexpected "()"
-  expected array index, binary operator, or end
+Syntax error in funcExpr.wacc (15, 11):
+  unexpected "f()"
+  function call may not appear in expressions and must use "call"
   |  end
   |  int x = f() + f()
-  |           ^^
+  |          ^^^
   |end
