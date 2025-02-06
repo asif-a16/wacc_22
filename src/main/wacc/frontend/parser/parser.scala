@@ -43,7 +43,7 @@ object parser {
   private lazy val noFuncType = (ident ~> params ~> "is").preventativeExplain("function definition missing type")
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
   private lazy val function: Parsley[Func[Raw]] = noFuncType ~> isFunction ~>Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
-      case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
+      case raw if !isReturning(raw.stmts.last) => Seq("function missing a return on all exit paths")
     }) <~ endS
 
   private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
@@ -65,13 +65,8 @@ object parser {
     | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
     | "begin" ~> Begin(stmts("scope")) <~ endS
 
-  private lazy val lvalue: Parsley[Expr] =
-    atomic(arrayElem) | Identifier(ident) | pairElem
-  private lazy val rvalue: Parsley[Expr] = expr
-    | arrayLiteral
-    | pairLiteral
-    | pairElem
-    | functionCall
+  private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
+  private lazy val rvalue: Parsley[Expr] = expr | arrayLiteral | pairLiteral | pairElem | functionCall
 
   private lazy val expr: Parsley[Expr] =
     precedence(
@@ -100,7 +95,9 @@ object parser {
       Ops(InfixN)(Eq <# "==", Neq <# "!="),
       Ops(InfixR)(And <# "&&"),
       Ops(InfixR)(Or <# "||")
-    ).label("expession").explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")
+    )
+    .label("expession")
+    .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")
     .explain("in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators")
 
   private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))

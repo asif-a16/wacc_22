@@ -1,5 +1,5 @@
 Syntax error in functionEndingNotReturn.wacc (12, 5):
-  function missing return or exit statement
+  function missing a return on all exit paths
   |  int f() is
   |    return 2;
   |    ^^^^^^^^^^
