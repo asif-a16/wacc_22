@@ -7,8 +7,22 @@ import wacc.error.Errorable
 import wacc.error.WaccError.RedefinitionError
 
 object symbol_table {
-
   def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
+    // First collect all function definitions
+    val funcTable = original.t.funcs.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
+      if (acc.contains(f.ident)) {
+        original.errors += RedefinitionError(
+          f.ident.pos,
+          None,
+          s"Redefinition error of function ${f.ident}"
+        )
+        acc
+      } else {
+        acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
+      }
+    }
+
+    // Then process function bodies with complete funcTable
     val funcSymbolTables = original.t.funcs.map { f =>
       val scope = createSymbolTable(
         f.stmts,
@@ -25,7 +39,7 @@ object symbol_table {
               acc + (param.ident -> Symbol.Variable(param.t))
             }
           },
-          Map.empty[Ident, Symbol.Function]
+          funcTable // Use complete funcTable here
         ),
         original.errors,
         f.params.map(_.ident)
@@ -33,22 +47,9 @@ object symbol_table {
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
-    val funcTable =
-      funcSymbolTables.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
-        if (acc.contains(f.ident)) {
-          original.errors += RedefinitionError(
-            f.ident.pos,
-            None,
-            s"Redefinition error of function ${f.ident}"
-          )
-          acc
-        } else {
-          acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
-        }
-      }
     val mainSymbolTable = createSymbolTable(
       original.t.stmts,
-      (Map.empty[Ident, Symbol.Variable], funcTable),
+      (Map.empty[Ident, Symbol.Variable], funcTable), // Use complete funcTable here
       original.errors
     )
     Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
