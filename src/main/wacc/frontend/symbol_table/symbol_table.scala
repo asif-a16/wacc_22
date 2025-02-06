@@ -1,6 +1,6 @@
 package wacc.frontend.symbol
 
-import wacc.frontend.ast.*
+import wacc.frontend.ast._
 import wacc.error.WaccError
 import wacc.error.Errors
 import wacc.error.Errorable
@@ -10,14 +10,14 @@ object symbol_table {
 
   def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
     val funcSymbolTables = original.t.funcs.map { f =>
-      val scope = createSymbolTable(f.stmts, f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
+      val scope = createSymbolTable(f.stmts, (f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
         if (acc.contains(param.ident)) {
           original.errors += RedefinitionError(param.ident.pos, None, s"Redefinition error of parameter ${param.ident}")
           acc
         } else {
           acc + (param.ident -> Symbol.Variable(param.t))
         }
-      }, original.errors)
+      }, Map.empty[Ident, Symbol.Function]), original.errors)
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
@@ -29,7 +29,7 @@ object symbol_table {
         acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
       }
     }
-    val mainSymbolTable = createSymbolTable(original.t.stmts, funcTable, original.errors)
+    val mainSymbolTable = createSymbolTable(original.t.stmts, (Map.empty[Ident, Symbol.Variable], funcTable), original.errors)
     Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
 
@@ -41,11 +41,11 @@ object symbol_table {
       case stmt :: rest =>
         stmt match {
         case Stmt.Declare(t: Type, ident: Ident, _) => 
-          if (currentSymbolTable.contains(ident)) {
+          if (currentSymbolTable._1.contains(ident)) {
             errors += RedefinitionError(ident.pos, None, s"Redefinition error of $ident with symbol table $currentSymbolTable")
             process(rest, currentSymbolTable, scopedStmts) <+> stmt
-          } else if (parentSymbolTable.contains(ident)) {
-            val newscope = parentSymbolTable ++ currentSymbolTable
+          } else if (parentSymbolTable._1.contains(ident)) {
+            val newscope: SymbolTable = (parentSymbolTable `merge` currentSymbolTable)
             val newscoped = createSymbolTable(rest, newscope, errors)
             val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
             SymbolTabled(newstmt :: Nil, newscope)
@@ -54,15 +54,15 @@ object symbol_table {
           }
         
         case Stmt.Begin(sub: Raw) =>
-          val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
+          val newstmt = Stmt.Begin(createSymbolTable(sub, parentSymbolTable `merge` currentSymbolTable, errors))(stmt.pos)
           process(rest, currentSymbolTable, scopedStmts) <+> newstmt
 
         case Stmt.While(e: Expr, sub: Raw) =>
-          val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable ++ currentSymbolTable, errors))(stmt.pos)
+          val newstmt = Stmt.While(e, createSymbolTable(sub, parentSymbolTable `merge` currentSymbolTable, errors))(stmt.pos)
           process(rest, currentSymbolTable, scopedStmts) <+> newstmt
 
         case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
-          val scope = parentSymbolTable ++ currentSymbolTable
+          val scope = parentSymbolTable `merge` currentSymbolTable
           val thenSymbolTable = createSymbolTable(x1, scope, errors)
           val elseSymbolTable = createSymbolTable(x2, scope, errors)
           process(rest, currentSymbolTable, scopedStmts)<+> Stmt.If(e, thenSymbolTable, elseSymbolTable)(stmt.pos)
@@ -72,7 +72,7 @@ object symbol_table {
       }
     }
 
-    process(originalStatements, parentSymbolTable, SymbolTabled(Nil, Map.empty))
+    process(originalStatements, parentSymbolTable, SymbolTabled(Nil, (Map.empty, Map.empty)))
   }
 
 }
