@@ -25,24 +25,23 @@ object typechecking {
     implicit val errors = es
     implicit val symbolTable = tbl
     stmt match {
-      case Stmt.Skip => () // Skip can't have semantic errors
-      case Stmt.Asgn(l: Expr, r: Expr) =>
-        val lt = getLValueType(l)
-        assertType(r, lt)
-
-      case Stmt.While(e, stmt) => assertType(e, Type.TBool)
-      case Stmt.Exit(c)        => assertType(c, Type.TInt)
-      case Stmt.If(e, b1, b2) =>
-        assertType(e, Type.TBool)
-        b1.stmts.foreach(checkStmt(_, b1.scope, es))
-        b2.stmts.foreach(checkStmt(_, b2.scope, es))
-      case Stmt.Begin(b) => b.stmts.foreach(checkStmt(_, b.scope, es))
-
-      // case Stmt.Read(_) => ???
-      // case Stmt.Free(_) => ???
-      // case Stmt.Return(_) => ???
-      // case Stmt.Print(_) => ???
-      // case Stmt.Println(_) => ???
+        case Stmt.Skip => () // Skip can't have semantic errors
+        case Stmt.Asgn(l: Expr, r: Expr) =>
+            val lt = getLValueType(l)
+            assertType(r, lt)
+        case Stmt.Begin(stmts) => checkStmts(stmts)
+        case Stmt.Declare(t: Type, _, e: Expr) =>
+            assertType(e, t)
+        case Stmt.Exit(e) => assertType(e, Type.TInt)
+        case Stmt.Free(e: Expr) => assertType(e, Type.TArray(Type.TUnknown))
+        case Stmt.If(e, stmt1, stmt2) => ???
+        case Stmt.Print(e: Expr) => assertType(e, Type.TUnknown)
+        case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
+        case Stmt.Read(e: Expr) => ???
+        case Stmt.Return(e: Expr) => ???
+        case Stmt.While(e, stmts) =>
+            assertType(e, Type.TBool)
+            checkStmts(stmts)
 
       case _ => ()
     }
@@ -99,11 +98,11 @@ object typechecking {
       tbl: SymbolTable
   ): Unit = e match {
     case Expr.PairLiteral =>
-      if (!isPairType(t)) {
+      if (t !~ Type.TPair(Type.TUnknown, Type.TUnknown)) {
         errors += TypeError(e.pos, None, s"Expected pair type but got $t")
       }
     case Expr.Add(e1: Expr, e2: Expr) => {
-      if (t != Type.TInt)
+      if (t !~ Type.TInt)
         errors += TypeError(e.pos, None, s"Expected int type but got $t")
       assertType(e1, Type.TInt)
       assertType(e2, Type.TInt)
@@ -244,8 +243,10 @@ object typechecking {
           errors += TypeError(e.pos, None, s"Expected array type but got $t")
       }
     case Expr.NewPair(e1, e2) => {
-      if (!isPairType(t)) {
-        errors += TypeError(e.pos, None, s"Expected pair type but got $t")
+      val lt = getExprType(e1)
+      val rt = getExprType(e2)
+      if (t !~ Type.TPair(lt, rt)) {
+        errors += TypeError(e.pos, None, s"Expected pair($lt, $rt) type but got $t")
       }
     }
     case Expr.Call(ident, args) => {
@@ -267,11 +268,6 @@ object typechecking {
   def isArray(t: Type): Boolean = t match {
     case Type.TArray(_) => true
     case _              => false
-  }
-
-  def isPairType(t: Type): Boolean = t match {
-    case Type.TPair(_, _) | Type.TErasedPair => true
-    case _                                   => false
   }
 
   def getExprType(e: Expr)(implicit errors: Errors, tbl: SymbolTable): Type =
