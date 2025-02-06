@@ -13,6 +13,12 @@ object typechecking {
     val stmts = ast.t.stmts
     val ctx = new TypecheckContext(ast.errors, stmts.scope, ast.t.funcs, -1) //-1 means global context (no function)
     checkStmts(stmts)(ctx)
+    // Check all functions
+    for (i <- 0 until ast.t.funcs.length) {
+      ctx.currentFunc = i
+      val func = ast.t.funcs(i)
+      checkStmts(func.stmts)(ctx)
+    }
     ast
   }
 
