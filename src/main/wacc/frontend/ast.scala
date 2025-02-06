@@ -191,6 +191,13 @@ object ast {
         case _ => false
       }
 
+      case TErasedPair => t match {
+        case TPair(_, _) => true
+        case TFreeable => true
+        case TUnknown => true
+        case _ => false
+      }
+
       case TUnknown => true
 
       case _ => (this == t) || t == TUnknown
