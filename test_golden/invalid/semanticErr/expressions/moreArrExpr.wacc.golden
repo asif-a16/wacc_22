@@ -1,0 +1,4 @@
+TypeError error (14, 11):
+Expected TInt but got TArray(TInt)
+TypeError error (14, 15):
+Expected TInt but got TArray(TInt)

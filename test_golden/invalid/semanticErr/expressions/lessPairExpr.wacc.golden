@@ -1,0 +1,4 @@
+TypeError error (16, 11):
+Expected TInt but got TPair(TInt,TInt)
+TypeError error (16, 15):
+Expected TInt but got TPair(TInt,TInt)

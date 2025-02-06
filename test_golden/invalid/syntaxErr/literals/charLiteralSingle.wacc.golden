@@ -1,7 +1,0 @@
-Syntax error in charLiteralSingle.wacc (13, 16):
-  unexpected "e"
-  expected character literal end
-  |begin
-  |    char c = 'Hello Jamie'
-  |               ^
-  |end

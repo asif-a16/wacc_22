@@ -1,2 +1,2 @@
-CompilerError error (12, 3):
-Could not find symbol Ident(x)
+UndeclaredError error (12, 3):
+Variable Ident(x) has not been declared in this scope

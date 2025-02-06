@@ -1,7 +1,0 @@
-Syntax error in multipleBegins.wacc (15, 1):
-  unexpected "b"
-  expected end of input
-  |
-  |begin 
-  |^
-  |  skip 

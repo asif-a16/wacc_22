@@ -7,26 +7,16 @@ import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError._
 
 object typechecking {
-  class TypecheckContext(val errors: Errors, var tbl: SymbolTable, var funcs: List[Func[SymbolTabled]], var currentFunc: Int)
+  case class TypecheckContext(errors: Errors, tbl: SymbolTable, ret: Option[Type] = None)
 
   def typecheck(ast: Errorable[AST]): Errorable[AST] = {
-    val stmts = ast.t.stmts
-    val ctx = new TypecheckContext(ast.errors, stmts.scope, ast.t.funcs, -1) //-1 means global context (no function)
-    checkStmts(stmts)(ctx)
-    // Check all functions
-    for (i <- 0 until ast.t.funcs.length) {
-      ctx.currentFunc = i
-      val func = ast.t.funcs(i)
-      checkStmts(func.stmts)(ctx)
-    }
+    ast.t.funcs.map(f => checkStmts(f.stmts)(TypecheckContext(ast.errors, f.stmts.scope, Some(f.t))))
+    checkStmts(ast.t.stmts)(TypecheckContext(ast.errors, ast.t.stmts.scope))
     ast
   }
 
   def checkStmts(stmts: SymbolTabled)(implicit ctx: TypecheckContext) = {
-    val oldScope = ctx.tbl
-    ctx.tbl = stmts.scope
     stmts.stmts.foreach(checkStmt(_, ctx))
-    ctx.tbl = oldScope
   }
 
   def checkStmt(
@@ -60,13 +50,9 @@ object typechecking {
           if (t !~ Type.TInt && t !~ Type.TChar) {
             ctx.errors += TypeError(e.pos, None, s"Expected int or char but got $t")
           }
-        case Stmt.Return(e: Expr) => {
-          if (ctx.currentFunc == -1) {
-            ctx.errors += IllegalReturn(e.pos, None, "Return statement outside of function")
-            return
-          }
-          val t = ctx.funcs(ctx.currentFunc).t
-          assertType(e, t)
+        case Stmt.Return(e: Expr) => ctx.ret match {
+            case Some(f) => assertType(e, f)
+            case None => ctx.errors += IllegalReturn(e.pos, None, "Return statement outside of function")
         }
         case Stmt.While(e, stmts) =>
             assertType(e, Type.TBool)

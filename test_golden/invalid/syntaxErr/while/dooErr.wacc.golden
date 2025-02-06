@@ -1,7 +1,0 @@
-Syntax error in dooErr.wacc (12, 17):
-  unexpected "o"
-  expected end of do
-  |begin
-  |  while false doo
-  |                ^
-  |    skip

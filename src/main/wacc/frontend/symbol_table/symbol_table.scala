@@ -10,11 +10,12 @@ object symbol_table {
 
   def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
     val funcSymbolTables = original.t.funcs.map { f =>
-      val scope = createSymbolTable(f.stmts, f.params.map(p => p.ident -> Symbol(p.t)).toMap, original.errors)
+      val scope = createSymbolTable(f.stmts, f.params.map(p => p.ident -> Symbol.Variable(p.t)).toMap, original.errors)
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
 
-    val mainSymbolTable = createSymbolTable(original.t.stmts, Map(), original.errors)
+    val funcTable = funcSymbolTables.map(f => f.ident -> Symbol.Function(f.t, f.params.map(_.t))).toMap
+    val mainSymbolTable = createSymbolTable(original.t.stmts, funcTable, original.errors)
     Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
 
@@ -35,7 +36,7 @@ object symbol_table {
             val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
             SymbolTabled(newstmt :: Nil, newscope)
           } else {
-            process(rest, currentSymbolTable + (ident -> Symbol(t)), scopedStmts) <+> stmt
+            process(rest, currentSymbolTable + (ident -> Symbol.Variable(t)), scopedStmts) <+> stmt
           }
         
         case Stmt.Begin(sub: Raw) =>

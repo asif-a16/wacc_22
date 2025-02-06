@@ -1,7 +1,0 @@
-Syntax error in thisIsNotC.wacc (12, 8):
-  unexpected "("
-  expected assignment
-  |begin
-  |  int f(int *x) is 
-  |       ^
-  |    *x = *x + 1;
