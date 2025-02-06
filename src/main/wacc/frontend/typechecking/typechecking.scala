@@ -36,13 +36,28 @@ object typechecking {
     stmt match {
       case Stmt.Skip => () // Skip can't have semantic errors
       case Stmt.Asgn(l: Expr, r: Expr) =>
-        val lt = getExprType(l)
+        var lt = getExprType(l)
         val rt = getExprType(r)
-        if (lt == Type.TErased && rt == Type.TErased) {
-          ctx.errors += TypeError(
-            r.pos,
+
+        // Check for erased pair swapping
+        if (lt == Type.TErased) {
+          if (rt == Type.TErased) {
+            ctx.errors += TypeError(
+              r.pos,
+              None,
+              "Attempted to exchange values between pairs of unknown type"
+            )
+            return
+          }
+          lt = Type.TUnknown
+        }
+
+        // Check for string assignment
+        if (lt == Type.TString && rt == Type.TArray(Type.TChar)) {
+          ctx.errors += AssignmentError(
+            l.pos,
             None,
-            "Attempted to exchange values between pairs of unknown type"
+            "Attempted to make strings mutable"
           )
           return
         }
@@ -155,8 +170,15 @@ object typechecking {
         assertType(e2, Type.TInt)
       }
       case Expr.Greater(e1: Expr, e2: Expr) => {
-        assertType(e1, Type.TInt)
-        assertType(e2, Type.TInt)
+        val t1 = getExprType(e1)
+        if (t1 !~ Type.TInt && t1 !~ Type.TChar) {
+          ctx.errors += TypeError(
+            e.pos,
+            None,
+            s"Expected int or char but got $t1"
+          )
+        }
+        assertType(e2, t1)
         if (t !~ Type.TBool) {
           ctx.errors += TypeError(
             e.pos,
@@ -166,8 +188,15 @@ object typechecking {
         }
       }
       case Expr.GreaterEq(e1: Expr, e2: Expr) => {
-        assertType(e1, Type.TInt)
-        assertType(e2, Type.TInt)
+        val t1 = getExprType(e1)
+        if (t1 !~ Type.TInt && t1 !~ Type.TChar) {
+          ctx.errors += TypeError(
+            e.pos,
+            None,
+            s"Expected int or char but got $t1"
+          )
+        }
+        assertType(e2, t1)
         if (t !~ Type.TBool) {
           ctx.errors += TypeError(
             e.pos,
@@ -177,8 +206,15 @@ object typechecking {
         }
       }
       case Expr.Less(e1: Expr, e2: Expr) => {
-        assertType(e1, Type.TInt)
-        assertType(e2, Type.TInt)
+        val t1 = getExprType(e1)
+        if (t1 !~ Type.TInt && t1 !~ Type.TChar) {
+          ctx.errors += TypeError(
+            e.pos,
+            None,
+            s"Expected int or char but got $t1"
+          )
+        }
+        assertType(e2, t1)
         if (t !~ Type.TBool) {
           ctx.errors += TypeError(
             e.pos,
@@ -188,8 +224,15 @@ object typechecking {
         }
       }
       case Expr.LessEq(e1: Expr, e2: Expr) => {
-        assertType(e1, Type.TInt)
-        assertType(e2, Type.TInt)
+        val t1 = getExprType(e1)
+        if (t1 !~ Type.TInt && t1 !~ Type.TChar) {
+          ctx.errors += TypeError(
+            e.pos,
+            None,
+            s"Expected int or char but got $t1"
+          )
+        }
+        assertType(e2, t1)
         if (t !~ Type.TBool) {
           ctx.errors += TypeError(
             e.pos,
@@ -341,6 +384,7 @@ object typechecking {
       case Expr.ArrayLiter(es) =>
         t match {
           case Type.TArray(inner: Type) => es.foreach(assertType(_, inner))
+          case Type.TString             => es.foreach(assertType(_, Type.TChar))
           case Type.TUnknown            =>
           case _ =>
             ctx.errors += TypeError(
@@ -440,6 +484,7 @@ object typechecking {
     if (i == 0) return t
     t match {
       case Type.TArray(newT) => reduceArrayType(newT, i - 1)
+      case Type.TString      => reduceArrayType(Type.TChar, i - 1)
       case _ =>
         ctx.errors += TypeError(t.pos, None, "idk")
         Type.TUnknown

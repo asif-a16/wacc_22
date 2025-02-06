@@ -51,6 +51,8 @@ object error {
         extends SemanticError("IllegalReturn", src, pos, error)
     case class IllegalArguments(pos: Pos, src: Option[String], error: String)
         extends SemanticError("IllegalArguments", src, pos, error)
+    case class AssignmentError(pos: Pos, src: Option[String], error: String)
+        extends SemanticError("AssignmentError", src, pos, error)
   }
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =

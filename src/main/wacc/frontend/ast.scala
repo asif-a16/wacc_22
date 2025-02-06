@@ -185,9 +185,11 @@ object ast {
 
     def ~(t: Type): Boolean = this match {
       case TArray(tarr) =>
+        if (tarr == TChar) return t == TString || t == TArray(TChar) || t == TUnknown
         t match {
           case TArray(tarr_) => tarr ~ tarr_
           case TUnknown      => true
+          case TFreeable     => true
           case _             => false
         }
 
@@ -217,6 +219,8 @@ object ast {
           case TUnknown    => true
           case _           => false
         }
+      
+      case TString => t == TString || t == TArray(TChar) || t == TUnknown
 
       case TUnknown => true
 
