@@ -46,14 +46,14 @@ object typechecking {
         case Expr.Identifier(ident: Ident) => tbl.get(ident) match {
             case Some(t) => t.ty
             case None => {
-                errors += CompilerError(e.pos, None, s"Could not find symbol $ident")
+                errors += UndeclaredError(e.pos, None, s"Variable $ident has not been declared in this scope")
                 Type.TUnknown
             }
         }
         case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) => tbl.get(ident) match {
             case Some(t) => reduceArrayType(t.ty, exprs.size)
             case None => {
-                errors += CompilerError(e.pos, None, s"Could not find symbol $ident")
+                errors += UndeclaredError(e.pos, None, s"Array $ident has not been declared in this scope")
                 Type.TUnknown
             }
         }
