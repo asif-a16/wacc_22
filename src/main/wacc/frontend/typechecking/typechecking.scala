@@ -36,7 +36,9 @@ object typechecking {
             case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
             case Stmt.Read(e: Expr) => ???
             case Stmt.Return(e: Expr) => ???
-            case Stmt.While(e, stmt) => ???            
+            case Stmt.While(e, stmts) =>
+                assertType(e, Type.TBool)
+                checkStmts(stmts)
     }
 }
 
