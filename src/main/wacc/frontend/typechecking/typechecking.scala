@@ -18,12 +18,13 @@ object typechecking {
         implicit val errors = es
         implicit val symbolTable = tbl
         stmt match {
-            case Stmt.Declare(t: Type, _, e: Expr) =>
-                assertType(e, t)
+            case Stmt.Skip => ???
             case Stmt.Asgn(l: Expr, r: Expr) =>
                 val lt = getLValueType(l)
                 assertType(r, lt)
-
+            case Stmt.Begin(stmt) => ???
+            case Stmt.Declare(t: Type, _, e: Expr) =>
+                assertType(e, t)
             case Stmt.Exit(e) => assertType(e, Type.TInt)
             case Stmt.Free(e: Expr) => ???
             case Stmt.If(e, stmt1, stmt2) => ???
@@ -31,8 +32,7 @@ object typechecking {
             case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
             case Stmt.Read(e: Expr) => ???
             case Stmt.Return(e: Expr) => ???
-            case Stmt.While(e, stmt) => ???
-            case _ => ()
+            case Stmt.While(e, stmt) => ???            
     }
 }
 
