@@ -73,26 +73,17 @@ object symbol_table {
         stmt match {
           case Stmt.Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
-              if (params.contains(ident)) {
-                // Then we are redefining a parameter
-                process(
-                  rest,
-                  currentSymbolTable + (ident -> Symbol.Variable(t)),
-                  scopedStmts) <+> stmt
-              } else {
-                errors += RedefinitionError(
-                  ident.pos,
-                  None,
-                  s"Redefinition error of $ident with symbol table $currentSymbolTable"
-                )
-                process(rest, currentSymbolTable, scopedStmts) <+> stmt
-              }
-            } else if (parentSymbolTable._1.contains(ident)) {
-              val newscope: SymbolTable =
-                (parentSymbolTable `merge` currentSymbolTable)
-              val newscoped = createSymbolTable(rest, newscope, errors)
+              errors += RedefinitionError(
+                ident.pos,
+                None,
+                s"Redefinition error of $ident with symbol table $currentSymbolTable"
+              )
+              process(rest, currentSymbolTable, scopedStmts) <+> stmt
+            } else if (parentSymbolTable._1.contains(ident) || params.contains(ident)) {
+              val newTable = currentSymbolTable `merge` parentSymbolTable + (ident -> Symbol.Variable(t))
+              val newscoped = createSymbolTable(rest, newTable, errors) <+> stmt
               val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
-              SymbolTabled(newstmt :: Nil, newscope)
+              SymbolTabled(newstmt :: Nil, currentSymbolTable)
             } else {
               process(
                 rest,
