@@ -11,7 +11,7 @@ object typechecking {
 
   def typecheck(ast: Errorable[AST]): Errorable[AST] = {
     val stmts = ast.t.stmts
-    val ctx = new TypecheckContext(ast.errors, stmts.scope, ast.t.funcs, 0)
+    val ctx = new TypecheckContext(ast.errors, stmts.scope, ast.t.funcs, -1) //-1 means global context (no function)
     checkStmts(stmts)(ctx)
     ast
   }
@@ -43,12 +43,19 @@ object typechecking {
           if (t == Type.TUnknown) {
             // TODO: If TUnknown is given for something other than nested pair extraction this is wrong
             ctx.errors += TypeError(e.pos, None, "Attempted to read to unknown type")
-            return;
+            return
           }
           if (t !~ Type.TInt && t !~ Type.TChar) {
             ctx.errors += TypeError(e.pos, None, s"Expected int or char but got $t")
           }
-        case Stmt.Return(e: Expr) => ???
+        case Stmt.Return(e: Expr) => {
+          if (ctx.currentFunc == -1) {
+            ctx.errors += IllegalReturn(e.pos, None, "Return statement outside of function")
+            return
+          }
+          val t = ctx.funcs(ctx.currentFunc).t
+          assertType(e, t)
+        }
         case Stmt.While(e, stmts) =>
             assertType(e, Type.TBool)
             checkStmts(stmts)

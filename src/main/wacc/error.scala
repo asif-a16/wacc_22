@@ -47,6 +47,8 @@ object error {
       extends SemanticError("TypeError", src, pos, error)
     case class UndeclaredError(pos: Pos, src: Option[String], error: String)
       extends SemanticError("UndeclaredError", src, pos, error)
+    case class IllegalReturn(pos: Pos, src: Option[String], error: String)
+      extends SemanticError("IllegalReturn", src, pos, error)
   } 
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
