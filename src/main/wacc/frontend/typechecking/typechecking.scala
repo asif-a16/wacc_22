@@ -59,8 +59,6 @@ object typechecking {
         case Stmt.While(e, stmts) =>
             assertType(e, Type.TBool)
             checkStmts(stmts)
-
-      case _ => ()
     }
   }
 
@@ -108,6 +106,7 @@ object typechecking {
             Type.TUnknown
           }
         }
+      case _ => Type.TUnknown // Somehow had a non-lvalue
     }
 
   def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext

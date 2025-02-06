@@ -162,6 +162,7 @@ object ast {
       case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
       case TErasedPair => "pair"
       case TUnknown => "unknown"
+      case TFreeable => "pair or array"
     })
 
     def ~(t: Type): Boolean = this match {

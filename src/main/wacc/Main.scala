@@ -8,7 +8,6 @@ import wacc.util.ResultComposition
 import wacc.util.ErrorableComposition
 import wacc.frontend.symbol.symbol_table.symbol
 import wacc.error.Errorable
-import wacc.error.WaccError
 import wacc.frontend.ast.ParseTree
 import wacc.frontend.ast.AST
 import wacc.frontend.typechecking.typecheck
