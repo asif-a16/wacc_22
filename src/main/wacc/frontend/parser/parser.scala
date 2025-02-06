@@ -4,7 +4,6 @@ import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
-import parsley.errors.patterns.VerifiedErrors
 import parsley.errors.patterns.PreventativeErrors
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
@@ -82,6 +81,7 @@ object parser {
   private lazy val expr: Parsley[Expr] =
     precedence(
       (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
+      ("fst" | "snd").preventativeExplain("tuple extraction is only allowed in assignments") ~>
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
@@ -141,6 +141,6 @@ object parser {
   private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
   private lazy val beginP = "begin".explain("all programs must start with `begin`")
   private lazy val eofP = eof.explain("the program must end with `end`, with nothing following it")
-  private lazy val openP = "(".explain("opening parenthesis")
-  private lazy val closeP = ")".explain("closing parenthesis")
+  private lazy val openP = "("
+  private lazy val closeP = ")"
 }
