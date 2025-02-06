@@ -118,9 +118,9 @@ object lexer {
     ))
 
     override def labelIntegerNumberEnd: LabelConfig = Label("end of integer")
-
-    override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
-    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
+    override def labelCharAsciiEnd: LabelConfig = Label("end of character literal")
+    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("end of string literal")
+    override def labelStringCharacter: LabelConfig = Hidden
   }
 
   private val lexer = Lexer(desc, errorConfig)

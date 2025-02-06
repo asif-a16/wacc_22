@@ -1,6 +1,6 @@
 Syntax error in charLiteralSingle.wacc (13, 16):
   unexpected "e"
-  expected character literal end
+  expected end of character literal
   |begin
   |    char c = 'Hello Jamie'
   |               ^
