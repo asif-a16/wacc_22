@@ -16,7 +16,8 @@ object typechecking {
   }
 
   def checkStmts(stmts: SymbolTabled)(implicit ctx: TypecheckContext) = {
-    stmts.stmts.foreach(checkStmt(_, ctx))
+    val newCtx = TypecheckContext(ctx.errors, stmts.scope, ctx.ret)
+    stmts.stmts.foreach(checkStmt(_, newCtx))
   }
 
   def checkStmt(
