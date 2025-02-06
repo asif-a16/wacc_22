@@ -10,16 +10,20 @@ import wacc.error.WaccError._
 object typechecking {
     def typecheck(ast: Errorable[AST]): Errorable[AST] = {
         val stmts = ast.t.stmts
-        stmts.stmts.foreach(checkStmt(_, stmts.scope, ast.errors))
+        checkStmts(stmts)(ast.errors)
         ast
     }
 
+    def checkStmts(stmts: SymbolTabled)(implicit errors: Errors) = {
+        stmts.stmts.foreach(checkStmt(_, stmts.scope, errors))
+    }
+
+    def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors): Unit = {
     def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors): Unit = {
         implicit val errors = es
         implicit val symbolTable = tbl
         stmt match {
-            case Stmt.Declare(t: Type, _, e: Expr) =>
-                assertType(e, t)
+            case Stmt.Skip => () // Skip can't have semantic errors
             case Stmt.Asgn(l: Expr, r: Expr) =>
                 val lt = getLValueType(l)
                 assertType(r, lt)
@@ -47,14 +51,14 @@ object typechecking {
         case Expr.Identifier(ident: Ident) => tbl.get(ident) match {
             case Some(t) => t.ty
             case None => {
-                errors += CompilerError(e.pos, None, s"Could not find symbol $ident")
+                errors += UndeclaredError(e.pos, None, s"Variable $ident has not been declared in this scope")
                 Type.TUnknown
             }
         }
         case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) => tbl.get(ident) match {
             case Some(t) => reduceArrayType(t.ty, exprs.size)
             case None => {
-                errors += CompilerError(e.pos, None, s"Could not find symbol $ident")
+                errors += UndeclaredError(e.pos, None, s"Array $ident has not been declared in this scope")
                 Type.TUnknown
             }
         }
@@ -200,7 +204,7 @@ object typechecking {
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TBool}")
         case Expr.CharLiteral(_) if t !~ Type.TChar =>
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TChar}")
-        case Expr.StrLiteral(_) if t !~ Type.TString =>
+        case Expr.StrLiteral(_) if !(t !~ Type.TString || t !~ Type.TArray(Type.TChar)) =>
             errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TString}")
         case Expr.Identifier(ident) => {
             val actualType = getLValueType(e)
@@ -247,11 +251,17 @@ object typechecking {
         case _ => false
     }
 
+    private def isStringOrCharArray(t: Type): Boolean = t match {
+        case Type.TString => true
+        case Type.TArray(Type.TChar) => true
+        case _ => false
+    }
+
     private def getExprType(e: Expr)(implicit errors: Errors, tbl: SymbolTable): Type = e match {
         case _: Expr.IntLiteral => Type.TInt
         case _: Expr.BoolLiteral => Type.TBool
         case _: Expr.CharLiteral => Type.TChar
-        case _: Expr.StrLiteral => Type.TString
+        case _: Expr.StrLiteral => Type.TArray(Type.TChar) // Changed from TString to make it consistent
         case id: Expr.Identifier => getLValueType(id)
         case arr: Expr.ArrayElem => getLValueType(arr)
         case _ => Type.TUnknown  // Simplified - would need more complete implementation

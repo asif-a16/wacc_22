@@ -163,7 +163,21 @@ object ast {
       case TUnknown => "unknown"
     })
 
-    def ~(t: Type): Boolean = (this == t) || this == Type.TUnknown || t == Type.TUnknown
+    def ~(t: Type): Boolean = this match {
+      case TArray(t1: Type) => t1 match {
+        case TArray(t2: Type) => t1 ~ t2
+        case TPair(t1, t2) => t match {
+          case TPair(t1_, t2_) => t1 ~ t1_ && t2 ~ t2_
+          case TErasedPair => true // Pair(Int, Int) ~ Pair
+          case TUnknown => true // TUnknown matches with anything
+          case _ => false
+        }
+        case TUnknown => true // TUnknown matches with anything
+        case _ => false
+      }
+      case TUnknown => true
+      case _ => (this == t) || t == Type.TUnknown
+    }
     def !~(t: Type): Boolean = !(this ~ t)
   }
 
