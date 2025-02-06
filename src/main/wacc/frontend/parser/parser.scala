@@ -106,7 +106,8 @@ object parser {
       Ops(InfixR)(Or <# "||")
     )
     .label("expession")
-    .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")
+    .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")    
+    // .explain{"in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators"}
     .explain("in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators")
 
   private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
@@ -120,8 +121,8 @@ object parser {
     | "bool" #> TBool
     | "char" #> TChar
     | "string" #> TString
-  private lazy val pairType = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
-  private lazy val pairElemType = "pair" #> TErasedPair | anyType
+  private lazy val pairType:Parsley[Type] = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
+  private lazy val pairElemType = pairType.preventativeExplain("pair types may not be nested in WACC") ~> "pair" #> TErasedPair | anyType
 
 
   private lazy val assignment = "=".label("assignment")

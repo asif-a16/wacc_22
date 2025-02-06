@@ -1,7 +1,7 @@
-Syntax error in noNesting.wacc (12, 14):
-  unexpected opening parenthesis
-  expected ","
+Syntax error in noNesting.wacc (12, 10):
+  unexpected keyword pair
+  pair types may not be nested in WACC
   |begin
   |    pair(pair(int, string), char) p = null
-  |             ^
+  |         ^^^^
   |end
