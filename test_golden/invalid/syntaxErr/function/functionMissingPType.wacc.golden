@@ -1,7 +1,9 @@
 Syntax error in functionMissingPType.wacc (12, 9):
-  unexpected "x)"
-  expected ")", bool, char, int, pair, or string
+  unexpected "x"
+  expected ")"
+  closing parenthesis
+  parameter is missing type
   |begin
   |  int f(x) is
-  |        ^^
+  |        ^
   |    return 0 

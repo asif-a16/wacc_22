@@ -2,6 +2,7 @@ Syntax error in badLookup01.wacc (13, 11):
   unexpected keyword fst
   expected expession
   expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses
+  opening parenthesis
   in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators
   | pair(int, char) p = newpair(10, 'a') ;
   |  println fst p

@@ -1,6 +1,6 @@
 package wacc.frontend.parser
 
-import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
+import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy, lookAhead}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
@@ -38,14 +38,14 @@ object parser {
   private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts("main program")) <~ endS <~ eofP
 
   // TODO: Reconsider this atomic
-  private lazy val looksLikeDeclaration = anyType ~> ident ~> "="
+  private lazy val isFunction = notFollowedBy(anyType ~> ident ~> "=")
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
-  private lazy val function: Parsley[Func[Raw]] = notFollowedBy(looksLikeDeclaration) ~> Func(anyType, ident, "(" ~> params <~ ")", "is" ~> stmts("function").guardAgainst {
+  private lazy val function: Parsley[Func[Raw]] = isFunction ~> Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
     }) <~ endS
 
-  private lazy val params = sepBy(param, ",")
-  private lazy val param = Param(anyType, ident)
+  private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
+  private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
 
   private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide).guardAgainst {
     case raw if raw.isEmpty => Seq(s"empty $t body")
@@ -79,7 +79,7 @@ object parser {
       "null" #> PairLiteral,
       atomic(arrayElem),
       Identifier(ident),
-      "(" ~> expr <~ ")"
+      openP ~> expr <~ closeP
     )(
       Ops(Prefix)(
         Not <# "!",
@@ -102,8 +102,8 @@ object parser {
   private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
   private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
   private lazy val arrayLiteral = ("[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]").label("array literal")
-  private lazy val pairLiteral = ("newpair" ~> "(" ~> NewPair(expr, "," ~> expr) <~ ")").label("pair literal")
-  private lazy val functionCall = ("call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")).label("function call")
+  private lazy val pairLiteral = ("newpair" ~> openP ~> NewPair(expr, "," ~> expr) <~ closeP).label("pair literal")
+  private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
   private lazy val baseType =
@@ -111,7 +111,7 @@ object parser {
     | "bool" #> TBool
     | "char" #> TChar
     | "string" #> TString
-  private lazy val pairType = "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
+  private lazy val pairType = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
   private lazy val pairElemType = "pair" #> TErasedPair | anyType
 
 
@@ -128,4 +128,6 @@ object parser {
   private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
   private lazy val beginP = "begin".explain("all programs must start with `begin`")
   private lazy val eofP = eof.explain("the program must end with `end`, with nothing following it")
+  private lazy val openP = "(".explain("opening parenthesis")
+  private lazy val closeP = ")".explain("closing parenthesis")
 }
