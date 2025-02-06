@@ -194,6 +194,7 @@ object ast {
       case TErasedPair => t match {
         case TPair(_, _) => true
         case TFreeable => true
+        case TErasedPair => true
         case TUnknown => true
         case _ => false
       }
