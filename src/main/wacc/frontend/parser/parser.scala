@@ -4,6 +4,7 @@ import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
+import parsley.errors.patterns.VerifiedErrors
 import parsley.errors.patterns.PreventativeErrors
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
@@ -15,6 +16,9 @@ import wacc.frontend.ast.Type.*
 import java.io.File
 import wacc.error.WaccError
 import wacc.error.WaccError.IOError
+import parsley.errors.VanillaGen
+import parsley.errors.VanillaGen.UnexpectedItem
+import parsley.errors.VanillaGen.NamedItem
 
 object parser {
 
@@ -49,21 +53,28 @@ object parser {
   private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
   private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
 
+  private lazy val funcDecl = (anyType <~ ident <~ openP <~ sepBy(expr, ",") <~ closeP)
+
   private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide).guardAgainst {
     case raw if raw.isEmpty => Seq(s"empty $t body")
   })
-  private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
-    | Declare(anyType, ident , assignment ~> rvalue)
-    | Asgn(lvalue, assignment ~> rvalue)
-    | Read("read" ~> lvalue)
-    | Free("free" ~> expr)
-    | Print("print" ~> expr)
-    | Println("println" ~> expr)
-    | Exit("exit" ~> expr)
-    | Return("return" ~> expr)
-    | If(ifStart ~> expr, ifThen ~> stmts("then"), ifElse ~> stmts("else")) <~ ifFi
-    | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
-    | "begin" ~> Begin(stmts("scope")) <~ endS
+  private lazy val stmt: Parsley[Stmt[Raw]] = funcDecl.preventWith(new VanillaGen {
+    override def unexpected(x: Type): UnexpectedItem = NamedItem("function declaration")
+    override def reason(x: Type): Option[String] = Some("all functions must be declared at the top of the main block")
+  }, "assignment", "builtin call", "declaration", "if", "new scope", "read", "return", "skip", "while") ~> (
+      "skip" #> Skip
+      | Declare(anyType, ident , assignment ~> rvalue)
+      | Asgn(lvalue, assignment ~> rvalue)
+      | Read("read" ~> lvalue)
+      | Free("free" ~> expr)
+      | Print("print" ~> expr)
+      | Println("println" ~> expr)
+      | Exit("exit" ~> expr)
+      | Return("return" ~> expr)
+      | If(ifStart ~> expr, ifThen ~> stmts("then"), ifElse ~> stmts("else")) <~ ifFi
+      | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
+      | "begin" ~> Begin(stmts("scope")) <~ endS
+    )
 
   private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
   private lazy val rvalue: Parsley[Expr] = expr | arrayLiteral | pairLiteral | pairElem | functionCall
