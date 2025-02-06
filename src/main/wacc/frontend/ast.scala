@@ -5,7 +5,10 @@ import wacc.frontend.parser.bridges._
 import parsley.generic._
 
 object ast {
-  case class Symbol(ty: Type)
+  enum Symbol(val ty: Type) {
+    case Variable(t: Type) extends Symbol(t)
+    case Function(t: Type, params: List[Type]) extends Symbol(t)
+  }
   type SymbolTable = Map[Ident, Symbol]
 
   protected sealed trait ASTLeaf {

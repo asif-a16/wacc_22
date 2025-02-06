@@ -1,7 +1,0 @@
-Syntax error in mutualRecursionNoReturn.wacc (23, 9):
-  unexpected "("
-  expected assignment
-  |
-  |  int r2(int y) is
-  |        ^
-  |    print "r2: received " ;

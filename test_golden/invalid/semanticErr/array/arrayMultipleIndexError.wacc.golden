@@ -1,2 +1,8 @@
+TypeError error (16, 17):
+Expected TArray(TInt) but got TArray(TInt)
+TypeError error (16, 20):
+Expected TArray(TInt) but got TArray(TInt)
+TypeError error (18, 19):
+Expected TArray(TInt) but got TArray(TInt)
 TypeError error (0, 0):
 idk

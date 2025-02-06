@@ -1,2 +1,2 @@
 TypeError error (12, 19):
-Expected pair type but got TInt
+Expected pair(TInt, TInt) type but got TInt

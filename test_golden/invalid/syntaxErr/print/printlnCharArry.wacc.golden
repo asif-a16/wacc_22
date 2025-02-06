@@ -1,7 +1,0 @@
-Syntax error in printlnCharArry.wacc (12, 11):
-  unexpected "['H',"
-  expected """, "'", "(", false, identifier, integer, null, true, or unary operator
-  |begin
-  |  println ['H','e','l','l','o',' ','W','o','r','l','d','!']
-  |          ^^^^^
-  |end

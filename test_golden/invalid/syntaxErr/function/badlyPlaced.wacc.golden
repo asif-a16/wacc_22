@@ -1,7 +1,0 @@
-Syntax error in badlyPlaced.wacc (11, 1):
-  unexpected "int"
-  expected begin
-  |
-  |int foo() is
-  |^^^
-  |  return 42

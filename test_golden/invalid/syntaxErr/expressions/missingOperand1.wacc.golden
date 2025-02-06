@@ -1,7 +1,0 @@
-Syntax error in missingOperand1.wacc (12, 11):
-  unexpected "*"
-  expected """, "'", "(", "[", call, false, fst, identifier, integer, newpair, null, snd, true, or unary operator
-  |begin
-  |  int b = * 6
-  |          ^
-  |end
