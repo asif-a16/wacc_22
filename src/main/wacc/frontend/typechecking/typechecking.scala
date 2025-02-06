@@ -250,7 +250,7 @@ object typechecking {
     case Expr.CharLiteral(_) if t !~ Type.TChar =>
       ctx.errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TChar}")
     case Expr.StrLiteral(_)
-        if (t !~ Type.TString || t !~ Type.TArray(Type.TChar)) =>
+        if (t !~ Type.TString && t !~ Type.TArray(Type.TChar)) =>
       ctx.errors += TypeError(e.pos, None, s"Expected $t but got ${Type.TString}")
     case Expr.Identifier(ident) => {
       val actualType = getLValueType(e)
