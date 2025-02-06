@@ -1,9 +1,10 @@
 package wacc.frontend.parser
 
-import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy, lookAhead}
+import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
+import parsley.errors.patterns.PreventativeErrors
 
 import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -39,10 +40,11 @@ object parser {
 
   // TODO: Reconsider this atomic
   private lazy val isFunction = notFollowedBy(anyType ~> ident ~> "=")
+  private lazy val noFuncType = (ident ~> params ~> "is").preventativeExplain("function definition missing type")
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
-  private lazy val function: Parsley[Func[Raw]] = isFunction ~> Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
+  private lazy val function: Parsley[Func[Raw]] = noFuncType ~> isFunction ~>Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
-    }) <~ endS | atomic(ident ~> params ~> "is") ~> fail("function definition missing type")
+    }) <~ endS
 
   private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
   private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
@@ -79,7 +81,8 @@ object parser {
       "null" #> PairLiteral,
       atomic(arrayElem),
       Identifier(ident),
-      openP ~> expr <~ closeP
+      openP ~> expr <~ closeP,
+
     )(
       Ops(Prefix)(
         Not <# "!",
