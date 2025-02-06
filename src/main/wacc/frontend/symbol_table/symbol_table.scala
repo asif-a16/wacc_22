@@ -137,11 +137,12 @@ object symbol_table {
         }
     }
 
-    process(
+    val res = process(
       originalStatements,
-      parentSymbolTable,
+      (Map.empty, Map.empty),
       SymbolTabled(Nil, (Map.empty, Map.empty))
     )
+    SymbolTabled(res.stmts, parentSymbolTable `merge` res.scope)
   }
 
 }
