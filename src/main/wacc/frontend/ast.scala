@@ -151,6 +151,7 @@ object ast {
     case TPair(fst: Type, snd: Type)(override val pos: Pos)
     case TErasedPair
     case TUnknown /* For use in typechecking */
+    case TFreeable /* For use in typechecking */
 
     def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
       case TInt => "int"
@@ -173,6 +174,13 @@ object ast {
           case _ => false
         }
         case TUnknown => true // TUnknown matches with anything
+        case TFreeable => t match {
+          case TArray(_) => true
+          case TPair(_, _) => true
+          case TErasedPair => true
+          case TUnknown => true
+          case _ => false
+        }
         case _ => false
       }
       case TUnknown => true
