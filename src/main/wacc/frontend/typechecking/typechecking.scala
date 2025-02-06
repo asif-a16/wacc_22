@@ -36,7 +36,16 @@ object typechecking {
     stmt match {
       case Stmt.Skip => () // Skip can't have semantic errors
       case Stmt.Asgn(l: Expr, r: Expr) =>
-        val lt = getLValueType(l)
+        val lt = getExprType(l)
+        val rt = getExprType(r)
+        if (lt == Type.TErased && rt == Type.TErased) {
+          ctx.errors += TypeError(
+            r.pos,
+            None,
+            "Attempted to exchange values between pairs of unknown type"
+          )
+          return
+        }
         assertType(r, lt)
       case Stmt.Begin(stmts) => checkStmts(stmts)
       case Stmt.Declare(t: Type, _, e: Expr) =>
@@ -50,9 +59,8 @@ object typechecking {
       case Stmt.Print(e: Expr)   => assertType(e, Type.TUnknown)
       case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
       case Stmt.Read(e: Expr) =>
-        val t = getLValueType(e)
-        if (t == Type.TUnknown) {
-          // TODO: If TUnknown is given for something other than nested pair extraction this is wrong
+        val t = getExprType(e)
+        if (t == Type.TErased) {
           ctx.errors += TypeError(
             e.pos,
             None,
@@ -97,53 +105,6 @@ object typechecking {
         None
     }
   }
-
-  def getLValueType(e: Expr)(implicit ctx: TypecheckContext): Type =
-    e match {
-      case Expr.Identifier(ident: Ident) =>
-        ctx.tbl._1.get(ident) match {
-          case Some(Symbol.Variable(t)) => t
-          case None => {
-            ctx.errors += UndeclaredError(
-              e.pos,
-              None,
-              s"Variable $ident has not been declared in this scope"
-            )
-            Type.TUnknown
-          }
-        }
-      case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) =>
-        ctx.tbl._1.get(ident) match {
-          case Some(t) => reduceArrayType(t.ty, exprs.size)
-          case None => {
-            ctx.errors += UndeclaredError(
-              e.pos,
-              None,
-              s"Array $ident has not been declared in this scope"
-            )
-            Type.TUnknown
-          }
-        }
-      case Expr.Fst(e: Expr) =>
-        getLValueType(e) match {
-          case t @ Type.TPair(x, _) => x
-          case Type.TErasedPair     => Type.TUnknown
-          case _ => {
-            ctx.errors += TypeError(e.pos, None, "Expected to be a pair")
-            Type.TUnknown
-          }
-        }
-      case Expr.Snd(e: Expr) =>
-        getLValueType(e) match {
-          case t @ Type.TPair(_, y) => y
-          case Type.TErasedPair     => Type.TUnknown
-          case _ => {
-            ctx.errors += TypeError(e.pos, None, "Expected to be a pair")
-            Type.TUnknown
-          }
-        }
-      case _ => Type.TUnknown // Somehow had a non-lvalue
-    }
 
   def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext): Unit =
     e match {
@@ -338,7 +299,7 @@ object typechecking {
           s"Expected $t but got ${Type.TString}"
         )
       case Expr.Identifier(ident) => {
-        val actualType = getLValueType(e)
+        val actualType = getExprType(e)
         if (actualType !~ t) {
           ctx.errors += TypeError(
             e.pos,
@@ -421,9 +382,6 @@ object typechecking {
             }
           case None =>
         }
-      // case Expr.Snd(e) => t match {
-      //     case Type.TPair(pos) =>
-      // }
       case _ =>
     }
 
@@ -432,12 +390,50 @@ object typechecking {
       case _: Expr.IntLiteral  => Type.TInt
       case _: Expr.BoolLiteral => Type.TBool
       case _: Expr.CharLiteral => Type.TChar
-      case _: Expr.StrLiteral =>
-        Type.TArray(Type.TChar) // Changed from TString to make it consistent
-      case id: Expr.Identifier => getLValueType(id)
-      case arr: Expr.ArrayElem => getLValueType(arr)
-      case _ =>
-        Type.TUnknown // Simplified - would need more complete implementation
+      case _: Expr.StrLiteral  => Type.TArray(Type.TChar)
+      case Expr.Identifier(ident: Ident) =>
+        ctx.tbl._1.get(ident) match {
+          case Some(Symbol.Variable(t)) => t
+          case None => {
+            ctx.errors += UndeclaredError(
+              e.pos,
+              None,
+              s"Variable $ident has not been declared in this scope"
+            )
+            Type.TUnknown
+          }
+        }
+      case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) =>
+        ctx.tbl._1.get(ident) match {
+          case Some(t) => reduceArrayType(t.ty, exprs.size)
+          case None => {
+            ctx.errors += UndeclaredError(
+              e.pos,
+              None,
+              s"Array $ident has not been declared in this scope"
+            )
+            Type.TUnknown
+          }
+        }
+      case Expr.Fst(e: Expr) =>
+        getExprType(e) match {
+          case t @ Type.TPair(x, _) => x
+          case Type.TErasedPair     => Type.TErased
+          case _ => {
+            ctx.errors += TypeError(e.pos, None, "Expected to be a pair")
+            Type.TUnknown
+          }
+        }
+      case Expr.Snd(e: Expr) =>
+        getExprType(e) match {
+          case t @ Type.TPair(_, y) => y
+          case Type.TErasedPair     => Type.TErased
+          case _ => {
+            ctx.errors += TypeError(e.pos, None, "Expected to be a pair")
+            Type.TUnknown
+          }
+        }
+      case _ => Type.TUnknown
     }
 
   def reduceArrayType(t: Type, i: Int)(implicit ctx: TypecheckContext): Type = {

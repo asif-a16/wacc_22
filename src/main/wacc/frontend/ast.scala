@@ -168,6 +168,7 @@ object ast {
     case TErasedPair
     case TUnknown /* For use in typechecking */
     case TFreeable /* For use in typechecking */
+    case TErased /* For use in typechecking */
 
     def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
       case TInt            => "int"
@@ -179,6 +180,7 @@ object ast {
       case TErasedPair     => "pair"
       case TUnknown        => "unknown"
       case TFreeable       => "pair or array"
+      case TErased         => "erased"
     })
 
     def ~(t: Type): Boolean = this match {
