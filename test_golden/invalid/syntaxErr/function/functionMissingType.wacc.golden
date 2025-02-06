@@ -4,4 +4,4 @@ Syntax error in functionMissingType.wacc (12, 4):
   |begin
   |  f() is
   |   ^
-  |    return 0 
+  |    return 0 

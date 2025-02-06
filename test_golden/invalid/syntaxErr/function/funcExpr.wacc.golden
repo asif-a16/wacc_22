@@ -4,4 +4,4 @@ Syntax error in funcExpr.wacc (15, 12):
   |  end
   |  int x = f() + f()
   |           ^^
-  |end
+  |end

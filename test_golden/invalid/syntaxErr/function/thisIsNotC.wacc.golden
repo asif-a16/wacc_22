@@ -4,4 +4,4 @@ Syntax error in thisIsNotC.wacc (12, 13):
   |begin
   |  int f(int *x) is 
   |            ^
-  |    *x = *x + 1;
+  |    *x = *x + 1;

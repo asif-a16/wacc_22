@@ -2,5 +2,5 @@ Syntax error in functionNoReturn.wacc (12, 5):
   function missing return or exit statement
   |  int f() is
   |    bool b = true 
-  |    ^^^^^^^^^^^^^^^^
-  |  end
+  |    ^^^^^^^^^^^^^^^
+  |  end

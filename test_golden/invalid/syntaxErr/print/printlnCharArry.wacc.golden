@@ -4,4 +4,4 @@ Syntax error in printlnCharArry.wacc (12, 11):
   |begin
   |  println ['H','e','l','l','o',' ','W','o','r','l','d','!']
   |          ^^^^^
-  |end
+  |end

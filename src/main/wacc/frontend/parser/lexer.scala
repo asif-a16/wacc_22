@@ -111,9 +111,12 @@ object lexer {
       "end of escape sequence"
     )
 
-    override def filterCharNonAscii: VanillaFilterConfig[Int] = new Because[Int] {
-      override def reason(x: Int): String = s"`${x.toChar}` is not a valid ASCII character"
-    }
+    override def verifiedCharBadCharsUsedInLiteral: VerifiedBadChars = BadCharsReason(Map(
+      '"'.toInt -> "double quote must be escaped as `\\\"`",
+      '\''.toInt -> "single quote must be escaped as `\\'`",
+      '\\'.toInt -> "backslash must be escaped as `\\\\`"
+    ))
+
     override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
     override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("string literal end")
   }

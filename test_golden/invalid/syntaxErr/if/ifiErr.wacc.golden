@@ -4,4 +4,4 @@ Syntax error in ifiErr.wacc (12, 7):
   |begin
   |  ifi true 
   |      ^
-  |  then
+  |  then

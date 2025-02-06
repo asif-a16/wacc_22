@@ -2,5 +2,5 @@ Syntax error in functionEndingNotReturn.wacc (12, 5):
   function missing return or exit statement
   |  int f() is
   |    return 2;
-  |    ^^^^^^^^^^^
-  |    println "How on Earth did we get here?" 
+  |    ^^^^^^^^^^
+  |    println "How on Earth did we get here?" 

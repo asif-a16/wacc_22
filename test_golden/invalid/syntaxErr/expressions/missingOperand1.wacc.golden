@@ -4,4 +4,4 @@ Syntax error in missingOperand1.wacc (12, 11):
   |begin
   |  int b = * 6
   |          ^
-  |end
+  |end
