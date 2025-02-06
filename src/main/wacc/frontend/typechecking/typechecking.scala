@@ -73,7 +73,11 @@ object typechecking {
     e match {
       case Expr.Identifier(ident: Ident) =>
         ctx.tbl.get(ident) match {
-          case Some(t) => t.ty
+          case Some(Symbol.Variable(t)) => t
+          case Some(_) => {
+            ctx.errors += TypeError(e.pos, None, s"Expected variable but got function")
+            Type.TUnknown
+          }
           case None => {
             ctx.errors += UndeclaredError(
               e.pos,
