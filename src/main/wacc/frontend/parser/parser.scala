@@ -74,8 +74,8 @@ object parser {
     | functionCall
 
   private lazy val expr: Parsley[Expr] =
-    (ident ~> openP ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
     precedence(
+      (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),

@@ -1,8 +1,7 @@
-Syntax error in funcExpr2.wacc (17, 14):
-  unexpected "(x"
-  expected array index, binary operator, or do
-  the condition of a while loop must be closed with `do`
+Syntax error in funcExpr2.wacc (17, 13):
+  unexpected "f(x)"
+  function call may not appear in expressions and must use "call"
   |  int x = 2 ;
   |  while x > f(x) do
-  |             ^^
+  |            ^^^^
   |    println x ;
