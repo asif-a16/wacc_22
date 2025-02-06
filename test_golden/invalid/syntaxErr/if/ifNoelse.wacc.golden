@@ -1,5 +1,5 @@
 Syntax error in ifNoelse.wacc (15, 3):
-  unexpected "fi"
+  unexpected keyword fi
   expected else
   all if statements must have an else clause
   |    skip

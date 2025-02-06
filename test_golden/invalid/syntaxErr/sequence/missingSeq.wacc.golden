@@ -1,7 +1,7 @@
 Syntax error in missingSeq.wacc (13, 3):
-  unexpected "ski"
+  unexpected keyword skip
   expected end
   |  skip
   |  skip 
-  |  ^^^
+  |  ^^^^
   |end

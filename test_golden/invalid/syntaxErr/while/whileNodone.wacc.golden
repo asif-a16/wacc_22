@@ -1,5 +1,5 @@
 Syntax error in whileNodone.wacc (14, 1):
-  unexpected "end"
+  unexpected keyword end
   expected done
   unclosed while loop
   |    skip

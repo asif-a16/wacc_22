@@ -1,7 +1,7 @@
 Syntax error in whilErr.wacc (12, 8):
-  unexpected "f"
+  unexpected keyword false
   expected array index or assignment
   |begin
   |  whil false do
-  |       ^
+  |       ^^^^^
   |    skip

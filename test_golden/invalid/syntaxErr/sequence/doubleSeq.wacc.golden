@@ -1,7 +1,8 @@
 Syntax error in doubleSeq.wacc (12, 8):
-  unexpected ";"
+  unexpected ";
+"
   multiple consecutive `;` are not allowed
   |begin 
   |  skip;;
-  |       ^
+  |       ^^
   |  skip 

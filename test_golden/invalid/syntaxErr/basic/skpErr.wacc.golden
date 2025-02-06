@@ -1,7 +1,7 @@
 Syntax error in skpErr.wacc (11, 11):
-  unexpected "e"
+  unexpected keyword end
   expected array index or assignment
   |
   |begin skp end
-  |          ^
+  |          ^^^
   |

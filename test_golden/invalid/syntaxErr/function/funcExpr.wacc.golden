@@ -1,10 +1,10 @@
 Syntax error in funcExpr.wacc (15, 11):
-  unexpected "f()"
+  unexpected identifier f
   expected expession
   function call may not appear in expressions and must use "call"
   expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses
   in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators
   |  end
   |  int x = f() + f()
-  |          ^^^
+  |          ^
   |end

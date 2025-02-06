@@ -1,7 +1,7 @@
 Syntax error in elemOfNonPair.wacc (15, 15):
-  unexpected "(5"
+  unexpected "("
   expected fst, identifier, or snd
   |  int b = fst a;
   |  int c = snd (5 + 'a')
-  |              ^^
+  |              ^
   |end

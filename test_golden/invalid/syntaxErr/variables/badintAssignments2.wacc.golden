@@ -1,5 +1,5 @@
 Syntax error in badintAssignments2.wacc (12, 12):
-  unexpected "A4"
+  unexpected identifier A4
   expected binary operator, end, or end of integer
   |begin
   |  int y = 1A4

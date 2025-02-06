@@ -140,6 +140,13 @@ object lexer {
   // Implicit symbols
   val implicits = lexer.lexeme.symbol.implicits
 
+  object nonlexeme {
+    val integer = lexer.nonlexeme.integer.decimal32
+    val ident = lexer.nonlexeme.names.identifier
+    val symbol = lexer.nonlexeme.symbol
+    val hardKeywords = desc.symbolDesc.hardKeywords
+  }
+
   // Helper function to expose the fully method of the lexer
   def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
 }

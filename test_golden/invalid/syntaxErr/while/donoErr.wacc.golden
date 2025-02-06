@@ -1,5 +1,5 @@
 Syntax error in donoErr.wacc (14, 3):
-  unexpected "dono"
+  unexpected identifier dono
   expected done
   unclosed while loop
   |    skip
