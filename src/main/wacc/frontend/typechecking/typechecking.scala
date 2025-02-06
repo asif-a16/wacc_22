@@ -61,7 +61,7 @@ object typechecking {
   }
 
   def getFunctionType(ident: Ident)(implicit ctx: TypecheckContext): Option[Symbol.Function] = {
-    ctx.tbl.get(ident) match {
+    ctx.tbl._2.get(ident) match {
       case Some(x@Symbol.Function(_, _)) => Some(x)
       case _ =>
         ctx.errors += UndeclaredError(ident.pos, None, s"Function $ident has not been declared in this scope")
@@ -72,12 +72,8 @@ object typechecking {
   def getLValueType(e: Expr)(implicit ctx: TypecheckContext): Type =
     e match {
       case Expr.Identifier(ident: Ident) =>
-        ctx.tbl.get(ident) match {
+        ctx.tbl._1.get(ident) match {
           case Some(Symbol.Variable(t)) => t
-          case Some(_) => {
-            ctx.errors += TypeError(e.pos, None, s"Expected variable but got function")
-            Type.TUnknown
-          }
           case None => {
             ctx.errors += UndeclaredError(
               e.pos,
@@ -88,7 +84,7 @@ object typechecking {
           }
         }
       case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) =>
-        ctx.tbl.get(ident) match {
+        ctx.tbl._1.get(ident) match {
           case Some(t) => reduceArrayType(t.ty, exprs.size)
           case None => {
             ctx.errors += UndeclaredError(
@@ -259,7 +255,7 @@ object typechecking {
       }
     }
     case Expr.ArrayElem(ident, indices) => {
-      val arrayType = ctx.tbl.get(ident) match {
+      val arrayType = ctx.tbl._1.get(ident) match {
         case Some(t) => t.ty
         case None => {
           ctx.errors += UndeclaredError(

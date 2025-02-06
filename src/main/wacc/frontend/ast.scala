@@ -9,7 +9,12 @@ object ast {
     case Variable(t: Type) extends Symbol(t)
     case Function(t: Type, params: List[Type]) extends Symbol(t)
   }
-  type SymbolTable = Map[Ident, Symbol]
+  type SymbolTable = (Map[Ident, Symbol.Variable], Map[Ident, Symbol.Function])
+
+  implicit class SymbolTableOps(val x: SymbolTable) extends AnyVal {
+    def merge(y: SymbolTable): SymbolTable = (x._1 ++ y._1, x._2 ++ y._2)
+    def +(y: (Ident, Symbol.Variable)): SymbolTable = (x._1 + y, x._2)
+  }
 
   protected sealed trait ASTLeaf {
     def prettyPrint(indent: Int): String
