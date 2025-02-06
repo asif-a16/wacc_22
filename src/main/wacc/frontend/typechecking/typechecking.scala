@@ -35,7 +35,10 @@ object typechecking {
             assertType(e, t)
         case Stmt.Exit(e) => assertType(e, Type.TInt)
         case Stmt.Free(e: Expr) => assertType(e, Type.TFreeable)
-        case Stmt.If(e, stmt1, stmt2) => ???
+        case Stmt.If(e, stmts1, stmts2) =>
+          assertType(e, Type.TBool)
+          checkStmts(stmts1)
+          checkStmts(stmts2)
         case Stmt.Print(e: Expr) => assertType(e, Type.TUnknown)
         case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
         case Stmt.Read(e: Expr) => 
