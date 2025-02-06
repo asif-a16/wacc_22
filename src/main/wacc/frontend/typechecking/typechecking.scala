@@ -17,7 +17,10 @@ object typechecking {
   }
 
   def checkStmts(stmts: SymbolTabled)(implicit ctx: TypecheckContext) = {
+    val oldScope = ctx.tbl
+    ctx.tbl = stmts.scope
     stmts.stmts.foreach(checkStmt(_, ctx))
+    ctx.tbl = oldScope
   }
 
   def checkStmt(
