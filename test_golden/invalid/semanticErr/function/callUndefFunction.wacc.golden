@@ -1,0 +1,2 @@
+UndeclaredError error (13, 21):
+Function Ident(fib) has not been declared in this scope

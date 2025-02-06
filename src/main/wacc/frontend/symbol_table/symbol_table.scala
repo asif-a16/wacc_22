@@ -58,8 +58,7 @@ object symbol_table {
       }
     }
 
-    val real = process(originalStatements, Map.empty, SymbolTabled(Nil, Map.empty))
-    SymbolTabled(real.stmts, parentSymbolTable ++ real.scope)
+    process(originalStatements, parentSymbolTable, SymbolTabled(Nil, Map.empty))
   }
 
 }

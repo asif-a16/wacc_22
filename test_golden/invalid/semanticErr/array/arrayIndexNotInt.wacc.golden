@@ -1,0 +1,2 @@
+TypeError error (14, 11):
+Expected array type but got TArray(TInt)

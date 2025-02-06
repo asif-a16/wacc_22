@@ -1,2 +1,2 @@
 RedefinitonError error (13, 7):
-Redefinition error of Ident(x) with symbol table Map(Ident(x) -> Symbol(TInt))
+Redefinition error of Ident(x) with symbol table Map(Ident(x) -> Variable(TInt))

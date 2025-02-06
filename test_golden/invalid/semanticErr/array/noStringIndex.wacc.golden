@@ -1,2 +1,2 @@
-TypeError error (0, 0):
-idk
+TypeError error (13, 12):
+Expected array type but got TString

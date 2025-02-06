@@ -3,6 +3,6 @@ Expected TArray(TInt) but got TArray(TInt)
 TypeError error (16, 20):
 Expected TArray(TInt) but got TArray(TInt)
 TypeError error (18, 19):
-Expected TArray(TInt) but got TArray(TInt)
-TypeError error (0, 0):
-idk
+Expected array type but got TArray(TArray(TInt))
+TypeError error (19, 14):
+Expected array type but got TArray(TInt)
