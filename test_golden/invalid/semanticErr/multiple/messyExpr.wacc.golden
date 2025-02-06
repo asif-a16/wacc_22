@@ -1,0 +1,8 @@
+TypeError error (0, 0):
+Expected int type but got TBool
+TypeError error (13, 17):
+Expected TInt but got TBool
+TypeError error (13, 30):
+Expected TInt but got TBool
+TypeError error (13, 41):
+Expected TBool but got TInt

@@ -1,2 +1,2 @@
-RedefinitonError error (0, 0):
-Redefinition error of x with symbol table Map(x -> Symbol(TInt))
+RedefinitonError error (13, 7):
+Redefinition error of Ident(x) with symbol table Map(Ident(x) -> Symbol(TInt))

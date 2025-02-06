@@ -1,0 +1,2 @@
+CompilerError error (15, 3):
+Could not find symbol Ident(x)

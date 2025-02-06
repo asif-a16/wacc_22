@@ -14,7 +14,7 @@ object typechecking {
         ast
     }
 
-    def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors) = {
+    def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors): Unit = {
         implicit val errors = es
         implicit val symbolTable = tbl
         stmt match {
@@ -23,8 +23,23 @@ object typechecking {
             case Stmt.Asgn(l: Expr, r: Expr) =>
                 val lt = getLValueType(l)
                 assertType(r, lt)
+            
+            case Stmt.While(e, stmt) => assertType(e, Type.TBool)
+            case Stmt.Exit(c) => assertType(c, Type.TInt)
+            case Stmt.If(e, b1, b2) => 
+                assertType(e, Type.TBool)
+                b1.stmts.foreach(checkStmt(_, b1.scope, es))
+                b2.stmts.foreach(checkStmt(_, b2.scope, es))
+            case Stmt.Begin(b) => b.stmts.foreach(checkStmt(_, b.scope, es))
 
-        case _ => ()
+
+            // case Stmt.Read(_) => ???
+            // case Stmt.Free(_) => ???
+            // case Stmt.Return(_) => ???
+            // case Stmt.Print(_) => ???
+            // case Stmt.Println(_) => ???
+
+            case _ => ()
     }
 }
 
@@ -68,6 +83,8 @@ object typechecking {
             errors += TypeError(e.pos, None, s"Expected pair type but got $t")
         }
         case Expr.Add(e1: Expr, e2: Expr) => {
+            if (t != Type.TInt)
+                errors += TypeError(e.pos, None, s"Expected int type but got $t")
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
         }
@@ -80,18 +97,26 @@ object typechecking {
             assertType(e2, Type.TBool)
         }
         case Expr.Mul(e1: Expr, e2: Expr) => {
+            if (t != Type.TInt)
+                errors += TypeError(e.pos, None, s"Expected int type but got $t")
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
         }
         case Expr.Div(e1: Expr, e2: Expr) => {
+            if (t != Type.TInt)
+                errors += TypeError(e.pos, None, s"Expected int type but got $t")
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
         }
         case Expr.Mod(e1: Expr, e2: Expr) => {
+            if (t != Type.TInt)
+                errors += TypeError(e.pos, None, s"Expected int type but got $t")
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
         }
         case Expr.Sub(e1: Expr, e2: Expr) => {
+            if (t != Type.TInt)
+                errors += TypeError(e.pos, None, s"Expected int type but got $t")
             assertType(e1, Type.TInt)
             assertType(e2, Type.TInt)
         }
@@ -190,11 +215,10 @@ object typechecking {
             }
             indices.foreach(idx => assertType(idx, Type.TInt))
         }
-        case Expr.ArrayLiter(es) => {
-            if (es.nonEmpty) {
-                val elemType = getExprType(es.head)
-                es.foreach(e => assertType(e, elemType))
-            }
+        case Expr.ArrayLiter(es) => t match {
+            case Type.TArray(inner: Type) => es.foreach(assertType(_, inner))
+            case Type.TUnknown => 
+            case _ => errors += TypeError(e.pos, None, s"Expected array type but got $t")
         }
         case Expr.NewPair(e1, e2) => {
             if (!isPairType(t)) {
@@ -207,6 +231,9 @@ object typechecking {
                 errors += TypeError(e.pos, None, s"Expected $t but got ${getExprType(e)}")
             }
         }
+        // case Expr.Snd(e) => t match {
+        //     case Type.TPair(pos) => 
+        // }
         case _ => ()
     }
 
