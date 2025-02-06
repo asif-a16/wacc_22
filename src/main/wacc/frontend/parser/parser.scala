@@ -50,7 +50,7 @@ object parser {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing a return on all exit paths")
     }) <~ endS
 
-  private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
+  private lazy val params = openP ~> sepBy(param, ",") <~ closeP.explain("parameter is missing type")
   private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
 
   private lazy val funcDecl = (anyType <~ ident <~ openP <~ sepBy(expr, ",") <~ closeP)
@@ -118,6 +118,7 @@ object parser {
   private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
+    <~ "*".preventativeExplain("pointers are not supported in WACC")
   private lazy val baseType =
       "int" #> TInt
     | "bool" #> TBool
