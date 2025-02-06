@@ -111,8 +111,6 @@ object parser {
 
   private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
   private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
-  private lazy val arrayLiteral = ("[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]").label("array literal")
-  private lazy val pairLiteral = ("newpair" ~> openP ~> NewPair(expr, "," ~> expr) <~ closeP).label("pair literal")
   private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
@@ -141,4 +139,7 @@ object parser {
   private lazy val eofP = eof.explain("the program must end with `end`, with nothing following it")
   private lazy val openP = "("
   private lazy val closeP = ")"
+
+  lazy val arrayLiteral = ("[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]").label("array literal")
+  lazy val pairLiteral = ("newpair" ~> openP ~> NewPair(expr, "," ~> expr) <~ closeP).label("pair literal")
 }

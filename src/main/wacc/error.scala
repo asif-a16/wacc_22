@@ -6,6 +6,7 @@ import parsley.errors.DefaultErrorBuilder
 import scala.collection.mutable.Builder
 import parsley.errors.tokenextractors.LexToken
 import wacc.frontend.parser.lexer.nonlexeme._
+import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
 
 object error {
 
@@ -81,7 +82,11 @@ object error {
       ident.map(v => s"identifier $v")
     ) ++ hardKeywords.map { k =>
       symbol(k).as(s"keyword $k")
-    } ++ Seq(symbol(" ").as(""))
+    } ++ Seq(
+      arrayLiteral.as("array literal"),
+      pairLiteral.as("pair literal"),
+      symbol(" ").as("")
+    )
 
     private def indentAndUnlines(lines: Iterable[String], indent: Int): String =
       lines.mkString(" " * indent, "\n" + " " * indent, "")
