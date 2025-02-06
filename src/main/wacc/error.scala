@@ -45,8 +45,8 @@ object error {
       extends SemanticError("RedefinitonError", src, pos, error)
     case class TypeError(pos: Pos, src: Option[String], error: String)
       extends SemanticError("TypeError", src, pos, error)
-    case class CompilerError(pos: Pos, src: Option[String], error: String)
-      extends WaccError("CompilerError", 1, src, Some(pos), error)
+    case class UndeclaredError(pos: Pos, src: Option[String], error: String)
+      extends SemanticError("UndeclaredError", src, pos, error)
   } 
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
