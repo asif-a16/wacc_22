@@ -37,7 +37,16 @@ object typechecking {
         case Stmt.If(e, stmt1, stmt2) => ???
         case Stmt.Print(e: Expr) => assertType(e, Type.TUnknown)
         case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
-        case Stmt.Read(e: Expr) => ???
+        case Stmt.Read(e: Expr) => 
+          val t = getLValueType(e)
+          if (t == Type.TUnknown) {
+            // TODO: If TUnknown is given for something other than nested pair extraction this is wrong
+            errors += TypeError(e.pos, None, "Attempted to read to unknown type")
+            return;
+          }
+          if (t !~ Type.TInt && t !~ Type.TChar) {
+            errors += TypeError(e.pos, None, s"Expected int or char but got $t")
+          }
         case Stmt.Return(e: Expr) => ???
         case Stmt.While(e, stmts) =>
             assertType(e, Type.TBool)
