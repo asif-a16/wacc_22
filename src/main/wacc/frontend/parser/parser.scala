@@ -42,7 +42,7 @@ object parser {
   private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
   private lazy val function: Parsley[Func[Raw]] = isFunction ~> Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
       case raw if !isReturning(raw.stmts.last) => Seq("function missing return or exit statement")
-    }) <~ endS
+    }) <~ endS | atomic(ident ~> params ~> "is") ~> fail("function definition missing type")
 
   private lazy val params = openP ~> sepBy(param, ",")  <~ closeP.explain("parameter is missing type")
   private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
