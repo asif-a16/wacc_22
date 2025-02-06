@@ -60,6 +60,15 @@ object typechecking {
     }
   }
 
+  def getFunctionType(ident: Ident)(implicit ctx: TypecheckContext): Option[Symbol.Function] = {
+    ctx.tbl.get(ident) match {
+      case Some(x@Symbol.Function(_, _)) => Some(x)
+      case _ =>
+        ctx.errors += UndeclaredError(ident.pos, None, s"Function $ident has not been declared in this scope")
+        None
+    }
+  }
+
   def getLValueType(e: Expr)(implicit ctx: TypecheckContext): Type =
     e match {
       case Expr.Identifier(ident: Ident) =>
@@ -266,20 +275,21 @@ object typechecking {
         ctx.errors += TypeError(e.pos, None, s"Expected pair($lt, $rt) type but got $t")
       }
     }
-    case Expr.Call(ident, args) => {
-      // Function return type checking would be handled elsewhere
-      if (getExprType(e) !~ t) {
-        ctx.errors += TypeError(
-          e.pos,
-          None,
-          s"Expected $t but got ${getExprType(e)}"
-        )
-      }
+    case Expr.Call(ident, args) => getFunctionType(ident) match {
+        case Some(Symbol.Function(tFunc, tArgs)) =>
+            if (t !~ tFunc) {
+                ctx.errors += TypeError(e.pos, None, s"Expected $tFunc but got $t")
+            }
+            if (args.size != tArgs.size) {
+                ctx.errors += TypeError(e.pos, None, s"Expected ${tArgs.size} arguments but got ${args.size}")
+            }
+            args.zip(tArgs).foreach { case (arg, tArg) => assertType(arg, tArg) }
+        case None => 
     }
     // case Expr.Snd(e) => t match {
     //     case Type.TPair(pos) =>
     // }
-    case _ => ()
+    case _ => 
   }
 
   def getExprType(e: Expr)(implicit ctx: TypecheckContext): Type =
