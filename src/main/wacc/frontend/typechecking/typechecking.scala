@@ -14,19 +14,19 @@ object typechecking {
         ast
     }
 
-    def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors) = {
+    def checkStmt(stmt: Stmt[SymbolTabled], tbl: SymbolTable, es: Errors): Unit = {
         implicit val errors = es
         implicit val symbolTable = tbl
         stmt match {
-            case Stmt.Skip => ???
+            case Stmt.Skip => () // Skip can't have semantic errors
             case Stmt.Asgn(l: Expr, r: Expr) =>
                 val lt = getLValueType(l)
                 assertType(r, lt)
-            case Stmt.Begin(stmt) => ???
+            case Stmt.Begin(stmt) => stmt.stmts.foreach(checkStmt(_, stmt.scope, es))
             case Stmt.Declare(t: Type, _, e: Expr) =>
                 assertType(e, t)
             case Stmt.Exit(e) => assertType(e, Type.TInt)
-            case Stmt.Free(e: Expr) => ???
+            case Stmt.Free(e: Expr) => assertType(e, Type.TArray(Type.TUnknown))
             case Stmt.If(e, stmt1, stmt2) => ???
             case Stmt.Print(e: Expr) => assertType(e, Type.TUnknown)
             case Stmt.Println(e: Expr) => assertType(e, Type.TUnknown)
