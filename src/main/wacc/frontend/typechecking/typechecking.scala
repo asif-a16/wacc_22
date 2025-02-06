@@ -260,11 +260,26 @@ object typechecking {
       }
     }
     case Expr.ArrayElem(ident, indices) => {
-      val baseType = getLValueType(e)
-      if (baseType !~ t) {
-        ctx.errors += TypeError(e.pos, None, s"Expected $t but got $baseType")
+      val arrayType = ctx.tbl.get(ident) match {
+        case Some(t) => t.ty
+        case None => {
+          ctx.errors += UndeclaredError(
+            e.pos,
+            None,
+            s"Array $ident has not been declared in this scope"
+          )
+          Type.TUnknown
+        }
       }
-      indices.foreach(idx => assertType(idx, Type.TInt))
+      if (arrayType !~ Type.TArray(Type.TUnknown)) {
+        ctx.errors += TypeError(e.pos, None, s"Expected array type but got $arrayType")
+        return
+      }
+      indices.foreach(idx => {assertType(idx, Type.TInt)})
+      val resultantType = reduceArrayType(arrayType, indices.size)
+      if (resultantType !~ t) {
+        ctx.errors += TypeError(e.pos, None, s"Expected $t but got $resultantType")
+      }
     }
     case Expr.ArrayLiter(es) =>
       t match {
