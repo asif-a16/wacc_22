@@ -178,6 +178,7 @@ object ast {
       case TPair(t1, t2) => t match {
         case TPair(t1_, t2_) => t1 ~ t1_ && t2 ~ t2_
         case TErasedPair => true // Pair(Int, Int) ~ Pair
+        case TFreeable => true
         case TUnknown => true // TUnknown matches with anything
         case _ => false
       }
