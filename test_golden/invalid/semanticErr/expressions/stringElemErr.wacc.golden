@@ -1,2 +1,7 @@
-Assignment error (14, 3):
-Attempted to mutate string
+Type error in stringElemErr.wacc (14, 3):
+  unexpected string
+  expected array
+  |  println str ;
+  |  str[0] = 'H' ;
+  |  ^
+  |  println str

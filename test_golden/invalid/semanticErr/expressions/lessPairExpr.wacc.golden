@@ -1,7 +1,15 @@
-Type error in lessPairExpr.wacc (16, 13):
+Type error in lessPairExpr.wacc (16, 11):
   unexpected pair(int, int)
   expected int or char
   |  println y;
   |  println x < y
-  |            ^
+  |          ^
+  |end
+
+Type error in lessPairExpr.wacc (16, 15):
+  unexpected pair(int, int)
+  expected int or char
+  |  println y;
+  |  println x < y
+  |              ^
   |end

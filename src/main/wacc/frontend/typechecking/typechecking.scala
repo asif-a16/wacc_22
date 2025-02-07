@@ -64,10 +64,10 @@ object typechecking {
         l match {
           case Expr.ArrayElem(a, _) =>
             if (getExprType(Expr.Identifier(a)) ~~> TString()) {
-              ctx.errors += AssignmentError(
+              ctx.errors ++= TypeError.basic(
                 l.pos,
-                None,
-                "Attempted to mutate string"
+                "array",
+                TString()
               )
               return
             }
@@ -192,9 +192,17 @@ object typechecking {
         val t1 = getExprType(e1)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e.pos,
+            e1.pos,
             "int or char",
             t1
+          )
+        }
+        val t2 = getExprType(e2)
+        if (t2 !~> TInt() && t2 !~> TChar()) {
+          ctx.errors ++= TypeError.basic(
+            e2.pos,
+            "int or char",
+            t2
           )
         }
         assertType(e2, t1)
@@ -210,9 +218,17 @@ object typechecking {
         val t1 = getExprType(e1)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e.pos,
+            e1.pos,
             "int or char",
             t1
+          )
+        }
+        val t2 = getExprType(e2)
+        if (t2 !~> TInt() && t2 !~> TChar()) {
+          ctx.errors ++= TypeError.basic(
+            e2.pos,
+            "int or char",
+            t2
           )
         }
         assertType(e2, t1)
@@ -228,9 +244,17 @@ object typechecking {
         val t1 = getExprType(e1)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e.pos,
+            e1.pos,
             "int or char",
             t1
+          )
+        }
+        val t2 = getExprType(e2)
+        if (t2 !~> TInt() && t2 !~> TChar()) {
+          ctx.errors ++= TypeError.basic(
+            e2.pos,
+            "int or char",
+            t2
           )
         }
         assertType(e2, t1)
@@ -246,9 +270,17 @@ object typechecking {
         val t1 = getExprType(e1)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e.pos,
+            e1.pos,
             "int or char",
             t1
+          )
+        }
+        val t2 = getExprType(e2)
+        if (t2 !~> TInt() && t2 !~> TChar()) {
+          ctx.errors ++= TypeError.basic(
+            e2.pos,
+            "int or char",
+            t2
           )
         }
         assertType(e2, t1)
