@@ -132,7 +132,7 @@ object typechecking {
     ctx.tbl._2.get(ident) match {
       case Some(x @ Symbol.Function(_, _)) => Some(x)
       case _ =>
-        ctx.errors ++= ScopeError.basic(ident)
+        ctx.errors ++= ScopeError.func(ident)
         None
     }
   }
@@ -428,8 +428,8 @@ object typechecking {
             if (t !~> tFunc) {
               ctx.errors ++= TypeError.basic(
                 e.pos,
-                tFunc,
-                t
+                t,
+                tFunc
               )
             }
             if (args.size != tArgs.size) {

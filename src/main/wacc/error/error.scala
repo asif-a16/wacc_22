@@ -127,6 +127,18 @@ object error {
         ctx: ErrorContext
     ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(0))
 
+    def func(pos: (Int, Int), ident: String)(implicit
+        ctx: ErrorContext
+    ) = b.vanilla(
+      None,
+      None,
+      Seq(s"function $ident has not been declared in this scope")
+    )(pos)
+
+    def func(ident: Ident)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.ScopeError] = func(ident.pos, ident.prettyPrint(0))
+
     def advanced(ident: Ident, table: SymbolTable)(implicit ctx: ErrorContext) =
       b.vanilla(
         None,

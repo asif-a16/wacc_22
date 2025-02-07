@@ -42,7 +42,7 @@ object symbol_table {
         (
           f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
             if (acc.contains(param.ident)) {
-              original.errors ++= RedefinitionError.basic(param.ident, acc.keySet.filter(_ == param.ident).toList(0), false)
+              original.errors ++= RedefinitionError.basic(param.ident, acc.keySet.filter(_ == param.ident).toList(0), true)
               acc
             } else {
               acc + (param.ident -> Symbol.Variable(param.t))
