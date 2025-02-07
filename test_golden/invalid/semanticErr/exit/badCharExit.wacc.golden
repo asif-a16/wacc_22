@@ -1,4 +1,4 @@
-TypeError error in badCharExit.wacc (12, 8):
+Type error in badCharExit.wacc (12, 8):
   unexpected char
   expected int
   |begin

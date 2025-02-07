@@ -50,17 +50,17 @@ object error {
     case class IOError(error: String)
         extends WaccError("IO", 300, None, None, error)
     case class RedefinitionError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("RedefinitonError", src, pos, error)
+        extends SemanticError("Redefiniton", src, pos, error)
     case class TypeError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("TypeError", src, pos, error)
+        extends SemanticError("Type", src, pos, error)
     case class ScopeError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("ScopeError", src, pos, error)
+        extends SemanticError("Scope", src, pos, error)
     case class IllegalReturn(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("IllegalReturn", src, pos, error)
+        extends SemanticError("Illegal return", src, pos, error)
     case class IllegalArguments(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("IllegalArguments", src, pos, error)
+        extends SemanticError("Illegal argument", src, pos, error)
     case class AssignmentError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("AssignmentError", src, pos, error)
+        extends SemanticError("Assignment", src, pos, error)
   }
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =

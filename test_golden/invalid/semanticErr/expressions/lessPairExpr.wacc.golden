@@ -1,4 +1,4 @@
-TypeError error in lessPairExpr.wacc (16, 13):
+Type error in lessPairExpr.wacc (16, 13):
   unexpected pair(int, int)
   expected int or char
   |  println y;

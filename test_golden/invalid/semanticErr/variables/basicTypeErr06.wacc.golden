@@ -1,4 +1,4 @@
-TypeError error in basicTypeErr06.wacc (12, 12):
+Type error in basicTypeErr06.wacc (12, 12):
   unexpected string
   expected bool
   |begin

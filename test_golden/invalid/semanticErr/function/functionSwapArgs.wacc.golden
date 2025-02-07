@@ -1,11 +1,11 @@
-TypeError error in functionSwapArgs.wacc (15, 20):
+Type error in functionSwapArgs.wacc (15, 20):
   unexpected bool
   expected int
   |	end
   |	int x = call f(true,1);
   |                   ^
   |	println x
-TypeError error in functionSwapArgs.wacc (15, 25):
+Type error in functionSwapArgs.wacc (15, 25):
   unexpected int
   expected bool
   |	end

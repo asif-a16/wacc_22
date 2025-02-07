@@ -1,4 +1,4 @@
-TypeError error in wrongArrayDimension.wacc (13, 3):
+Type error in wrongArrayDimension.wacc (13, 3):
   unexpected int
   expected 3-dimensional array
   |begin

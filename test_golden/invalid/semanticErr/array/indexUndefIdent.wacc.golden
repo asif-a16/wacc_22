@@ -1,10 +1,10 @@
-ScopeError error in indexUndefIdent.wacc (13, 12):
+Scope error in indexUndefIdent.wacc (13, 12):
   variable horse has not been declared in this scope
   |begin
   |  char c = horse[2]
   |           ^
   |end
-TypeError error in indexUndefIdent.wacc (13, 12):
+Type error in indexUndefIdent.wacc (13, 12):
   unexpected unknown
   expected 2-dimensional array
   |begin

@@ -1,4 +1,4 @@
-TypeError error in functionUnderArgs.wacc (15, 18):
+Type error in functionUnderArgs.wacc (15, 18):
   size 1
   size 2
   |	end

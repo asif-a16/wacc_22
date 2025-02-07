@@ -1,4 +1,4 @@
-TypeError error in arrayMultipleIndexError.wacc (18, 3):
+Type error in arrayMultipleIndexError.wacc (18, 3):
   unexpected int
   expected 2-dimensional array
   |

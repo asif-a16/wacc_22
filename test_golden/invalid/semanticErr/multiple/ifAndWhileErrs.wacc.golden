@@ -1,10 +1,10 @@
-ScopeError error in ifAndWhileErrs.wacc (12, 9):
+Scope error in ifAndWhileErrs.wacc (12, 9):
   variable tru has not been declared in this scope
   |begin
   |  while tru do
   |        ^
   |    if 15 + 6 then 
-TypeError error in ifAndWhileErrs.wacc (13, 11):
+Type error in ifAndWhileErrs.wacc (13, 11):
   unexpected int
   expected bool
   |  while tru do

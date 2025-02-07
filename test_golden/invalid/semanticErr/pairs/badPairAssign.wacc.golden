@@ -1,4 +1,4 @@
-TypeError error in badPairAssign.wacc (12, 19):
+Type error in badPairAssign.wacc (12, 19):
   unexpected int
   expected pair(int, int)
   |begin

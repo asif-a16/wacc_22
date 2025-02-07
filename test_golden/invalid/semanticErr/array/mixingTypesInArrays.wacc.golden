@@ -1,4 +1,4 @@
-TypeError error in mixingTypesInArrays.wacc (18, 17):
+Type error in mixingTypesInArrays.wacc (18, 17):
   unexpected char
   expected int
   |  char f = call five();

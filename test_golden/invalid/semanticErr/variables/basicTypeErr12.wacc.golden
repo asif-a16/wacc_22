@@ -1,4 +1,4 @@
-TypeError error in basicTypeErr12.wacc (12, 14):
+Type error in basicTypeErr12.wacc (12, 14):
   unexpected char
   expected string
   |begin

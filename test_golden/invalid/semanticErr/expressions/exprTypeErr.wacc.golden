@@ -1,18 +1,18 @@
-TypeError error in exprTypeErr.wacc (12, 18):
+Type error in exprTypeErr.wacc (12, 18):
   unexpected bool
   expected int
   |begin
   |  int b = 15 + 6 || 19
   |                 ^
   |end
-TypeError error in exprTypeErr.wacc (12, 14):
+Type error in exprTypeErr.wacc (12, 14):
   unexpected int
   expected bool
   |begin
   |  int b = 15 + 6 || 19
   |             ^
   |end
-TypeError error in exprTypeErr.wacc (12, 21):
+Type error in exprTypeErr.wacc (12, 21):
   unexpected int
   expected bool
   |begin

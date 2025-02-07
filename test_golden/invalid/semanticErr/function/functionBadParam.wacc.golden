@@ -1,4 +1,4 @@
-TypeError error in functionBadParam.wacc (16, 18):
+Type error in functionBadParam.wacc (16, 18):
   unexpected bool
   expected int
   |	bool b = true ; 

@@ -1,11 +1,11 @@
-TypeError error in boolOpTypeErr.wacc (12, 12):
+Type error in boolOpTypeErr.wacc (12, 12):
   unexpected int
   expected bool
   |begin
   |  bool b = 1 || 1
   |           ^
   |end
-TypeError error in boolOpTypeErr.wacc (12, 17):
+Type error in boolOpTypeErr.wacc (12, 17):
   unexpected int
   expected bool
   |begin

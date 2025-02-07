@@ -1,4 +1,4 @@
-TypeError error in noStringIndex.wacc (13, 12):
+Type error in noStringIndex.wacc (13, 12):
   unexpected string
   expected array
   |  string str = "hello world";

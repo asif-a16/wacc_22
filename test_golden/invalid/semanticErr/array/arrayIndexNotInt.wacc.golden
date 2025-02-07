@@ -1,4 +1,4 @@
-TypeError error in arrayIndexNotInt.wacc (14, 13):
+Type error in arrayIndexNotInt.wacc (14, 13):
   unexpected string
   expected int
   |  int[] a = [1, 2];

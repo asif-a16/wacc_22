@@ -1,4 +1,4 @@
-TypeError error in readIntoBadFst.wacc (13, 12):
+Type error in readIntoBadFst.wacc (13, 12):
   unexpected bool
   expected int or char
   |  pair(bool, bool) p = null;

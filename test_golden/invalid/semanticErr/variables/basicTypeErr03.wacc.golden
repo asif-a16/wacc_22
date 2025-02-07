@@ -1,4 +1,4 @@
-TypeError error in basicTypeErr03.wacc (12, 11):
+Type error in basicTypeErr03.wacc (12, 11):
   unexpected string
   expected int
   |begin

@@ -1,4 +1,4 @@
-TypeError error in printTypeErr01.wacc (14, 15):
+Type error in printTypeErr01.wacc (14, 15):
   unexpected char
   expected int
   |  char y = 'a' ;

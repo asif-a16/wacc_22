@@ -1,2 +1,2 @@
-IllegalReturn error (12, 10):
+Illegal return error (12, 10):
 Return statement outside of function

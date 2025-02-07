@@ -1,4 +1,4 @@
-ScopeError error in funcMess.wacc (13, 5):
+Scope error in funcMess.wacc (13, 5):
   variable x has not been declared in this scope
   relevant in-scope variables include:
   	bool b (declared on line 12)
@@ -6,14 +6,14 @@ ScopeError error in funcMess.wacc (13, 5):
   |    x = -1 ;
   |    ^
   |    return "done"
-TypeError error in funcMess.wacc (14, 12):
+Type error in funcMess.wacc (14, 12):
   unexpected string
   expected int
   |    x = -1 ;
   |    return "done"
   |           ^
   |  end
-TypeError error in funcMess.wacc (18, 18):
+Type error in funcMess.wacc (18, 18):
   unexpected int
   expected bool
   |  int x = 5 ;

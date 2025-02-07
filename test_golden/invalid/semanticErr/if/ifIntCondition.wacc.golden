@@ -1,4 +1,4 @@
-TypeError error in ifIntCondition.wacc (12, 9):
+Type error in ifIntCondition.wacc (12, 9):
   unexpected int
   expected bool
   |begin

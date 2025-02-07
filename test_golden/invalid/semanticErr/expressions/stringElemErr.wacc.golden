@@ -1,2 +1,2 @@
-AssignmentError error (14, 3):
+Assignment error (14, 3):
 Attempted to mutate string
