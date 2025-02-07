@@ -1,44 +1,14 @@
 TypeError error in test_integration/invalid/semanticErr/function/functionSwapArgs.wacc (15, 20):
   unexpected bool
   expected int
-  # function call with arguments swapped
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  	int f(int a, bool b) is
-  		return 0 
-  	end
-  	int x = call f(true,1);
-  	println x
-  end
-  
-  	
+  |	end
+  |	int x = call f(true,1);
+  |                   ^
+  |	println x
 TypeError error in test_integration/invalid/semanticErr/function/functionSwapArgs.wacc (15, 25):
   unexpected int
   expected bool
-  # function call with arguments swapped
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  	int f(int a, bool b) is
-  		return 0 
-  	end
-  	int x = call f(true,1);
-  	println x
-  end
-  
-  	
+  |	end
+  |	int x = call f(true,1);
+  |                        ^
+  |	println x

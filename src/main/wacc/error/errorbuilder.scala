@@ -6,9 +6,9 @@ import parsley.errors.DefaultErrorBuilder
 
 import wacc.error.WaccError
 import wacc.error.WaccError._
+import wacc.error.ErrorContext
 import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
-import wacc.error.ErrorContext
 
 class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
 class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
@@ -26,8 +26,24 @@ private abstract class WaccErrorBuilder[T <: WaccError](
     build(
       pos,
       ctx.source,
-      vanillaError(unexpected, expected, reasons, ctx.lines)
+      vanillaError(unexpected, expected, reasons, createLineInfo)
     )
+  }
+
+  private val before = DefaultErrorBuilder.NumLinesBefore
+  private val after = DefaultErrorBuilder.NumLinesAfter
+
+  def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo = pos match {
+    case (0, 0) => Seq("missing position information")
+    case (line, col) =>
+      lineInfo(
+        ctx.lines(line - 1),
+        ctx.lines.slice(math.max(line - before - 1, 0), line - 1),
+        ctx.lines.slice(line, math.min(line + after, ctx.lines.length)),
+        line,
+        col - 1,
+        1
+      )
   }
 
   /** @inheritdoc */

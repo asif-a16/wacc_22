@@ -1,38 +1,11 @@
 TypeError error in test_integration/invalid/semanticErr/array/arrayIndexComplexNotInt.wacc (14, 17):
   unexpected string
   expected int
-  # Attempting to access an array with an invalid complex expression
-  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int[] a = [1, 2];
-    int b = a[1 - "horse"];
-    int c = a[!false]
-  end
+  |  int[] a = [1, 2];
+  |  int b = a[1 - "horse"];
+  |                ^
+  |  int c = a[!false]
 TypeError error in test_integration/invalid/semanticErr/array/arrayIndexComplexNotInt.wacc (0, 0):
   unexpected bool
   expected int
-  # Attempting to access an array with an invalid complex expression
-  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int[] a = [1, 2];
-    int b = a[1 - "horse"];
-    int c = a[!false]
-  end
+  missing position information

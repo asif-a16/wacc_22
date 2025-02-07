@@ -1,95 +1,29 @@
 TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (0, 0):
   unexpected int
   expected bool
-  # long expression with multiple type mismatches
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  
-    int x = ((1 + true) * (2 - false)) || 17 ;
-    exit x
-  
-  end
+  missing position information
 TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (0, 0):
   unexpected bool
   expected int
-  # long expression with multiple type mismatches
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  
-    int x = ((1 + true) * (2 - false)) || 17 ;
-    exit x
-  
-  end
+  missing position information
 TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 17):
   unexpected bool
   expected int
-  # long expression with multiple type mismatches
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  
-    int x = ((1 + true) * (2 - false)) || 17 ;
-    exit x
-  
-  end
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                ^
+  |  exit x
 TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 30):
   unexpected bool
   expected int
-  # long expression with multiple type mismatches
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  
-    int x = ((1 + true) * (2 - false)) || 17 ;
-    exit x
-  
-  end
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                             ^
+  |  exit x
 TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 41):
   unexpected int
   expected bool
-  # long expression with multiple type mismatches
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-  
-    int x = ((1 + true) * (2 - false)) || 17 ;
-    exit x
-  
-  end
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                                        ^
+  |  exit x

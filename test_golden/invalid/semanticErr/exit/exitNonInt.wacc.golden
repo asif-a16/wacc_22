@@ -1,17 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/exit/exitNonInt.wacc (13, 8):
   unexpected char
   expected int
-  # exit with non-int - this should be an invalid program! 
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    char x = 'f' ;
-    exit x
-  end
+  |  char x = 'f' ;
+  |  exit x
+  |       ^
+  |end

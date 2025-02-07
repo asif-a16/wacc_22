@@ -1,54 +1,21 @@
 TypeError error in test_integration/invalid/semanticErr/multiple/multiTypeErrs.wacc (12, 11):
   unexpected bool
   expected int
-  # multiple type mismatches: int <- bool, bool <- char, char <- int
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int i = true ;
-    bool b = 'a' ;
-    char c = 10
-  end
+  |begin
+  |  int i = true ;
+  |          ^
+  |  bool b = 'a' ;
 TypeError error in test_integration/invalid/semanticErr/multiple/multiTypeErrs.wacc (13, 12):
   unexpected char
   expected bool
-  # multiple type mismatches: int <- bool, bool <- char, char <- int
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int i = true ;
-    bool b = 'a' ;
-    char c = 10
-  end
+  |  int i = true ;
+  |  bool b = 'a' ;
+  |           ^
+  |  char c = 10
 TypeError error in test_integration/invalid/semanticErr/multiple/multiTypeErrs.wacc (14, 12):
   unexpected int
   expected char
-  # multiple type mismatches: int <- bool, bool <- char, char <- int
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int i = true ;
-    bool b = 'a' ;
-    char c = 10
-  end
+  |  bool b = 'a' ;
+  |  char c = 10
+  |           ^
+  |end

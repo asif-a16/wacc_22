@@ -1,18 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/noPairCovariance.wacc (14, 30):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@6088451e, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@45ab3bdd)
-  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@51b77cdf, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@441fbe89)
-  # Pairs should not be covariant
-  # Thanks to Nathaniel Burke
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    pair(char[], char[]) pcs = null ;
-    pair(string, string) bad = pcs
-  end
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@45ab3bdd, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@2f10f633)
+  expected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@441fbe89, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@6088451e)
+  |  pair(char[], char[]) pcs = null ;
+  |  pair(string, string) bad = pcs
+  |                             ^
+  |end

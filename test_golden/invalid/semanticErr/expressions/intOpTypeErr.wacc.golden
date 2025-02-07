@@ -1,32 +1,14 @@
 TypeError error in test_integration/invalid/semanticErr/expressions/intOpTypeErr.wacc (12, 11):
   unexpected bool
   expected int
-  # expresission type mismatch bool->int
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int x = true + false
-  end
+  |begin
+  |  int x = true + false
+  |          ^
+  |end
 TypeError error in test_integration/invalid/semanticErr/expressions/intOpTypeErr.wacc (12, 18):
   unexpected bool
   expected int
-  # expresission type mismatch bool->int
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int x = true + false
-  end
+  |begin
+  |  int x = true + false
+  |                 ^
+  |end

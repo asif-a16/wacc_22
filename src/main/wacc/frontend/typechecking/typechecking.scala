@@ -7,7 +7,6 @@ import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError._
 import wacc.error.TypeError
 import wacc.error.ErrorContext
-import parsley.token.errors.ErrorConfig
 
 object typechecking {
   case class TypecheckContext(

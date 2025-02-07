@@ -1,16 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr08.wacc (12, 12):
   unexpected bool
   expected char
-  # type mismatch: char <- bool
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    char c = false
-  end
+  |begin
+  |  char c = false
+  |           ^
+  |end

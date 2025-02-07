@@ -1,16 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr11.wacc (12, 14):
   unexpected bool
   expected string
-  # type mismatch: string <- bool
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    string s = true
-  end
+  |begin
+  |  string s = true
+  |             ^
+  |end

@@ -1,19 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/freeNonPair.wacc (14, 8):
   unexpected int
   expected pair or array
-  # call free on a non-pair type 
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int x = 5;
-    println x;
-    free 9 ; 
-    println x
-  end
+  |  println x;
+  |  free 9 ; 
+  |       ^
+  |  println x

@@ -1,18 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/read/readTypeErr01.wacc (13, 8):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@a09303, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@1163a27)
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@1163a27, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@322ba549)
   expected int or char
-  # read into pair type
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    pair(int, int) p = newpair(1,2);
-    read p
-  end
-  
+  |  pair(int, int) p = newpair(1,2);
+  |  read p
+  |       ^
+  |end

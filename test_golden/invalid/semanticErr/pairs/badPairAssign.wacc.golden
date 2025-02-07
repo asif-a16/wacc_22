@@ -1,16 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/badPairAssign.wacc (12, 19):
   unexpected int
-  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@2262d6d5, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@40de8f93)
-  # newpair cannot be assigned to non-pair type
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int x = newpair(10, 20)
-  end
+  expected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@40de8f93, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@6ff0b1cc)
+  |begin
+  |  int x = newpair(10, 20)
+  |                  ^
+  |end

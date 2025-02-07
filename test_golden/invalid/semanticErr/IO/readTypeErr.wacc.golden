@@ -1,18 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/IO/readTypeErr.wacc (13, 8):
   unexpected bool
   expected int or char
-  # attempt to read into a boolean variable
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    bool b = true ;
-    read b ; 
-    println b 
-  end
+  |  bool b = true ;
+  |  read b ; 
+  |       ^
+  |  println b 

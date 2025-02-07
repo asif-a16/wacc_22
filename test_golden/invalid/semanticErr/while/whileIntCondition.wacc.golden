@@ -1,18 +1,4 @@
 TypeError error in test_integration/invalid/semanticErr/while/whileIntCondition.wacc (0, 0):
   unexpected bool
   expected int
-  # while condition type mismatch
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    while 15 + 6 do
-      skip
-    done
-  end
+  missing position information

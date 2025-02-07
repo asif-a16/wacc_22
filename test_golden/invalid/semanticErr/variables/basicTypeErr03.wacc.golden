@@ -1,16 +1,7 @@
 TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr03.wacc (12, 11):
   unexpected string
   expected int
-  # type mismatch: int <- string
-  
-  # Output:
-  # #semantic_error#
-  
-  # Exit:
-  # 200
-  
-  # Program:
-  
-  begin
-    int i = "foo"
-  end
+  |begin
+  |  int i = "foo"
+  |          ^
+  |end
