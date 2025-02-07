@@ -1,2 +1,0 @@
-RedefinitonError error (14, 10):
-Redefinition error of Ident(x) with symbol table Map(Ident(x) -> Variable(TInt))

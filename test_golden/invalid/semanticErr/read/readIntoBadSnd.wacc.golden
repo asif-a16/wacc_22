@@ -1,4 +1,0 @@
-TypeError error (0, 0):
-Expected pair type but got TPair(TBool,TBool)
-TypeError error (13, 12):
-Expected int or char but got TBool

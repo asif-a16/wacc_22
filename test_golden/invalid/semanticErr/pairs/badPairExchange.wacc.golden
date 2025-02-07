@@ -1,2 +1,0 @@
-TypeError error (13, 31):
-Expected pair(TPair(TInt,TInt), TInt) type but got TPair(TErasedPair,TInt)

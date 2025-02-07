@@ -1,4 +1,0 @@
-TypeError error (15, 34):
-Expected pair(TPair(TInt,TInt), TInt) type but got TPair(TErasedPair,TInt)
-TypeError error (17, 14):
-Expected TErasedPair but got TInt

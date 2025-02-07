@@ -1,4 +1,0 @@
-RedefinitonError error (18, 11):
-Redefinition error of Ident(x) with symbol table Map(Ident(x) -> Variable(TInt))
-TypeError error (16, 12):
-Expected TFreeable but got TInt

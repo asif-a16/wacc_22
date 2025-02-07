@@ -1,6 +1,0 @@
-TypeError error (0, 0):
-Expected bool type but got TInt
-TypeError error (0, 0):
-Expected int type but got TBool
-TypeError error (12, 21):
-Expected TBool but got TInt

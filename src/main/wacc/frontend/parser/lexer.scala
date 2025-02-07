@@ -115,16 +115,16 @@ object lexer {
       "end of escape sequence"
     )
 
-    override def filterCharNonAscii: VanillaFilterConfig[Int] =
-      new Because[Int] {
-        override def reason(x: Int): String =
-          s"`${x.toChar}` is not a valid ASCII character"
-      }
-    override def labelCharAsciiEnd: LabelConfig = Label("character literal end")
-    override def labelStringAsciiEnd(
-        multi: Boolean,
-        raw: Boolean
-    ): LabelConfig = Label("string literal end")
+    override def verifiedCharBadCharsUsedInLiteral: VerifiedBadChars = BadCharsReason(Map(
+      '"'.toInt -> "double quote must be escaped as `\\\"`",
+      '\''.toInt -> "single quote must be escaped as `\\'`",
+      '\\'.toInt -> "backslash must be escaped as `\\\\`"
+    ))
+
+    override def labelIntegerNumberEnd: LabelConfig = Label("end of integer")
+    override def labelCharAsciiEnd: LabelConfig = Label("end of character literal")
+    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("end of string literal")
+    override def labelStringCharacter: LabelConfig = Hidden
   }
 
   private val lexer = Lexer(desc, errorConfig)
@@ -143,6 +143,13 @@ object lexer {
 
   // Implicit symbols
   val implicits = lexer.lexeme.symbol.implicits
+
+  object nonlexeme {
+    val integer = lexer.nonlexeme.integer.decimal32
+    val ident = lexer.nonlexeme.names.identifier
+    val symbol = lexer.nonlexeme.symbol
+    val hardKeywords = desc.symbolDesc.hardKeywords
+  }
 
   // Helper function to expose the fully method of the lexer
   def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)

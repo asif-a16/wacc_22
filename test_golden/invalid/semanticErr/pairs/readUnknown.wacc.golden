@@ -1,4 +1,0 @@
-TypeError error (0, 0):
-Expected pair type but got TPair(TErasedPair,TInt)
-TypeError error (13, 12):
-Attempted to read to unknown type

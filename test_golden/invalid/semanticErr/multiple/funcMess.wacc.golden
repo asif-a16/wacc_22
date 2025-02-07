@@ -1,4 +1,0 @@
-UndeclaredError error (13, 5):
-Variable Ident(x) has not been declared in this scope
-TypeError error (18, 18):
-Expected TBool but got TInt

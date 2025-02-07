@@ -1,9 +1,10 @@
 package wacc.frontend.parser
 
-import parsley.quick.{atomic, many, some, sepBy1, sepBy, notFollowedBy}
+import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
+import parsley.errors.patterns.PreventativeErrors
 
 import wacc.frontend.parser.lexer.{integer, identifier, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -14,6 +15,9 @@ import wacc.frontend.ast.Type.*
 import java.io.File
 import wacc.error.WaccError
 import wacc.error.WaccError.IOError
+import parsley.errors.VanillaGen
+import parsley.errors.VanillaGen.UnexpectedItem
+import parsley.errors.VanillaGen.NamedItem
 
 object parser {
 
@@ -36,90 +40,90 @@ object parser {
   }
 
   // A program must begin with the keyword "begin" and end with "end"
-  private lazy val program: Parsley[Program[Raw]] =
-    "begin" ~> Program(functions, stmts) <~ "end"
+  private lazy val program: Parsley[Program[Raw]] = beginP ~> Program(functions, stmts("main program")) <~ endS <~ eofP
 
-  // TODO: Reconsider this atomic
-  private lazy val functions: Parsley[List[Func[Raw]]] = many(atomic(function))
-  private lazy val function: Parsley[Func[Raw]] = Func(
-    anyType,
-    ident,
-    "(" ~> params <~ ")",
-    "is" ~> stmts.guardAgainst {
-      case raw if !isReturning(raw.stmts.last) =>
-        Seq("function missing return or exit statement")
-    }
-  ) <~ "end"
+  private lazy val isFunction = notFollowedBy(anyType ~> ident ~> "=")
+  private lazy val noFuncType = (ident ~> params ~> "is").preventativeExplain("function definition missing type")
+  private lazy val functions: Parsley[List[Func[Raw]]] = many(function)
+  private lazy val function: Parsley[Func[Raw]] = noFuncType ~> isFunction ~>Func(anyType, ident, params, "is" ~> stmts("function").guardAgainst {
+      case raw if !isReturning(raw.stmts.last) => Seq("function missing a return on all exit paths")
+    }) <~ endS
 
-  private lazy val params = sepBy(param, ",")
-  private lazy val param = Param(anyType, ident)
+  private lazy val params = openP ~> sepBy(param, ",") <~ closeP.explain("parameter is missing type")
+  private lazy val param = Param(notFollowedBy(ident) ~> anyType.explain("missing parameter after \",\""), ident)
 
-  private lazy val stmts: Parsley[Raw] = Raw(sepBy1(stmt, ";"))
-  private lazy val stmt: Parsley[Stmt[Raw]] = "skip" #> Skip
-    | Declare(anyType, ident, assignment ~> rvalue)
-    | Asgn(lvalue, assignment ~> rvalue)
-    | Read("read" ~> lvalue)
-    | Free("free" ~> expr)
-    | Print("print" ~> expr)
-    | Println("println" ~> expr)
-    | Exit("exit" ~> expr)
-    | Return("return" ~> expr)
-    | If(ifStart ~> expr, ifThen ~> stmts, ifElse ~> stmts) <~ ifFi
-    | While(whileStart ~> expr, whileDo ~> stmts <~ whileDone)
-    | "begin" ~> Begin(stmts) <~ "end"
+  private lazy val funcDecl = (anyType <~ ident <~ openP <~ sepBy(expr, ",") <~ closeP)
 
-  private lazy val lvalue: Parsley[Expr] =
-    atomic(arrayElem) | Identifier(ident) | pairElem
-  private lazy val rvalue: Parsley[Expr] = expr
-    | arrayLiteral
-    | "newpair" ~> "(" ~> NewPair(expr, "," ~> expr) <~ ")"
-    | pairElem
-    | "call" ~> Call(ident, "(" ~> sepBy(expr, ",") <~ ")")
+  private def stmts(t: String): Parsley[Raw] = Raw(sepBy(stmt, ";".hide <~ ";".preventativeExplain("multiple consecutive `;` are not allowed")).guardAgainst {
+    case raw if raw.isEmpty => Seq(s"empty $t body")
+  })
+  private lazy val stmt: Parsley[Stmt[Raw]] = funcDecl.preventWith(new VanillaGen {
+    override def unexpected(x: Type): UnexpectedItem = NamedItem("function declaration")
+    override def reason(x: Type): Option[String] = Some("all functions must be declared at the top of the main block")
+  }, "assignment", "builtin call", "declaration", "if", "new scope", "read", "return", "skip", "while") ~> (
+      "skip" #> Skip
+      | Declare(anyType, ident , assignment ~> rvalue)
+      | Asgn(lvalue, assignment ~> rvalue)
+      | Read("read" ~> lvalue)
+      | Free("free" ~> expr)
+      | Print("print" ~> expr)
+      | Println("println" ~> expr)
+      | Exit("exit" ~> expr)
+      | Return("return" ~> expr)
+      | If(ifStart ~> expr, ifThen ~> stmts("then"), ifElse ~> stmts("else")) <~ ifFi
+      | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
+      | "begin" ~> Begin(stmts("scope")) <~ endS
+    ).label("statement")
 
-  private lazy val expr: Parsley[Expr] = precedence(
-    IntLiteral(integer),
-    BoolLiteral("true" #> true | "false" #> false),
-    CharLiteral(char),
-    StrLiteral(string),
-    "null" #> PairLiteral,
-    atomic(arrayElem),
-    Identifier(ident),
-    "(" ~> expr <~ ")"
-  )(
-    Ops(Prefix)(
-      Not <# "!",
-      // We want to make sure we are not negating an integer,
-      // since that should be handled by IntLiteral.
-      notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
-      Len <# "len",
-      Ord <# "ord",
-      Chr <# "chr"
-    ),
-    Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
-    Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
-    Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
-    Ops(InfixN)(Eq <# "==", Neq <# "!="),
-    Ops(InfixR)(And <# "&&"),
-    Ops(InfixR)(Or <# "||")
-  )
+  private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
+  private lazy val rvalue: Parsley[Expr] = expr | arrayLiteral | pairLiteral | pairElem | functionCall
 
-  private lazy val arrayElem =
-    ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
-  private lazy val pairElem: Parsley[Expr] =
-    "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
-  private lazy val arrayLiteral = "[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]"
+  private lazy val expr: Parsley[Expr] =
+    precedence(
+      (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
+      IntLiteral(integer).label("integer literal"),
+      BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
+      CharLiteral(char).label("character literal"),
+      StrLiteral(string).label("string literal"),
+      "null" #> PairLiteral,
+      atomic(arrayElem),
+      Identifier(ident),
+      openP ~> expr <~ closeP
+    )(
+      Ops(Prefix)(
+        Not <# "!",
+        // We want to make sure we are not negating an integer,
+        // since that should be handled by IntLiteral.
+        notFollowedBy(integer) ~> (Neg <# "-".label("unary operator")),
+        Len <# "len",
+        Ord <# "ord",
+        Chr <# "chr"
+      ),
+      Ops(InfixL)(Mul <# "*", Mod <# "%", Div <# "/"),
+      Ops(InfixL)(Add <# "+", Sub <# "-".label("binary operator")),
+      Ops(InfixN)(Greater <# ">", GreaterEq <# ">=", Less <# "<", LessEq <# "<="),
+      Ops(InfixN)(Eq <# "==", Neq <# "!="),
+      Ops(InfixR)(And <# "&&"),
+      Ops(InfixR)(Or <# "||")
+    )
+    .label("expession")
+    .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")    
+    // .explain{"in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators"}
+    .explain("in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators")
 
-  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(
-    TArray <# ("[".label("array type") ~> "]")
-  )
+  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
+  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+  private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
+
+  private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
+    <~ "*".preventativeExplain("pointers are not supported in WACC")
   private lazy val baseType =
-    "int" #> TInt
-      | "bool" #> TBool
-      | "char" #> TChar
-      | "string" #> TString
-  private lazy val pairType =
-    "pair" ~> "(" ~> TPair(pairElemType <~ ",", pairElemType) <~ ")"
-  private lazy val pairElemType: Parsley[Type] = "pair" #> TErasedPair | anyType
+      "int" #> TInt
+    | "bool" #> TBool
+    | "char" #> TChar
+    | "string" #> TString
+  private lazy val pairType:Parsley[Type] = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
+  private lazy val pairElemType = pairType.preventativeExplain("pair types may not be nested in WACC") ~> "pair" #> TErasedPair | anyType
 
   private lazy val ident = Ident(identifier)
 
@@ -137,4 +141,12 @@ object parser {
   private lazy val whileDo =
     "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
+  private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
+  private lazy val beginP = "begin".explain("all programs must start with `begin`")
+  private lazy val eofP = eof.explain("the program must end with `end`, with nothing following it")
+  private lazy val openP = "("
+  private lazy val closeP = ")"
+
+  lazy val arrayLiteral = ("[" ~> ArrayLiter(sepBy(expr, ",")) <~ "]").label("array literal")
+  lazy val pairLiteral = ("newpair" ~> openP ~> NewPair(expr, "," ~> expr) <~ closeP).label("pair literal")
 }

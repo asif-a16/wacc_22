@@ -1,6 +1,0 @@
-UndeclaredError error (13, 11):
-Variable Ident(NUMBER) has not been declared in this scope
-UndeclaredError error (16, 11):
-Variable Ident(index) has not been declared in this scope
-UndeclaredError error (19, 11):
-Variable Ident(MIxED) has not been declared in this scope

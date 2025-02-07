@@ -1,4 +1,0 @@
-IllegalReturn error (12, 10):
-Return statement outside of function
-TypeError error (13, 11):
-Expected TUnknown but got TString
