@@ -4,34 +4,92 @@ import scala.language.implicitConversions
 import wacc.frontend.parser.bridges._
 import parsley.generic._
 
+/**
+ * Contains the abstract syntax tree (AST) definitions for the WACC language.
+ */
 object ast {
+  /**
+   * Represents a symbol in the symbol table.
+   */
   sealed trait Symbol {
     val ty: Type.Type
   }
+
   object Symbol {
+    /**
+     * Represents a variable symbol.
+     * @param ty The type of the variable.
+     */
     case class Variable(ty: Type.Type) extends Symbol
+
+    /**
+     * Represents a function symbol.
+     * @param ty The return type of the function.
+     * @param params The list of parameter types of the function.
+     */
     case class Function(ty: Type.Type, params: List[Type.Type]) extends Symbol
   }
+
+  /**
+   * Type alias for the symbol table.
+   */
   type SymbolTable = (Map[Ident, Symbol.Variable], Map[Ident, Symbol.Function])
 
+  /**
+   * Provides additional operations for the symbol table.
+   * @param x The symbol table.
+   */
   implicit class SymbolTableOps(val x: SymbolTable) extends AnyVal {
+    /**
+     * Merges two symbol tables.
+     * @param y The symbol table to merge with.
+     * @return The merged symbol table.
+     */
     def merge(y: SymbolTable): SymbolTable = (x._1 ++ y._1, x._2 ++ y._2)
+
+    /**
+     * Adds a variable to the symbol table.
+     * @param y The variable to add.
+     * @return The updated symbol table.
+     */
     def +(y: (Ident, Symbol.Variable)): SymbolTable = (x._1 + y, x._2)
   }
 
+  /**
+   * Represents a leaf node in the AST.
+   */
   protected sealed trait ASTLeaf {
+
+    /**
+     * Pretty prints the node.
+     * @param indent The indentation level.
+     * @return The pretty printed string.
+     */
     def prettyPrint(implicit indent: Int): String
+
     val pos: Pos = (0, 0)
   }
 
+  /**
+   * Represents a node in the AST that can contain a symbol table.
+   */
   protected trait SymbolTableable extends ASTLeaf {
     type StmtType <: SymbolTableable
+
+    /**
+     * List of statements in the node.
+     */
     val stmts: List[Stmt.Stmt[StmtType]]
 
     def prettyPrint(implicit indent: Int): String =
       stmts.map(_.prettyPrint).mkString("\n")
   }
 
+  /**
+   * Represents a raw AST node. This node does not contain a symbol table.
+   * @param stmts The list of statements in the node.
+   * @param pos The position of the node.
+   */
   case class Raw(stmts: List[Stmt.Stmt[Raw]])(override val pos: Pos)
       extends SymbolTableable {
     type StmtType = Raw
@@ -41,16 +99,31 @@ object ast {
     implicit def rawToList(raw: Raw): List[Stmt.Stmt[Raw]] = raw.stmts
   }
 
+  /**
+   * Represents an AST node with a symbol table.
+   * @param stmts The list of statements in the node.
+   * @param scope The symbol table of the node.
+   */
   case class SymbolTabled(
       stmts: List[Stmt.Stmt[SymbolTabled]],
       scope: SymbolTable
   ) extends SymbolTableable {
     type StmtType = SymbolTabled
 
+    /**
+     * Adds a statement to the node.
+     * @param x The statement to add.
+     * @return The updated node.
+     */
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
       SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, scope)
   }
 
+  /**
+   * Represents an identifier in the AST.
+   * @param ident The identifier string.
+   * @param pos The position of the identifier.
+   */
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
     override def prettyPrint(implicit indent: Int): String = ident
   }
@@ -58,6 +131,9 @@ object ast {
 
   object Expr {
 
+    /**
+     * Represents an expression in the AST.
+     */
     sealed trait Expr extends ASTLeaf {
       def prettyPrint(implicit indent: Int): String =
         ("\t" * indent) + (this match {
@@ -98,85 +174,305 @@ object ast {
         })
     }
 
+    /**
+     * Represents a binary operation in the AST.
+     */
     sealed trait BinOp extends Expr {
       val left: Expr
       val right: Expr
     }
 
+    /**
+     * Represents a simple binary operation in the AST.
+     */
     sealed trait SimpleBinOp extends BinOp {
       val expectedType: Type.Type
       val leftType: Type.Type
       val rightType: Type.Type
     }
 
+    /**
+     * Represents an arithmetic binary operation in the AST.
+     */
     sealed trait ArithmeticBinOp extends SimpleBinOp {
       val expectedType = Type.TInt(pos)
       val leftType = Type.TInt(pos)
       val rightType = Type.TInt(pos)
     }
 
+    /**
+     * Represents a boolean binary operation in the AST.
+     */
     sealed trait BooleanBinOp extends SimpleBinOp {
       val expectedType = Type.TBool(pos)
       val leftType = Type.TBool(pos)
       val rightType = Type.TBool(pos)
     }
 
+    /**
+     * Represents a comparison binary operation in the AST.
+     */
     sealed trait ComparisonBinOp extends BinOp
+
+    /**
+     * Represents an equality binary operation in the AST.
+     */
     sealed trait EqualityBinOp extends BinOp
 
+    /**
+     * Represents a unary operation in the AST.
+     */
     sealed trait UnaryOp extends Expr {
       val e: Expr
       val input: Type.Type
       val output: Type.Type
     }
 
+    /**
+     * Represents a literal value in the AST.
+     * @param t The type of the literal.
+     */
     abstract class Literal(val t: Type.Type) extends Expr
 
+    /**
+     * Represents a logical NOT operation in the AST.
+     * @param e The expression to negate.
+     * @param pos The position of the operation.
+     */
     case class Not(e: Expr)(override val pos: Pos) extends UnaryOp {
       val input = Type.TBool(pos)
       val output = Type.TBool(pos)
     }
+
+    /**
+     * Represents a negation operation in the AST.
+     * @param e The expression to negate.
+     * @param pos The position of the operation.
+     */
     case class Neg(e: Expr)(override val pos: Pos) extends UnaryOp {
       val input = Type.TInt(pos)
       val output = Type.TInt(pos)
     }
+
+    /**
+     * Represents a length operation in the AST.
+     * @param e The expression to get the length of.
+     * @param pos The position of the operation.
+     */
     case class Len(e: Expr)(override val pos: Pos) extends UnaryOp {
       val input = Type.TArray(Type.TUnknown(pos))(pos)
       val output = Type.TInt(pos)
     }
+
+    /**
+     * Represents an ordinal operation in the AST.
+     * @param e The expression to get the ordinal value of.
+     * @param pos The position of the operation.
+     */
     case class Ord(e: Expr)(override val pos: Pos) extends UnaryOp {
       val input = Type.TChar(pos)
       val output = Type.TInt(pos)
     }
+
+    /**
+     * Represents a character operation in the AST.
+     * @param e The expression to get the character value of.
+     * @param pos The position of the operation.
+     */
     case class Chr(e: Expr)(override val pos: Pos) extends UnaryOp {
       val input = Type.TInt(pos)
       val output = Type.TChar(pos)
     }
+
+    /**
+     * Represents a multiplication operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Mul(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+
+    /**
+     * Represents a division operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Div(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+
+    /**
+     * Represents a modulo operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Mod(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+
+    /**
+     * Represents an addition operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Add(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+
+    /**
+     * Represents a subtraction operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Sub(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+
+    /**
+     * Represents a greater-than comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Greater(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+
+    /**
+     * Represents a greater-than-or-equal comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class GreaterEq(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+
+    /**
+     * Represents a less-than comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Less(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+
+    /**
+     * Represents a less-than-or-equal comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class LessEq(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+
+    /**
+     * Represents an equality comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Eq(left: Expr, right: Expr)(override val pos: Pos) extends EqualityBinOp
+
+    /**
+     * Represents an inequality comparison in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Neq(left: Expr, right: Expr)(override val pos: Pos) extends EqualityBinOp
+
+    /**
+     * Represents a logical AND operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class And(left: Expr, right: Expr)(override val pos: Pos) extends BooleanBinOp
+
+    /**
+     * Represents a logical OR operation in the AST.
+     * @param left The left operand.
+     * @param right The right operand.
+     * @param pos The position of the operation.
+     */
     case class Or(left: Expr, right: Expr)(override val pos: Pos) extends BooleanBinOp
+
+    /**
+     * Represents an integer literal in the AST.
+     * @param x The integer value.
+     * @param pos The position of the literal.
+     */
     case class IntLiteral(x: Int)(override val pos: Pos) extends Literal(Type.TInt(pos))
+
+    /**
+     * Represents a boolean literal in the AST.
+     * @param b The boolean value.
+     * @param pos The position of the literal.
+     */
     case class BoolLiteral(b: Boolean)(override val pos: Pos) extends Literal(Type.TBool(pos))
+
+    /**
+     * Represents a character literal in the AST.
+     * @param c The character value.
+     * @param pos The position of the literal.
+     */
     case class CharLiteral(c: Char)(override val pos: Pos) extends Literal(Type.TChar(pos))
+
+    /**
+     * Represents a string literal in the AST.
+     * @param v The string value.
+     * @param pos The position of the literal.
+     */
     case class StrLiteral(v: String)(override val pos: Pos) extends Literal(Type.TString(pos))
+
+    /**
+     * Represents an identifier expression in the AST.
+     * @param ident The identifier.
+     * @param pos The position of the identifier.
+     */
     case class Identifier(ident: Ident)(override val pos: Pos) extends Expr
+
+    /**
+     * Represents a pair literal in the AST.
+     * @param pos The position of the literal.
+     */
     case class PairLiteral(override val pos: Pos) extends Expr
+
+    /**
+     * Represents an array element access in the AST.
+     * @param i The identifier of the array.
+     * @param es The list of index expressions.
+     * @param pos The position of the access.
+     */
     case class ArrayElem(i: Ident, es: List[Expr])(override val pos: Pos)
         extends Expr
+
+    /**
+     * Represents a first element access of a pair in the AST.
+     * @param e The pair expression.
+     * @param pos The position of the access.
+     */
     case class Fst(e: Expr)(override val pos: Pos) extends Expr
+
+    /**
+     * Represents a second element access of a pair in the AST.
+     * @param e The pair expression.
+     * @param pos The position of the access.
+     */
     case class Snd(e: Expr)(override val pos: Pos) extends Expr
+
+    /**
+     * Represents an array literal in the AST.
+     * @param es The list of element expressions.
+     * @param pos The position of the literal.
+     */
     case class ArrayLiter(es: List[Expr])(override val pos: Pos) extends Expr
+
+    /**
+     * Represents a new pair creation in the AST.
+     * @param fst The first element expression.
+     * @param snd The second element expression.
+     * @param pos The position of the creation.
+     */
     case class NewPair(fst: Expr, snd: Expr)(override val pos: Pos) extends Expr
+
+    /**
+     * Represents a function call in the AST.
+     * @param ident The identifier of the function.
+     * @param args The list of argument expressions.
+     * @param pos The position of the call.
+     */
     case class Call(ident: Ident, args: List[Expr])(override val pos: Pos)
         extends Expr
 
@@ -214,6 +510,9 @@ object ast {
 
   object Type {
 
+    /**
+     * Represents a type in the AST.
+     */
     sealed trait Type extends ASTLeaf {
       def prettyPrint(implicit ident: Int): String =
         ("\n" * ident) + (this match {
@@ -284,15 +583,65 @@ object ast {
 
       def !~>(t: Type): Boolean = !(this ~~> t)
     }
+
+    /**
+     * Represents an integer type in the AST.
+     * @param pos The position of the type.
+     */
     case class TInt(override val pos: Pos) extends Type
+
+    /**
+     * Represents a boolean type in the AST.
+     * @param pos The position of the type.
+     */
     case class TBool(override val pos: Pos) extends Type
+
+    /**
+     * Represents a character type in the AST.
+     * @param pos The position of the type.
+     */
     case class TChar(override val pos: Pos) extends Type
+
+    /**
+     * Represents a string type in the AST.
+     * @param pos The position of the type.
+     */
     case class TString(override val pos: Pos) extends Type
+
+    /**
+     * Represents an array type in the AST.
+     * @param t The element type of the array.
+     * @param pos The position of the type.
+     */
     case class TArray(t: Type)(override val pos: Pos) extends Type
+
+    /**
+     * Represents a pair type in the AST.
+     * @param fst The type of the first element.
+     * @param snd The type of the second element.
+     * @param pos The position of the type.
+     */
     case class TPair(fst: Type, snd: Type)(override val pos: Pos) extends Type
+
+    /**
+     * Represents an erased pair type in the AST.
+     */
     case object TErasedPair extends Type
+
+    /**
+     * Represents an unknown type in the AST.
+     * @param pos The position of the type.
+     */
     case class TUnknown(override val pos: Pos) extends Type
+
+    /**
+     * Represents a freeable type in the AST.
+     */
     case object TFreeable extends Type
+
+    /**
+     * Represents an erased type in the AST.
+     */
     case object TErased extends Type
 
     object TInt extends ParserBridgePos0[Type]
@@ -304,6 +653,11 @@ object ast {
     object TUnknown extends ParserBridgePos0[Type]
   }
 
+  /**
+   * Represents a program in the AST.
+   * @param funcs The list of functions in the program.
+   * @param stmts The list of statements in the program.
+   */
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
     def prettyPrint(implicit ident: Int): String = ???
@@ -313,6 +667,14 @@ object ast {
     def apply(x1: List[Func[Raw]], x2: Raw): Program[Raw] = Program[Raw](x1, x2)
   }
 
+  /**
+   * Represents a function in the AST.
+   * @param t The return type of the function.
+   * @param ident The identifier of the function.
+   * @param params The list of parameters of the function.
+   * @param stmts The list of statements in the function.
+   * @param pos The position of the function.
+   */
   case class Func[T <: SymbolTableable](
       t: Type.Type,
       ident: Ident,
@@ -329,6 +691,12 @@ object ast {
     ): Func[Raw] = Func[Raw](x1, x2, x3, x4)(pos)
   }
 
+  /**
+   * Represents a parameter in the AST.
+   * @param t The type of the parameter.
+   * @param ident The identifier of the parameter.
+   * @param pos The position of the parameter.
+   */
   case class Param(t: Type.Type, ident: Ident)(override val pos: Pos)
       extends ASTLeaf {
     def prettyPrint(implicit indent: Int): String = s"${t.prettyPrint} $ident"
@@ -340,6 +708,9 @@ object ast {
     import Type._
     import Expr._
 
+    /**
+     * Represents a statement in the AST.
+     */
     sealed trait Stmt[+T <: SymbolTableable] extends ASTLeaf {
       def prettyPrint(implicit indent: Int): String =
         ("\t" * indent) + (this match {
@@ -361,24 +732,100 @@ object ast {
           case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
         })
     }
+
+    /**
+     * Represents a skip statement in the AST.
+     */
     case object Skip extends Stmt[Nothing]
+
+    /**
+     * Represents a variable declaration in the AST.
+     * @param t The type of the variable.
+     * @param ident The identifier of the variable.
+     * @param rvalue The initial value of the variable.
+     * @param pos The position of the declaration.
+     */
     case class Declare(t: Type, ident: Ident, rvalue: Expr)(
         override val pos: Pos
     ) extends Stmt[Nothing]
+
+    /**
+     * Represents an assignment in the AST.
+     * @param l The left-hand side of the assignment.
+     * @param r The right-hand side of the assignment.
+     * @param pos The position of the assignment.
+     */
     case class Asgn(l: Expr, r: Expr)(override val pos: Pos)
         extends Stmt[Nothing]
+
+    /**
+     * Represents a read statement in the AST.
+     * @param l The expression to read into.
+     * @param pos The position of the read statement.
+     */
     case class Read(l: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents a free statement in the AST.
+     * @param e The expression to free.
+     * @param pos The position of the free statement.
+     */
     case class Free(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents a return statement in the AST.
+     * @param e The expression to return.
+     * @param pos The position of the return statement.
+     */
     case class Return(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents an exit statement in the AST.
+     * @param e The expression to exit with.
+     * @param pos The position of the exit statement.
+     */
     case class Exit(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents a print statement in the AST.
+     * @param e The expression to print.
+     * @param pos The position of the print statement.
+     */
     case class Print(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents a println statement in the AST.
+     * @param e The expression to print.
+     * @param pos The position of the println statement.
+     */
     case class Println(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+
+    /**
+     * Represents an if statement in the AST.
+     * @param e The condition expression.
+     * @param stmt1 The then branch.
+     * @param stmt2 The else branch.
+     * @param pos The position of the if statement.
+     */
     case class If[T <: SymbolTableable](e: Expr, stmt1: T, stmt2: T)(
         override val pos: Pos
     ) extends Stmt[T]
+
+    /**
+     * Represents a while statement in the AST.
+     * @param e The condition expression.
+     * @param stmt The body of the while loop.
+     * @param pos The position of the while statement.
+     */
     case class While[T <: SymbolTableable](e: Expr, stmt: T)(
         override val pos: Pos
     ) extends Stmt[T]
+
+    /**
+     * Represents a begin statement in the AST.
+     * @param stmt The body of the begin statement.
+     * @param pos The position of the begin statement.
+     */
     case class Begin[T <: SymbolTableable](stmt: T)(override val pos: Pos)
         extends Stmt[T]
 
@@ -401,6 +848,13 @@ object ast {
     }
   }
 
+  /**
+   * Type alias for the parse tree.
+   */
   type ParseTree = Program[Raw]
+
+  /**
+   * Type alias for the abstract syntax tree (AST).
+   */
   type AST = Program[SymbolTabled]
 }

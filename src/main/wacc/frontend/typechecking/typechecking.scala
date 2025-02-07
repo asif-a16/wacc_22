@@ -14,7 +14,7 @@ import wacc.error.FunctionCallError
 import wacc.error.IllegalReturnError
 
 object typechecking {
-  case class TypecheckContext(
+  case class TypeCtx(
       errors: Errors,
       tbl: SymbolTable,
       ret: Option[Type] = None
@@ -23,24 +23,21 @@ object typechecking {
   def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
     implicit val errCtx: ErrorContext = err
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(
-        TypecheckContext(ast.errors, f.stmts.scope, Some(f.t))
-      )
+      checkStmts(f.stmts)(TypeCtx(ast.errors, f.stmts.scope, Some(f.t)))
     )
-    checkStmts(ast.t.stmts)(TypecheckContext(ast.errors, ast.t.stmts.scope))
+    checkStmts(ast.t.stmts)(TypeCtx(ast.errors, ast.t.stmts.scope))
     ast
   }
 
   def checkStmts(
       stmts: SymbolTabled
-  )(implicit ctx: TypecheckContext, err: ErrorContext) = {
-    val newCtx = TypecheckContext(ctx.errors, stmts.scope, ctx.ret)
-    stmts.stmts.foreach(checkStmt(_, newCtx))
+  )(implicit ctx: TypeCtx, err: ErrorContext) = {
+    stmts.stmts.foreach(checkStmt(_, TypeCtx(ctx.errors, stmts.scope, ctx.ret)))
   }
 
   def checkStmt(
       stmt: Stmt[SymbolTabled],
-      context: TypecheckContext
+      context: TypeCtx
   )(implicit err: ErrorContext): Unit = {
     implicit val ctx = context
     stmt match {
@@ -123,7 +120,7 @@ object typechecking {
   def getFunctionType(
       ident: Ident
   )(implicit
-      ctx: TypecheckContext,
+      ctx: TypeCtx,
       err: ErrorContext
   ): Option[Symbol.Function] = {
     ctx.tbl._2.get(ident) match {
@@ -135,7 +132,7 @@ object typechecking {
   }
 
   def assertType(e: Expr, t: Type)(implicit
-      ctx: TypecheckContext,
+      ctx: TypeCtx,
       err: ErrorContext
   ): Unit =
     e match {
@@ -265,7 +262,7 @@ object typechecking {
 
   def getExprType(
       e: Expr
-  )(implicit ctx: TypecheckContext, err: ErrorContext): Type =
+  )(implicit ctx: TypeCtx, err: ErrorContext): Type =
     e match {
       case _: Expr.IntLiteral  => TInt()
       case _: Expr.BoolLiteral => TBool()
@@ -309,7 +306,7 @@ object typechecking {
     }
 
   def reduceArrayType(t: Type, i: Int)(implicit
-      ctx: TypecheckContext,
+      ctx: TypeCtx,
       err: ErrorContext
   ): Type = {
     if (i == 0) return t
@@ -323,7 +320,7 @@ object typechecking {
   }
 
   def mustBe(e: Expr, t: Type, acc: Type)(implicit
-      ctx: TypecheckContext,
+      ctx: TypeCtx,
       err: ErrorContext
   ) = {
     if (t !~> acc) {
