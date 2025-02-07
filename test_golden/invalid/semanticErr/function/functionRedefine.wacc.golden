@@ -1,6 +1,6 @@
 Redefiniton error in functionRedefine.wacc (15, 7):
   illegal redeclaration of variable f
-  previously declared (in this scope) on line 15
+  previously declared (in this scope) on line 14
   |	end
   |  int f() is
   |      ^

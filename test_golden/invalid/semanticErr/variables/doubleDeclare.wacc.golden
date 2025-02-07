@@ -1,6 +1,6 @@
 Redefiniton error in doubleDeclare.wacc (13, 7):
   illegal redeclaration of variable x
-  previously declared (in this scope) on line 13
+  previously declared (in this scope) on line 12
   |  int x = 10 ;
   |  int x = 20
   |      ^

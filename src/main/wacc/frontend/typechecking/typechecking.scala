@@ -85,7 +85,15 @@ object typechecking {
         if (t == Type.TErased) {
           ctx.errors ++= TypeError.special(
             e.pos,
-            "Attempted to read to unknown type"
+            "attempting to read from an unknown type",
+            e match {
+              case Expr.Fst(Expr.Fst(_)) |
+                  Expr.Fst(Expr.Snd(_)) |
+                  Expr.Snd(Expr.Fst(_)) |
+                  Expr.Snd(Expr.Snd(_)) =>
+                "reading from a nested pair extraction is not legal due to pair erasure"
+              case _ => ""
+            }
           )
           return
         }

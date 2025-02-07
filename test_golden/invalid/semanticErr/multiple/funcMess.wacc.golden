@@ -1,7 +1,7 @@
 Scope error in funcMess.wacc (13, 5):
   variable x has not been declared in this scope
   relevant in-scope variables include:
-  	bool b (declared on line 12)
+  	bool b (declared on line 11)
   |  int f(bool b) is
   |    x = -1 ;
   |    ^

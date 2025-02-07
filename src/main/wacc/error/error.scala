@@ -101,8 +101,8 @@ object error {
         ctx: ErrorContext
     ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(0))
 
-    def special(pos: (Int, Int), reason: String)(implicit ctx: ErrorContext) =
-      b.vanilla(None, None, Seq(reason))(pos)
+    def special(pos: (Int, Int), reasons: String*)(implicit ctx: ErrorContext) =
+      b.vanilla(None, None, reasons)(pos)
 
     def count(pos: (Int, Int), expected: Int, unexpected: Int)(implicit
         ctx: ErrorContext
