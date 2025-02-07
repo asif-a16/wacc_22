@@ -7,10 +7,22 @@ import test.wacc.TestParser
 
 import parsley.{Success, Failure}
 
+/** Integration tests for syntax analysis.
+  */
 class SyntaxIntegrationTests extends IntegrationTests("syntax")
+
+/** Integration tests for semantic analysis.
+  */
 class SemanticIntegrationTests extends IntegrationTests("semantic")
+
+/** Integration tests for code generation.
+  */
 class CodegenIntegrationTests extends IntegrationTests("codegen")
 
+/** Base class for integration tests.
+  * @param name
+  *   The name of the test suite.
+  */
 abstract class IntegrationTests(private val name: String)
     extends AnyFlatSpec
     with Matchers {

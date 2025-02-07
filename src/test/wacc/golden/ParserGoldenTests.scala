@@ -7,9 +7,18 @@ import org.scalatest.matchers.should.Matchers._
 import test.wacc.TestParser
 import parsley.Failure
 
+/** Golden tests for syntax errors.
+  */
 class SyntaxErrorTests extends ParserGoldenTests("syntax")
+
+/** Golden tests for semantic errors.
+  */
 class SemanticErrorTests extends ParserGoldenTests("semantic")
 
+/** Base class for parser golden tests.
+  * @param name
+  *   The name of the test suite.
+  */
 abstract class ParserGoldenTests(private val name: String)
     extends AnyFlatSpec
     with GoldenMatchers {
