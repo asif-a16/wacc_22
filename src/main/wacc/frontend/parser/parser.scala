@@ -6,7 +6,7 @@ import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
 import parsley.errors.combinator._
 import parsley.errors.patterns.PreventativeErrors
 
-import wacc.frontend.parser.lexer.{integer, ident, char, string, fully}
+import wacc.frontend.parser.lexer.{integer, identifier, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
 import wacc.frontend.ast.*
 import wacc.frontend.ast.Expr.*
@@ -23,19 +23,20 @@ object parser {
 
   /* This is the entry point for the parser. It takes a string and returns a
    * result containing either an error or a program.
-  */
-  def parse(file: File): Result[List[WaccError], ParseTree] = parser.parseFile[List[WaccError]](file) match {
-    case scala.util.Success(y) => y
-    case _ => Failure(List(IOError("Failed to parse file")))
-  }
+   */
+  def parse(file: File): Result[List[WaccError], ParseTree] =
+    parser.parseFile[List[WaccError]](file) match {
+      case scala.util.Success(y) => y
+      case _ => Failure(List(IOError("Failed to parse file")))
+    }
   private lazy val parser = fully(program)
 
   // Recursive helper function to check if a statement is returning
   private def isReturning(stmt: Stmt[Raw]): Boolean = stmt match {
     case Return(_) | Exit(_) => true
-    case If(_, t, e) => t.exists(isReturning) && e.exists(isReturning)
-    case Begin(b) => b.exists(isReturning)
-    case _ => false
+    case If(_, t, e)         => t.exists(isReturning) && e.exists(isReturning)
+    case Begin(b)            => b.exists(isReturning)
+    case _                   => false
   }
 
   // A program must begin with the keyword "begin" and end with "end"
@@ -124,16 +125,21 @@ object parser {
   private lazy val pairType:Parsley[Type] = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
   private lazy val pairElemType = pairType.preventativeExplain("pair types may not be nested in WACC") ~> "pair" #> TErasedPair | anyType
 
+  private lazy val ident = Ident(identifier)
 
   private lazy val assignment = "=".label("assignment")
   private lazy val arrIndexS = "[".label("array index")
   private lazy val arrIndexE = "]"
   private lazy val ifStart = "if"
-  private lazy val ifThen = "then".explain("the condition of an if statement must be closed with `then`")
-  private lazy val ifElse = "else".explain("all if statements must have an else clause")
+  private lazy val ifThen = "then".explain(
+    "the condition of an if statement must be closed with `then`"
+  )
+  private lazy val ifElse =
+    "else".explain("all if statements must have an else clause")
   private lazy val ifFi = "fi".explain("unclosed if statement")
   private lazy val whileStart = "while"
-  private lazy val whileDo = "do".explain("the condition of a while loop must be closed with `do`")
+  private lazy val whileDo =
+    "do".explain("the condition of a while loop must be closed with `do`")
   private lazy val whileDone = "done".explain("unclosed while loop")
   private lazy val endS = notFollowedBy(eof).explain("a scope, function or the main body is unclosed") ~> "end"
   private lazy val beginP = "begin".explain("all programs must start with `begin`")

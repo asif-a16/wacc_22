@@ -1,0 +1,2 @@
+UndeclaredError error (13, 11):
+Variable Ident(y) has not been declared in this scope

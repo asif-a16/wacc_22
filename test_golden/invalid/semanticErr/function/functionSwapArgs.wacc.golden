@@ -1,0 +1,4 @@
+TypeError error (15, 20):
+Expected TInt but got TBool
+TypeError error (15, 25):
+Expected TBool but got TInt

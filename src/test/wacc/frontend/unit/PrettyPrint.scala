@@ -82,7 +82,7 @@
 //         case TPair(fst, snd) => s"pair(${prettyPrint(fst)}, ${prettyPrint(snd)})"
 //     }
 
-//     def prettyPrint(param: Param): String = { 
+//     def prettyPrint(param: Param): String = {
 //         s"${prettyPrint(param.t)} ${param.ident}"
 //     }
 

@@ -1,0 +1,2 @@
+UndeclaredError error (12, 9):
+Variable Ident(tru) has not been declared in this scope
