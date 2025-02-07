@@ -1,10 +1,16 @@
 package wacc.frontend.parser
 
+import java.io.File
+
 import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}
 import parsley.{Parsley, Result, Failure}
 import parsley.expr.{precedence, Ops, Prefix, InfixL, InfixN, InfixR, chain}
+
 import parsley.errors.combinator._
 import parsley.errors.patterns.PreventativeErrors
+import parsley.errors.VanillaGen
+import parsley.errors.VanillaGen.UnexpectedItem
+import parsley.errors.VanillaGen.NamedItem
 
 import wacc.frontend.parser.lexer.{integer, identifier, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
@@ -12,12 +18,9 @@ import wacc.frontend.ast.*
 import wacc.frontend.ast.Expr.*
 import wacc.frontend.ast.Stmt.*
 import wacc.frontend.ast.Type.*
-import java.io.File
+
 import wacc.error.WaccError
 import wacc.error.WaccError.IOError
-import parsley.errors.VanillaGen
-import parsley.errors.VanillaGen.UnexpectedItem
-import parsley.errors.VanillaGen.NamedItem
 
 object parser {
 
@@ -75,12 +78,15 @@ object parser {
       | "begin" ~> Begin(stmts("scope")) <~ endS
     ).label("statement")
 
-  private lazy val lvalue: Parsley[Expr] = atomic(arrayElem) | Identifier(ident) | pairElem
-  private lazy val rvalue: Parsley[Expr] = expr | arrayLiteral | pairLiteral | pairElem | functionCall
+  private lazy val lvalue: Parsley[Expr] = arrayElem | Identifier(ident) | pairElem
+  private lazy val rvalue: Parsley[Expr] = pairElem | arrayLiteral  | pairLiteral | expr | functionCall
 
   private lazy val expr: Parsley[Expr] =
     precedence(
       (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
+      pairElem.preventativeExplain("tuple extraction is only allowed in assignments") ~>
+      arrayLiteral.preventativeExplain("arrays can only appear in assignments") ~>
+      pairLiteral.preventativeExplain("pair literals can only appear in assignments") ~>
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
@@ -106,13 +112,13 @@ object parser {
       Ops(InfixR)(And <# "&&"),
       Ops(InfixR)(Or <# "||")
     )
-    .label("expession")
+    .label("expression")
     .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")    
     // .explain{"in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators"}
     .explain("in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators")
 
-  private lazy val arrayElem = ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE))
-  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+  private lazy val arrayElem = atomic(ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE)))
+  private lazy val pairElem: Parsley[Expr] = ("fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)).label("pair element")
   private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
