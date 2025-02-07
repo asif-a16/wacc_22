@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/IO/readTypeErr.wacc (13, 8):
+TypeError error in readTypeErr.wacc (13, 8):
   unexpected bool
   expected int or char
   |  bool b = true ;

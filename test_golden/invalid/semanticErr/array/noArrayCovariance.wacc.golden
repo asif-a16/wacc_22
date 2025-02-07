@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/array/noArrayCovariance.wacc (14, 18):
+TypeError error in noArrayCovariance.wacc (14, 18):
   unexpected char[][]
   expected string[]
   |  char[][] acs = [] ;

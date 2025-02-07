@@ -41,8 +41,9 @@ def semantic(ctx: ErrorContext)(original: ParseTree): Result[List[WaccError], AS
 
 def compile(input: String) = {
   val file = Source.fromFile(input)
+  val filename = input.split("/").last
   val lines = try file.getLines.toSeq finally file.close()
-  val ctx = ErrorContext(Some(input), lines)
+  val ctx = ErrorContext(Some(filename), lines)
   val parse = read ->> parser.parse ->> semantic(ctx)
   parse(input)
 }

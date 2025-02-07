@@ -1,11 +1,11 @@
-TypeError error in test_integration/invalid/semanticErr/function/mismatchingReturns.wacc (15, 14):
+TypeError error in mismatchingReturns.wacc (15, 14):
   unexpected char
   expected int
   |    if b then
   |      return 'c';
   |             ^
   |      while true do
-TypeError error in test_integration/invalid/semanticErr/function/mismatchingReturns.wacc (17, 16):
+TypeError error in mismatchingReturns.wacc (17, 16):
   unexpected char
   expected int
   |      while true do

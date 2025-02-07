@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr08.wacc (12, 12):
+TypeError error in basicTypeErr08.wacc (12, 12):
   unexpected bool
   expected char
   |begin

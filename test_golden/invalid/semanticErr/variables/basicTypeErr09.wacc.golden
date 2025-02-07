@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr09.wacc (12, 12):
+TypeError error in basicTypeErr09.wacc (12, 12):
   unexpected string
   expected char
   |begin

@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/noPairCovariance.wacc (14, 30):
+TypeError error in noPairCovariance.wacc (14, 30):
   unexpected pair(char[], char[])
   expected pair(string, string)
   |  pair(char[], char[]) pcs = null ;

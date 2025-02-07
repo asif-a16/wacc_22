@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/badPairExchange.wacc (14, 19):
+TypeError error in badPairExchange.wacc (14, 19):
   Attempted to exchange values between pairs of unknown type
   |  pair(pair, int) q = newpair(p, 6);
   |  fst fst q = snd fst q

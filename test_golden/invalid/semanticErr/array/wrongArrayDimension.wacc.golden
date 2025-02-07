@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/array/wrongArrayDimension.wacc (0, 0):
+TypeError error in wrongArrayDimension.wacc (0, 0):
   unexpected int
   expected array
   missing position information

@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/wrongTypeInParameterlessPair.wacc (17, 14):
+TypeError error in wrongTypeInParameterlessPair.wacc (17, 14):
   unexpected int
   expected pair
   |

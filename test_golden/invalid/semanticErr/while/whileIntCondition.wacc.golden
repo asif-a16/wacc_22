@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/while/whileIntCondition.wacc (12, 12):
+TypeError error in whileIntCondition.wacc (12, 12):
   unexpected bool
   expected int
   |begin

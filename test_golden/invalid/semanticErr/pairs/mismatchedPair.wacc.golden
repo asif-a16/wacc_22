@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/mismatchedPair.wacc (12, 32):
+TypeError error in mismatchedPair.wacc (12, 32):
   unexpected pair(char, bool)
   expected pair(int, int)
   |begin

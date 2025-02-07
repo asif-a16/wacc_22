@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/readUnknown.wacc (13, 12):
+TypeError error in readUnknown.wacc (13, 12):
   Attempted to read to unknown type
   |  pair(pair, int) p = null;
   |  read fst fst p

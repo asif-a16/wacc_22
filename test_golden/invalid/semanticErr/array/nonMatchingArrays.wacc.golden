@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/array/nonMatchingArrays.wacc (15, 13):
+TypeError error in nonMatchingArrays.wacc (15, 13):
   unexpected int[][]
   expected int[]
   |  int[][] aa = [a, a];

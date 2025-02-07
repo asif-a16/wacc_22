@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/freeNonPair.wacc (14, 8):
+TypeError error in freeNonPair.wacc (14, 8):
   unexpected int
   expected pair or array
   |  println x;

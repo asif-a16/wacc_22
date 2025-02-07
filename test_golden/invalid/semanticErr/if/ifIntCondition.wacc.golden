@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/if/ifIntCondition.wacc (12, 9):
+TypeError error in ifIntCondition.wacc (12, 9):
   unexpected bool
   expected int
   |begin

@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/expressions/moreArrExpr.wacc (14, 13):
+TypeError error in moreArrExpr.wacc (14, 13):
   unexpected int[]
   expected int or char
   |  int[] y = [3,4];

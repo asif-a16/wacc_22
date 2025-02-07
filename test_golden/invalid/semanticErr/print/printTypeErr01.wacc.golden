@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/print/printTypeErr01.wacc (14, 15):
+TypeError error in printTypeErr01.wacc (14, 15):
   unexpected char
   expected int
   |  char y = 'a' ;

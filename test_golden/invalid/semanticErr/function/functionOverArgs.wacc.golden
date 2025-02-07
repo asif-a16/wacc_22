@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/function/functionOverArgs.wacc (15, 18):
+TypeError error in functionOverArgs.wacc (15, 18):
   size 3
   size 2
   |	end

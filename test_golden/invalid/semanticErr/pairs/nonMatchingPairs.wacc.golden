@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/pairs/nonMatchingPairs.wacc (15, 8):
+TypeError error in nonMatchingPairs.wacc (15, 8):
   unexpected pair(int, int)
   expected pair(char, char)
   |  pair(char, char) p2 = newpair('a', 'a');

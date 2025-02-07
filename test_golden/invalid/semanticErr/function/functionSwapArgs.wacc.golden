@@ -1,11 +1,11 @@
-TypeError error in test_integration/invalid/semanticErr/function/functionSwapArgs.wacc (15, 20):
+TypeError error in functionSwapArgs.wacc (15, 20):
   unexpected bool
   expected int
   |	end
   |	int x = call f(true,1);
   |                   ^
   |	println x
-TypeError error in test_integration/invalid/semanticErr/function/functionSwapArgs.wacc (15, 25):
+TypeError error in functionSwapArgs.wacc (15, 25):
   unexpected int
   expected bool
   |	end

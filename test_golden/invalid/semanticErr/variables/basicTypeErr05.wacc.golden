@@ -1,4 +1,4 @@
-TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr05.wacc (12, 12):
+TypeError error in basicTypeErr05.wacc (12, 12):
   unexpected char
   expected bool
   |begin
