@@ -214,6 +214,7 @@ object typechecking {
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
+        // TODO: Fix this
         if (t !~> TPair(TUnknown(), TUnknown())) {
           ctx.errors ++= TypeError.basic(e.pos, t, "pair")
         }
@@ -304,15 +305,8 @@ object typechecking {
         }
         indices.foreach(idx => { assertType(idx, TInt()) })
 
-        if (arrayType !~> TArray(TUnknown())) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            "array",
-            arrayType
-          )
-          return
-        }
-        mustBe(e, reduceArrayType(arrayType, indices.size), t)
+        val array = (1 to indices.size).foldLeft(t) { case (a, _) => TArray(a) } 
+        mustBe(e, array, arrayType)
       }
 
       // Array literal: check that the type of the array literal matches the expected type
@@ -447,9 +441,7 @@ object typechecking {
     t match {
       case TArray(newT) => reduceArrayType(newT, i - 1)
       case TString(pos) => reduceArrayType(TChar(pos), i - 1)
-      case x =>
-        ctx.errors ++= TypeError.basic(t.pos, s"${i + 1}-dimensional array", x)
-        TUnknown(t.pos)
+      case x => TUnknown(t.pos)
     }
   }
 

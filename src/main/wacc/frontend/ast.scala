@@ -578,7 +578,11 @@ object ast {
           case TBool(_)   => "bool"
           case TChar(_)   => "char"
           case TString(_) => "string"
-          case TArray(t)  => s"${t.prettyPrint}[]"
+          case TArray(t) =>
+            getNDimensionalUnknown(t) match {
+              case -1 => s"${t.prettyPrint}[]"
+              case n  => s"$n-dimensional array"
+            }
           case TPair(fst, snd) =>
             s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
           case TErasedPair => "pair"
@@ -586,6 +590,14 @@ object ast {
           case TFreeable   => "pair or array"
           case TErased     => "erased"
         })
+
+      def getNDimensionalUnknown(t: Type): Int = t match {
+        case TUnknown(_) => 1
+        case TArray(inner) =>
+          val n = getNDimensionalUnknown(inner)
+          if (n > 0) n + 1 else -1
+        case _ => -1
+      }
 
       // "Reduces to"
       def ~~>(t: Type): Boolean = (t match {
