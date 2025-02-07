@@ -20,7 +20,7 @@ abstract class IntegrationTests(private val name: String)
       (wacc.compile(s"test_integration/$test") match {
         case Success(x) => 0
         case Failure(x) =>
-          println(x.map(_.toString).mkString("\n"))
+          if (scope.expected == 0) x.foreach(println)
           x(0).code
       }) shouldEqual scope.expected
     }

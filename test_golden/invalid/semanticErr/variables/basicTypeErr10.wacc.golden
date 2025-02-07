@@ -1,2 +1,7 @@
-TypeError error (12, 14):
-Expected TString but got TInt
+Type error in basicTypeErr10.wacc (12, 14):
+  unexpected int
+  expected string
+  |begin
+  |  string s = 128
+  |             ^
+  |end

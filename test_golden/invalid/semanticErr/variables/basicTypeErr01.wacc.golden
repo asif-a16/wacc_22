@@ -1,2 +1,7 @@
-TypeError error (12, 11):
-Expected TInt but got TBool
+Type error in basicTypeErr01.wacc (12, 11):
+  unexpected bool
+  expected int
+  |begin
+  |  int i = true
+  |          ^
+  |end

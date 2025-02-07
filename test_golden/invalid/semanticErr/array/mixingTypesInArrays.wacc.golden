@@ -1,2 +1,7 @@
-TypeError error (18, 17):
-Expected TInt but got TChar
+Type error in mixingTypesInArrays.wacc (18, 17):
+  unexpected char
+  expected int
+  |  char f = call five();
+  |  int[] a = [1, f]
+  |                ^
+  |end

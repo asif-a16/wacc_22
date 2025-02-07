@@ -1,4 +1,15 @@
-TypeError error (15, 20):
-Expected TInt but got TBool
-TypeError error (15, 25):
-Expected TBool but got TInt
+Type error in functionSwapArgs.wacc (15, 20):
+  unexpected bool
+  expected int
+  |	end
+  |	int x = call f(true,1);
+  |                   ^
+  |	println x
+
+Type error in functionSwapArgs.wacc (15, 25):
+  unexpected int
+  expected bool
+  |	end
+  |	int x = call f(true,1);
+  |                        ^
+  |	println x

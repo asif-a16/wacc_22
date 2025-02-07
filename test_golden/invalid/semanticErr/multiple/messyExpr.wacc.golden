@@ -1,10 +1,39 @@
-TypeError error (0, 0):
-Expected bool type but got TInt
-TypeError error (0, 0):
-Expected int type but got TBool
-TypeError error (13, 17):
-Expected TInt but got TBool
-TypeError error (13, 30):
-Expected TInt but got TBool
-TypeError error (13, 41):
-Expected TBool but got TInt
+Type error in messyExpr.wacc (13, 38):
+  unexpected bool
+  expected int
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                                     ^
+  |  exit x
+
+Type error in messyExpr.wacc (13, 23):
+  unexpected int
+  expected bool
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                      ^
+  |  exit x
+
+Type error in messyExpr.wacc (13, 17):
+  unexpected bool
+  expected int
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                ^
+  |  exit x
+
+Type error in messyExpr.wacc (13, 30):
+  unexpected bool
+  expected int
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                             ^
+  |  exit x
+
+Type error in messyExpr.wacc (13, 41):
+  unexpected int
+  expected bool
+  |
+  |  int x = ((1 + true) * (2 - false)) || 17 ;
+  |                                        ^
+  |  exit x

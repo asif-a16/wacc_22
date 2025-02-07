@@ -1,8 +1,31 @@
-TypeError error (16, 16):
-Expected TInt but got TChar
-TypeError error (25, 16):
-Expected TInt but got TChar
-TypeError error (38, 15):
-Expected TBool but got TString
-TypeError error (0, 0):
-Expected TInt but got TBool
+Type error in obfuscatingReturnsWithWhile.wacc (16, 16):
+  unexpected char
+  expected int
+  |      while true do
+  |        return 'a'
+  |               ^
+  |      done
+
+Type error in obfuscatingReturnsWithWhile.wacc (25, 16):
+  unexpected char
+  expected int
+  |      while false do
+  |        return 'b'
+  |               ^
+  |      done
+
+Type error in obfuscatingReturnsWithWhile.wacc (38, 15):
+  unexpected string
+  expected bool
+  |    while false do
+  |      return !"horse"
+  |              ^
+  |    done;
+
+Type error in obfuscatingReturnsWithWhile.wacc (38, 14):
+  unexpected bool
+  expected int
+  |    while false do
+  |      return !"horse"
+  |             ^
+  |    done;

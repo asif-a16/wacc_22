@@ -1,4 +1,15 @@
-TypeError error (15, 14):
-Expected TInt but got TChar
-TypeError error (17, 16):
-Expected TInt but got TChar
+Type error in mismatchingReturns.wacc (15, 14):
+  unexpected char
+  expected int
+  |    if b then
+  |      return 'c';
+  |             ^
+  |      while true do
+
+Type error in mismatchingReturns.wacc (17, 16):
+  unexpected char
+  expected int
+  |      while true do
+  |        return 'd'
+  |               ^
+  |      done

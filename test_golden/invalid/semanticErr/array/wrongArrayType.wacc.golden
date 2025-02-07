@@ -1,6 +1,23 @@
-TypeError error (13, 32):
-Expected TInt but got TChar
-TypeError error (13, 37):
-Expected TInt but got TChar
-TypeError error (13, 42):
-Expected TInt but got TChar
+Type error in wrongArrayType.wacc (13, 32):
+  unexpected char
+  expected int
+  |begin
+  |  int[] should_be_int_array = ['a', 'b', 'c']
+  |                               ^
+  |end
+
+Type error in wrongArrayType.wacc (13, 37):
+  unexpected char
+  expected int
+  |begin
+  |  int[] should_be_int_array = ['a', 'b', 'c']
+  |                                    ^
+  |end
+
+Type error in wrongArrayType.wacc (13, 42):
+  unexpected char
+  expected int
+  |begin
+  |  int[] should_be_int_array = ['a', 'b', 'c']
+  |                                         ^
+  |end

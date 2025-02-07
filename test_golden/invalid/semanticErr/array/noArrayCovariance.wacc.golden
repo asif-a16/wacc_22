@@ -1,2 +1,7 @@
-TypeError error (14, 18):
-Expected TArray(TString) but got TArray(TArray(TChar))
+Type error in noArrayCovariance.wacc (14, 18):
+  unexpected char[][]
+  expected string[]
+  |  char[][] acs = [] ;
+  |  string[] bad = acs
+  |                 ^
+  |end

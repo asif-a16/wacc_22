@@ -1,2 +1,7 @@
-TypeError error (12, 14):
-Expected TString but got TBool
+Type error in basicTypeErr11.wacc (12, 14):
+  unexpected bool
+  expected string
+  |begin
+  |  string s = true
+  |             ^
+  |end

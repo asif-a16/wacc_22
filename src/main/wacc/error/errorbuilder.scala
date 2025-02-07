@@ -1,0 +1,206 @@
+package wacc.errorbuilder
+
+import parsley.errors.ErrorBuilder
+import parsley.errors.tokenextractors.LexToken
+import parsley.errors.DefaultErrorBuilder
+
+import wacc.error.WaccError
+import wacc.error.WaccError._
+import wacc.error.ErrorContext
+import wacc.frontend.parser.lexer.nonlexeme._
+import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
+
+class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
+class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
+class ScopeErrorBuilder extends WaccErrorBuilder(ScopeError.apply)
+class RedefinitionErrorBuilder extends WaccErrorBuilder(RedefinitionError.apply)
+class FunctionCallErrorBuilder extends WaccErrorBuilder(FunctionCallError.apply)
+class IllegalReturnErrorBuilder extends WaccErrorBuilder(IllegalReturnError.apply)
+
+private abstract class WaccErrorBuilder[T <: WaccError](
+    val make: ((Int, Int), Option[String], String) => T
+) extends ErrorBuilder[List[T]]
+    with LexToken {
+
+  def vanilla(
+      unexpected: Option[String],
+      expected: Option[String],
+      reasons: Seq[String]
+  )(implicit pos: (Int, Int), ctx: ErrorContext): List[T] = {
+    build(
+      pos,
+      ctx.source,
+      vanillaError(unexpected, expected, reasons, createLineInfo)
+    )
+  }
+
+  private val before = DefaultErrorBuilder.NumLinesBefore
+  private val after = DefaultErrorBuilder.NumLinesAfter
+
+  def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo = pos match {
+    case (0, 0) => throw Exception("missing position information")
+    case (line, col) =>
+      lineInfo(
+        ctx.lines(line - 1),
+        ctx.lines.slice(math.max(line - before - 1, 0), line - 1),
+        ctx.lines.slice(line, math.min(line + after, ctx.lines.length)),
+        line,
+        col - 1,
+        1
+      )
+  }
+
+  /** @inheritdoc */
+  override def build(
+      pos: Position,
+      source: Source,
+      lines: ErrorInfoLines
+  ): List[T] = {
+    List(
+      make(
+        pos,
+        source,
+        indentAndUnlines(
+          lines,
+          2
+        )
+      )
+    )
+  }
+
+  def tokens = Seq(
+    integer.map(n => s"integer $n"),
+    ident.map(v => s"identifier $v")
+  ) ++ hardKeywords.map { k =>
+    symbol(k).as(s"keyword $k")
+  } ++ Seq(
+    arrayLiteral.as("array literal"),
+    pairLiteral.as("pair literal"),
+    symbol(" ").as("")
+  ) ++ Seq(
+    symbol("(").as("opening parenthesis"),
+    symbol(")").as("closing parenthesis")
+  )
+
+  private def indentAndUnlines(lines: Iterable[String], indent: Int): String =
+    lines.mkString(" " * indent, "\n" + " " * indent, "")
+
+  /** @inheritdoc */
+  type Position = (Int, Int)
+
+  /** @inheritdoc */
+  type Source = Option[String]
+
+  /** @inheritdoc */
+  type ErrorInfoLines = Seq[String]
+
+  /** @inheritdoc */
+  override def pos(line: Int, col: Int): Position = (line, col)
+
+  /** @inheritdoc */
+  override def source(sourceName: Option[String]): Source = sourceName
+
+  /** @inheritdoc */
+  override def vanillaError(
+      unexpected: UnexpectedLine,
+      expected: ExpectedLine,
+      reasons: Messages,
+      lines: LineInfo
+  ): ErrorInfoLines = {
+    DefaultErrorBuilder.vanillaError(unexpected, expected, reasons, lines)
+  }
+
+  /** @inheritdoc */
+  override def specializedError(
+      msgs: Messages,
+      lines: LineInfo
+  ): ErrorInfoLines = DefaultErrorBuilder.specializedError(msgs, lines)
+
+  /** @inheritdoc */
+  type ExpectedItems = Option[String]
+
+  /** @inheritdoc */
+  type Messages = Seq[Message]
+
+  /** @inheritdoc */
+  override def combineExpectedItems(alts: Set[Item]): ExpectedItems =
+    DefaultErrorBuilder.disjunct(alts)
+
+  /** @inheritdoc */
+  override def combineMessages(alts: Seq[Message]): Messages =
+    DefaultErrorBuilder.combineMessages(alts)
+
+  /** @inheritdoc */
+  type UnexpectedLine = Option[String]
+
+  /** @inheritdoc */
+  type ExpectedLine = Option[String]
+
+  /** @inheritdoc */
+  type Message = String
+
+  /** @inheritdoc */
+  type LineInfo = Seq[String]
+
+  /** @inheritdoc */
+  override def unexpected(item: Option[Item]): UnexpectedLine =
+    DefaultErrorBuilder.unexpected(item)
+
+  /** @inheritdoc */
+  override def expected(alts: ExpectedItems): ExpectedLine =
+    DefaultErrorBuilder.expected(alts)
+
+  /** @inheritdoc */
+  override def reason(reason: String): Message =
+    DefaultErrorBuilder.reason(reason)
+
+  /** @inheritdoc */
+  override def message(msg: String): Message =
+    DefaultErrorBuilder.message(msg)
+
+  /** @inheritdoc */
+  override val numLinesBefore = DefaultErrorBuilder.NumLinesBefore
+
+  /** @inheritdoc */
+  override val numLinesAfter = DefaultErrorBuilder.NumLinesAfter
+
+  /** @inheritdoc */
+  override def lineInfo(
+      line: String,
+      linesBefore: Seq[String],
+      linesAfter: Seq[String],
+      lineNum: Int,
+      errorPointsAt: Int,
+      errorWidth: Int
+  ): LineInfo = {
+    Seq.concat(
+      linesBefore.map('|' +: _),
+      Seq(
+        '|' +: line,
+        '|' +: DefaultErrorBuilder.caretLine(errorPointsAt - 1, errorWidth)
+      ),
+      linesAfter.map('|' +: _)
+    )
+  }
+
+  /** @inheritdoc */
+  type Item = String
+
+  /** @inheritdoc */
+  type Raw = String
+
+  /** @inheritdoc */
+  type Named = String
+
+  /** @inheritdoc */
+  type EndOfInput = String
+
+  /** @inheritdoc */
+  override def raw(item: String): Raw = DefaultErrorBuilder.raw(item)
+
+  /** @inheritdoc */
+  override def named(item: String): Named = DefaultErrorBuilder.named(item)
+
+  /** @inheritdoc */
+  override val endOfInput: EndOfInput = DefaultErrorBuilder.EndOfInput
+}

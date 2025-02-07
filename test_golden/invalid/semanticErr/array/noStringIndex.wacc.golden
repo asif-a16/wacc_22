@@ -1,2 +1,7 @@
-TypeError error (13, 12):
-Expected array type but got TString
+Type error in noStringIndex.wacc (13, 12):
+  unexpected string
+  expected array
+  |  string str = "hello world";
+  |  char x = str[0]
+  |           ^
+  |end

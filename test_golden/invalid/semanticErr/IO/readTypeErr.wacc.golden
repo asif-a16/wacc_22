@@ -1,2 +1,7 @@
-TypeError error (13, 8):
-Expected int or char but got TBool
+Type error in readTypeErr.wacc (13, 8):
+  unexpected bool
+  expected int or char
+  |  bool b = true ;
+  |  read b ; 
+  |       ^
+  |  println b 

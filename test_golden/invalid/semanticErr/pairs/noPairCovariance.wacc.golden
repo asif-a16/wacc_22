@@ -1,2 +1,7 @@
-TypeError error (14, 30):
-Expected TPair(TString,TString) but got TPair(TArray(TChar),TArray(TChar))
+Type error in noPairCovariance.wacc (14, 30):
+  unexpected pair(char[], char[])
+  expected pair(string, string)
+  |  pair(char[], char[]) pcs = null ;
+  |  pair(string, string) bad = pcs
+  |                             ^
+  |end

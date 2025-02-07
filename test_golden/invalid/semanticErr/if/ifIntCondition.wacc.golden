@@ -1,2 +1,7 @@
-TypeError error (0, 0):
-Expected int type but got TBool
+Type error in ifIntCondition.wacc (12, 9):
+  unexpected int
+  expected bool
+  |begin
+  |  if 15 + 6 then 
+  |        ^
+  |    skip 

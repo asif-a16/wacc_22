@@ -1,2 +1,7 @@
-TypeError error (12, 14):
-Expected TString but got TChar
+Type error in basicTypeErr12.wacc (12, 14):
+  unexpected char
+  expected string
+  |begin
+  |  string s = 'h'
+  |             ^
+  |end

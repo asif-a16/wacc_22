@@ -1,2 +1,6 @@
-UndeclaredError error (13, 21):
-Function Ident(fib) has not been declared in this scope
+Scope error in callUndefFunction.wacc (13, 21):
+  function fib has not been declared in this scope
+  |begin
+  |  int result = call fib(5)
+  |                    ^
+  |end

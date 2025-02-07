@@ -1,2 +1,7 @@
-TypeError error (13, 16):
-Expected TInt but got TChar
+Type error in functionBadReturn.wacc (13, 16):
+  unexpected char
+  expected int
+  |	int f() is
+  |		return 'c'
+  |               ^
+  |	end

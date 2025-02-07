@@ -1,2 +1,7 @@
-TypeError error (12, 8):
-Expected TInt but got TChar
+Type error in badCharExit.wacc (12, 8):
+  unexpected char
+  expected int
+  |begin
+  |  exit 'a'
+  |       ^
+  |end

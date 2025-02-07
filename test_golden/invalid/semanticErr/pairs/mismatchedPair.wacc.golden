@@ -1,2 +1,7 @@
-TypeError error (12, 32):
-Expected pair(TInt, TInt) type but got TPair(TChar,TBool)
+Type error in mismatchedPair.wacc (12, 32):
+  unexpected pair(int, int)
+  expected pair(char, bool)
+  |begin
+  |  pair(char, bool) x = newpair(10, 20)
+  |                               ^
+  |end

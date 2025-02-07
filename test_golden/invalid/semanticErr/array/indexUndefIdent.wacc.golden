@@ -1,4 +1,14 @@
-UndeclaredError error (13, 12):
-Array Ident(horse) has not been declared in this scope
-TypeError error (0, 0):
-idk
+Scope error in indexUndefIdent.wacc (13, 12):
+  variable horse has not been declared in this scope
+  |begin
+  |  char c = horse[2]
+  |           ^
+  |end
+
+Type error in indexUndefIdent.wacc (13, 12):
+  unexpected unknown
+  expected 2-dimensional array
+  |begin
+  |  char c = horse[2]
+  |           ^
+  |end

@@ -1,2 +1,7 @@
-TypeError error (12, 12):
-Expected TChar but got TBool
+Type error in basicTypeErr08.wacc (12, 12):
+  unexpected bool
+  expected char
+  |begin
+  |  char c = false
+  |           ^
+  |end

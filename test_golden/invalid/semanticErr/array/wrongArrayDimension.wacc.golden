@@ -1,2 +1,7 @@
-TypeError error (0, 0):
-idk
+Type error in wrongArrayDimension.wacc (13, 3):
+  unexpected int
+  expected 3-dimensional array
+  |begin
+  |  int[] a = [1, 2];
+  |  ^
+  |  int oops = a[1][2][3]

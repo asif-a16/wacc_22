@@ -1,6 +1,23 @@
-TypeError error (0, 0):
-Expected bool type but got TInt
-TypeError error (0, 0):
-Expected int type but got TBool
-TypeError error (12, 21):
-Expected TBool but got TInt
+Type error in exprTypeErr.wacc (12, 18):
+  unexpected bool
+  expected int
+  |begin
+  |  int b = 15 + 6 || 19
+  |                 ^
+  |end
+
+Type error in exprTypeErr.wacc (12, 14):
+  unexpected int
+  expected bool
+  |begin
+  |  int b = 15 + 6 || 19
+  |             ^
+  |end
+
+Type error in exprTypeErr.wacc (12, 21):
+  unexpected int
+  expected bool
+  |begin
+  |  int b = 15 + 6 || 19
+  |                    ^
+  |end

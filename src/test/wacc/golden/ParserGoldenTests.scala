@@ -18,7 +18,7 @@ abstract class ParserGoldenTests(private val name: String)
     it should s"error well for ${test}" in {
       wacc.compile(s"test_integration/$test") match {
         case Failure(x) =>
-          x.map(_.asStr).mkString("\n") should matchGolden(
+          x.map(_.asStr).mkString("\n\n") should matchGolden(
             s"test_golden/${test}.golden"
           )
         case _ => fail("No error message provided.")

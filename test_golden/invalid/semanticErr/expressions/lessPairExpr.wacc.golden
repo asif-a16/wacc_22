@@ -1,2 +1,15 @@
-TypeError error (0, 0):
-Expected int or char but got TPair(TInt,TInt)
+Type error in lessPairExpr.wacc (16, 11):
+  unexpected pair(int, int)
+  expected int or char
+  |  println y;
+  |  println x < y
+  |          ^
+  |end
+
+Type error in lessPairExpr.wacc (16, 15):
+  unexpected pair(int, int)
+  expected int or char
+  |  println y;
+  |  println x < y
+  |              ^
+  |end

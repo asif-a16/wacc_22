@@ -1,2 +1,7 @@
-RedefinitonError error (13, 7):
-Redefinition error of Ident(x) with symbol table (Map(Ident(x) -> Variable(TInt)),Map())
+Redefiniton error in doubleDeclare.wacc (13, 7):
+  illegal redefinition of variable x
+  previously declared (in this scope) on line 12
+  |  int x = 10 ;
+  |  int x = 20
+  |      ^
+  |end

@@ -1,2 +1,7 @@
-TypeError error (12, 19):
-Expected pair(TInt, TInt) type but got TInt
+Type error in badPairAssign.wacc (12, 19):
+  unexpected pair(int, int)
+  expected int
+  |begin
+  |  int x = newpair(10, 20)
+  |                  ^
+  |end

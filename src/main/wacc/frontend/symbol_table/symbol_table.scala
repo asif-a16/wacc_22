@@ -1,58 +1,60 @@
 package wacc.frontend.symbol
 
 import wacc.frontend.ast._
-import wacc.error.WaccError
-import wacc.error.Errors
-import wacc.error.Errorable
-import wacc.error.WaccError.RedefinitionError
+import wacc.error._
+import wacc.error.RedefinitionError
 
 object symbol_table {
-  def symbol(original: Errorable[ParseTree]): Errorable[AST] = {
-    // First collect all function definitions
-    val funcTable = original.t.funcs.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
+  def symbol(
+      ctx: ErrorContext
+  )(original: Errorable[ParseTree]): Errorable[AST] = {
+    implicit val errorContext: ErrorContext = ctx
+    val funcTable = collectFunctionDefinitions(original)
+    val funcSymbolTables = processFunctionBodies(original, funcTable)
+    val mainSymbolTable = createSymbolTable(
+      original.t.stmts,
+      (Map.empty[Ident, Symbol.Variable], funcTable),
+      original.errors
+    )
+    Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
+  }
+
+  private def collectFunctionDefinitions(
+      original: Errorable[ParseTree]
+  )(implicit ctx: ErrorContext): Map[Ident, Symbol.Function] = {
+    original.t.funcs.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
       if (acc.contains(f.ident)) {
-        original.errors += RedefinitionError(
-          f.ident.pos,
-          None,
-          s"Redefinition error of function ${f.ident}"
-        )
+        original.errors ++= RedefinitionError.basic(f.ident, acc.keySet.filter(_ == f.ident).toList(0), false)
         acc
       } else {
         acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
       }
     }
+  }
 
-    // Then process function bodies with complete funcTable
-    val funcSymbolTables = original.t.funcs.map { f =>
+  private def processFunctionBodies(
+      original: Errorable[ParseTree],
+      funcTable: Map[Ident, Symbol.Function]
+  )(implicit ctx: ErrorContext): List[Func[SymbolTabled]] = {
+    original.t.funcs.map { f =>
       val scope = createSymbolTable(
         f.stmts,
         (
           f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
             if (acc.contains(param.ident)) {
-              original.errors += RedefinitionError(
-                param.ident.pos,
-                None,
-                s"Redefinition error of parameter ${param.ident}"
-              )
+              original.errors ++= RedefinitionError.basic(param.ident, acc.keySet.filter(_ == param.ident).toList(0), true)
               acc
             } else {
               acc + (param.ident -> Symbol.Variable(param.t))
             }
           },
-          funcTable // Use complete funcTable here
+          funcTable
         ),
         original.errors,
         f.params.map(_.ident)
       )
       Func(f.t, f.ident, f.params, scope)(f.pos)
     }
-
-    val mainSymbolTable = createSymbolTable(
-      original.t.stmts,
-      (Map.empty[Ident, Symbol.Variable], funcTable), // Use complete funcTable here
-      original.errors
-    )
-    Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
 
   def createSymbolTable(
@@ -60,7 +62,7 @@ object symbol_table {
       parentSymbolTable: SymbolTable,
       errors: Errors,
       params: List[Ident] = Nil
-  ): SymbolTabled = {
+  )(implicit ctx: ErrorContext): SymbolTabled = {
 
     // @annotation.tailrec
     def process(
@@ -73,14 +75,14 @@ object symbol_table {
         stmt match {
           case Stmt.Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
-              errors += RedefinitionError(
-                ident.pos,
-                None,
-                s"Redefinition error of $ident with symbol table $currentSymbolTable"
-              )
+              errors ++= RedefinitionError.basic(ident, currentSymbolTable._1.keySet.filter(_ == ident).toList(0), true)
               process(rest, currentSymbolTable, scopedStmts) <+> stmt
-            } else if (parentSymbolTable._1.contains(ident) || params.contains(ident)) {
-              val newTable = currentSymbolTable `merge` parentSymbolTable + (ident -> Symbol.Variable(t))
+            } else if (
+              parentSymbolTable._1.contains(ident) || params.contains(ident)
+            ) {
+              val newTable =
+                currentSymbolTable `merge` parentSymbolTable + (ident -> Symbol
+                  .Variable(t))
               val newscoped = createSymbolTable(rest, newTable, errors) <+> stmt
               val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
               SymbolTabled(newstmt :: Nil, currentSymbolTable)

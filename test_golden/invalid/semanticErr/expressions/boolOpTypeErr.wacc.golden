@@ -1,4 +1,15 @@
-TypeError error (12, 12):
-Expected TBool but got TInt
-TypeError error (12, 17):
-Expected TBool but got TInt
+Type error in boolOpTypeErr.wacc (12, 12):
+  unexpected int
+  expected bool
+  |begin
+  |  bool b = 1 || 1
+  |           ^
+  |end
+
+Type error in boolOpTypeErr.wacc (12, 17):
+  unexpected int
+  expected bool
+  |begin
+  |  bool b = 1 || 1
+  |                ^
+  |end
