@@ -64,12 +64,8 @@ object error {
         extends SemanticError("Scope", src, pos, error)
     case class FunctionCallError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Function call", src, pos, error)
-
-    // TODO: Are these needed?
-    case class IllegalReturn(pos: Pos, src: Option[String], error: String)
+    case class IllegalReturnError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
-    case class AssignmentError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("Assignment", src, pos, error)
   }
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
@@ -188,6 +184,16 @@ object error {
         s"unexpected $got arguments",
         s"expected $want arguments"
       )
+    )(pos)
+  }
+
+  object IllegalReturnError {
+    var b = IllegalReturnErrorBuilder()
+
+    def basic(pos: Pos)(implicit ctx: ErrorContext) = b.vanilla(
+      None,
+      None,
+      Seq("return outside of function is not allowed")
     )(pos)
   }
 }

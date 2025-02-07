@@ -1,11 +1,27 @@
-Illegal return error (14, 12):
-Return statement outside of function
+Illegal return error in returnsInMain.wacc (14, 5):
+  return outside of function is not allowed
+  |  while true do
+  |    return 3
+  |    ^
+  |  done;
 
-Illegal return error (18, 12):
-Return statement outside of function
+Illegal return error in returnsInMain.wacc (18, 5):
+  return outside of function is not allowed
+  |  if true then
+  |    return 4
+  |    ^
+  |  else
 
-Illegal return error (20, 12):
-Return statement outside of function
+Illegal return error in returnsInMain.wacc (20, 5):
+  return outside of function is not allowed
+  |  else
+  |    return 5
+  |    ^
+  |  fi;
 
-Illegal return error (24, 12):
-Return statement outside of function
+Illegal return error in returnsInMain.wacc (24, 5):
+  return outside of function is not allowed
+  |  begin
+  |    return 6
+  |    ^
+  |  end

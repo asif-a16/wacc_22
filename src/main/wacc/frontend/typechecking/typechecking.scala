@@ -10,6 +10,7 @@ import wacc.error.WaccError._
 import wacc.error.TypeError
 import wacc.error.ScopeError
 import wacc.error.FunctionCallError
+import wacc.error.IllegalReturnError
 
 object typechecking {
   case class TypecheckContext(
@@ -110,12 +111,7 @@ object typechecking {
       case Stmt.Return(e: Expr) =>
         ctx.ret match {
           case Some(f) => assertType(e, f)
-          case None =>
-            ctx.errors += IllegalReturn(
-              e.pos,
-              None,
-              "Return statement outside of function"
-            )
+          case None => ctx.errors ++= IllegalReturnError.basic(stmt.pos)
         }
       case Stmt.While(e, stmts) =>
         assertType(e, TBool())
