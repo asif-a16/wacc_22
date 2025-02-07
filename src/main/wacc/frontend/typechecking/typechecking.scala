@@ -2,7 +2,8 @@ package wacc.frontend
 
 import wacc.frontend.ast._
 import wacc.frontend.ast.Type._
-import wacc.frontend.ast.Stmt
+import wacc.frontend.ast.Stmt._
+import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.SymbolTabled
 
 import wacc.error._

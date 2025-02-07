@@ -5,6 +5,7 @@ import parsley.errors.ErrorBuilder
 import scala.collection.mutable.Builder
 import wacc.errorbuilder._
 import wacc.frontend.ast._
+import wacc.frontend.ast.Type._
 
 object error {
 

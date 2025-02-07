@@ -14,10 +14,10 @@ import parsley.errors.VanillaGen.NamedItem
 
 import wacc.frontend.parser.lexer.{integer, identifier, char, string, fully}
 import wacc.frontend.parser.lexer.implicits.implicitSymbol
-import wacc.frontend.ast.*
-import wacc.frontend.ast.Expr.*
-import wacc.frontend.ast.Stmt.*
-import wacc.frontend.ast.Type.*
+import wacc.frontend.ast._
+import wacc.frontend.ast.Stmt._
+import wacc.frontend.ast.Expr._
+import wacc.frontend.ast.Type._
 
 import wacc.error.WaccError
 import wacc.error.WaccError.IOError
