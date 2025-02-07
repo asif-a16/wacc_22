@@ -186,8 +186,6 @@ object ast {
     // "Reduces to"
     def ~~>(t: Type): Boolean = (t == TUnknown) || (this match {
       case TArray(tarr) =>
-        // if (tarr == TChar && t == TString)
-        //   return true
         t match {
           case TArray(tarr_) => tarr ~~> tarr_
           case TUnknown      => true

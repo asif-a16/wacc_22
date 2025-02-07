@@ -11,7 +11,8 @@ object lexer {
   private def isValidChar(char: Int) =
     char >= ' ' && char != '\'' && char != '\"' && char != '\\'
 
-  private val unaryOperators = Set("!", "-", "len", "ord", "chr")
+  private val unaryOperators = Set("!", "-")
+  private val unaryKeywords = Set("len", "ord", "chr")
   private val binaryOperators = Set(
     "&&",
     "||",
@@ -27,6 +28,36 @@ object lexer {
     "/",
     "%"
   )
+  private val genericKeywords = Set(
+    "begin",
+    "end",
+    "skip",
+    "read",
+    "free",
+    "return",
+    "exit",
+    "print",
+    "println",
+    "if",
+    "then",
+    "else",
+    "fi",
+    "while",
+    "do",
+    "done",
+    "newpair",
+    "call",
+    "fst",
+    "snd",
+    "null",
+    "int",
+    "bool",
+    "char",
+    "string",
+    "pair",
+    "true",
+    "false"
+  )
 
   private val desc = LexicalDesc.plain.copy(
     nameDesc = NameDesc.plain.copy(
@@ -40,36 +71,7 @@ object lexer {
     ),
     symbolDesc = SymbolDesc.plain.copy(
       hardOperators = unaryOperators ++ binaryOperators,
-      hardKeywords = Set(
-        "begin",
-        "end",
-        "skip",
-        "read",
-        "free",
-        "return",
-        "exit",
-        "print",
-        "println",
-        "if",
-        "then",
-        "else",
-        "fi",
-        "while",
-        "do",
-        "done",
-        "newpair",
-        "call",
-        "fst",
-        "snd",
-        "null",
-        "int",
-        "bool",
-        "char",
-        "string",
-        "pair",
-        "true",
-        "false"
-      )
+      hardKeywords = genericKeywords ++ unaryKeywords
     ),
     textDesc = TextDesc.plain.copy(
       escapeSequences = EscapeDesc.plain.copy(
@@ -91,7 +93,7 @@ object lexer {
   )
   private val errorConfig = new ErrorConfig {
     override def labelSymbol: Map[String, LabelWithExplainConfig] =
-      unaryOperators.map(_ -> Label("unary operator")).toMap ++
+      (unaryKeywords ++ unaryOperators).map(_ -> Label("unary operator")).toMap ++
         binaryOperators.map(_ -> Label("binary operator")).toMap
 
     override def labelIntegerSignedDecimal: LabelWithExplainConfig = Label(
