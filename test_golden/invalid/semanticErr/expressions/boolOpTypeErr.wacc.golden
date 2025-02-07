@@ -5,6 +5,7 @@ Type error in boolOpTypeErr.wacc (12, 12):
   |  bool b = 1 || 1
   |           ^
   |end
+
 Type error in boolOpTypeErr.wacc (12, 17):
   unexpected int
   expected bool

@@ -5,6 +5,7 @@ Type error in obfuscatingReturnsWithWhile.wacc (16, 16):
   |        return 'a'
   |               ^
   |      done
+
 Type error in obfuscatingReturnsWithWhile.wacc (25, 16):
   unexpected char
   expected int
@@ -12,6 +13,7 @@ Type error in obfuscatingReturnsWithWhile.wacc (25, 16):
   |        return 'b'
   |               ^
   |      done
+
 Type error in obfuscatingReturnsWithWhile.wacc (38, 15):
   unexpected string
   expected bool
@@ -19,6 +21,7 @@ Type error in obfuscatingReturnsWithWhile.wacc (38, 15):
   |      return !"horse"
   |              ^
   |    done;
+
 Type error in obfuscatingReturnsWithWhile.wacc (38, 14):
   unexpected bool
   expected int

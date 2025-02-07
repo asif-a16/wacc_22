@@ -5,6 +5,7 @@ Type error in wrongArrayType.wacc (13, 32):
   |  int[] should_be_int_array = ['a', 'b', 'c']
   |                               ^
   |end
+
 Type error in wrongArrayType.wacc (13, 37):
   unexpected char
   expected int
@@ -12,6 +13,7 @@ Type error in wrongArrayType.wacc (13, 37):
   |  int[] should_be_int_array = ['a', 'b', 'c']
   |                                    ^
   |end
+
 Type error in wrongArrayType.wacc (13, 42):
   unexpected char
   expected int

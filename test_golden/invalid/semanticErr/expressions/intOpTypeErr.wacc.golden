@@ -5,6 +5,7 @@ Type error in intOpTypeErr.wacc (12, 11):
   |  int x = true + false
   |          ^
   |end
+
 Type error in intOpTypeErr.wacc (12, 18):
   unexpected bool
   expected int

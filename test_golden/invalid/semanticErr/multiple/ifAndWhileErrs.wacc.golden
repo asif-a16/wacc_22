@@ -4,6 +4,7 @@ Scope error in ifAndWhileErrs.wacc (12, 9):
   |  while tru do
   |        ^
   |    if 15 + 6 then 
+
 Type error in ifAndWhileErrs.wacc (13, 11):
   unexpected int
   expected bool

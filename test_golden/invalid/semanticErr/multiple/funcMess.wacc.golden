@@ -6,6 +6,7 @@ Scope error in funcMess.wacc (13, 5):
   |    x = -1 ;
   |    ^
   |    return "done"
+
 Type error in funcMess.wacc (14, 12):
   unexpected string
   expected int
@@ -13,6 +14,7 @@ Type error in funcMess.wacc (14, 12):
   |    return "done"
   |           ^
   |  end
+
 Type error in funcMess.wacc (18, 18):
   unexpected int
   expected bool

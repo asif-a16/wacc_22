@@ -5,6 +5,7 @@ Type error in functionSwapArgs.wacc (15, 20):
   |	int x = call f(true,1);
   |                   ^
   |	println x
+
 Type error in functionSwapArgs.wacc (15, 25):
   unexpected int
   expected bool

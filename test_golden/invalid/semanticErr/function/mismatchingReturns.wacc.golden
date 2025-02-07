@@ -5,6 +5,7 @@ Type error in mismatchingReturns.wacc (15, 14):
   |      return 'c';
   |             ^
   |      while true do
+
 Type error in mismatchingReturns.wacc (17, 16):
   unexpected char
   expected int

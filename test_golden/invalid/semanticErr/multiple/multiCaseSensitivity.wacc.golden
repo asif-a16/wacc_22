@@ -6,6 +6,7 @@ Scope error in multiCaseSensitivity.wacc (13, 11):
   |  println NUMBER ;
   |          ^
   |
+
 Scope error in multiCaseSensitivity.wacc (16, 11):
   variable index has not been declared in this scope
   relevant in-scope variables include:
@@ -15,6 +16,7 @@ Scope error in multiCaseSensitivity.wacc (16, 11):
   |  println index ;
   |          ^
   |
+
 Scope error in multiCaseSensitivity.wacc (19, 11):
   variable MIxED has not been declared in this scope
   relevant in-scope variables include:

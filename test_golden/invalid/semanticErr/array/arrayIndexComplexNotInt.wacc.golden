@@ -5,6 +5,7 @@ Type error in arrayIndexComplexNotInt.wacc (14, 17):
   |  int b = a[1 - "horse"];
   |                ^
   |  int c = a[!false]
+
 Type error in arrayIndexComplexNotInt.wacc (15, 13):
   unexpected bool
   expected int

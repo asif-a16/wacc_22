@@ -4,6 +4,7 @@ Scope error in indexUndefIdent.wacc (13, 12):
   |  char c = horse[2]
   |           ^
   |end
+
 Type error in indexUndefIdent.wacc (13, 12):
   unexpected unknown
   expected 2-dimensional array
