@@ -7,12 +7,21 @@ import parsley.token.errors.*
 
 object lexer {
 
-  // Function used to exclude invalid characters from the lexer
+  /** The set of all unary operators.
+    */
   private def isValidChar(char: Int) =
     char >= ' ' && char != '\'' && char != '\"' && char != '\\'
 
+  /** The set of all unary operators.
+    */
   private val unaryOperators = Set("!", "-")
+
+  /** The set of all unary keywords. (These are also operators, but we will
+    * parse them differently.
+    */
   private val unaryKeywords = Set("len", "ord", "chr")
+
+  /* The set of all binary operators. */
   private val binaryOperators = Set(
     "&&",
     "||",
@@ -28,6 +37,8 @@ object lexer {
     "/",
     "%"
   )
+
+  /* The set of all generic keywords. */
   private val genericKeywords = Set(
     "begin",
     "end",
@@ -59,6 +70,7 @@ object lexer {
     "false"
   )
 
+  /* The lexical description for the WACC language. */
   private val desc = LexicalDesc.plain.copy(
     nameDesc = NameDesc.plain.copy(
       // Variable name must start with a letter or an underscore
@@ -67,9 +79,11 @@ object lexer {
       identifierLetter = Basic(c => c.isLetterOrDigit || c == '_')
     ),
     spaceDesc = SpaceDesc.plain.copy(
+      // Commens start with a #
       lineCommentStart = "#"
     ),
     symbolDesc = SymbolDesc.plain.copy(
+      // Here we define the operators and keywords that are valid in WACC
       hardOperators = unaryOperators ++ binaryOperators,
       hardKeywords = genericKeywords ++ unaryKeywords
     ),
@@ -91,15 +105,23 @@ object lexer {
       graphicCharacter = Unicode(isValidChar)
     )
   )
+
+  /* The error configuration for the lexer. */
   private val errorConfig = new ErrorConfig {
+
+    /* Provide a label for each symbol. */
     override def labelSymbol: Map[String, LabelWithExplainConfig] =
-      (unaryKeywords ++ unaryOperators).map(_ -> Label("unary operator")).toMap ++
+      (unaryKeywords ++ unaryOperators)
+        .map(_ -> Label("unary operator"))
+        .toMap ++
         binaryOperators.map(_ -> Label("binary operator")).toMap
 
+    /* Provide a custom label for integer literals. */
     override def labelIntegerSignedDecimal: LabelWithExplainConfig = Label(
       "integer"
     )
 
+    /* Provide a error message out of bounds for integer literals. */
     override def filterIntegerOutOfBounds(
         min: BigInt,
         max: BigInt,
@@ -112,38 +134,53 @@ object lexer {
       })
     }
 
+    /* Provide a custom label for invalid escape characters. */
     override def labelEscapeEnd: LabelWithExplainConfig = LabelAndReason(
       "valid escape sequences are: \\', \\\", \\\\, \\0, \\b, \\t, \\n, \\f, \\r",
       "end of escape sequence"
     )
 
-    override def verifiedCharBadCharsUsedInLiteral: VerifiedBadChars = BadCharsReason(Map(
-      '"'.toInt -> "double quote must be escaped as `\\\"`",
-      '\''.toInt -> "single quote must be escaped as `\\'`",
-      '\\'.toInt -> "backslash must be escaped as `\\\\`"
-    ))
+    override def verifiedCharBadCharsUsedInLiteral: VerifiedBadChars =
+      BadCharsReason(
+        Map(
+          '"'.toInt -> "double quote must be escaped as `\\\"`",
+          '\''.toInt -> "single quote must be escaped as `\\'`",
+          '\\'.toInt -> "backslash must be escaped as `\\\\`"
+        )
+      )
 
+    /* Some custom labels for literals. */
     override def labelIntegerNumberEnd: LabelConfig = Label("end of integer")
-    override def labelCharAsciiEnd: LabelConfig = Label("end of character literal")
-    override def labelStringAsciiEnd(multi: Boolean, raw: Boolean): LabelConfig = Label("end of string literal")
+    override def labelCharAsciiEnd: LabelConfig = Label(
+      "end of character literal"
+    )
+    override def labelStringAsciiEnd(
+        multi: Boolean,
+        raw: Boolean
+    ): LabelConfig = Label("end of string literal")
     override def labelStringCharacter: LabelConfig = Hidden
   }
 
   private val lexer = Lexer(desc, errorConfig)
 
-  // Integers are 32 bit signed integers
+  /** Parses an integer.
+    */
   val integer = lexer.lexeme.integer.decimal32
 
-  // Any ASCII character, applying the isValidChar function
+  /** Parses a character.
+    */
   val char = lexer.lexeme.character.ascii
 
-  // A string of ASCII characters, applying the isValidChar function
+  /** Parses a string.
+    */
   val string = lexer.lexeme.string.ascii
 
-  // Variable names
+  /** Parses an identifier.
+    */
   val identifier = lexer.lexeme.names.identifier
 
-  // Implicit symbols
+  /** Implicit symbols.
+    */
   val implicits = lexer.lexeme.symbol.implicits
 
   object nonlexeme {
@@ -153,6 +190,11 @@ object lexer {
     val hardKeywords = desc.symbolDesc.hardKeywords
   }
 
-  // Helper function to expose the fully method of the lexer
+  /** Helper function to expose the fully method of the lexer.
+    * @param p
+    *   The parser to apply.
+    * @return
+    *   The resulting parser.
+    */
   def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
 }

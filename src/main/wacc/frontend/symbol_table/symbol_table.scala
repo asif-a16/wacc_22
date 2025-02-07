@@ -9,6 +9,15 @@ import wacc.frontend.ast.Stmt._
 import wacc.frontend.ast.Expr._
 
 object symbol_table {
+
+  /** Creates the symbol table for the given parse tree.
+    * @param ctx
+    *   The error context.
+    * @param original
+    *   The parse tree.
+    * @return
+    *   The AST with the symbol table.
+    */
   def symbol(
       ctx: ErrorContext
   )(original: Errorable[ParseTree]): Errorable[AST] = {
@@ -23,6 +32,14 @@ object symbol_table {
     Errorable(Program(funcSymbolTables, mainSymbolTable), original.errors)
   }
 
+  /** Collects the function definitions from the given parse tree.
+    * @param original
+    *   The parse tree.
+    * @param ctx
+    *   The error context.
+    * @return
+    *   The function table.
+    */
   private def collectFunctionDefinitions(
       original: Errorable[ParseTree]
   )(implicit ctx: ErrorContext): Map[Ident, Symbol.Function] = {
@@ -36,6 +53,17 @@ object symbol_table {
     }
   }
 
+  /** Processes the function bodies and creates the symbol tables for each
+    * function.
+    * @param original
+    *   The parse tree.
+    * @param funcTable
+    *   The function table.
+    * @param ctx
+    *   The error context.
+    * @return
+    *   The list of functions with their symbol tables.
+    */
   private def processFunctionBodies(
       original: Errorable[ParseTree],
       funcTable: Map[Ident, Symbol.Function]
@@ -61,6 +89,20 @@ object symbol_table {
     }
   }
 
+  /** Creates the symbol table for the given list of statements.
+    * @param originalStatements
+    *   The list of statements.
+    * @param parentSymbolTable
+    *   The parent symbol table.
+    * @param errors
+    *   The list of errors.
+    * @param params
+    *   The list of parameters.
+    * @param ctx
+    *   The error context.
+    * @return
+    *   The symbol table.
+    */
   def createSymbolTable(
       originalStatements: List[Stmt[Raw]],
       parentSymbolTable: SymbolTable,
@@ -68,7 +110,16 @@ object symbol_table {
       params: List[Ident] = Nil
   )(implicit ctx: ErrorContext): SymbolTabled = {
 
-    // @annotation.tailrec
+    /** Processes the given list of statements and creates the symbol table.
+      * @param stmts
+      *   The list of statements.
+      * @param currentSymbolTable
+      *   The current symbol table.
+      * @param scopedStmts
+      *   The scoped statements.
+      * @return
+      *   The symbol table.
+      */
     def process(
         stmts: List[Stmt[Raw]],
         currentSymbolTable: SymbolTable,
