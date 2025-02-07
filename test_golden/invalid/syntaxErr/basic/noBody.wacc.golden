@@ -1,7 +1,6 @@
 Syntax error in noBody.wacc (11, 7):
-  unexpected keyword end
-  expected begin, bool, char, exit, free, fst, identifier, if, int, pair, print, println, read, return, skip, snd, string, or while
+  empty main program body
   |
   |begin end
-  |      ^^^
+  |      
   |

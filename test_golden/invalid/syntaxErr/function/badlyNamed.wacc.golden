@@ -1,7 +1,7 @@
-Syntax error in badlyNamed.wacc (12, 7):
-  unexpected "("
-  expected array index or assignment
+Syntax error in badlyNamed.wacc (12, 3):
+  unexpected identifier intf
+  function definition missing type
   |begin
   |  intf() is
-  |      ^
+  |  ^^^^
   |    return 42

@@ -1,7 +1,7 @@
-Syntax error in thisIsNotC.wacc (12, 8):
-  unexpected "("
-  expected assignment
+Syntax error in thisIsNotC.wacc (12, 13):
+  unexpected "*"
+  pointers are not supported in WACC
   |begin
   |  int f(int *x) is 
-  |       ^
+  |            ^
   |    *x = *x + 1;

@@ -2,9 +2,11 @@ package wacc
 
 import parsley.errors.ErrorBuilder
 import parsley.errors.DefaultErrorBuilder
-import parsley.errors.tokenextractors.TillNextWhitespace
 
 import scala.collection.mutable.Builder
+import parsley.errors.tokenextractors.LexToken
+import wacc.frontend.parser.lexer.nonlexeme._
+import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
 
 object error {
 
@@ -41,18 +43,21 @@ object error {
         extends WaccError("Syntax", 100, src, Some(pos), error)
     case class IOError(error: String)
         extends WaccError("IO", 300, None, None, error)
-    case class RedefinitionError(pos: Position, src: Option[String], error: String)
-      extends SemanticError("RedefinitonError", src, pos, error)
-  } 
+    case class RedefinitionError(
+        pos: Position,
+        src: Option[String],
+        error: String
+    ) extends SemanticError("RedefinitonError", src, pos, error)
+  }
 
   implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
     ErrorReport()
 
   class ErrorReport
       extends ErrorBuilder[List[WaccError.SyntaxError]]
-      with TillNextWhitespace {
+      with LexToken {
 
-    override val trimToParserDemand = true
+    // override val trimToParserDemand = true
 
     /** @inheritdoc */
     override def build(
@@ -71,6 +76,20 @@ object error {
         )
       )
     }
+
+    def tokens = Seq(
+      integer.map(n => s"integer $n"),
+      ident.map(v => s"identifier $v")
+    ) ++ hardKeywords.map { k =>
+      symbol(k).as(s"keyword $k")
+    } ++ Seq(
+      arrayLiteral.as("array literal"),
+      pairLiteral.as("pair literal"),
+      symbol(" ").as("")
+    ) ++ Seq(
+      symbol("(").as("opening parenthesis"),
+      symbol(")").as("closing parenthesis")
+    )
 
     private def indentAndUnlines(lines: Iterable[String], indent: Int): String =
       lines.mkString(" " * indent, "\n" + " " * indent, "")

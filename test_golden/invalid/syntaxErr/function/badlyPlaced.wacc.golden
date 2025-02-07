@@ -1,6 +1,7 @@
 Syntax error in badlyPlaced.wacc (11, 1):
-  unexpected "int"
+  unexpected keyword int
   expected begin
+  all programs must start with `begin`
   |
   |int foo() is
   |^^^

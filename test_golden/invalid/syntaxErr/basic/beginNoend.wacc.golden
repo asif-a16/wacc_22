@@ -1,6 +1,5 @@
 Syntax error in beginNoend.wacc (12, 1):
-  unexpected end of input
-  expected ";" or end
+  a scope, function or the main body is unclosed
   |begin skip
   |
-  |^
+  |
