@@ -69,7 +69,7 @@ object symbol_table {
       funcTable: Map[Ident, Symbol.Function]
   )(implicit ctx: ErrorContext): List[Func[SymbolTabled]] = {
     original.t.funcs.map { f =>
-      val scope = createSymbolTable(
+      val table = createSymbolTable(
         f.stmts,
         (
           f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
@@ -85,7 +85,7 @@ object symbol_table {
         original.errors,
         f.params.map(_.ident)
       )
-      Func(f.t, f.ident, f.params, scope)(f.pos)
+      Func(f.t, f.ident, f.params, table)(f.pos)
     }
   }
 
@@ -115,15 +115,15 @@ object symbol_table {
       *   The list of statements.
       * @param currentSymbolTable
       *   The current symbol table.
-      * @param scopedStmts
-      *   The scoped statements.
+      * @param tabledStmts
+      *   The tabled statements.
       * @return
       *   The symbol table.
       */
     def process(
         stmts: List[Stmt[Raw]],
         currentSymbolTable: SymbolTable,
-        scopedStmts: SymbolTabled
+        tabledStmts: SymbolTabled
     ): SymbolTabled = stmts match {
       case Nil => SymbolTabled(Nil, currentSymbolTable)
       case stmt :: rest =>
@@ -131,21 +131,21 @@ object symbol_table {
           case Stmt.Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
               errors ++= RedefinitionError.basic(ident, currentSymbolTable._1.keySet.filter(_ == ident).toList(0), true)
-              process(rest, currentSymbolTable, scopedStmts) <+> stmt
+              process(rest, currentSymbolTable, tabledStmts) <+> stmt
             } else if (
               parentSymbolTable._1.contains(ident) || params.contains(ident)
             ) {
               val newTable =
                 currentSymbolTable `merge` parentSymbolTable + (ident -> Symbol
                   .Variable(t))
-              val newscoped = createSymbolTable(rest, newTable, errors) <+> stmt
-              val newstmt = Stmt.Begin[SymbolTabled](newscoped)(newscoped.pos)
+              val newtabled = createSymbolTable(rest, newTable, errors) <+> stmt
+              val newstmt = Stmt.Begin[SymbolTabled](newtabled)(newtabled.pos)
               SymbolTabled(newstmt :: Nil, currentSymbolTable)
             } else {
               process(
                 rest,
                 currentSymbolTable + (ident -> Symbol.Variable(t)),
-                scopedStmts
+                tabledStmts
               ) <+> stmt
             }
 
@@ -157,7 +157,7 @@ object symbol_table {
                 errors
               )
             )(stmt.pos)
-            process(rest, currentSymbolTable, scopedStmts) <+> newstmt
+            process(rest, currentSymbolTable, tabledStmts) <+> newstmt
 
           case Stmt.While(e: Expr, sub: Raw) =>
             val newstmt = Stmt.While(
@@ -168,20 +168,20 @@ object symbol_table {
                 errors
               )
             )(stmt.pos)
-            process(rest, currentSymbolTable, scopedStmts) <+> newstmt
+            process(rest, currentSymbolTable, tabledStmts) <+> newstmt
 
           case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
-            val scope = parentSymbolTable `merge` currentSymbolTable
-            val thenSymbolTable = createSymbolTable(x1, scope, errors)
-            val elseSymbolTable = createSymbolTable(x2, scope, errors)
-            process(rest, currentSymbolTable, scopedStmts) <+> Stmt.If(
+            val table = parentSymbolTable `merge` currentSymbolTable
+            val thenSymbolTable = createSymbolTable(x1, table, errors)
+            val elseSymbolTable = createSymbolTable(x2, table, errors)
+            process(rest, currentSymbolTable, tabledStmts) <+> Stmt.If(
               e,
               thenSymbolTable,
               elseSymbolTable
             )(stmt.pos)
 
           case _ =>
-            process(rest, currentSymbolTable, scopedStmts) <+> stmt
+            process(rest, currentSymbolTable, tabledStmts) <+> stmt
         }
     }
 
@@ -190,7 +190,7 @@ object symbol_table {
       (Map.empty, Map.empty),
       SymbolTabled(Nil, (Map.empty, Map.empty))
     )
-    SymbolTabled(res.stmts, parentSymbolTable `merge` res.scope)
+    SymbolTabled(res.stmts, parentSymbolTable `merge` res.table)
   }
 
 }

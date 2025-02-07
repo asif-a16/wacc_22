@@ -104,12 +104,12 @@ object ast {
   /** Represents an AST node with a symbol table.
     * @param stmts
     *   The list of statements in the node.
-    * @param scope
+    * @param table
     *   The symbol table of the node.
     */
   case class SymbolTabled(
       stmts: List[Stmt.Stmt[SymbolTabled]],
-      scope: SymbolTable
+      table: SymbolTable
   ) extends SymbolTableable {
     type StmtType = SymbolTabled
 
@@ -120,7 +120,7 @@ object ast {
       *   The updated node.
       */
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
-      SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, scope)
+      SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, table)
   }
 
   /** Represents an identifier in the AST.

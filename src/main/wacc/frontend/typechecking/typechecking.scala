@@ -40,9 +40,9 @@ object typechecking {
   def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
     implicit val errCtx: ErrorContext = err
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(TypeCtx(ast.errors, f.stmts.scope, Some(f.t)))
+      checkStmts(f.stmts)(TypeCtx(ast.errors, f.stmts.table, Some(f.t)))
     )
-    checkStmts(ast.t.stmts)(TypeCtx(ast.errors, ast.t.stmts.scope))
+    checkStmts(ast.t.stmts)(TypeCtx(ast.errors, ast.t.stmts.table))
     ast
   }
 
@@ -57,7 +57,7 @@ object typechecking {
   def checkStmts(
       stmts: SymbolTabled
   )(implicit ctx: TypeCtx, err: ErrorContext) = {
-    stmts.stmts.foreach(checkStmt(_, TypeCtx(ctx.errors, stmts.scope, ctx.ret)))
+    stmts.stmts.foreach(checkStmt(_, TypeCtx(ctx.errors, stmts.table, ctx.ret)))
   }
 
   /** Type checks the given statement.
