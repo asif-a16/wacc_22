@@ -10,18 +10,68 @@ import wacc.error.ErrorContext
 import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
 
+/** Builds syntax errors for the WACC language.
+  * @See
+  *   [[SyntaxError]]
+  */
 class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
-class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
-class ScopeErrorBuilder extends WaccErrorBuilder(ScopeError.apply)
-class RedefinitionErrorBuilder extends WaccErrorBuilder(RedefinitionError.apply)
-class FunctionCallErrorBuilder extends WaccErrorBuilder(FunctionCallError.apply)
-class IllegalReturnErrorBuilder extends WaccErrorBuilder(IllegalReturnError.apply)
 
+/** Builds type errors for the WACC language.
+  * @See
+  *   [[TypeError]]
+  */
+class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
+
+/** Builds scope errors for the WACC language.
+  * @See
+  *   [[ScopeError]]
+  */
+class ScopeErrorBuilder extends WaccErrorBuilder(ScopeError.apply)
+
+/** Builds redefinition errors for the WACC language.
+  * @See
+  *   [[RedefinitionError]]
+  */
+class RedefinitionErrorBuilder extends WaccErrorBuilder(RedefinitionError.apply)
+
+/** Builds function call errors for the WACC language.
+  * @See
+  *   [[FunctionCallError]]
+  */
+class FunctionCallErrorBuilder extends WaccErrorBuilder(FunctionCallError.apply)
+
+/** Builds illegal return errors for the WACC language.
+  * @See
+  *   [[IllegalReturnError]]
+  */
+class IllegalReturnErrorBuilder
+    extends WaccErrorBuilder(IllegalReturnError.apply)
+
+/** Abstract base class for building WACC errors.
+  * @tparam T
+  *   The type of the WACC error.
+  * @param make
+  *   The function to create the error.
+  */
 private abstract class WaccErrorBuilder[T <: WaccError](
     val make: ((Int, Int), Option[String], String) => T
 ) extends ErrorBuilder[List[T]]
     with LexToken {
 
+  /** Builds a vanilla error.
+    * @param unexpected
+    *   The unexpected token.
+    * @param expected
+    *   The expected token.
+    * @param reasons
+    *   The reasons for the error.
+    * @param pos
+    *   The position of the error.
+    * @param ctx
+    *   The error context.
+    * @return
+    *   The list of errors.
+    */
   def vanilla(
       unexpected: Option[String],
       expected: Option[String],
@@ -37,18 +87,27 @@ private abstract class WaccErrorBuilder[T <: WaccError](
   private val before = DefaultErrorBuilder.NumLinesBefore
   private val after = DefaultErrorBuilder.NumLinesAfter
 
-  def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo = pos match {
-    case (0, 0) => throw Exception("missing position information")
-    case (line, col) =>
-      lineInfo(
-        ctx.lines(line - 1),
-        ctx.lines.slice(math.max(line - before - 1, 0), line - 1),
-        ctx.lines.slice(line, math.min(line + after, ctx.lines.length)),
-        line,
-        col - 1,
-        1
-      )
-  }
+  /** Creates line information for the error.
+    * @param pos
+    *   The position of the error.
+    * @param ctx
+    *   The error context.
+    * @return
+    *   The line information.
+    */
+  def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo =
+    pos match {
+      case (0, 0) => throw Exception("missing position information")
+      case (line, col) =>
+        lineInfo(
+          ctx.lines(line - 1),
+          ctx.lines.slice(math.max(line - before - 1, 0), line - 1),
+          ctx.lines.slice(line, math.min(line + after, ctx.lines.length)),
+          line,
+          col - 1,
+          1
+        )
+    }
 
   /** @inheritdoc */
   override def build(
@@ -68,6 +127,8 @@ private abstract class WaccErrorBuilder[T <: WaccError](
     )
   }
 
+  /** The list of tokens for the error.
+    */
   def tokens = Seq(
     integer.map(n => s"integer $n"),
     ident.map(v => s"identifier $v")
