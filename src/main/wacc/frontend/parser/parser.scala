@@ -79,12 +79,14 @@ object parser {
     ).label("statement")
 
   private lazy val lvalue: Parsley[Expr] = arrayElem | Identifier(ident) | pairElem
-  private lazy val rvalue: Parsley[Expr] = pairElem | expr | arrayLiteral | pairLiteral | functionCall
+  private lazy val rvalue: Parsley[Expr] = pairElem | arrayLiteral  | pairLiteral | expr | functionCall
 
   private lazy val expr: Parsley[Expr] =
     precedence(
       (ident ~> openP ~> sepBy(expr, ",") ~> closeP).preventativeExplain("function call may not appear in expressions and must use \"call\"") ~>
       pairElem.preventativeExplain("tuple extraction is only allowed in assignments") ~>
+      arrayLiteral.preventativeExplain("arrays can only appear in assignments") ~>
+      pairLiteral.preventativeExplain("pair literals can only appear in assignments") ~>
       IntLiteral(integer).label("integer literal"),
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
@@ -110,13 +112,13 @@ object parser {
       Ops(InfixR)(And <# "&&"),
       Ops(InfixR)(Or <# "||")
     )
-    .label("expession")
+    .label("expression")
     .explain("expressions may start with integer, string, character or boolean literals; identifiers; unary operators; null; or parentheses")    
     // .explain{"in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators"}
     .explain("in addition, expressions may contain array indexing operations; and comparison, logical, and arithmetic operators")
 
   private lazy val arrayElem = atomic(ArrayElem(ident, some(arrIndexS ~> expr <~ arrIndexE)))
-  private lazy val pairElem: Parsley[Expr] = "fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)
+  private lazy val pairElem: Parsley[Expr] = ("fst" ~> Fst(lvalue) | "snd" ~> Snd(lvalue)).label("pair element")
   private lazy val functionCall = ("call" ~> Call(ident, openP ~> sepBy(expr, ",") <~ closeP)).label("function call")
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))

@@ -1,6 +1,6 @@
 Syntax error in sndNull.wacc (12, 15):
   unexpected keyword null
-  expected fst, identifier, or snd
+  expected identifier or pair element
   |begin
   |  int i = snd null;
   |              ^^^^

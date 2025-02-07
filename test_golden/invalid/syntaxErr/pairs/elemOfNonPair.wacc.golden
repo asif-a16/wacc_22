@@ -1,6 +1,6 @@
 Syntax error in elemOfNonPair.wacc (15, 15):
   unexpected opening parenthesis
-  expected fst, identifier, or snd
+  expected identifier or pair element
   |  int b = fst a;
   |  int c = snd (5 + 'a')
   |              ^
