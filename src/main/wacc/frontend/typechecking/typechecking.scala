@@ -357,7 +357,7 @@ object typechecking {
         )
       case Expr.Identifier(ident) => {
         val actualType = getExprType(e)
-        if (actualType !~> t) {
+        if (actualType !~> t && !(t ~~> Type.TString && actualType ~~> Type.TArray(Type.TChar))) {
           ctx.errors += TypeError(
             e.pos,
             None,
