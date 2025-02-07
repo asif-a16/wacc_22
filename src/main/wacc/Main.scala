@@ -31,7 +31,7 @@ def read(input: String): Result[List[WaccError], File] = Success(File(input))
 def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
 
 def semantic(ctx: ErrorContext)(original: ParseTree): Result[List[WaccError], AST] = {
-  val sem = make(original) ->> symbol ->> typecheck(ctx)
+  val sem = make(original) ->> symbol(ctx) ->> typecheck(ctx)
 
   sem.errors.result() match {
     case Nil => Success(sem.t)

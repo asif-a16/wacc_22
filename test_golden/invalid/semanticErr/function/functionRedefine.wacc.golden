@@ -1,2 +1,7 @@
-Redefiniton error (15, 7):
-Redefinition error of function Ident(f)
+Redefiniton error in functionRedefine.wacc (15, 7):
+  illegal redeclaration of variable f
+  previously declared (in this scope) on line 15
+  |	end
+  |  int f() is
+  |      ^
+  |    return 1

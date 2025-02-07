@@ -12,7 +12,17 @@ import wacc.frontend.ast.SymbolTable
 object error {
 
   type Errors = Builder[WaccError, List[WaccError]]
-  case class Errorable[T](t: T, val errors: Errors)
+  case class Errorable[T](t: T, val errors: Errors) {
+    def += (err: WaccError): Errorable[T] = {
+      errors += err
+      this
+    }
+
+    def ++= (errs: List[WaccError]): Errorable[T] = {
+      errors ++= errs
+      this
+    }
+  }
 
   case class ErrorContext(
       source: Option[String],
@@ -122,13 +132,30 @@ object error {
       b.vanilla(
         None,
         None,
-        Seq(s"variable ${ident.prettyPrint(0)} has not been declared in this scope") ++
+        Seq(
+          s"variable ${ident.prettyPrint(0)} has not been declared in this scope"
+        ) ++
           (if (table._1.size > 0) Seq("relevant in-scope variables include:")
            else Seq()) ++
           (table._1 map { case (ident, symb) =>
             s"\t${symb.t.prettyPrint(0)} ${ident
-                .prettyPrint(0)} (declared on line ${ident.pos._1})"
+                .prettyPrint(0)} (declared on line ${ident.pos._1 - 1})"
           }).toSeq
       )(ident.pos)
+  }
+
+  object RedefinitionError {
+    val b = RedefinitionErrorBuilder()
+
+    def basic(x: Ident)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.RedefinitionError] = b.vanilla(
+      None,
+      None,
+      Seq(
+        s"illegal redeclaration of variable ${x.prettyPrint(0)}",
+        s"previously declared (in this scope) on line ${x.pos._1 - 1}"
+      )
+    )(x.pos)
   }
 }
