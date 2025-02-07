@@ -604,6 +604,8 @@ object ast {
         case TUnknown(_) => true
         case _           => false
       }) || (this match {
+        case TString(_) if (t ~~> TArray(TChar())) => true
+
         case TArray(tarr) =>
           t match {
             case TArray(tarr_) => tarr ~~> tarr_

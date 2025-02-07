@@ -75,7 +75,7 @@ object typechecking {
     implicit val ctx = context
     stmt match {
       // Skip statement has no semantic errors
-      case Stmt.Skip => () 
+      case Stmt.Skip => ()
 
       // Assignment statement: check that the right-hand side expression has the same type as the left-hand side expression
       case Stmt.Asgn(l: Expr, r: Expr) =>
@@ -118,7 +118,7 @@ object typechecking {
         assertType(e, t)
 
       // Exit statement: check that the expression being passed to the exit statement is of type TInt
-      case Stmt.Exit(e)       => assertType(e, TInt())
+      case Stmt.Exit(e) => assertType(e, TInt())
 
       // Free statement: check that the expression being freed is of a freeable type (array or pair)
       case Stmt.Free(e: Expr) => assertType(e, TFreeable)
@@ -130,7 +130,7 @@ object typechecking {
         checkStmts(stmts2)
 
       // Print statement: check that the expression being printed is of an unknown type (any type)
-      case Stmt.Print(e: Expr)   => assertType(e, TUnknown())
+      case Stmt.Print(e: Expr) => assertType(e, TUnknown())
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
       case Stmt.Println(e: Expr) => assertType(e, TUnknown())
@@ -305,23 +305,41 @@ object typechecking {
         }
         indices.foreach(idx => { assertType(idx, TInt()) })
 
-        val array = (1 to indices.size).foldLeft(t) { case (a, _) => TArray(a) } 
+        val array = (1 to indices.size).foldLeft(t) { case (a, _) => TArray(a) }
         mustBe(e, array, arrayType)
       }
 
       // Array literal: check that the type of the array literal matches the expected type
-      case Expr.ArrayLiter(es) =>
-        t match {
-          case TArray(inner: Type) => es.foreach(assertType(_, inner))
-          case TString(_)          => es.foreach(assertType(_, TChar()))
-          case TUnknown(_)         =>
+      case l @ Expr.ArrayLiter(es) =>
+        // Check that all of the values are the same type
+        es match {
+          case head :: _ =>
+            val target = getExprType(head)
+            val alltypes = es.foldLeft(Set[Type](target)) { (acc, e1) =>
+              val real = getExprType(e1)
+              if (
+                (target !~> TArray(
+                  TChar()
+                ) || real !~> TString()) && target !~> real
+              ) {
+                acc + real
+              } else {
+                acc
+              }
+            }
+            if (alltypes.size > 1) {
+              ctx.errors ++= TypeError.special(
+                e.pos,
+                t,
+                Seq(
+                  "array literal mismatch",
+                  s"literal contains mix of ${alltypes.map(_.prettyPrint(0)).mkString(" and ")}"
+                )
+              )
+            }
           case _ =>
-            ctx.errors ++= TypeError.basic(
-              e.pos,
-              "array",
-              t
-            )
         }
+        mustBe(e, t, getExprType(l))
 
       // New pair: check that the type of the new pair matches the expected type
       case Expr.NewPair(e1, e2) => {
@@ -366,7 +384,7 @@ object typechecking {
   )(implicit ctx: TypeCtx, err: ErrorContext): Type =
     e match {
       // Integer literal: return TInt
-      case _: Expr.IntLiteral  => TInt()
+      case _: Expr.IntLiteral => TInt()
 
       // Boolean literal: return TBool
       case _: Expr.BoolLiteral => TBool()
@@ -374,8 +392,14 @@ object typechecking {
       // Character literal: return TChar
       case _: Expr.CharLiteral => TChar()
 
-      // String literal: return TArray(TChar)
-      case _: Expr.StrLiteral  => TArray(TChar())
+      // String literal: return TString()
+      case _: Expr.StrLiteral => TString()
+
+      case Expr.ArrayLiter(es) =>
+        es match {
+          case e :: _ => TArray(getExprType(e))
+          case _      => TArray(TUnknown())
+        }
 
       // Identifier: return the type of the identifier from the symbol table
       case Expr.Identifier(ident: Ident) =>
@@ -441,7 +465,7 @@ object typechecking {
     t match {
       case TArray(newT) => reduceArrayType(newT, i - 1)
       case TString(pos) => reduceArrayType(TChar(pos), i - 1)
-      case x => TUnknown(t.pos)
+      case x            => TUnknown(t.pos)
     }
   }
 

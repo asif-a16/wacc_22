@@ -271,7 +271,7 @@ object error {
     ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(0))
 
     /** Creates a special type error, only using a position, and a sequence of
-      * strings describing the
+      * strings describing the reasons for the error.
       * @param pos
       *   The position of the error.
       * @param reasons
@@ -283,6 +283,22 @@ object error {
       */
     def special(pos: (Int, Int), reasons: String*)(implicit ctx: ErrorContext) =
       b.vanilla(None, None, reasons)(pos)
+
+    /** Creates a special type error, only using a position, an expected type,
+      * and a sequence of strings describing the reasons for the error.
+      * @param pos
+      *   The position of the error.
+      * @param ex
+      *   The expected type.
+      * @param reasons
+      *   The reasons for the error.
+      * @param ctx
+      *   The error context.
+      * @return
+      *   A list of type errors.
+      */
+    def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(implicit ctx: ErrorContext) =
+      b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(pos)
   }
 
   /*  Common error builders for Scope errors. */
