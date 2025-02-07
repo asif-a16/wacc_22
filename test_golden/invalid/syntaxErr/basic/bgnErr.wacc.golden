@@ -1,0 +1,8 @@
+Syntax error in bgnErr.wacc (11, 1):
+  unexpected identifier bgn
+  expected begin
+  all programs must start with `begin`
+  |
+  |bgn skip end
+  |^^^
+  |

@@ -1,0 +1,2 @@
+TypeError error (15, 8):
+Expected TPair(TChar,TChar) but got TPair(TInt,TInt)

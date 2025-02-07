@@ -1,0 +1,7 @@
+Syntax error in ifiErr.wacc (12, 7):
+  unexpected keyword true
+  expected array index or assignment
+  |begin
+  |  ifi true 
+  |      ^^^^
+  |  then

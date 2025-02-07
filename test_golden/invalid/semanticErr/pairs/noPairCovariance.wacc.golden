@@ -1,0 +1,2 @@
+TypeError error (14, 30):
+Expected TPair(TString,TString) but got TPair(TArray(TChar),TArray(TChar))

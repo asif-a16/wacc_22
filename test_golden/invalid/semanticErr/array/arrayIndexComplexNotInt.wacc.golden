@@ -1,0 +1,4 @@
+TypeError error (14, 17):
+Expected TInt but got TString
+TypeError error (0, 0):
+Expected TInt but got TBool

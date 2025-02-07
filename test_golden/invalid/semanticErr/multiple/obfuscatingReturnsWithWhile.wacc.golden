@@ -1,0 +1,8 @@
+TypeError error (16, 16):
+Expected TInt but got TChar
+TypeError error (25, 16):
+Expected TInt but got TChar
+TypeError error (38, 15):
+Expected TBool but got TString
+TypeError error (0, 0):
+Expected TInt but got TBool
