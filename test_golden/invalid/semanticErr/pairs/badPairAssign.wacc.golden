@@ -1,6 +1,6 @@
 Type error in badPairAssign.wacc (12, 19):
-  unexpected int
-  expected pair(int, int)
+  unexpected pair(int, int)
+  expected int
   |begin
   |  int x = newpair(10, 20)
   |                  ^

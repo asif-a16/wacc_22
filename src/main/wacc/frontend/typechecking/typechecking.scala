@@ -405,8 +405,8 @@ object typechecking {
         if (t !~> Type.TPair(lt, rt)) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            (Type.TPair(lt, rt): Type),
-            t
+            t,
+            (Type.TPair(lt, rt): Type)
           )
         }
       }
