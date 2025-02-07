@@ -409,6 +409,8 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
+        indices.foreach(idx => { assertType(idx, TInt()) })
+
         if (arrayType !~> TArray(TUnknown())) {
           ctx.errors ++= TypeError.basic(
             e.pos,
@@ -417,11 +419,11 @@ object typechecking {
           )
           return
         }
-        indices.foreach(idx => { assertType(idx, TInt()) })
         val resultantType = reduceArrayType(arrayType, indices.size)
+
         if (resultantType !~> t) {
           ctx.errors ++= TypeError.basic(
-            e.pos,
+            ident.pos,
             t,
             resultantType
           )
