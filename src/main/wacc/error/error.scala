@@ -141,7 +141,7 @@ object error {
                 // We implement a lexicographical ordering of the positions of the identifiers
                 if (i.pos._1 < ident.pos._1 || (i.pos._1 == ident.pos._2 && i.pos._2 < ident.pos._2)) =>
               s"\t${s.t.prettyPrint(0)} ${i
-                  .prettyPrint(0)} (declared on line ${i.pos._1 - 1})"
+                  .prettyPrint(0)} (declared on line ${i.pos._1})"
             case _ => ""
           }).filter(!_.isEmpty).toSeq
       )(ident.pos)
@@ -150,14 +150,14 @@ object error {
   object RedefinitionError {
     val b = RedefinitionErrorBuilder()
 
-    def basic(x: Ident)(implicit
+    def basic(x: Ident, old: Ident)(implicit
         ctx: ErrorContext
     ): List[WaccError.RedefinitionError] = b.vanilla(
       None,
       None,
       Seq(
         s"illegal redeclaration of variable ${x.prettyPrint(0)}",
-        s"previously declared (in this scope) on line ${x.pos._1 - 1}"
+        s"previously declared (in this scope) on line ${old.pos._1}"
       )
     )(x.pos)
   }
