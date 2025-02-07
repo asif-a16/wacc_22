@@ -1,6 +1,6 @@
 TypeError error in whileIntCondition.wacc (12, 12):
-  unexpected bool
-  expected int
+  unexpected int
+  expected bool
   |begin
   |  while 15 + 6 do
   |           ^

@@ -1,8 +1,8 @@
 UndeclaredError error (12, 9):
 Variable Ident(tru) has not been declared in this scope
 TypeError error in ifAndWhileErrs.wacc (13, 11):
-  unexpected bool
-  expected int
+  unexpected int
+  expected bool
   |  while tru do
   |    if 15 + 6 then 
   |          ^

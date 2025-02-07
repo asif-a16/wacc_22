@@ -1,6 +1,6 @@
 TypeError error in wrongArrayDimension.wacc (13, 3):
   unexpected int
-  expected array
+  expected 3-dimensional array
   |begin
   |  int[] a = [1, 2];
   |  ^

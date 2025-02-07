@@ -1,13 +1,13 @@
 TypeError error in messyExpr.wacc (13, 38):
-  unexpected int
-  expected bool
+  unexpected bool
+  expected int
   |
   |  int x = ((1 + true) * (2 - false)) || 17 ;
   |                                     ^
   |  exit x
 TypeError error in messyExpr.wacc (13, 23):
-  unexpected bool
-  expected int
+  unexpected int
+  expected bool
   |
   |  int x = ((1 + true) * (2 - false)) || 17 ;
   |                      ^

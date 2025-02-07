@@ -69,13 +69,25 @@ object error {
 
     val b = TypeErrorBuilder()
 
-    def basic(pos: (Int, Int), ex: String, un: Type)(implicit
+    def basic(pos: (Int, Int), ex: String, un: String)(implicit
         ctx: ErrorContext
     ) = b.vanilla(
-      Some(s"unexpected ${un.prettyPrint(0)}"),
+      Some(s"unexpected $un"),
       Some(s"expected $ex"),
       Seq()
     )(pos)
+
+    def basic(pos: (Int, Int), ex: Type, un: Type)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(0), un.prettyPrint(0))
+
+    def basic(pos: (Int, Int), ex: Type, un: String)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(0), un)
+
+    def basic(pos: (Int, Int), ex: String, un: Type)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(0))
 
     def special(pos: (Int, Int), reason: String)(implicit ctx: ErrorContext) =
       b.vanilla(None, None, Seq(reason))(pos)

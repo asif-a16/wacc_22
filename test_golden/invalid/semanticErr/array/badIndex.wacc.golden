@@ -1,6 +1,6 @@
 TypeError error in badIndex.wacc (13, 3):
   unexpected int
-  expected array
+  expected 2-dimensional array
   |begin
   |  int[] a = [1];
   |  ^

@@ -1,12 +1,12 @@
 package wacc.frontend
 
-import wacc.error.{Errorable, Errors}
 import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.SymbolTabled
+
+import wacc.error._
 import wacc.error.WaccError._
 import wacc.error.TypeError
-import wacc.error.ErrorContext
 
 object typechecking {
   case class TypecheckContext(
@@ -53,16 +53,6 @@ object typechecking {
           }
           lt = Type.TUnknown(lt.pos)
         }
-
-        // // Check for string assignment
-        // if (lt ~~> Type.TString() && rt ~~> Type.TArray(Type.TChar())) {
-        //   ctx.errors += AssignmentError(
-        //     l.pos,
-        //     None,
-        //     "Attempted to make strings mutable"
-        //   )
-        //   return
-        // }
 
         // Check for string array assignment
         l match {
@@ -137,51 +127,50 @@ object typechecking {
   }
 
   def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext, err: ErrorContext): Unit =
-    if (e.pos == (0, 0)) println(s"WARN: Missing position information for $e")
     e match {
       case Expr.PairLiteral(_) =>
         if (t !~> Type.TPair(Type.TUnknown(), Type.TUnknown())) {
-          ctx.errors ++= TypeError.basic(e.pos, "pair", t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "pair")
         }
       case Expr.Add(e1: Expr, e2: Expr) => {
         if (t !~> Type.TInt())
-          ctx.errors ++= TypeError.basic(e.pos, "int",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "int")
         assertType(e1, Type.TInt())
         assertType(e2, Type.TInt())
       }
       case Expr.And(e1: Expr, e2: Expr) => {
         if (t !~> Type.TBool())
-          ctx.errors ++= TypeError.basic(e.pos, "bool",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "bool")
         assertType(e1, Type.TBool())
         assertType(e2, Type.TBool())
       }
       case Expr.Or(e1: Expr, e2: Expr) => {
         if (t !~> Type.TBool())
-          ctx.errors ++= TypeError.basic(e.pos, "bool",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "bool")
         assertType(e1, Type.TBool())
         assertType(e2, Type.TBool())
       }
       case Expr.Mul(e1: Expr, e2: Expr) => {
         if (t !~> Type.TInt())
-          ctx.errors ++= TypeError.basic(e.pos, "int",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "int")
         assertType(e1, Type.TInt())
         assertType(e2, Type.TInt())
       }
       case Expr.Div(e1: Expr, e2: Expr) => {
         if (t !~> Type.TInt())
-          ctx.errors ++= TypeError.basic(e.pos, "int",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "int")
         assertType(e1, Type.TInt())
         assertType(e2, Type.TInt())
       }
       case Expr.Mod(e1: Expr, e2: Expr) => {
         if (t !~> Type.TInt())
-          ctx.errors ++= TypeError.basic(e.pos, "int",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "int")
         assertType(e1, Type.TInt())
         assertType(e2, Type.TInt())
       }
       case Expr.Sub(e1: Expr, e2: Expr) => {
         if (t !~> Type.TInt())
-          ctx.errors ++= TypeError.basic(e.pos, "int",t)
+          ctx.errors ++= TypeError.basic(e.pos, t, "int")
         assertType(e1, Type.TInt())
         assertType(e2, Type.TInt())
       }
@@ -198,7 +187,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -216,7 +205,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -234,7 +223,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -252,7 +241,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -263,7 +252,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -274,7 +263,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -284,7 +273,7 @@ object typechecking {
         if (t !~> Type.TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TBool()
           )
         }
@@ -294,7 +283,7 @@ object typechecking {
         if (t !~> Type.TInt()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TInt()
           )
         }
@@ -307,7 +296,7 @@ object typechecking {
         if (t !~> Type.TInt()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TInt()
           )
         }
@@ -317,7 +306,7 @@ object typechecking {
         if (t !~> Type.TInt()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TInt()
           )
         }
@@ -327,7 +316,7 @@ object typechecking {
         if (t !~> Type.TChar()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             Type.TChar()
           )
         }
@@ -335,26 +324,26 @@ object typechecking {
       case Expr.IntLiteral(_) if t !~> Type.TInt() =>
         ctx.errors ++= TypeError.basic(
           e.pos,
-          t.prettyPrint(0),
+          t,
             Type.TInt()
         )
       case Expr.BoolLiteral(_) if t !~> Type.TBool() =>
         ctx.errors ++= TypeError.basic(
           e.pos,
-          t.prettyPrint(0),
+          t,
             Type.TBool()
         )
       case Expr.CharLiteral(_) if t !~> Type.TChar() =>
         ctx.errors ++= TypeError.basic(
           e.pos,
-          t.prettyPrint(0),
+          t,
           Type.TChar()
         )
       case Expr.StrLiteral(_)
           if (t !~> Type.TString()) =>
         ctx.errors ++= TypeError.basic(
           e.pos,
-          t.prettyPrint(0),
+          t,
           Type.TString()
         )
       case Expr.Identifier(ident) => {
@@ -362,7 +351,7 @@ object typechecking {
         if (actualType !~> t && !(t ~~> Type.TString() && actualType ~~> Type.TArray(Type.TChar()))) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             actualType
           )
         }
@@ -392,7 +381,7 @@ object typechecking {
         if (resultantType !~> t) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t.prettyPrint(0),
+            t,
             resultantType
           )
         }
@@ -415,7 +404,7 @@ object typechecking {
         if (t !~> Type.TPair(lt, rt)) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            (Type.TPair(lt, rt): Type).prettyPrint(0),
+            (Type.TPair(lt, rt): Type),
             t
           )
         }
@@ -426,7 +415,7 @@ object typechecking {
             if (t !~> tFunc) {
               ctx.errors ++= TypeError.basic(
                 e.pos,
-                tFunc.prettyPrint(0),
+                tFunc,
                 t
               )
             }
@@ -502,8 +491,7 @@ object typechecking {
       case Type.TArray(newT) => reduceArrayType(newT, i - 1)
       case Type.TString(pos)      => reduceArrayType(Type.TChar(pos), i - 1)
       case x =>
-        if (t.pos == (0, 0)) println(s"WARN: Missing position information for $t")
-        ctx.errors ++= TypeError.basic(t.pos, "array", x)
+        ctx.errors ++= TypeError.basic(t.pos, s"${i+1}-dimensional array", x)
         Type.TUnknown(t.pos)
     }
   }

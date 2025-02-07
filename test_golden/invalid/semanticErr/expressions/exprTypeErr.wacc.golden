@@ -1,13 +1,13 @@
 TypeError error in exprTypeErr.wacc (12, 18):
-  unexpected int
-  expected bool
+  unexpected bool
+  expected int
   |begin
   |  int b = 15 + 6 || 19
   |                 ^
   |end
 TypeError error in exprTypeErr.wacc (12, 14):
-  unexpected bool
-  expected int
+  unexpected int
+  expected bool
   |begin
   |  int b = 15 + 6 || 19
   |             ^

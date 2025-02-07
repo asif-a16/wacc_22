@@ -2,7 +2,7 @@ UndeclaredError error (13, 12):
 Array Ident(horse) has not been declared in this scope
 TypeError error in indexUndefIdent.wacc (13, 12):
   unexpected unknown
-  expected array
+  expected 2-dimensional array
   |begin
   |  char c = horse[2]
   |           ^

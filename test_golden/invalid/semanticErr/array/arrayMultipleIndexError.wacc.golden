@@ -1,6 +1,6 @@
 TypeError error in arrayMultipleIndexError.wacc (18, 3):
   unexpected int
-  expected array
+  expected 2-dimensional array
   |
   |  int[] sameAsA = ab[0];
   |  ^
