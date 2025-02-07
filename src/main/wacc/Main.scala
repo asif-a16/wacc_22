@@ -36,7 +36,7 @@ def main(args: Array[String]): Unit = {
   * @return
   *   The result containing either the file or a list of errors.
   */
-def read(input: String): Result[List[WaccError], File] = Success(File(input))
+private def read(input: String): Result[List[WaccError], File] = Success(File(input))
 
 /** Creates an Errorable object.
   * @param x
@@ -46,7 +46,22 @@ def read(input: String): Result[List[WaccError], File] = Success(File(input))
   * @return
   *   The Errorable object.
   */
-def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
+private def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
+
+/** Creates an ErrorContext from the input file.
+  * @param input
+  *   The input file path.
+  * @return
+  *   The ErrorContext containing the filename and lines of the file.
+  */
+private def makectx(input: String): ErrorContext = {
+  val file = Source.fromFile(input)
+  val filename = input.split("/").last
+  val lines =
+    try file.getLines.toSeq
+    finally file.close()
+  ErrorContext(Some(filename), lines)
+}
 
 /** Performs semantic analysis on the given parse tree.
   * @param ctx
@@ -56,7 +71,10 @@ def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
   * @return
   *   The result containing either the AST or a list of errors.
   */
-def semantic(ctx: ErrorContext)(original: ParseTree): Result[List[WaccError], AST] = {
+private def semantic(
+    input: String
+)(original: ParseTree): Result[List[WaccError], AST] = {
+  val ctx = makectx(input)
   val sem = make(original) ->> symbol(ctx) ->> typecheck(ctx)
 
   sem.errors.result() match {
@@ -71,11 +89,4 @@ def semantic(ctx: ErrorContext)(original: ParseTree): Result[List[WaccError], AS
   * @return
   *   The result containing either the parse tree or a list of errors.
   */
-def compile(input: String) = {
-  val file = Source.fromFile(input)
-  val filename = input.split("/").last
-  val lines = try file.getLines.toSeq finally file.close()
-  val ctx = ErrorContext(Some(filename), lines)
-  val parse = read ->> parser.parse ->> semantic(ctx)
-  parse(input)
-}
+def compile(i: String) = (read ->> parser.parse ->> semantic(i))(i)
