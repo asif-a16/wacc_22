@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/badPairAssign.wacc (12, 19):
   unexpected int
-  expected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@40de8f93, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@6ff0b1cc)
+  expected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@5ec1963c, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@7dcb42a9)
   |begin
   |  int x = newpair(10, 20)
   |                  ^

@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/array/nonMatchingArrays.wacc (15, 13):
-  unexpected wacc.frontend.ast$Type$$Lambda$764/0x0000000800480840@b0fd744[]
-  expected wacc.frontend.ast$Type$$Lambda$764/0x0000000800480840@64e1377c[]
+  unexpected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@3f96f020[]
+  expected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@550e9be6[]
   |  int[][] aa = [a, a];
   |  int[] b = aa
   |            ^

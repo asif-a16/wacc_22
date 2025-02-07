@@ -1,4 +1,7 @@
-TypeError error in test_integration/invalid/semanticErr/expressions/lessPairExpr.wacc (0, 0):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@6a1ef65c, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@72976b4)
+TypeError error in test_integration/invalid/semanticErr/expressions/lessPairExpr.wacc (16, 13):
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@26ca61bf, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@73a0f2b)
   expected int or char
-  missing position information
+  |  println y;
+  |  println x < y
+  |            ^
+  |end

@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/mismatchedPair.wacc (12, 32):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@3ba3d4b6, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@51b77cdf)
-  expected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@3b55dd15, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@f3560d4)
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@4fa4f485, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@68dd39d2)
+  expected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@6af90849, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@1d06f16f)
   |begin
   |  pair(char, bool) x = newpair(10, 20)
   |                               ^

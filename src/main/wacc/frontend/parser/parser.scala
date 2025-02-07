@@ -85,7 +85,7 @@ object parser {
       BoolLiteral("true" #> true | "false" #> false).label("boolean literal"),
       CharLiteral(char).label("character literal"),
       StrLiteral(string).label("string literal"),
-      "null" #> PairLiteral,
+      PairLiteral <# "null",
       atomic(arrayElem),
       Identifier(ident),
       openP ~> expr <~ closeP

@@ -137,8 +137,9 @@ object typechecking {
   }
 
   def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext, err: ErrorContext): Unit =
+    if (e.pos == (0, 0)) println(s"WARN: Missing position information for $e")
     e match {
-      case Expr.PairLiteral =>
+      case Expr.PairLiteral(_) =>
         if (t !~> Type.TPair(Type.TUnknown, Type.TUnknown)) {
           ctx.errors ++= TypeError.basic(e.pos, "pair", t)
         }

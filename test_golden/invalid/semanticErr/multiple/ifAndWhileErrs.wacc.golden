@@ -1,6 +1,9 @@
 UndeclaredError error (12, 9):
 Variable Ident(tru) has not been declared in this scope
-TypeError error in test_integration/invalid/semanticErr/multiple/ifAndWhileErrs.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/multiple/ifAndWhileErrs.wacc (13, 11):
   unexpected bool
   expected int
-  missing position information
+  |  while tru do
+  |    if 15 + 6 then 
+  |          ^
+  |      skip 

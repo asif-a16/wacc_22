@@ -80,7 +80,7 @@ object ast {
     case CharLiteral(c: Char)(override val pos: Pos)
     case StrLiteral(v: String)(override val pos: Pos)
     case Identifier(ident: Ident)(override val pos: Pos)
-    case PairLiteral // null
+    case PairLiteral(override val pos: Pos) // null
     case ArrayElem(i: Ident, es: List[Expr])(override val pos: Pos)
     case Fst(e: Expr)(override val pos: Pos)
     case Snd(e: Expr)(override val pos: Pos)
@@ -112,7 +112,7 @@ object ast {
       case CharLiteral(c)    => s"'$c'"
       case StrLiteral(v)     => s""""$v""""
       case Identifier(ident) => ident
-      case PairLiteral       => "null"
+      case PairLiteral(_)       => "null"
       case ArrayElem(i, es)  => s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
       case Fst(e)            => s"fst ${e.prettyPrint}"
       case Snd(e)            => s"snd ${e.prettyPrint}"
@@ -149,6 +149,7 @@ object ast {
     object BoolLiteral extends ParserBridgePos1[Boolean, Expr]
     object CharLiteral extends ParserBridgePos1[Char, Expr]
     object StrLiteral extends ParserBridgePos1[String, Expr]
+    object PairLiteral extends ParserBridgePos0[Expr]
     object Identifier extends ParserBridgePos1[Ident, Expr]
     object ArrayElem extends ParserBridgePos2[Ident, List[Expr], Expr]
     object Fst extends ParserBridgePos1[Expr, Expr]

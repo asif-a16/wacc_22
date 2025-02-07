@@ -19,7 +19,10 @@ TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingRetu
   |      return !"horse"
   |              ^
   |    done;
-TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (38, 14):
   unexpected bool
   expected int
-  missing position information
+  |    while false do
+  |      return !"horse"
+  |             ^
+  |    done;

@@ -1,4 +1,7 @@
-TypeError error in test_integration/invalid/semanticErr/expressions/moreArrExpr.wacc (0, 0):
-  unexpected wacc.frontend.ast$Type$$Lambda$764/0x0000000800480840@92d1782[]
+TypeError error in test_integration/invalid/semanticErr/expressions/moreArrExpr.wacc (14, 13):
+  unexpected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@32eae6f2[]
   expected int or char
-  missing position information
+  |  int[] y = [3,4];
+  |  println x > y
+  |            ^
+  |end

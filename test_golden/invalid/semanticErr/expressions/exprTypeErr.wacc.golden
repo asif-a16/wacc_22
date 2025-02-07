@@ -1,11 +1,17 @@
-TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (12, 18):
   unexpected int
   expected bool
-  missing position information
-TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (0, 0):
+  |begin
+  |  int b = 15 + 6 || 19
+  |                 ^
+  |end
+TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (12, 14):
   unexpected bool
   expected int
-  missing position information
+  |begin
+  |  int b = 15 + 6 || 19
+  |             ^
+  |end
 TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (12, 21):
   unexpected int
   expected bool

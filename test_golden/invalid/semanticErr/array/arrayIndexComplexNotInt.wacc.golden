@@ -5,7 +5,10 @@ TypeError error in test_integration/invalid/semanticErr/array/arrayIndexComplexN
   |  int b = a[1 - "horse"];
   |                ^
   |  int c = a[!false]
-TypeError error in test_integration/invalid/semanticErr/array/arrayIndexComplexNotInt.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/array/arrayIndexComplexNotInt.wacc (15, 13):
   unexpected bool
   expected int
-  missing position information
+  |  int b = a[1 - "horse"];
+  |  int c = a[!false]
+  |            ^
+  |end

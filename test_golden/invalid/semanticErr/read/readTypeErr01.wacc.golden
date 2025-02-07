@@ -1,5 +1,5 @@
 TypeError error in test_integration/invalid/semanticErr/read/readTypeErr01.wacc (13, 8):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$749/0x0000000800468040@1163a27, wacc.frontend.ast$Type$$Lambda$750/0x0000000800469040@322ba549)
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@10272bbb, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@36d33f4)
   expected int or char
   |  pair(int, int) p = newpair(1,2);
   |  read p

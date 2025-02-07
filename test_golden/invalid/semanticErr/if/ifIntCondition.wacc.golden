@@ -1,4 +1,7 @@
-TypeError error in test_integration/invalid/semanticErr/if/ifIntCondition.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/if/ifIntCondition.wacc (12, 9):
   unexpected bool
   expected int
-  missing position information
+  |begin
+  |  if 15 + 6 then 
+  |        ^
+  |    skip 

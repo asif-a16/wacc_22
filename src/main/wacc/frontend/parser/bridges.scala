@@ -1,69 +1,57 @@
 package wacc.frontend.parser
 
-import parsley.lift._
 import parsley.Parsley
 import parsley.position.pos
-import parsley.generic._
+import parsley.ap._
 
 object bridges {
+
   type Pos = (Int, Int)
 
-  trait ParserBridgePos0[+R] extends ParserSingletonBridge[R] {
+  trait ParserBridgePos0[+R] {
     def apply(pos: Pos): R
     def apply(): R = apply((0, 0))
-    def apply(x: Parsley[Unit]): Parsley[R] =
-      lift2((p: Pos, _) => this.apply(p), pos, x)
-    override final def con: R = this.apply()
+
+    final def <#(op: Parsley[Any]): Parsley[R] = pos.map(this.apply(_)) <~ op
   }
 
-  trait ParserBridgePos1[-T1, +R] extends ParserBridge1[T1, R] {
+  trait ParserBridgePos1[-T1, +R] {
     def apply(x: T1)(pos: Pos): R
     def apply(x: T1): R = apply(x)((0, 0))
-    override def apply(x: Parsley[T1]): Parsley[R] =
-      lift2((p: Pos, t: T1) => this.apply(t)(p), pos, x)
+    private def con(pos: Pos): T1 => R = this.apply(_)(pos)
+
+    def apply(x: Parsley[T1]): Parsley[R] = ap1(pos.map(con), x)
+    def from(op: Parsley[Any]): Parsley[T1 => R] = pos.map(con) <~ op
+    final def <#(op: Parsley[Any]): Parsley[T1 => R] = this `from` op
   }
 
-  trait ParserBridgePos2[-T1, -T2, +R] extends ParserBridge2[T1, T2, R] {
+  trait ParserBridgePos2[-T1, -T2, +R] {
     def apply(x1: T1, x2: T2)(pos: Pos): R
     def apply(x1: T1, x2: T2): R = apply(x1, x2)((0, 0))
-    override def apply(x1: Parsley[T1], x2: => Parsley[T2]): Parsley[R] =
-      lift2(
-        (p: Pos, t: (T1, T2)) => this.apply(t._1, t._2)(p),
-        pos,
-        lift2[T1, T2, (T1, T2)]((_, _), x1, x2)
-      )
+    private def con(pos: Pos): (T1, T2) => R = this.apply(_, _)(pos)
+
+    def apply(x1: Parsley[T1], x2: Parsley[T2]): Parsley[R] = ap2(pos.map(con), x1, x2)
+    def from(op: Parsley[Any]): Parsley[(T1, T2) => R] = pos.map(con) <~ op
+    final def <#(op: Parsley[Any]): Parsley[(T1, T2) => R] = this `from` op
   }
 
-  trait ParserBridgePos3[-T1, -T2, -T3, +R]
-      extends ParserBridge3[T1, T2, T3, R] {
+  trait ParserBridgePos3[-T1, -T2, -T3, +R] {
     def apply(x1: T1, x2: T2, x3: T3)(pos: Pos): R
     def apply(x1: T1, x2: T2, x3: T3): R = apply(x1, x2, x3)((0, 0))
-    override def apply(
-        x1: Parsley[T1],
-        x2: => Parsley[T2],
-        x3: => Parsley[T3]
-    ): Parsley[R] =
-      lift2(
-        (p: Pos, t: (T1, T2, T3)) => this.apply(t._1, t._2, t._3)(p),
-        pos,
-        lift3[T1, T2, T3, (T1, T2, T3)]((_, _, _), x1, x2, x3)
-      )
+    private def con(pos: Pos): (T1, T2, T3) => R = this.apply(_, _, _)(pos)
+
+    def apply(x1: Parsley[T1], x2: Parsley[T2], x3: Parsley[T3]): Parsley[R] = ap3(pos.map(con), x1, x2, x3)
+    def from(op: Parsley[Any]): Parsley[(T1, T2, T3) => R] = pos.map(con) <~ op
+    final def <#(op: Parsley[Any]): Parsley[(T1, T2, T3) => R] = this `from` op
   }
 
-  trait ParserBridgePos4[-T1, -T2, -T3, -T4, +R]
-      extends ParserBridge4[T1, T2, T3, T4, R] {
+  trait ParserBridgePos4[-T1, -T2, -T3, -T4, +R] {
     def apply(x1: T1, x2: T2, x3: T3, x4: T4)(pos: Pos): R
     def apply(x1: T1, x2: T2, x3: T3, x4: T4): R = apply(x1, x2, x3, x4)((0, 0))
-    override def apply(
-        x1: Parsley[T1],
-        x2: => Parsley[T2],
-        x3: => Parsley[T3],
-        x4: => Parsley[T4]
-    ): Parsley[R] =
-      lift2(
-        (p: Pos, t: (T1, T2, T3, T4)) => this.apply(t._1, t._2, t._3, t._4)(p),
-        pos,
-        lift4[T1, T2, T3, T4, (T1, T2, T3, T4)]((_, _, _, _), x1, x2, x3, x4)
-      )
+    private def con(pos: Pos): (T1, T2, T3, T4) => R = this.apply(_, _, _, _)(pos)
+
+    def apply(x1: Parsley[T1], x2: Parsley[T2], x3: Parsley[T3], x4: Parsley[T4]): Parsley[R] = ap4(pos.map(con), x1, x2, x3, x4)
+    def from(op: Parsley[Any]): Parsley[(T1, T2, T3, T4) => R] = pos.map(con) <~ op
+    final def <#(op: Parsley[Any]): Parsley[(T1, T2, T3, T4) => R] = this `from` op
   }
 }

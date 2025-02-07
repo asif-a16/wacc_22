@@ -1,4 +1,7 @@
-TypeError error in test_integration/invalid/semanticErr/while/whileIntCondition.wacc (0, 0):
+TypeError error in test_integration/invalid/semanticErr/while/whileIntCondition.wacc (12, 12):
   unexpected bool
   expected int
-  missing position information
+  |begin
+  |  while 15 + 6 do
+  |           ^
+  |    skip
