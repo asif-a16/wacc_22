@@ -150,14 +150,15 @@ object error {
   object RedefinitionError {
     val b = RedefinitionErrorBuilder()
 
-    def basic(x: Ident, old: Ident)(implicit
+    def basic(x: Ident, old: Ident, scoped: Boolean)(implicit
         ctx: ErrorContext
     ): List[WaccError.RedefinitionError] = b.vanilla(
       None,
       None,
       Seq(
-        s"illegal redeclaration of variable ${x.prettyPrint(0)}",
-        s"previously declared (in this scope) on line ${old.pos._1}"
+        s"illegal redefinition of variable ${x.prettyPrint(0)}",
+        "previously declared " + (if scoped then "(in this scope) "
+                                  else "") + s"on line ${old.pos._1}"
       )
     )(x.pos)
   }

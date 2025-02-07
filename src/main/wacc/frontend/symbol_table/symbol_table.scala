@@ -24,7 +24,7 @@ object symbol_table {
   )(implicit ctx: ErrorContext): Map[Ident, Symbol.Function] = {
     original.t.funcs.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
       if (acc.contains(f.ident)) {
-        original.errors ++= RedefinitionError.basic(f.ident, acc.keySet.filter(_ == f.ident).toList(0))
+        original.errors ++= RedefinitionError.basic(f.ident, acc.keySet.filter(_ == f.ident).toList(0), false)
         acc
       } else {
         acc + (f.ident -> Symbol.Function(f.t, f.params.map(_.t)))
@@ -42,7 +42,7 @@ object symbol_table {
         (
           f.params.foldLeft(Map.empty[Ident, Symbol.Variable]) { (acc, param) =>
             if (acc.contains(param.ident)) {
-              original.errors ++= RedefinitionError.basic(param.ident, acc.keySet.filter(_ == param.ident).toList(0))
+              original.errors ++= RedefinitionError.basic(param.ident, acc.keySet.filter(_ == param.ident).toList(0), false)
               acc
             } else {
               acc + (param.ident -> Symbol.Variable(param.t))
@@ -75,7 +75,7 @@ object symbol_table {
         stmt match {
           case Stmt.Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
-              errors ++= RedefinitionError.basic(ident, currentSymbolTable._1.keySet.filter(_ == ident).toList(0))
+              errors ++= RedefinitionError.basic(ident, currentSymbolTable._1.keySet.filter(_ == ident).toList(0), true)
               process(rest, currentSymbolTable, scopedStmts) <+> stmt
             } else if (
               parentSymbolTable._1.contains(ident) || params.contains(ident)
