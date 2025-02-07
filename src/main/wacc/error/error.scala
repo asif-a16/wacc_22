@@ -3,11 +3,8 @@ package wacc
 import parsley.errors.ErrorBuilder
 
 import scala.collection.mutable.Builder
-import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.errorbuilder._
-import wacc.frontend.ast.Type
-import wacc.frontend.ast.Ident
-import wacc.frontend.ast.SymbolTable
+import wacc.frontend.ast._
 
 object error {
 
@@ -65,10 +62,12 @@ object error {
         extends SemanticError("Type", src, pos, error)
     case class ScopeError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Scope", src, pos, error)
+    case class FunctionCallError(pos: Pos, src: Option[String], error: String)
+        extends SemanticError("Function call", src, pos, error)
+
+    // TODO: Are these needed?
     case class IllegalReturn(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
-    case class IllegalArguments(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("Illegal argument", src, pos, error)
     case class AssignmentError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Assignment", src, pos, error)
   }
@@ -161,5 +160,21 @@ object error {
         s"previously declared (in this scope) on line ${x.pos._1 - 1}"
       )
     )(x.pos)
+  }
+
+  object FunctionCallError {
+    val b = FunctionCallErrorBuilder()
+
+    def argCount(pos: Pos, name: Ident, got: Int, want: Int)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.FunctionCallError] = b.vanilla(
+      None,
+      None,
+      Seq(
+        s"wrong number of arguments provided to function ${name.prettyPrint(0)}",
+        s"unexpected $got arguments",
+        s"expected $want arguments"
+      )
+    )(pos)
   }
 }

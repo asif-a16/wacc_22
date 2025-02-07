@@ -14,6 +14,7 @@ class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
 class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
 class ScopeErrorBuilder extends WaccErrorBuilder(ScopeError.apply)
 class RedefinitionErrorBuilder extends WaccErrorBuilder(RedefinitionError.apply)
+class FunctionCallErrorBuilder extends WaccErrorBuilder(FunctionCallError.apply)
 
 private abstract class WaccErrorBuilder[T <: WaccError](
     val make: ((Int, Int), Option[String], String) => T

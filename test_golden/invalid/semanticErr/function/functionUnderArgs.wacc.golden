@@ -1,6 +1,7 @@
-Type error in functionUnderArgs.wacc (15, 18):
-  size 1
-  size 2
+Function call error in functionUnderArgs.wacc (15, 18):
+  wrong number of arguments provided to function f
+  unexpected 1 arguments
+  expected 2 arguments
   |	end
   |	int x = call f(1);
   |                 ^
