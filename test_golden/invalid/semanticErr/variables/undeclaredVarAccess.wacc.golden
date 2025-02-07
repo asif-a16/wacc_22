@@ -1,2 +1,6 @@
-UndeclaredError error (13, 11):
-Variable Ident(y) has not been declared in this scope
+ScopeError error in undeclaredVarAccess.wacc (13, 11):
+  variable y has not been declared in this scope
+  |  int x = 10 ;
+  |  x = x + y
+  |          ^
+  |end

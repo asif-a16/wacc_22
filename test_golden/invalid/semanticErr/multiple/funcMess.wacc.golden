@@ -1,5 +1,9 @@
-UndeclaredError error (13, 5):
-Variable Ident(x) has not been declared in this scope
+ScopeError error in funcMess.wacc (13, 5):
+  variable x has not been declared in this scope
+  |  int f(bool b) is
+  |    x = -1 ;
+  |    ^
+  |    return "done"
 TypeError error in funcMess.wacc (14, 12):
   unexpected string
   expected int

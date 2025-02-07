@@ -12,6 +12,7 @@ import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
 
 class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
 class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
+class ScopeErrorBuilder extends WaccErrorBuilder(ScopeError.apply)
 
 private abstract class WaccErrorBuilder[T <: WaccError](
     val make: ((Int, Int), Option[String], String) => T

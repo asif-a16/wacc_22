@@ -1,2 +1,6 @@
-UndeclaredError error (15, 14):
-Variable Ident(horse) has not been declared in this scope
+ScopeError error in invalidReturnsBranched.wacc (15, 14):
+  variable horse has not been declared in this scope
+  |    if true then
+  |      return horse
+  |             ^
+  |    else

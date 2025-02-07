@@ -4,9 +4,9 @@ import parsley.errors.ErrorBuilder
 
 import scala.collection.mutable.Builder
 import wacc.frontend.parser.lexer.nonlexeme._
-import wacc.errorbuilder.SyntaxErrorBuilder
-import wacc.errorbuilder.TypeErrorBuilder
+import wacc.errorbuilder._
 import wacc.frontend.ast.Type
+import wacc.frontend.ast.Ident
 
 object error {
 
@@ -52,8 +52,8 @@ object error {
         extends SemanticError("RedefinitonError", src, pos, error)
     case class TypeError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("TypeError", src, pos, error)
-    case class UndeclaredError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("UndeclaredError", src, pos, error)
+    case class ScopeError(pos: Pos, src: Option[String], error: String)
+        extends SemanticError("ScopeError", src, pos, error)
     case class IllegalReturn(pos: Pos, src: Option[String], error: String)
         extends SemanticError("IllegalReturn", src, pos, error)
     case class IllegalArguments(pos: Pos, src: Option[String], error: String)
@@ -79,7 +79,8 @@ object error {
 
     def basic(pos: (Int, Int), ex: Type, un: Type)(implicit
         ctx: ErrorContext
-    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(0), un.prettyPrint(0))
+    ): List[WaccError.TypeError] =
+      basic(pos, ex.prettyPrint(0), un.prettyPrint(0))
 
     def basic(pos: (Int, Int), ex: Type, un: String)(implicit
         ctx: ErrorContext
@@ -99,5 +100,21 @@ object error {
       Some(s"size $expected"),
       Seq()
     )(pos)
+  }
+
+  object ScopeError {
+    val b = ScopeErrorBuilder()
+
+    def basic(pos: (Int, Int), ident: String)(implicit
+        ctx: ErrorContext
+    ) = b.vanilla(
+      None,
+      None,
+      Seq(s"variable $ident has not been declared in this scope")
+    )(pos)
+
+    def basic(ident: Ident)(implicit
+        ctx: ErrorContext
+    ): List[WaccError.ScopeError] = basic(ident.pos, ident.ident)
   }
 }

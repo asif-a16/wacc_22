@@ -7,6 +7,7 @@ import wacc.frontend.ast.SymbolTabled
 import wacc.error._
 import wacc.error.WaccError._
 import wacc.error.TypeError
+import wacc.error.ScopeError
 
 object typechecking {
   case class TypecheckContext(
@@ -113,15 +114,11 @@ object typechecking {
 
   def getFunctionType(
       ident: Ident
-  )(implicit ctx: TypecheckContext): Option[Symbol.Function] = {
+  )(implicit ctx: TypecheckContext, err: ErrorContext): Option[Symbol.Function] = {
     ctx.tbl._2.get(ident) match {
       case Some(x @ Symbol.Function(_, _)) => Some(x)
       case _ =>
-        ctx.errors += UndeclaredError(
-          ident.pos,
-          None,
-          s"Function $ident has not been declared in this scope"
-        )
+        ctx.errors ++= ScopeError.basic(ident)
         None
     }
   }
@@ -360,11 +357,7 @@ object typechecking {
         val arrayType = ctx.tbl._1.get(ident) match {
           case Some(t) => t.ty
           case None => {
-            ctx.errors += UndeclaredError(
-              e.pos,
-              None,
-              s"Array $ident has not been declared in this scope"
-            )
+            ctx.errors ++= ScopeError.basic(ident)
             Type.TUnknown(e.pos)
           }
         }
@@ -444,11 +437,7 @@ object typechecking {
         ctx.tbl._1.get(ident) match {
           case Some(Symbol.Variable(t)) => t
           case None => {
-            ctx.errors += UndeclaredError(
-              e.pos,
-              None,
-              s"Variable $ident has not been declared in this scope"
-            )
+            ctx.errors ++= ScopeError.basic(ident)
             Type.TUnknown(e.pos)
           }
         }
@@ -456,11 +445,7 @@ object typechecking {
         ctx.tbl._1.get(ident) match {
           case Some(t) => reduceArrayType(t.ty, exprs.size)
           case None => {
-            ctx.errors += UndeclaredError(
-              e.pos,
-              None,
-              s"Array $ident has not been declared in this scope"
-            )
+            ctx.errors ++= ScopeError.basic(ident)
             Type.TUnknown(e.pos)
           }
         }

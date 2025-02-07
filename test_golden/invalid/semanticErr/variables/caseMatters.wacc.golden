@@ -1,2 +1,6 @@
-UndeclaredError error (14, 11):
-Variable Ident(NUMBER) has not been declared in this scope
+ScopeError error in caseMatters.wacc (14, 11):
+  variable NUMBER has not been declared in this scope
+  |  int number = 42 ;
+  |  println NUMBER
+  |          ^
+  |  
