@@ -16,7 +16,9 @@ test:
     matrix:
       - TEST: CodegenIntegration
       - TEST: SyntaxIntegration
+      - TEST: SemanticIntegration
       - TEST: SyntaxError
+      - TEST: SemanticError
   script:
     - scala test . --server=false --require-tests --test-only *.$TEST*
   needs:
