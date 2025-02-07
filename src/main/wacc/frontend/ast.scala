@@ -9,12 +9,8 @@ object ast {
     val ty: Type.Type
   }
   object Symbol {
-    case class Variable(t: Type.Type) extends Symbol {
-      val ty: Type.Type = t
-    }
-    case class Function(t: Type.Type, params: List[Type.Type]) extends Symbol {
-      val ty: Type.Type = t
-    }
+    case class Variable(ty: Type.Type) extends Symbol
+    case class Function(ty: Type.Type, params: List[Type.Type]) extends Symbol
   }
   type SymbolTable = (Map[Ident, Symbol.Variable], Map[Ident, Symbol.Function])
 
@@ -36,26 +32,23 @@ object ast {
       stmts.map(_.prettyPrint).mkString("\n")
   }
 
-  case class Raw(private val s: List[Stmt.Stmt[Raw]])(override val pos: Pos)
+  case class Raw(stmts: List[Stmt.Stmt[Raw]])(override val pos: Pos)
       extends SymbolTableable {
     type StmtType = Raw
-    val stmts = s
   }
 
   object Raw extends ParserBridgePos1[List[Stmt.Stmt[Raw]], Raw] {
-    // def apply(x: List[Stmt[Raw]])(pos: Pos): Raw = new Raw(x)(pos)
     implicit def rawToList(raw: Raw): List[Stmt.Stmt[Raw]] = raw.stmts
   }
 
   case class SymbolTabled(
-      private val s: List[Stmt.Stmt[SymbolTabled]],
+      stmts: List[Stmt.Stmt[SymbolTabled]],
       scope: SymbolTable
   ) extends SymbolTableable {
     type StmtType = SymbolTabled
-    val stmts = s
 
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
-      SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: s, scope)
+      SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, scope)
   }
 
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
@@ -101,30 +94,81 @@ object ast {
             s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
           case Call(ident, args) =>
             s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
+          case _ => ""
         })
     }
-    case class Not(e: Expr)(override val pos: Pos) extends Expr
-    case class Neg(e: Expr)(override val pos: Pos) extends Expr
-    case class Len(e: Expr)(override val pos: Pos) extends Expr
-    case class Ord(e: Expr)(override val pos: Pos) extends Expr
-    case class Chr(e: Expr)(override val pos: Pos) extends Expr
-    case class Mul(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Div(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Mod(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Add(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Sub(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Greater(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class GreaterEq(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Less(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class LessEq(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Eq(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Neq(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class And(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class Or(x: Expr, y: Expr)(override val pos: Pos) extends Expr
-    case class IntLiteral(x: Int)(override val pos: Pos) extends Expr
-    case class BoolLiteral(b: Boolean)(override val pos: Pos) extends Expr
-    case class CharLiteral(c: Char)(override val pos: Pos) extends Expr
-    case class StrLiteral(v: String)(override val pos: Pos) extends Expr
+
+    sealed trait BinOp extends Expr {
+      val left: Expr
+      val right: Expr
+    }
+
+    sealed trait SimpleBinOp extends BinOp {
+      val expectedType: Type.Type
+      val leftType: Type.Type
+      val rightType: Type.Type
+    }
+
+    sealed trait ArithmeticBinOp extends SimpleBinOp {
+      val expectedType = Type.TInt(pos)
+      val leftType = Type.TInt(pos)
+      val rightType = Type.TInt(pos)
+    }
+
+    sealed trait BooleanBinOp extends SimpleBinOp {
+      val expectedType = Type.TBool(pos)
+      val leftType = Type.TBool(pos)
+      val rightType = Type.TBool(pos)
+    }
+
+    sealed trait ComparisonBinOp extends BinOp
+    sealed trait EqualityBinOp extends BinOp
+
+    sealed trait UnaryOp extends Expr {
+      val e: Expr
+      val input: Type.Type
+      val output: Type.Type
+    }
+
+    abstract class Literal(val t: Type.Type) extends Expr
+
+    case class Not(e: Expr)(override val pos: Pos) extends UnaryOp {
+      val input = Type.TBool(pos)
+      val output = Type.TBool(pos)
+    }
+    case class Neg(e: Expr)(override val pos: Pos) extends UnaryOp {
+      val input = Type.TInt(pos)
+      val output = Type.TInt(pos)
+    }
+    case class Len(e: Expr)(override val pos: Pos) extends UnaryOp {
+      val input = Type.TArray(Type.TUnknown(pos))(pos)
+      val output = Type.TInt(pos)
+    }
+    case class Ord(e: Expr)(override val pos: Pos) extends UnaryOp {
+      val input = Type.TChar(pos)
+      val output = Type.TInt(pos)
+    }
+    case class Chr(e: Expr)(override val pos: Pos) extends UnaryOp {
+      val input = Type.TInt(pos)
+      val output = Type.TChar(pos)
+    }
+    case class Mul(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+    case class Div(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+    case class Mod(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+    case class Add(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+    case class Sub(left: Expr, right: Expr)(override val pos: Pos) extends ArithmeticBinOp
+    case class Greater(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+    case class GreaterEq(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+    case class Less(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+    case class LessEq(left: Expr, right: Expr)(override val pos: Pos) extends ComparisonBinOp
+    case class Eq(left: Expr, right: Expr)(override val pos: Pos) extends EqualityBinOp
+    case class Neq(left: Expr, right: Expr)(override val pos: Pos) extends EqualityBinOp
+    case class And(left: Expr, right: Expr)(override val pos: Pos) extends BooleanBinOp
+    case class Or(left: Expr, right: Expr)(override val pos: Pos) extends BooleanBinOp
+    case class IntLiteral(x: Int)(override val pos: Pos) extends Literal(Type.TInt(pos))
+    case class BoolLiteral(b: Boolean)(override val pos: Pos) extends Literal(Type.TBool(pos))
+    case class CharLiteral(c: Char)(override val pos: Pos) extends Literal(Type.TChar(pos))
+    case class StrLiteral(v: String)(override val pos: Pos) extends Literal(Type.TString(pos))
     case class Identifier(ident: Ident)(override val pos: Pos) extends Expr
     case class PairLiteral(override val pos: Pos) extends Expr
     case class ArrayElem(i: Ident, es: List[Expr])(override val pos: Pos)

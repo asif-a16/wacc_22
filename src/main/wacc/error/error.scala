@@ -149,7 +149,7 @@ object error {
             case (i, s)
                 // We implement a lexicographical ordering of the positions of the identifiers
                 if (i.pos._1 < ident.pos._1 || (i.pos._1 == ident.pos._2 && i.pos._2 < ident.pos._2)) =>
-              s"\t${s.t.prettyPrint(0)} ${i
+              s"\t${s.ty.prettyPrint(0)} ${i
                   .prettyPrint(0)} (declared on line ${i.pos._1})"
             case _ => ""
           }).filter(!_.isEmpty).toSeq

@@ -112,7 +112,7 @@ object typechecking {
       case Stmt.Return(e: Expr) =>
         ctx.ret match {
           case Some(f) => assertType(e, f)
-          case None => ctx.errors ++= IllegalReturnError.basic(stmt.pos)
+          case None    => ctx.errors ++= IllegalReturnError.basic(stmt.pos)
         }
       case Stmt.While(e, stmts) =>
         assertType(e, TBool())
@@ -143,92 +143,38 @@ object typechecking {
         if (t !~> TPair(TUnknown(), TUnknown())) {
           ctx.errors ++= TypeError.basic(e.pos, t, "pair")
         }
-      case Expr.Add(e1: Expr, e2: Expr) => {
-        if (t !~> TInt())
-          ctx.errors ++= TypeError.basic(e.pos, t, "int")
-        assertType(e1, TInt())
-        assertType(e2, TInt())
+      case op: SimpleBinOp => {
+        if (t !~> op.expectedType)
+          ctx.errors ++= TypeError.basic(e.pos, t, op.expectedType)
+        assertType(op.left, op.leftType)
+        assertType(op.right, op.rightType)
       }
-      case Expr.And(e1: Expr, e2: Expr) => {
-        if (t !~> TBool())
-          ctx.errors ++= TypeError.basic(e.pos, t, "bool")
-        assertType(e1, TBool())
-        assertType(e2, TBool())
-      }
-      case Expr.Or(e1: Expr, e2: Expr) => {
-        if (t !~> TBool())
-          ctx.errors ++= TypeError.basic(e.pos, t, "bool")
-        assertType(e1, TBool())
-        assertType(e2, TBool())
-      }
-      case Expr.Mul(e1: Expr, e2: Expr) => {
-        if (t !~> TInt())
-          ctx.errors ++= TypeError.basic(e.pos, t, "int")
-        assertType(e1, TInt())
-        assertType(e2, TInt())
-      }
-      case Expr.Div(e1: Expr, e2: Expr) => {
-        if (t !~> TInt())
-          ctx.errors ++= TypeError.basic(e.pos, t, "int")
-        assertType(e1, TInt())
-        assertType(e2, TInt())
-      }
-      case Expr.Mod(e1: Expr, e2: Expr) => {
-        if (t !~> TInt())
-          ctx.errors ++= TypeError.basic(e.pos, t, "int")
-        assertType(e1, TInt())
-        assertType(e2, TInt())
-      }
-      case Expr.Sub(e1: Expr, e2: Expr) => {
-        if (t !~> TInt())
-          ctx.errors ++= TypeError.basic(e.pos, t, "int")
-        assertType(e1, TInt())
-        assertType(e2, TInt())
-      }
-      case Expr.Greater(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
+      case op: ComparisonBinOp => {
+        val t1 = getExprType(op.left)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e1.pos,
+            op.left.pos,
             "int or char",
             t1
           )
         }
-        val t2 = getExprType(e2)
+        val t2 = getExprType(op.right)
         if (t2 !~> TInt() && t2 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
-            e2.pos,
+            op.right.pos,
             "int or char",
             t2
           )
         }
-        assertType(e2, t1)
-        if (t !~> TBool()) {
+
+        // TODO: Do we need to even do this?
+        if (t1 !~> t2 || t2 !~> t1) {
           ctx.errors ++= TypeError.basic(
             e.pos,
-            t,
-            TBool()
-          )
-        }
-      }
-      case Expr.GreaterEq(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
-        if (t1 !~> TInt() && t1 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e1.pos,
-            "int or char",
-            t1
-          )
-        }
-        val t2 = getExprType(e2)
-        if (t2 !~> TInt() && t2 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e2.pos,
-            "int or char",
+            t1,
             t2
           )
         }
-        assertType(e2, t1)
         if (t !~> TBool()) {
           ctx.errors ++= TypeError.basic(
             e.pos,
@@ -237,157 +183,15 @@ object typechecking {
           )
         }
       }
-      case Expr.Less(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
-        if (t1 !~> TInt() && t1 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e1.pos,
-            "int or char",
-            t1
-          )
-        }
-        val t2 = getExprType(e2)
-        if (t2 !~> TInt() && t2 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e2.pos,
-            "int or char",
-            t2
-          )
-        }
-        assertType(e2, t1)
-        if (t !~> TBool()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TBool()
-          )
-        }
+      case op: EqualityBinOp => {
+        assertType(op.right, getExprType(op.left))
+        mustBe(e, t, TBool())
       }
-      case Expr.LessEq(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
-        if (t1 !~> TInt() && t1 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e1.pos,
-            "int or char",
-            t1
-          )
-        }
-        val t2 = getExprType(e2)
-        if (t2 !~> TInt() && t2 !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e2.pos,
-            "int or char",
-            t2
-          )
-        }
-        assertType(e2, t1)
-        if (t !~> TBool()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TBool()
-          )
-        }
+      case op: UnaryOp => {
+        assertType(op.e, op.input)
+        mustBe(e, t, op.output)
       }
-      case Expr.Eq(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
-        assertType(e2, t1)
-        if (t !~> TBool()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TBool()
-          )
-        }
-      }
-      case Expr.Neq(e1: Expr, e2: Expr) => {
-        val t1 = getExprType(e1)
-        assertType(e2, t1)
-        if (t !~> TBool()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TBool()
-          )
-        }
-      }
-      case Expr.Not(e1) => {
-        assertType(e1, TBool())
-        if (t !~> TBool()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TBool()
-          )
-        }
-      }
-      case Expr.Neg(e1) => {
-        assertType(e1, TInt())
-        if (t !~> TInt()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TInt()
-          )
-        }
-      }
-      case Expr.Len(e1) => {
-        val t1 = getExprType(e1)
-        if (t1 !~> TArray(TUnknown())) {
-          ctx.errors ++= TypeError.basic(e.pos, "array", t1)
-        }
-        if (t !~> TInt()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TInt()
-          )
-        }
-      }
-      case Expr.Ord(e1) => {
-        assertType(e1, TChar())
-        if (t !~> TInt()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TInt()
-          )
-        }
-      }
-      case Expr.Chr(e1) => {
-        assertType(e1, TInt())
-        if (t !~> TChar()) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            TChar()
-          )
-        }
-      }
-      case Expr.IntLiteral(_) if t !~> TInt() =>
-        ctx.errors ++= TypeError.basic(
-          e.pos,
-          t,
-          TInt()
-        )
-      case Expr.BoolLiteral(_) if t !~> TBool() =>
-        ctx.errors ++= TypeError.basic(
-          e.pos,
-          t,
-          TBool()
-        )
-      case Expr.CharLiteral(_) if t !~> TChar() =>
-        ctx.errors ++= TypeError.basic(
-          e.pos,
-          t,
-          TChar()
-        )
-      case Expr.StrLiteral(_) if (t !~> TString()) =>
-        ctx.errors ++= TypeError.basic(
-          e.pos,
-          t,
-          TString()
-        )
+      case l: Literal => mustBe(e, t, l.t)
       case Expr.Identifier(ident) => {
         val actualType = getExprType(e)
         if (
@@ -420,15 +224,7 @@ object typechecking {
           )
           return
         }
-        val resultantType = reduceArrayType(arrayType, indices.size)
-
-        if (resultantType !~> t) {
-          ctx.errors ++= TypeError.basic(
-            ident.pos,
-            t,
-            resultantType
-          )
-        }
+        mustBe(e, reduceArrayType(arrayType, indices.size), t)
       }
       case Expr.ArrayLiter(es) =>
         t match {
@@ -445,24 +241,12 @@ object typechecking {
       case Expr.NewPair(e1, e2) => {
         val lt = getExprType(e1)
         val rt = getExprType(e2)
-        if (t !~> TPair(lt, rt)) {
-          ctx.errors ++= TypeError.basic(
-            e.pos,
-            t,
-            (TPair(lt, rt): Type)
-          )
-        }
+        mustBe(e, t, TPair(lt, rt))
       }
       case Expr.Call(ident, args) =>
         getFunctionType(ident) match {
           case Some(Symbol.Function(tFunc, tArgs)) =>
-            if (t !~> tFunc) {
-              ctx.errors ++= TypeError.basic(
-                e.pos,
-                t,
-                tFunc
-              )
-            }
+            mustBe(e, t, tFunc)
             if (args.size != tArgs.size) {
               ctx.errors ++= FunctionCallError.argCount(
                 e.pos,
@@ -535,6 +319,19 @@ object typechecking {
       case x =>
         ctx.errors ++= TypeError.basic(t.pos, s"${i + 1}-dimensional array", x)
         TUnknown(t.pos)
+    }
+  }
+
+  def mustBe(e: Expr, t: Type, acc: Type)(implicit
+      ctx: TypecheckContext,
+      err: ErrorContext
+  ) = {
+    if (t !~> acc) {
+      ctx.errors ++= TypeError.basic(
+        e.pos,
+        t,
+        acc
+      )
     }
   }
 }
