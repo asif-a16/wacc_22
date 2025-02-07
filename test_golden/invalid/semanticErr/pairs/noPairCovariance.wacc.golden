@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/noPairCovariance.wacc (14, 30):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@80b122b, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@999b951)
-  expected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@4a44cfc0, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@60e3c26e)
+  unexpected pair(char[], char[])
+  expected pair(string, string)
   |  pair(char[], char[]) pcs = null ;
   |  pair(string, string) bad = pcs
   |                             ^

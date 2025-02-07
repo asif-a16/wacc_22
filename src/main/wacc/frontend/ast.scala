@@ -17,7 +17,7 @@ object ast {
   }
 
   protected sealed trait ASTLeaf {
-    def prettyPrint(indent: Int): String
+    def prettyPrint(implicit indent: Int): String
     val pos: Pos = (0, 0)
   }
 
@@ -25,8 +25,8 @@ object ast {
     type StmtType <: SymbolTableable
     val stmts: List[Stmt[StmtType]]
 
-    def prettyPrint(indent: Int): String =
-      stmts.map(_.prettyPrint(indent)).mkString("\n")
+    def prettyPrint(implicit indent: Int): String =
+      stmts.map(_.prettyPrint).mkString("\n")
   }
 
   case class Raw(private val s: List[Stmt[Raw]])(override val pos: Pos)
@@ -52,7 +52,7 @@ object ast {
   }
 
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
-    override def prettyPrint(indent: Int): String = ???
+    override def prettyPrint(implicit indent: Int): String = ???
   }
   object Ident extends ParserBridgePos1[String, Ident]
 
@@ -88,7 +88,7 @@ object ast {
     case NewPair(fst: Expr, snd: Expr)(override val pos: Pos)
     case Call(ident: Ident, args: List[Expr])(override val pos: Pos)
 
-    def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
+    def prettyPrint(implicit indent: Int): String = ("\t" * indent) + (this match {
       case Not(e)            => s"!(${e.prettyPrint})"
       case Neg(e)            => s"-(${e.prettyPrint})"
       case Len(e)            => s"len ${e.prettyPrint}"
@@ -171,7 +171,7 @@ object ast {
     case TFreeable /* For use in typechecking */
     case TErased /* For use in typechecking */
 
-    def prettyPrint(ident: Int): String = ("\n" * ident) + (this match {
+    def prettyPrint(implicit ident: Int): String = ("\n" * ident) + (this match {
       case TInt            => "int"
       case TBool           => "bool"
       case TChar           => "char"
@@ -233,7 +233,7 @@ object ast {
 
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
-    def prettyPrint(ident: Int): String = ???
+    def prettyPrint(implicit ident: Int): String = ???
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
@@ -247,7 +247,7 @@ object ast {
       stmts: T
   )(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(indent: Int): String = ???
+    def prettyPrint(implicit indent: Int): String = ???
   }
   object Func
       extends ParserBridgePos4[Type, Ident, List[Param], Raw, Func[Raw]] {
@@ -258,7 +258,7 @@ object ast {
 
   case class Param(t: Type, ident: Ident)(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(indent: Int): String = s"${t.prettyPrint} $ident"
+    def prettyPrint(implicit indent: Int): String = s"${t.prettyPrint} $ident"
   }
   object Param extends ParserBridgePos2[Type, Ident, Param]
 
@@ -277,7 +277,7 @@ object ast {
     case While(e: Expr, stmt: T)(override val pos: Pos) extends Stmt[T]
     case Begin(stmt: T)(override val pos: Pos) extends Stmt[T]
 
-    def prettyPrint(indent: Int): String = ("\t" * indent) + (this match {
+    def prettyPrint(implicit indent: Int): String = ("\t" * indent) + (this match {
       case Skip => "skip"
       case Declare(t, ident, rvalue) =>
         s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"

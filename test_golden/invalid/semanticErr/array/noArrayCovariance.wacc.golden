@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/array/noArrayCovariance.wacc (14, 18):
-  unexpected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@7c5d1d25[]
-  expected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@16736040[]
+  unexpected char[][]
+  expected string[]
   |  char[][] acs = [] ;
   |  string[] bad = acs
   |                 ^

@@ -1,5 +1,5 @@
 TypeError error in test_integration/invalid/semanticErr/expressions/moreArrExpr.wacc (14, 13):
-  unexpected wacc.frontend.ast$Type$$Lambda$765/0x000000080047d840@32eae6f2[]
+  unexpected int[]
   expected int or char
   |  int[] y = [3,4];
   |  println x > y

@@ -1,6 +1,6 @@
 TypeError error in test_integration/invalid/semanticErr/pairs/nonMatchingPairs.wacc (15, 8):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@4b0bd001, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@f9cab00)
-  expected pair(wacc.frontend.ast$Type$$Lambda$750/0x000000080046d840@65cf4d6d, wacc.frontend.ast$Type$$Lambda$751/0x000000080046e040@1b410308)
+  unexpected pair(int, int)
+  expected pair(char, char)
   |  pair(char, char) p2 = newpair('a', 'a');
   |  p2 = p1
   |       ^
