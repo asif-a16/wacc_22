@@ -1,15 +1,95 @@
-TypeError error (0, 0):
+TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (0, 0):
   unexpected int
   expected bool
-TypeError error (0, 0):
+  # long expression with multiple type mismatches
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  
+    int x = ((1 + true) * (2 - false)) || 17 ;
+    exit x
+  
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (0, 0):
   unexpected bool
   expected int
-TypeError error (13, 17):
+  # long expression with multiple type mismatches
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  
+    int x = ((1 + true) * (2 - false)) || 17 ;
+    exit x
+  
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 17):
   unexpected bool
   expected int
-TypeError error (13, 30):
+  # long expression with multiple type mismatches
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  
+    int x = ((1 + true) * (2 - false)) || 17 ;
+    exit x
+  
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 30):
   unexpected bool
   expected int
-TypeError error (13, 41):
+  # long expression with multiple type mismatches
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  
+    int x = ((1 + true) * (2 - false)) || 17 ;
+    exit x
+  
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/messyExpr.wacc (13, 41):
   unexpected int
   expected bool
+  # long expression with multiple type mismatches
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  
+    int x = ((1 + true) * (2 - false)) || 17 ;
+    exit x
+  
+  end

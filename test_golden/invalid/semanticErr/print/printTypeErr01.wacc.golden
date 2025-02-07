@@ -1,3 +1,18 @@
-TypeError error (14, 15):
+TypeError error in test_integration/invalid/semanticErr/print/printTypeErr01.wacc (14, 15):
   unexpected char
   expected int
+  # type mismatch: int <- char
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int x = 4 ;
+    char y = 'a' ;
+    println x + y
+  end

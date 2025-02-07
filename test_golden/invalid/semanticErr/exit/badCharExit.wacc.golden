@@ -1,3 +1,16 @@
-TypeError error (12, 8):
+TypeError error in test_integration/invalid/semanticErr/exit/badCharExit.wacc (12, 8):
   unexpected char
   expected int
+  # tries to exit using a character
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    exit 'a'
+  end

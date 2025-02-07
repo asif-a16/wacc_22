@@ -1,3 +1,17 @@
-TypeError error (13, 12):
+TypeError error in test_integration/invalid/semanticErr/read/readIntoBadSnd.wacc (13, 12):
   unexpected bool
   expected int or char
+  #  If we are reading into a pair projection, the element must be readable
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    pair(bool, bool) p = null;
+    read snd p
+  end

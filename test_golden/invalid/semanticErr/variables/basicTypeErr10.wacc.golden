@@ -1,3 +1,16 @@
-TypeError error (12, 14):
+TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr10.wacc (12, 14):
   unexpected int
   expected string
+  # type mismatch: string <- int
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    string s = 128
+  end

@@ -1,3 +1,16 @@
-TypeError error (12, 12):
+TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr05.wacc (12, 12):
   unexpected char
   expected bool
+  # type mismatch: bool <- char
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    bool b = 't'
+  end

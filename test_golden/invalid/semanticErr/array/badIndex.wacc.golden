@@ -1,3 +1,18 @@
-TypeError error (0, 0):
+TypeError error in test_integration/invalid/semanticErr/array/badIndex.wacc (0, 0):
   unexpected int
   expected array
+  # Too much indexing!
+  # Thanks to David Pan
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int[] a = [1];
+    println a[1][2]
+  end

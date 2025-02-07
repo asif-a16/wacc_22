@@ -1,12 +1,188 @@
-TypeError error (16, 16):
+TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (16, 16):
   unexpected char
   expected int
-TypeError error (25, 16):
+  # Trying to obfuscate invalid returns with whiles.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f() is
+      if true then
+        while true do
+          return 'a'
+        done
+      else
+        return 5
+      fi;
+      if false then
+        return 2
+      else
+        while false do
+          return 'b'
+        done
+      fi;
+      if true then
+        while true do
+          return -2
+        done
+      else
+        while false do
+          return -4
+        done
+      fi;
+      while false do
+        return !"horse"
+      done;
+      exit -1
+    end
+  
+    int i = call f()
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (25, 16):
   unexpected char
   expected int
-TypeError error (38, 15):
+  # Trying to obfuscate invalid returns with whiles.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f() is
+      if true then
+        while true do
+          return 'a'
+        done
+      else
+        return 5
+      fi;
+      if false then
+        return 2
+      else
+        while false do
+          return 'b'
+        done
+      fi;
+      if true then
+        while true do
+          return -2
+        done
+      else
+        while false do
+          return -4
+        done
+      fi;
+      while false do
+        return !"horse"
+      done;
+      exit -1
+    end
+  
+    int i = call f()
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (38, 15):
   unexpected string
   expected bool
-TypeError error (0, 0):
+  # Trying to obfuscate invalid returns with whiles.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f() is
+      if true then
+        while true do
+          return 'a'
+        done
+      else
+        return 5
+      fi;
+      if false then
+        return 2
+      else
+        while false do
+          return 'b'
+        done
+      fi;
+      if true then
+        while true do
+          return -2
+        done
+      else
+        while false do
+          return -4
+        done
+      fi;
+      while false do
+        return !"horse"
+      done;
+      exit -1
+    end
+  
+    int i = call f()
+  end
+TypeError error in test_integration/invalid/semanticErr/multiple/obfuscatingReturnsWithWhile.wacc (0, 0):
   unexpected bool
   expected int
+  # Trying to obfuscate invalid returns with whiles.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f() is
+      if true then
+        while true do
+          return 'a'
+        done
+      else
+        return 5
+      fi;
+      if false then
+        return 2
+      else
+        while false do
+          return 'b'
+        done
+      fi;
+      if true then
+        while true do
+          return -2
+        done
+      else
+        while false do
+          return -4
+        done
+      fi;
+      while false do
+        return !"horse"
+      done;
+      exit -1
+    end
+  
+    int i = call f()
+  end

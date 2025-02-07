@@ -4,6 +4,7 @@ import java.io.File
 import parsley.{Result, Success, Failure}
 import wacc.frontend.parser.parser
 import wacc.error.WaccError
+import wacc.error.ErrorContext
 import wacc.util.ResultComposition
 import wacc.util.ErrorableComposition
 import wacc.frontend.symbol.symbol_table.symbol
@@ -11,6 +12,7 @@ import wacc.error.Errorable
 import wacc.frontend.ast.ParseTree
 import wacc.frontend.ast.AST
 import wacc.frontend.typechecking.typecheck
+import scala.io.Source
 
 def main(args: Array[String]): Unit = {
   args.headOption match {
@@ -28,8 +30,8 @@ def read(input: String): Result[List[WaccError], File] = Success(File(input))
 
 def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
 
-def semantic(original: ParseTree): Result[List[WaccError], AST] = {
-  val sem = make(original) ->> symbol ->> typecheck
+def semantic(ctx: ErrorContext)(original: ParseTree): Result[List[WaccError], AST] = {
+  val sem = make(original) ->> symbol ->> typecheck(ctx)
 
   sem.errors.result() match {
     case Nil => Success(sem.t)
@@ -37,5 +39,10 @@ def semantic(original: ParseTree): Result[List[WaccError], AST] = {
   }
 }
 
-def compile = read ->> parser.parse ->> semantic
-def parse = read ->> parser.parse
+def compile(input: String) = {
+  val file = Source.fromFile(input)
+  val lines = try file.getLines.toSeq finally file.close()
+  val ctx = ErrorContext(Some(input), lines)
+  val parse = read ->> parser.parse ->> semantic(ctx)
+  parse(input)
+}

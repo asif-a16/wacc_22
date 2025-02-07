@@ -1,3 +1,21 @@
-TypeError error (13, 16):
+TypeError error in test_integration/invalid/semanticErr/function/functionBadReturn.wacc (13, 16):
   unexpected char
   expected int
+  # function return type mismatch: int <- char
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  	int f() is
+  		return 'c'
+  	end
+  	int x = call f() ;
+  	println x 
+  end
+  	

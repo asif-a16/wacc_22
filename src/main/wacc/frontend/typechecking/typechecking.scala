@@ -6,6 +6,8 @@ import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError._
 import wacc.error.TypeError
+import wacc.error.ErrorContext
+import parsley.token.errors.ErrorConfig
 
 object typechecking {
   case class TypecheckContext(
@@ -14,7 +16,8 @@ object typechecking {
       ret: Option[Type] = None
   )
 
-  def typecheck(ast: Errorable[AST]): Errorable[AST] = {
+  def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
+    implicit val errCtx: ErrorContext = err
     ast.t.funcs.map(f =>
       checkStmts(f.stmts)(
         TypecheckContext(ast.errors, f.stmts.scope, Some(f.t))
@@ -24,7 +27,7 @@ object typechecking {
     ast
   }
 
-  def checkStmts(stmts: SymbolTabled)(implicit ctx: TypecheckContext) = {
+  def checkStmts(stmts: SymbolTabled)(implicit ctx: TypecheckContext, err: ErrorContext) = {
     val newCtx = TypecheckContext(ctx.errors, stmts.scope, ctx.ret)
     stmts.stmts.foreach(checkStmt(_, newCtx))
   }
@@ -32,7 +35,7 @@ object typechecking {
   def checkStmt(
       stmt: Stmt[SymbolTabled],
       context: TypecheckContext
-  ): Unit = {
+  )(implicit err: ErrorContext): Unit = {
     implicit val ctx = context
     stmt match {
       case Stmt.Skip => () // Skip can't have semantic errors
@@ -134,7 +137,7 @@ object typechecking {
     }
   }
 
-  def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext): Unit =
+  def assertType(e: Expr, t: Type)(implicit ctx: TypecheckContext, err: ErrorContext): Unit =
     e match {
       case Expr.PairLiteral =>
         if (t !~> Type.TPair(Type.TUnknown, Type.TUnknown)) {
@@ -442,7 +445,7 @@ object typechecking {
       case _ =>
     }
 
-  def getExprType(e: Expr)(implicit ctx: TypecheckContext): Type =
+  def getExprType(e: Expr)(implicit ctx: TypecheckContext, err: ErrorContext): Type =
     e match {
       case _: Expr.IntLiteral  => Type.TInt
       case _: Expr.BoolLiteral => Type.TBool
@@ -493,7 +496,7 @@ object typechecking {
       case _ => Type.TUnknown
     }
 
-  def reduceArrayType(t: Type, i: Int)(implicit ctx: TypecheckContext): Type = {
+  def reduceArrayType(t: Type, i: Int)(implicit ctx: TypecheckContext, err: ErrorContext): Type = {
     if (i == 0) return t
     t match {
       case Type.TArray(newT) => reduceArrayType(newT, i - 1)

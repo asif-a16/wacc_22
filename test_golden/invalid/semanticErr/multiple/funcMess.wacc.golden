@@ -1,8 +1,54 @@
 UndeclaredError error (13, 5):
 Variable Ident(x) has not been declared in this scope
-TypeError error (14, 12):
+TypeError error in test_integration/invalid/semanticErr/multiple/funcMess.wacc (14, 12):
   unexpected string
   expected int
-TypeError error (18, 18):
+  # a complete mess of function definition and use
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f(bool b) is
+      x = -1 ;
+      return "done"
+    end
+    
+    int x = 5 ;
+    int y = call f(x) ;
+    println y ;
+    println x
+    
+  end
+  	
+TypeError error in test_integration/invalid/semanticErr/multiple/funcMess.wacc (18, 18):
   unexpected int
   expected bool
+  # a complete mess of function definition and use
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int f(bool b) is
+      x = -1 ;
+      return "done"
+    end
+    
+    int x = 5 ;
+    int y = call f(x) ;
+    println y ;
+    println x
+    
+  end
+  	

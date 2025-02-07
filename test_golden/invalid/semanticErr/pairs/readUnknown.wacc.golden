@@ -1,2 +1,16 @@
-TypeError error (13, 12):
+TypeError error in test_integration/invalid/semanticErr/pairs/readUnknown.wacc (13, 12):
   Attempted to read to unknown type
+  # Reading is not legal when the type is not known
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    pair(pair, int) p = null;
+    read fst fst p
+  end

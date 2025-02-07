@@ -13,6 +13,11 @@ object error {
   type Errors = Builder[WaccError, List[WaccError]]
   case class Errorable[T](t: T, val errors: Errors)
 
+  case class ErrorContext(
+      source: Option[String],
+      lines: Seq[String]
+  )
+
   private type Pos = (Int, Int)
 
   abstract class WaccError(
@@ -62,31 +67,25 @@ object error {
 
   object TypeError {
 
-    val builder = TypeErrorBuilder()
+    val b = TypeErrorBuilder()
 
-    def basic(pos: (Int, Int), expected: String, unexpected: Type) = {
-      builder.build(
-        pos,
-        None,
-        builder.vanillaError(Some(s"unexpected ${unexpected.prettyPrint(0)}"), Some(s"expected $expected"), Seq(), Seq())
-      )
-    }
+    def basic(pos: (Int, Int), ex: String, un: Type)(implicit
+        ctx: ErrorContext
+    ) = b.vanilla(
+      Some(s"unexpected ${un.prettyPrint(0)}"),
+      Some(s"expected $ex"),
+      Seq()
+    )(pos)
 
-    def special(pos: (Int, Int), reason: String) = {
-      builder.build(
-        pos,
-        None,
-        builder.vanillaError(None, None, Seq(reason), Seq())
-      )
-    }
+    def special(pos: (Int, Int), reason: String)(implicit ctx: ErrorContext) =
+      b.vanilla(None, None, Seq(reason))(pos)
 
-    def count(pos: (Int, Int), expected: Int, unexpected: Int) = {
-      builder.build(
-        pos,
-        None,
-        builder.vanillaError(Some(s"size $unexpected"), Some(s"size $expected"), Seq(), Seq())
-      )
-    }
-
+    def count(pos: (Int, Int), expected: Int, unexpected: Int)(implicit
+        ctx: ErrorContext
+    ) = b.vanilla(
+      Some(s"size $unexpected"),
+      Some(s"size $expected"),
+      Seq()
+    )(pos)
   }
 }

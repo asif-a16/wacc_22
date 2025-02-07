@@ -1,3 +1,22 @@
-TypeError error (15, 9):
+TypeError error in test_integration/invalid/semanticErr/scope/badScopeRedefine.wacc (15, 9):
   unexpected int
   expected bool
+  # variable scoping test that uses a redefined variable incorrectly
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int x = 12 ;
+    begin
+      bool x = true ;
+      x = 5
+    end ;
+    exit x 
+  end
+  

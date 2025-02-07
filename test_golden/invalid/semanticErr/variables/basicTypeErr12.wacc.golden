@@ -1,3 +1,16 @@
-TypeError error (12, 14):
+TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr12.wacc (12, 14):
   unexpected char
   expected string
+  # type mismatch: string <- char
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    string s = 'h'
+  end

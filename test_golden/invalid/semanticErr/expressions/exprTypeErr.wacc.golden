@@ -1,9 +1,48 @@
-TypeError error (0, 0):
+TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (0, 0):
   unexpected int
   expected bool
-TypeError error (0, 0):
+  # expresission type mismatch bool->int
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int b = 15 + 6 || 19
+  end
+TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (0, 0):
   unexpected bool
   expected int
-TypeError error (12, 21):
+  # expresission type mismatch bool->int
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int b = 15 + 6 || 19
+  end
+TypeError error in test_integration/invalid/semanticErr/expressions/exprTypeErr.wacc (12, 21):
   unexpected int
   expected bool
+  # expresission type mismatch bool->int
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int b = 15 + 6 || 19
+  end

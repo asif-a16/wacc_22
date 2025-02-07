@@ -1,3 +1,18 @@
-TypeError error (0, 0):
-  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@2f10f633[]
+TypeError error in test_integration/invalid/semanticErr/expressions/moreArrExpr.wacc (0, 0):
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@b0fd744[]
   expected int or char
+  # program performs boolean operations on arrays
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int[] x = [1,2];
+    int[] y = [3,4];
+    println x > y
+  end

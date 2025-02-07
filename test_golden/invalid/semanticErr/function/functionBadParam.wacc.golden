@@ -1,3 +1,21 @@
-TypeError error (16, 18):
+TypeError error in test_integration/invalid/semanticErr/function/functionBadParam.wacc (16, 18):
   unexpected bool
   expected int
+  # function parameter type mismatch
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+  	int f(int x) is
+  		return x
+  	end
+  	bool b = true ; 
+    int x = call f(b) 
+  end
+  	

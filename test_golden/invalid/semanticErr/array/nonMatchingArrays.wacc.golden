@@ -1,3 +1,19 @@
-TypeError error (15, 13):
-  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@45ab3bdd[]
-  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@6088451e[]
+TypeError error in test_integration/invalid/semanticErr/array/nonMatchingArrays.wacc (15, 13):
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@64e1377c[]
+  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@5416f8db[]
+  # Trying to assign the wrong array dimension to a variable, or non-matching pairs.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int[] a = [1, 2];
+    int[][] aa = [a, a];
+    int[] b = aa
+  end

@@ -1,3 +1,18 @@
-TypeError error (14, 18):
-  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@441fbe89[]
-  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@51b77cdf[]
+TypeError error in test_integration/invalid/semanticErr/array/noArrayCovariance.wacc (14, 18):
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@502a4156[]
+  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@322ba549[]
+  # Arrays should not be covariant
+  # Thanks to Nathaniel Burke
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    char[][] acs = [] ;
+    string[] bad = acs
+  end

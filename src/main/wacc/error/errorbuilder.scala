@@ -8,14 +8,27 @@ import wacc.error.WaccError
 import wacc.error.WaccError._
 import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
+import wacc.error.ErrorContext
 
 class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
 class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
 
 private abstract class WaccErrorBuilder[T <: WaccError](
-  val make: ((Int, Int), Option[String], String) => T
+    val make: ((Int, Int), Option[String], String) => T
 ) extends ErrorBuilder[List[T]]
-  with LexToken {
+    with LexToken {
+
+  def vanilla(
+      unexpected: Option[String],
+      expected: Option[String],
+      reasons: Seq[String]
+  )(implicit pos: (Int, Int), ctx: ErrorContext): List[T] = {
+    build(
+      pos,
+      ctx.source,
+      vanillaError(unexpected, expected, reasons, ctx.lines)
+    )
+  }
 
   /** @inheritdoc */
   override def build(

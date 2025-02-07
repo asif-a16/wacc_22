@@ -1,3 +1,16 @@
-TypeError error (12, 11):
+TypeError error in test_integration/invalid/semanticErr/variables/basicTypeErr02.wacc (12, 11):
   unexpected char
   expected int
+  # type mismatch: int <- char
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int i = 'f'
+  end

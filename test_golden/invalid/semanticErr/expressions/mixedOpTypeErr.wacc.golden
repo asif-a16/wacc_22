@@ -1,3 +1,16 @@
-TypeError error (12, 19):
+TypeError error in test_integration/invalid/semanticErr/expressions/mixedOpTypeErr.wacc (12, 19):
   unexpected bool
   expected int
+  # expresission type mismatch bool->int
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    int b = 1 + 2 + true + 4 + 5
+  end

@@ -1,3 +1,19 @@
-TypeError error (15, 8):
-  unexpected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@6ff0b1cc, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@3b55dd15)
-  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@2262d6d5, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@40de8f93)
+TypeError error in test_integration/invalid/semanticErr/pairs/nonMatchingPairs.wacc (15, 8):
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@3440e9cd, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@28a9494b)
+  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@2f10f633, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@1642eeae)
+  # Trying to assign non-matching pairs to eachother.
+  # Thanks to Ethan Range, Fawwaz Abdullah, Robbie Buxton, and Edward Hartley
+  
+  # Output:
+  # #semantic_error#
+  
+  # Exit:
+  # 200
+  
+  # Program:
+  
+  begin
+    pair(int, int) p1 = newpair(0, 0);
+    pair(char, char) p2 = newpair('a', 'a');
+    p2 = p1
+  end
