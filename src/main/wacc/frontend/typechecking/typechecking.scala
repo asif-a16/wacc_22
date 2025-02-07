@@ -48,7 +48,8 @@ object typechecking {
           if (rt == Type.TErased) {
             ctx.errors ++= TypeError.special(
               r.pos,
-              "Attempted to exchange values between pairs of unknown type"
+              "attempting to exchange values between pairs of unknown types",
+              "pair exchange is only legal when the type of at least one of the sides is known or specified"
             )
             return
           }
