@@ -1,11 +1,6 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - .scala-build
-
 stages:
   - compile
   - test
@@ -13,7 +8,7 @@ stages:
 compile:
   stage: compile
   script:
-    - scala compile .
+    - scala compile . --server=false
   
 test:
   stage: test
@@ -23,6 +18,6 @@ test:
       - TEST: SyntaxIntegration
       - TEST: SyntaxError
   script:
-    - scala test . --require-tests --test-only *.$TEST*
+    - scala test . --server=false --require-tests --test-only *.$TEST*
   needs:
     - compile
