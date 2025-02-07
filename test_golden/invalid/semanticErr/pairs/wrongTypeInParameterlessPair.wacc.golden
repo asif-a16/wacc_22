@@ -1,2 +1,3 @@
 TypeError error (17, 14):
-Expected TErasedPair but got TInt
+  unexpected int
+  expected pair

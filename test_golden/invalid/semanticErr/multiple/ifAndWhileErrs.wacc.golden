@@ -1,4 +1,5 @@
 UndeclaredError error (12, 9):
 Variable Ident(tru) has not been declared in this scope
 TypeError error (0, 0):
-Expected int type but got TBool
+  unexpected bool
+  expected int

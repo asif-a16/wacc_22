@@ -1,2 +1,3 @@
 TypeError error (12, 14):
-Expected TString but got TInt
+  unexpected int
+  expected string

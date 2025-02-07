@@ -1,2 +1,3 @@
 TypeError error (12, 19):
-Expected pair(TInt, TInt) type but got TInt
+  unexpected int
+  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@1665fa54, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@6d67f5eb)

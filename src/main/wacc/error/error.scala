@@ -5,6 +5,8 @@ import parsley.errors.ErrorBuilder
 import scala.collection.mutable.Builder
 import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.errorbuilder.SyntaxErrorBuilder
+import wacc.errorbuilder.TypeErrorBuilder
+import wacc.frontend.ast.Type
 
 object error {
 
@@ -55,5 +57,36 @@ object error {
         extends SemanticError("AssignmentError", src, pos, error)
   }
 
-  implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] = SyntaxErrorBuilder()
+  implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
+    SyntaxErrorBuilder()
+
+  object TypeError {
+
+    val builder = TypeErrorBuilder()
+
+    def basic(pos: (Int, Int), expected: String, unexpected: Type) = {
+      builder.build(
+        pos,
+        None,
+        builder.vanillaError(Some(s"unexpected ${unexpected.prettyPrint(0)}"), Some(s"expected $expected"), Seq(), Seq())
+      )
+    }
+
+    def special(pos: (Int, Int), reason: String) = {
+      builder.build(
+        pos,
+        None,
+        builder.vanillaError(None, None, Seq(reason), Seq())
+      )
+    }
+
+    def count(pos: (Int, Int), expected: Int, unexpected: Int) = {
+      builder.build(
+        pos,
+        None,
+        builder.vanillaError(Some(s"size $unexpected"), Some(s"size $expected"), Seq(), Seq())
+      )
+    }
+
+  }
 }

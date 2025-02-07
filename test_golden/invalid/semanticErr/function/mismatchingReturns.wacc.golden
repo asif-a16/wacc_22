@@ -1,4 +1,6 @@
 TypeError error (15, 14):
-Expected TInt but got TChar
+  unexpected char
+  expected int
 TypeError error (17, 16):
-Expected TInt but got TChar
+  unexpected char
+  expected int

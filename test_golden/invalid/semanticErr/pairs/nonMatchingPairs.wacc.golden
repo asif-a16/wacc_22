@@ -1,2 +1,3 @@
 TypeError error (15, 8):
-Expected TPair(TChar,TChar) but got TPair(TInt,TInt)
+  unexpected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@6ff0b1cc, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@3b55dd15)
+  expected pair(wacc.frontend.ast$Type$$Lambda$747/0x0000000800466840@2262d6d5, wacc.frontend.ast$Type$$Lambda$748/0x0000000800467840@40de8f93)

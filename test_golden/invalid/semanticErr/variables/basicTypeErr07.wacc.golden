@@ -1,2 +1,3 @@
 TypeError error (12, 12):
-Expected TChar but got TInt
+  unexpected int
+  expected char

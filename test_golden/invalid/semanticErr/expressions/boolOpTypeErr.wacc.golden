@@ -1,4 +1,6 @@
 TypeError error (12, 12):
-Expected TBool but got TInt
+  unexpected int
+  expected bool
 TypeError error (12, 17):
-Expected TBool but got TInt
+  unexpected int
+  expected bool

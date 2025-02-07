@@ -1,10 +1,15 @@
 TypeError error (0, 0):
-Expected bool type but got TInt
+  unexpected int
+  expected bool
 TypeError error (0, 0):
-Expected int type but got TBool
+  unexpected bool
+  expected int
 TypeError error (13, 17):
-Expected TInt but got TBool
+  unexpected bool
+  expected int
 TypeError error (13, 30):
-Expected TInt but got TBool
+  unexpected bool
+  expected int
 TypeError error (13, 41):
-Expected TBool but got TInt
+  unexpected int
+  expected bool

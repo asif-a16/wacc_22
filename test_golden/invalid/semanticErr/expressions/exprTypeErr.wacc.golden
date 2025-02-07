@@ -1,6 +1,9 @@
 TypeError error (0, 0):
-Expected bool type but got TInt
+  unexpected int
+  expected bool
 TypeError error (0, 0):
-Expected int type but got TBool
+  unexpected bool
+  expected int
 TypeError error (12, 21):
-Expected TBool but got TInt
+  unexpected int
+  expected bool

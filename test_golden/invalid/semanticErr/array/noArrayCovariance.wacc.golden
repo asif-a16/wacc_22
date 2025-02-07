@@ -1,2 +1,3 @@
 TypeError error (14, 18):
-Expected TArray(TString) but got TArray(TArray(TChar))
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@441fbe89[]
+  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@51b77cdf[]

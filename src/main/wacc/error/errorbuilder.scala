@@ -5,26 +5,17 @@ import parsley.errors.tokenextractors.LexToken
 import parsley.errors.DefaultErrorBuilder
 
 import wacc.error.WaccError
+import wacc.error.WaccError._
 import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.frontend.parser.parser.{arrayLiteral, pairLiteral}
 
-class SyntaxErrorBuilder extends WaccErrorBuilder[WaccError.SyntaxError] {
-  def make(
-      pos: Position,
-      source: Source,
-      err: String
-  ): WaccError.SyntaxError = WaccError.SyntaxError(pos, source, err)
-}
+class SyntaxErrorBuilder extends WaccErrorBuilder(SyntaxError.apply)
+class TypeErrorBuilder extends WaccErrorBuilder(TypeError.apply)
 
-private abstract class WaccErrorBuilder[T <: WaccError]
-    extends ErrorBuilder[List[T]]
-    with LexToken {
-
-  def make(
-      pos: Position,
-      source: Source,
-      err: String
-  ): T
+private abstract class WaccErrorBuilder[T <: WaccError](
+  val make: ((Int, Int), Option[String], String) => T
+) extends ErrorBuilder[List[T]]
+  with LexToken {
 
   /** @inheritdoc */
   override def build(

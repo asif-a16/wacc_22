@@ -1,2 +1,3 @@
 TypeError error (0, 0):
-Expected int type but got TBool
+  unexpected bool
+  expected int

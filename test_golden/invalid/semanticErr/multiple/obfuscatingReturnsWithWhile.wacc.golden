@@ -1,8 +1,12 @@
 TypeError error (16, 16):
-Expected TInt but got TChar
+  unexpected char
+  expected int
 TypeError error (25, 16):
-Expected TInt but got TChar
+  unexpected char
+  expected int
 TypeError error (38, 15):
-Expected TBool but got TString
+  unexpected string
+  expected bool
 TypeError error (0, 0):
-Expected TInt but got TBool
+  unexpected bool
+  expected int

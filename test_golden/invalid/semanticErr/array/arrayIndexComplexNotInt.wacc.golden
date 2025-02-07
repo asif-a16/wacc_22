@@ -1,4 +1,6 @@
 TypeError error (14, 17):
-Expected TInt but got TString
+  unexpected string
+  expected int
 TypeError error (0, 0):
-Expected TInt but got TBool
+  unexpected bool
+  expected int

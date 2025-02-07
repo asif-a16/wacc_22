@@ -1,2 +1,3 @@
 TypeError error (0, 0):
-Expected int or char but got TArray(TInt)
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@2f10f633[]
+  expected int or char

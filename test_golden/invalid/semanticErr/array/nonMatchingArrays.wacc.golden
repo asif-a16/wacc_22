@@ -1,2 +1,3 @@
 TypeError error (15, 13):
-Expected TArray(TInt) but got TArray(TArray(TInt))
+  unexpected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@45ab3bdd[]
+  expected wacc.frontend.ast$Type$$Lambda$762/0x000000080047f040@6088451e[]

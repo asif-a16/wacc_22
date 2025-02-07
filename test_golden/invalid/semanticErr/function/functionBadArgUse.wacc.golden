@@ -1,2 +1,3 @@
 TypeError error (13, 14):
-Expected TBool but got TInt
+  unexpected int
+  expected bool
