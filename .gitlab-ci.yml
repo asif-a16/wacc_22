@@ -1,11 +1,6 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
 
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - .scala-build
-
 stages:
   - compile
   - test
