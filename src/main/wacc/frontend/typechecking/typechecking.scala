@@ -437,7 +437,7 @@ object typechecking {
         ctx.tbl._1.get(ident) match {
           case Some(Symbol.Variable(t)) => t
           case None => {
-            ctx.errors ++= ScopeError.basic(ident)
+            ctx.errors ++= ScopeError.advanced(ident, ctx.tbl)
             Type.TUnknown(e.pos)
           }
         }

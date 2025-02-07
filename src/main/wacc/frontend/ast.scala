@@ -52,7 +52,7 @@ object ast {
   }
 
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
-    override def prettyPrint(implicit indent: Int): String = ???
+    override def prettyPrint(implicit indent: Int): String = ident
   }
   object Ident extends ParserBridgePos1[String, Ident]
 

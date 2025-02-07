@@ -7,6 +7,7 @@ import wacc.frontend.parser.lexer.nonlexeme._
 import wacc.errorbuilder._
 import wacc.frontend.ast.Type
 import wacc.frontend.ast.Ident
+import wacc.frontend.ast.SymbolTable
 
 object error {
 
@@ -115,6 +116,19 @@ object error {
 
     def basic(ident: Ident)(implicit
         ctx: ErrorContext
-    ): List[WaccError.ScopeError] = basic(ident.pos, ident.ident)
+    ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(0))
+
+    def advanced(ident: Ident, table: SymbolTable)(implicit ctx: ErrorContext) =
+      b.vanilla(
+        None,
+        None,
+        Seq(s"variable ${ident.prettyPrint(0)} has not been declared in this scope") ++
+          (if (table._1.size > 0) Seq("relevant in-scope variables include:")
+           else Seq()) ++
+          (table._1 map { case (ident, symb) =>
+            s"\t${symb.t.prettyPrint(0)} ${ident
+                .prettyPrint(0)} (declared on line ${ident.pos._1})"
+          }).toSeq
+      )(ident.pos)
   }
 }
