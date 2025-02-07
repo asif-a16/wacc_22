@@ -17,10 +17,7 @@ def main(args: Array[String]): Unit = {
     case Some(filename) => {
       compile(filename) match {
         case Success(tree) => println(tree)
-        case Failure(err) => {
-          println(err.map(_.toString).mkString("\n"))
-          System.exit(err(0).code)
-        }
+        case Failure(err) => System.exit(err(0).code)
       }
     }
     case None => println("No input file provided.")
