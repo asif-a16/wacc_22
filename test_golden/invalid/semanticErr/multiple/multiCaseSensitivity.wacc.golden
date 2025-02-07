@@ -2,8 +2,6 @@ Scope error in multiCaseSensitivity.wacc (13, 11):
   variable NUMBER has not been declared in this scope
   relevant in-scope variables include:
   	int number (declared on line 11)
-  	int INDEX (declared on line 14)
-  	int miXed (declared on line 17)
   |  int number = 42 ;
   |  println NUMBER ;
   |          ^
@@ -13,7 +11,6 @@ Scope error in multiCaseSensitivity.wacc (16, 11):
   relevant in-scope variables include:
   	int number (declared on line 11)
   	int INDEX (declared on line 14)
-  	int miXed (declared on line 17)
   |  int INDEX = 0 ;
   |  println index ;
   |          ^

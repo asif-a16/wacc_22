@@ -13,12 +13,12 @@ object error {
 
   type Errors = Builder[WaccError, List[WaccError]]
   case class Errorable[T](t: T, val errors: Errors) {
-    def += (err: WaccError): Errorable[T] = {
+    def +=(err: WaccError): Errorable[T] = {
       errors += err
       this
     }
 
-    def ++= (errs: List[WaccError]): Errorable[T] = {
+    def ++=(errs: List[WaccError]): Errorable[T] = {
       errors ++= errs
       this
     }
@@ -137,10 +137,14 @@ object error {
         ) ++
           (if (table._1.size > 0) Seq("relevant in-scope variables include:")
            else Seq()) ++
-          (table._1 map { case (ident, symb) =>
-            s"\t${symb.t.prettyPrint(0)} ${ident
-                .prettyPrint(0)} (declared on line ${ident.pos._1 - 1})"
-          }).toSeq
+          (table._1 map {
+            case (i, s)
+                // We implement a lexicographical ordering of the positions of the identifiers
+                if (i.pos._1 < ident.pos._1 || (i.pos._1 == ident.pos._2 && i.pos._2 < ident.pos._2)) =>
+              s"\t${s.t.prettyPrint(0)} ${i
+                  .prettyPrint(0)} (declared on line ${i.pos._1 - 1})"
+            case _ => ""
+          }).filter(!_.isEmpty).toSeq
       )(ident.pos)
   }
 
