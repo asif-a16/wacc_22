@@ -160,36 +160,39 @@ object ast {
   }
 
   enum Type extends ASTLeaf {
-    case TInt
-    case TBool
-    case TChar
-    case TString
+    case TInt(override val pos: Pos)
+    case TBool(override val pos: Pos)
+    case TChar(override val pos: Pos)
+    case TString(override val pos: Pos)
     case TArray(t: Type)(override val pos: Pos)
     case TPair(fst: Type, snd: Type)(override val pos: Pos)
     case TErasedPair
-    case TUnknown /* For use in typechecking */
+    case TUnknown(override val pos: Pos) /* For use in typechecking */
     case TFreeable /* For use in typechecking */
     case TErased /* For use in typechecking */
 
     def prettyPrint(implicit ident: Int): String = ("\n" * ident) + (this match {
-      case TInt            => "int"
-      case TBool           => "bool"
-      case TChar           => "char"
-      case TString         => "string"
+      case TInt(_)         => "int"
+      case TBool(_)        => "bool"
+      case TChar(_)        => "char"
+      case TString(_)      => "string"
       case TArray(t)       => s"${t.prettyPrint}[]"
       case TPair(fst, snd) => s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
       case TErasedPair     => "pair"
-      case TUnknown        => "unknown"
+      case TUnknown(_)     => "unknown"
       case TFreeable       => "pair or array"
       case TErased         => "erased"
     })
 
     // "Reduces to"
-    def ~~>(t: Type): Boolean = (t == TUnknown) || (this match {
+    def ~~>(t: Type): Boolean = (t match {
+      case TUnknown(_) => true
+      case _ => false
+    }) || (this match {
       case TArray(tarr) =>
         t match {
           case TArray(tarr_) => tarr ~~> tarr_
-          case TUnknown      => true
+          case TUnknown(_)   => true
           case TFreeable     => true
           case _             => false
         }
@@ -218,17 +221,32 @@ object ast {
           case _           => false
         }
 
-      case TUnknown => true
+      case TUnknown(_) => true
 
-      case _ => this == t
+      case _ =>
+        (this, t) match {
+          case (TInt(_), TInt(_))         => true
+          case (TBool(_), TBool(_))       => true
+          case (TChar(_), TChar(_))       => true
+          case (TString(_), TString(_))   => true
+          case (TUnknown(_), TUnknown(_)) => true
+          case (TFreeable, TFreeable)     => true
+          case (TErased, TErased)         => true
+          case _                          => false
+        }
     })
 
     def !~>(t: Type): Boolean = !(this ~~> t)
   }
 
   object Type {
+    object TInt extends ParserBridgePos0[Type]
+    object TBool extends ParserBridgePos0[Type]
+    object TChar extends ParserBridgePos0[Type]
+    object TString extends ParserBridgePos0[Type]
     object TArray extends ParserBridgePos1[Type, Type]
     object TPair extends ParserBridgePos2[Type, Type, Type]
+    object TUnknown extends ParserBridgePos0[Type]
   }
 
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)

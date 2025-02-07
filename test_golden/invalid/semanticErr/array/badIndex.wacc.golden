@@ -1,4 +1,7 @@
-TypeError error in badIndex.wacc (0, 0):
+TypeError error in badIndex.wacc (13, 3):
   unexpected int
   expected array
-  missing position information
+  |begin
+  |  int[] a = [1];
+  |  ^
+  |  println a[1][2]

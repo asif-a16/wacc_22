@@ -19,7 +19,9 @@ abstract class IntegrationTests(private val name: String)
     it should s"${scope.should} for ${test}" in {
       (wacc.compile(s"test_integration/$test") match {
         case Success(x) => 0
-        case Failure(x) => x(0).code
+        case Failure(x) =>
+          if (scope.expected == 0) x.foreach(println)
+          x(0).code
       }) shouldEqual scope.expected
     }
   }

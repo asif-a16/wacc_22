@@ -117,12 +117,12 @@ object parser {
 
   private lazy val anyType: Parsley[Type] = chain.postfix(baseType | pairType)(TArray <# ("[".label("array type") ~> "]"))
     <~ "*".preventativeExplain("pointers are not supported in WACC")
-  private lazy val baseType =
-      "int" #> TInt
-    | "bool" #> TBool
-    | "char" #> TChar
-    | "string" #> TString
-  private lazy val pairType:Parsley[Type] = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
+  private lazy val baseType: Parsley[Type] =
+      TInt <# "int"
+    | TBool <# "bool"
+    | TChar <# "char"
+    | TString <# "string"
+  private lazy val pairType: Parsley[Type] = "pair" ~> openP ~> TPair(pairElemType <~ ",", pairElemType) <~ closeP
   private lazy val pairElemType = pairType.preventativeExplain("pair types may not be nested in WACC") ~> "pair" #> TErasedPair | anyType
 
   private lazy val ident = Ident(identifier)

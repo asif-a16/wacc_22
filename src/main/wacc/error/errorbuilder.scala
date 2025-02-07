@@ -34,7 +34,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
   private val after = DefaultErrorBuilder.NumLinesAfter
 
   def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo = pos match {
-    case (0, 0) => Seq("missing position information")
+    case (0, 0) => throw Exception("missing position information")
     case (line, col) =>
       lineInfo(
         ctx.lines(line - 1),

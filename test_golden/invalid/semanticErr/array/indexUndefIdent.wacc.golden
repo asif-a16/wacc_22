@@ -1,6 +1,9 @@
 UndeclaredError error (13, 12):
 Array Ident(horse) has not been declared in this scope
-TypeError error in indexUndefIdent.wacc (0, 0):
+TypeError error in indexUndefIdent.wacc (13, 12):
   unexpected unknown
   expected array
-  missing position information
+  |begin
+  |  char c = horse[2]
+  |           ^
+  |end

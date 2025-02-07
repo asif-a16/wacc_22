@@ -1,4 +1,7 @@
-TypeError error in arrayMultipleIndexError.wacc (0, 0):
+TypeError error in arrayMultipleIndexError.wacc (18, 3):
   unexpected int
   expected array
-  missing position information
+  |
+  |  int[] sameAsA = ab[0];
+  |  ^
+  |  int oops = sameAsA[0][1]

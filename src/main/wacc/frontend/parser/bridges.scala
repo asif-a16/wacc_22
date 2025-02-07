@@ -10,8 +10,8 @@ object bridges {
 
   trait ParserBridgePos0[+R] {
     def apply(pos: Pos): R
+    
     def apply(): R = apply((0, 0))
-
     final def <#(op: Parsley[Any]): Parsley[R] = pos.map(this.apply(_)) <~ op
   }
 
