@@ -9,8 +9,10 @@ import wacc.frontend.ast.{AST, ParseTree}
 import wacc.frontend.parser.parser
 import wacc.frontend.symbol.symbol_table.symbol
 import wacc.frontend.typechecking.typecheck
+import wacc.backend.codegen.codegen
 import wacc.error._
 import wacc.util._
+import wacc.backend.prettyPrint
 
 /** The main entry point for the WACC compiler.
   * @param args
@@ -36,7 +38,9 @@ def main(args: Array[String]): Unit = {
   * @return
   *   The result containing either the file or a list of errors.
   */
-private def read(input: String): Result[List[WaccError], File] = Success(File(input))
+private def read(input: String): Result[List[WaccError], File] = Success(
+  File(input)
+)
 
 /** Creates an Errorable object.
   * @param x
@@ -46,7 +50,8 @@ private def read(input: String): Result[List[WaccError], File] = Success(File(in
   * @return
   *   The Errorable object.
   */
-private def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
+private def make[T](x: T): Errorable[T] =
+  Errorable(x, List.newBuilder[WaccError])
 
 /** Creates an ErrorContext from the input file.
   * @param input
@@ -83,10 +88,24 @@ private def semantic(
   }
 }
 
-/** Compiles the input file.
+/** Converts the input file into an abstract syntax tree.
   * @param input
   *   The input file path.
   * @return
-  *   The result containing either the parse tree or a list of errors.
+  *   The result containing either the AST or a list of errors.
   */
-def compile(i: String) = (read ->> parser.parse ->> semantic(i))(i)
+def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
+
+/** Compiles the given input string by performing analysis and code generation.
+  *
+  * @param i
+  *   The input string to be compiled.
+  * @return
+  *   A Result containing either a list of WaccError objects in case of failure,
+  *   or a pretty-printed string representation of the generated code in case of
+  *   success.
+  */
+def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
+  case Success(ast)     => Success(prettyPrint(codegen(ast)))
+  case x @ Failure(err) => x
+}
