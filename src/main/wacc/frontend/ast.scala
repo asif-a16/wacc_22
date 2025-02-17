@@ -822,7 +822,9 @@ object ast {
       * @param pos
       *   The position of the print statement.
       */
-    case class Print(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case class Print(e: Expr)(override val pos: Pos) extends Stmt[Nothing] {
+      var t: Type = TUnknown()
+    }
 
     /** Represents a println statement in the AST.
       * @param e
@@ -830,7 +832,9 @@ object ast {
       * @param pos
       *   The position of the println statement.
       */
-    case class Println(e: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case class Println(e: Expr)(override val pos: Pos) extends Stmt[Nothing] {
+      var t: Type = TUnknown()
+    }
 
     /** Represents an if statement in the AST.
       * @param e
