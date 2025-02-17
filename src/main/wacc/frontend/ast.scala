@@ -598,62 +598,6 @@ object ast {
           if (n > 0) n + 1 else -1
         case _ => -1
       }
-
-      // "Reduces to"
-      def ~~>(t: Type): Boolean = (t match {
-        case TUnknown(_) => true
-        case _           => false
-      }) || (this match {
-        case TString(_) if (t ~~> TArray(TChar())) => true
-
-        case TArray(tarr) =>
-          t match {
-            case TArray(tarr_) => tarr ~~> tarr_
-            case TUnknown(_)   => true
-            case TFreeable     => true
-            case _             => false
-          }
-
-        case TPair(t1, t2) =>
-          t match {
-            case TPair(t1_, t2_) => t1 ~~> t1_ && t2 ~~> t2_
-            case TErasedPair     => true // Pair(Int, Int) ~~> Pair
-            case TFreeable       => true
-            case _               => false
-          }
-
-        case TFreeable =>
-          t match {
-            case TArray(_)   => true
-            case TPair(_, _) => true
-            case TErasedPair => true
-            case _           => false
-          }
-
-        case TErasedPair =>
-          t match {
-            case TPair(_, _) => true
-            case TFreeable   => true
-            case TErasedPair => true
-            case _           => false
-          }
-
-        case TUnknown(_) => true
-
-        case _ =>
-          (this, t) match {
-            case (TInt(_), TInt(_))         => true
-            case (TBool(_), TBool(_))       => true
-            case (TChar(_), TChar(_))       => true
-            case (TString(_), TString(_))   => true
-            case (TUnknown(_), TUnknown(_)) => true
-            case (TFreeable, TFreeable)     => true
-            case (TErased, TErased)         => true
-            case _                          => false
-          }
-      })
-
-      def !~>(t: Type): Boolean = !(this ~~> t)
     }
 
     /** Represents an integer type in the AST.

@@ -493,4 +493,62 @@ object typechecking {
       )
     }
   }
+
+  // Utility extension method
+  // "Reduces to"
+  extension (t1: Type)
+    def ~~>(t2: Type): Boolean = (t2 match {
+      case TUnknown(_) => true
+      case _           => false
+    }) || (t1 match {
+      case TString(_) if (t2 ~~> TArray(TChar())) => true
+
+      case TArray(tarr) =>
+        t2 match {
+          case TArray(tarr_) => tarr ~~> tarr_
+          case TUnknown(_)   => true
+          case TFreeable     => true
+          case _             => false
+        }
+
+      case TPair(tp1, tp2) =>
+        t2 match {
+          case TPair(tp1_, tp2_) => tp1 ~~> tp1_ && tp2 ~~> tp2_
+          case TErasedPair       => true // Pair(Int, Int) ~~> Pair
+          case TFreeable         => true
+          case _                 => false
+        }
+
+      case TFreeable =>
+        t2 match {
+          case TArray(_)   => true
+          case TPair(_, _) => true
+          case TErasedPair => true
+          case _           => false
+        }
+
+      case TErasedPair =>
+        t2 match {
+          case TPair(_, _) => true
+          case TFreeable   => true
+          case TErasedPair => true
+          case _           => false
+        }
+
+      case TUnknown(_) => true
+
+      case _ =>
+        (t1, t2) match {
+          case (TInt(_), TInt(_))         => true
+          case (TBool(_), TBool(_))       => true
+          case (TChar(_), TChar(_))       => true
+          case (TString(_), TString(_))   => true
+          case (TUnknown(_), TUnknown(_)) => true
+          case (TFreeable, TFreeable)     => true
+          case (TErased, TErased)         => true
+          case _                          => false
+        }
+    })
+
+  extension (t1: Type) def !~>(t2: Type): Boolean = !(t1 ~~> t2)
 }

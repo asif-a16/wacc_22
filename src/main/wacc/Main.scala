@@ -36,7 +36,9 @@ def main(args: Array[String]): Unit = {
   * @return
   *   The result containing either the file or a list of errors.
   */
-private def read(input: String): Result[List[WaccError], File] = Success(File(input))
+private def read(input: String): Result[List[WaccError], File] = Success(
+  File(input)
+)
 
 /** Creates an Errorable object.
   * @param x
@@ -46,7 +48,8 @@ private def read(input: String): Result[List[WaccError], File] = Success(File(in
   * @return
   *   The Errorable object.
   */
-private def make[T](x: T): Errorable[T] = Errorable(x, List.newBuilder[WaccError])
+private def make[T](x: T): Errorable[T] =
+  Errorable(x, List.newBuilder[WaccError])
 
 /** Creates an ErrorContext from the input file.
   * @param input
