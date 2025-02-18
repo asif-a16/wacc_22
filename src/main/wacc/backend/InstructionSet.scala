@@ -35,7 +35,12 @@ object GenericReg {
   /**
    * Represents the rax return register.
    */
-  case object Return extends GenericReg("ret")
+  case object Return extends GenericReg("rax")
+
+  /**
+   * Represents the rdx register used in division.
+   */
+  case object Remainder extends GenericReg("rdx")
 
   /**
    * Represents the stack pointer register.
@@ -173,7 +178,7 @@ object Operand {
     *   The optional offset.
     */
   case class MemoryBase[T <: Reg[T]](
-      base: T,
+      base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
   ) extends MemoryOperand[T] with Dst[T] {
 
@@ -209,7 +214,7 @@ object Operand {
       * @return
       *   A `MemoryBase` instance.
       */
-    def apply[T <: Reg[T]](base: T, offset: Imm[T]): MemoryBase[T] =
+    def apply[T <: Reg[T]](base: Reg[T], offset: Imm[T]): MemoryBase[T] =
       MemoryBase(base, Some(Left(offset)))
 
     /** Creates a `MemoryBase` instance with a base register and a label offset.
@@ -510,7 +515,7 @@ object Instr {
 
   /** Represents a JA instruction.
     * @param label
-    *   The label to jump to if above/greater than, unsigned.
+    *   The label to jump to if above/greater than, signed.
     */
   case class Ja[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     def toAsm: String = s"ja ${label.name}"
@@ -518,7 +523,7 @@ object Instr {
 
   /** Represents a JB instruction.
     * @param label
-    *   The label to jump to if below/greater than, unsigned.
+    *   The label to jump to if below/greater than, signed.
     */
   case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     def toAsm: String = s"jb ${label.name}"

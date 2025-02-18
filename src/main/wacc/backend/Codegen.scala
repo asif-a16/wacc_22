@@ -210,7 +210,7 @@ object codegen {
     // TODO: ArrayLiteral
     // TODO: Newpair
 
-    private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = expr match {
+    private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = expr match {
         case Expr.IntLiteral(i) => codegenLiteral(i, rids)
         case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
         case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
@@ -221,6 +221,11 @@ object codegen {
         case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
         case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
         case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
+        case Expr.Div(e1, e2) =>
+            val (i1, d1) = codegenExpr(e1, rids)
+            val (i2, d2) = codegenExpr(e2, rids.tail)
+            val reg = Generic(rids.head)
+            (i1 ++ i2 ++ List(Push(Return), Push(Remainder), Mov(Return, d1), Mov(Remainder, MemoryBase(d1, Imm(4))), Div(d2), Mov(reg, Return), Pop(Remainder), Pop(Return)), reg)
 
         /* implementation of comparisons:
             evaluate expression
@@ -257,14 +262,14 @@ object codegen {
             (instrs :+ Call(ident.ident), Return) 
     }
 
-    private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+    private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = 
         (List(Mov(Generic(rids.head), Imm(v))), Generic(rids.head))
 
-    private def codegenUnary(e: Expr.Expr, instr: Dst[GenericReg] => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+    private def codegenUnary(e: Expr.Expr, instr: Dst[GenericReg] => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = 
         val (instrs, op) = codegenExpr(e, rids)
         (instrs :+ instr(op), op)
 
-    private def codegenBinary(e1: Expr.Expr, e2: Expr.Expr, instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+    private def codegenBinary(e1: Expr.Expr, e2: Expr.Expr, instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = 
         if (weight(e1) > weight(e2)) {
             val (instrs1, op1) = codegenExpr(e1, rids)
             val (instrs2, op2) = codegenExpr(e2, rids.tail)
@@ -275,7 +280,7 @@ object codegen {
             (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
         }
     
-    private def codegenCompare(e1: Expr.Expr, e2: Expr.Expr, instr: (Label[GenericReg]) => Instr[GenericReg], instr2: Option[(Label[GenericReg]) => Instr[GenericReg]], rids: LazyList[Int]):  (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+    private def codegenCompare(e1: Expr.Expr, e2: Expr.Expr, instr: (Label[GenericReg]) => Instr[GenericReg], instr2: Option[(Label[GenericReg]) => Instr[GenericReg]], rids: LazyList[Int]):  (Seq[Instr[GenericReg]], Reg[GenericReg]) =
             // TODO: check that the findla return register should be op
             // op is usually used to store the final result, but Cmp does not store anything
             // so I just reused it to store the compare results
