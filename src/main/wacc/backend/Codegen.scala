@@ -203,8 +203,6 @@ object codegen {
     // TODO: Chr
     // TODO: Div
     // TODO: Mod
-    // TODO: And
-    // TODO: Or
     // TODO: Identifier
     // TODO: Pair Literal
     // TODO: Array Element
@@ -242,6 +240,8 @@ object codegen {
         case Expr.Eq(e1, e2) => codegenCompare(e1, e2, Jz(_), None, rids)
         case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
         
+        case Expr.And(e1, e2) => codegenBinary(e1,e2,And(_,_),rids)
+        case Expr.Or(e1,e2) => codegenBinary(e1,e2,Or(_,_),rids)
     }
 
     private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
