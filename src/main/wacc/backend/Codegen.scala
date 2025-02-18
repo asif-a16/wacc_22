@@ -137,27 +137,40 @@ object codegen {
     // TODO: StringLiteral
     // TODO: Len
     // TODO: Ord
-    // TODO: Cha
+    // TODO: Chr
+    // TODO: Div
+    // TODO: Mod
 
-    private def codegenExpr(expr: Expr.Expr, rid: Int): (Seq[Instr[GenericReg]], Dst[GenericReg], Int) = expr match {
-        case Expr.IntLiteral(i) => (List(Mov(Generic(rid), Imm(i))), Generic(rid), rid + 1)
-        case Expr.BoolLiteral(b) => (List(Mov(Generic(rid), Imm(if (b) 1 else 0))), Generic(rid), rid + 1)
-        case Expr.CharLiteral(c) => (List(Mov(Generic(rid), Imm(c.toInt))), Generic(rid), rid + 1)
+    private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = expr match {
+        case Expr.IntLiteral(i) => codegenLiteral(i, rids)
+        case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
+        case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
 
+        case Expr.Not(e) => codegenUnary(e, Not(_), rids)
+        case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
 
-        case Expr.Not(e) =>
-            val (instrs, op, rid1) = codegenExpr(e, rid)
-            (instrs :+ Not(op), op, rid1)
-
-        case Expr.Neg(e) =>
-            val (instrs, op, rid1) = codegenExpr(e, rid)
-            (instrs :+ Neg(op), op, rid1)
-
-        case Expr.Add(e1, e2) =>
-            val (instrs1, op1, rid1) = codegenExpr(e1, rid)
-            val (instrs2, op2, rid2) = codegenExpr(e2, rid1)
-            (instrs1 ++ instrs2 :+ Add(op1, op2), op1, rid2)
+        case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
+        case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
+        case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
     }
+
+    private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+        (List(Mov(Generic(rids.head), Imm(v))), Generic(rids.head))
+
+    private def codegenUnary(e: Expr.Expr, instr: Dst[GenericReg] => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+        val (instrs, op) = codegenExpr(e, rids)
+        (instrs :+ instr(op), op)
+
+    private def codegenBinary(e1: Expr.Expr, e2: Expr.Expr, instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
+        if (weight(e1) > weight(e2)) {
+            val (instrs1, op1) = codegenExpr(e1, rids)
+            val (instrs2, op2) = codegenExpr(e2, rids.tail)
+            (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
+        } else {
+            val (instrs1, op1) = codegenExpr(e2, rids.tail.head #:: rids.head #:: rids.tail.tail)
+            val (instrs2, op2) = codegenExpr(e1, rids.head #:: rids.tail)
+            (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
+        }
 
     private def weight(expr: Expr.Expr): Int = expr match {
         case Expr.IntLiteral(_) => 1
@@ -166,5 +179,7 @@ object codegen {
         case Expr.Not(e) => weight(e)
         case Expr.Neg(e) => weight(e)
         case Expr.Add(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Sub(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Mul(e1, e2) => max(weight(e1), weight(e2)) + 1
     } 
 }
