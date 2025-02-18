@@ -11,6 +11,7 @@ import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
 import scala.annotation.tailrec
 import scala.math.max
+import wacc.frontend.ast.Func
 
 object codegen {
 
@@ -108,6 +109,16 @@ object codegen {
         ???
     }
 
+    private def codegenFunc(func: Func[SymbolTabled], rids: LazyList[Int]): Seq[Instr[GenericReg]] = {
+        val (stmts, rid) = codegenStmts(func.stmts.stmts, rids.head)
+        val (instrs, op) = codegenExpr(func.ret, rids.tail)
+        val (instrs2, op2) = codegenExpr(func.ret, rids.tail.tail)
+        val instrs3 = instrs ++ instrs2
+        val instrs4 = instrs3 :+ Mov(Generic(rid), op)
+        val instrs5 = instrs4 :+ Mov(Generic(rid), op2)
+        instrs5 :+ Ret()
+    }
+
     @tailrec
     private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: Int): (Seq[Instr[GenericReg]], Int) = stmts match {
         case Skip :: stmts => codegenStmts(stmts, rid)
@@ -134,6 +145,22 @@ object codegen {
     // TODO: Chr
     // TODO: Div
     // TODO: Mod
+    // TODO: Greater
+    // TODO: GreaterEq
+    // TODO: Less
+    // TODO: LessEq
+    // TODO: Eq
+    // TODO: Neq
+    // TODO: And
+    // TODO: Or
+    // TODO: Identifier
+    // TODO: Pair Literal
+    // TODO: Array Element
+    // TODO: Fst
+    // TODO: Snd
+    // TODO: ArrayLiteral
+    // TODO: Newpair
+    // TODO: Call
 
     private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = expr match {
         case Expr.IntLiteral(i) => codegenLiteral(i, rids)
@@ -146,6 +173,7 @@ object codegen {
         case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
         case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
         case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
+        
     }
 
     private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
