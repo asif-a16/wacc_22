@@ -144,6 +144,15 @@ object codegen {
         case Exit(e) :: stmts => ???
         case Print(e) :: stmts => ???
         case Println(e) :: stmts => ???
+
+        /* structure of if:
+            expression
+            jump to else if expression is false
+            if body
+            jump to end
+            else body  
+            end      
+         */
         case If(e, stmt1, stmt2) :: stmts => 
             val (instrs, rid) = codegenExpr(e, rids)
 
@@ -153,9 +162,12 @@ object codegen {
 
             val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
 
+            val thenBranch:Label[GenericReg] = generateLabel()
+            val elseBranch:Label[GenericReg] = generateLabel()
+
             // TODO: find a way to make a label generator
             // does it have to be xrid???
-            ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs ++ zinstrs, zrid)
+            ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(elseBranch)) ++ (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs, zrid)
 
         /* structure for while:
             expression
@@ -170,7 +182,10 @@ object codegen {
 
             val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
 
-            (Seq(Label("start")) ++ (instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("end"))) ++ (xinstrs :+ Jmp(Label("start")) :+ Label("end")) ++ zinstrs, zrid)
+            val start:Label[GenericReg] = generateLabel()
+            val end:Label[GenericReg]   = generateLabel()
+
+            (Seq(start) ++ (instrs :+ Cmp(rid,Imm(0)) :+ Jz(end)) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs, zrid)
         case Begin(stmt) :: stmts => ???
 
         case Nil => (Nil, None)
