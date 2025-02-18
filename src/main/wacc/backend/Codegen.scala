@@ -135,11 +135,15 @@ object codegen {
             val (instrs, rid) = codegenExpr(e, rids)
 
             val (xinstrs, xrid) = codegenStmts(stmt1.stmts,rids.tail)
-            val (yinstrs, yrid) = codegenStmts(stmt2.stmts,rids.tail)
+            val (yinstrs, _) = codegenStmts(stmt2.stmts,rids.tail)
 
             // TODO: find a way to make a label generator
-            ((instrs :+ Cmp(Generic(rids.head),Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, Some(Generic(rids.head)))
-        case While(e, stmt) :: stmts => ???
+            // does it have to be xrid???
+            ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, xrid)
+        case While(e, stmt) :: stmts => 
+            val (instrs, rid) = codegenExpr(e, rids)
+            val (xinstrs, xrid) = codegenStmts(stmt.stmts,rids.tail)
+            (instrs, rid)
         case Begin(stmt) :: stmts => ???
 
         case Nil => (Nil, None)
