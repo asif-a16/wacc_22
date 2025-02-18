@@ -105,18 +105,23 @@ object codegen {
     def codegen(ast: AST): Seq[Instr[RealReg]] = preamable //++ codegenProgram(ast) //++ epilogue
 
     private def codegenProgram(ast: AST): Seq[Instr[GenericReg]] = {
-        val curId = 0
-        ???
+        val rids = LazyList.from(0)
+        val funcs = codegenFuncs(ast.funcs, rids)
+        val (main, _) = codegenStmts(ast.stmts.stmts, rids)
+        funcs ++ main
+    }
+
+    private def codegenFuncs(funcs: Seq[Func[SymbolTabled]], rids: LazyList[Int]): Seq[Instr[GenericReg]] = funcs match {
+        case Nil => Nil
+        case f :: fs => codegenFunc(f, rids) ++ codegenFuncs(fs, rids)
     }
 
     private def codegenFunc(func: Func[SymbolTabled], rids: LazyList[Int]): Seq[Instr[GenericReg]] = {
-        val (stmts, rid) = codegenStmts(func.stmts.stmts, rids.head)
-        val (instrs, op) = codegenExpr(func.ret, rids.tail)
-        val (instrs2, op2) = codegenExpr(func.ret, rids.tail.tail)
-        val instrs3 = instrs ++ instrs2
-        val instrs4 = instrs3 :+ Mov(Generic(rid), op)
-        val instrs5 = instrs4 :+ Mov(Generic(rid), op2)
-        instrs5 :+ Ret()
+        val (stmts, reg) = codegenStmts(func.stmts.stmts, rids)
+        List(Label(func.ident.ident)) ++ stmts ++ (reg match {
+            case Some(r) => List(Mov(Generic(rids.head), r), Ret())
+            case None => List(Ret())
+        })
     }
 
     private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) = stmts match {
