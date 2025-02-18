@@ -4,4 +4,4 @@ Syntax error in noNesting.wacc (12, 10):
   |begin
   |    pair(pair(int, string), char) p = null
   |         ^^^^
-  |end
+  |end
