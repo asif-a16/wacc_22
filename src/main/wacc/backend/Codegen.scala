@@ -140,7 +140,9 @@ object codegen {
         case Asgn(l, r) :: stmts => ???
         case Read(l) :: stmts => ???
         case Free(e) :: stmts => ???
-        case Stmt.Return(e) :: stmts => ???
+        case Stmt.Return(e) :: _ =>
+            val (instrs, rid) = codegenExpr(e,rids)
+            (instrs, Some(rid))
         case Exit(e) :: stmts => ???
         case Print(e) :: stmts => ???
         case Println(e) :: stmts => ???
@@ -166,7 +168,7 @@ object codegen {
             val elseBranch:Label[GenericReg] = generateLabel()
 
             // TODO: find a way to make a label generator
-            // does it have to be xrid???
+            // TODO: what should it actually return???
             ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(elseBranch)) ++ (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs, zrid)
 
         /* structure for while:
@@ -186,7 +188,11 @@ object codegen {
             val end:Label[GenericReg]   = generateLabel()
 
             (Seq(start) ++ (instrs :+ Cmp(rid,Imm(0)) :+ Jz(end)) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs, zrid)
-        case Begin(stmt) :: stmts => ???
+
+        case Begin(stmt) :: stmts => 
+            val (instrs, xrid) = codegenStmts(stmt.stmts,rids)
+            val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
+            (instrs ++ zinstrs, zrid)
 
         case Nil => (Nil, None)
     }
