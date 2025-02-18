@@ -125,8 +125,8 @@ object codegen {
     }
 
     private var labelCount = 0
-    private def generateLabel(): Label = {
-        val label = Label(s".L$labelCount")
+    private def generateLabel[T <: Reg[T]](): Label[T] = {
+        val label = Label[T](s".L$labelCount")
         labelCount += 1
         label
     }
