@@ -1,10 +1,14 @@
 package wacc.backend
 
 import wacc.frontend.ast.AST
+import wacc.frontend.ast.Stmt._
+import wacc.frontend.ast.Expr
 import wacc.backend.Instr._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 import wacc.backend.RealReg._
+import wacc.frontend.ast.SymbolTabled
+import scala.annotation.tailrec
 
 object codegen {
 
@@ -95,7 +99,63 @@ object codegen {
         Call("exit@plt"),
     )
 
-    def codegen(ast: AST): Seq[Instr[RealReg]] = preamable ++ codegenProgram(ast) //++ epilogue
+    def codegen(ast: AST): Seq[Instr[RealReg]] = preamable //++ codegenProgram(ast) //++ epilogue
 
-    private def codegenProgram(ast: AST): Seq[Instr[RealReg]] = ???
+    private def codegenProgram(ast: AST): Seq[Instr[GenericReg]] = {
+        val curId = 0
+        ???
+    }
+
+    @tailrec
+    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: Int): (Seq[Instr[GenericReg]], Int) = stmts match {
+        case Skip :: stmts => codegenStmts(stmts, rid)
+        // case (x : )
+
+        case Nil => (Nil, rid)
+    }
+
+    private def codegenExpr(expr: Expr.Expr, rid: Int): (Seq[Instr[GenericReg]], Operand[GenericReg], Int) = expr match {
+        case Expr.IntLiteral(i) => (Nil, Imm(i), rid)
+        case Expr.BoolLiteral(b) => (Nil, Imm(if (b) 1 else 0), rid)
+        case Expr.CharLiteral(c) => (Nil, Imm(c.toInt), rid)
+        // TODO: StringLiteral
+        // case Expr.StringLiteral(s) => (Nil, Label(s), rid)
+
+        case Expr.Not(e) =>
+            val (instrs, op, rid1) = codegenExpr(e, rid)
+            op match {
+                case r: GenericReg => (instrs :+ Not(r), r, rid1)
+                // Here, we assume that the immediate value inside here can only be a boolean
+                case Imm(v) => (instrs, Imm(if (v == 0) 1 else 0), rid1)
+                case _ => ??? // TODO: Error Well
+            }
+
+        case Expr.Neg(e) =>
+            val (instrs, op, rid1) = codegenExpr(e, rid)
+            op match {
+                case r: GenericReg => (instrs :+ Neg(r), r, rid1)
+                case Imm(v) => (instrs, Imm(-v), rid1)
+                case _ => ??? // TODO: Error Well
+            }
+
+        // TODO: Len
+        case Expr.Len(e) => ???
+
+        // TODO: Ord
+        case Expr.Ord(e) => ???
+
+        // TODO: Chr
+        case Expr.Chr(e) => ???
+
+        case Expr.Add(e1, e2) =>
+            val (instrs1, op1, rid1) = codegenExpr(e1, rid)
+            val (instrs2, op2, rid2) = codegenExpr(e2, rid1)
+            op1 match {
+                case r1: GenericReg =>
+                    (instrs1 ++ instrs2 :+ Add(r1, op2), r1, rid2)
+                case Imm(v1) =>
+                    // TODO: Assign a new register
+                    ???
+            }
+    }
 }

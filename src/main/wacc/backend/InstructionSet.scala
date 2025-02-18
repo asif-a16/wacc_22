@@ -11,12 +11,13 @@ sealed trait ASM[T <: Reg[T]] {
 sealed trait Operand[T <: Reg[T]] extends ASM[T]
 
 
+sealed trait Dst[T <: Reg[T]] extends Operand[T]
 /**
  * Represents a register in the instruction set.
  * 
  * @tparam T the type of the register
  */
-sealed trait Reg[T <: Reg[T]] extends Operand[T]
+sealed trait Reg[T <: Reg[T]] extends Dst[T]
 
 /**
  * Represents a generic register.
@@ -29,7 +30,7 @@ object GenericReg {
   /**
    * Represents a generic register.
    */
-  case object Generic extends GenericReg("reg")
+  case class Generic(val id: Int) extends GenericReg("reg")
 
   /**
    * Represents the stack pointer register.
@@ -139,7 +140,7 @@ object Operand {
     *   the inner memory operand
     */
   case class MType[T <: Reg[T]](t: String, inner: MemoryOperand[T])
-      extends MemoryOperand[T] {
+      extends MemoryOperand[T] with Dst[T] {
     def toAsm: String = s"$t ${inner.toAsm}"
   }
 
@@ -147,7 +148,7 @@ object Operand {
     * @param address
     *   The memory address.
     */
-  case class Memory[T <: Reg[T]](address: Int) extends MemoryOperand[T] {
+  case class Memory[T <: Reg[T]](address: Int) extends MemoryOperand[T] with Dst[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
   }
 
@@ -155,7 +156,7 @@ object Operand {
     * @param label
     *   The label.
     */
-  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T]) extends MemoryOperand[T] {
+  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T]) extends MemoryOperand[T] with Dst[T] {
     override def toAsm: String = s"[${label.toString}]"
   }
 
@@ -169,7 +170,7 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: T,
       offset: Option[Either[Imm[T], Instr.Label[T]]]
-  ) extends MemoryOperand[T] {
+  ) extends MemoryOperand[T] with Dst[T] {
 
     override def toAsm: String = offset match {
       case Some(Left(o))  => s"[${base.toAsm} + ${o.toAsm}]"
@@ -235,7 +236,7 @@ object Operand {
       index: T,
       scale: Imm[T] = Imm(1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
-  ) extends MemoryOperand[T] {
+  ) extends MemoryOperand[T] with Dst[T] {
     override def toAsm: String = {
       val basePart = s"[${base.toAsm} + ${index.toAsm} * ${scale.toAsm}]"
       offset match {
@@ -269,7 +270,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Mov[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"mov ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -285,7 +286,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Pop[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
+  case class Pop[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     def toAsm: String = s"pop ${dest.toAsm}"
   }
 
@@ -295,7 +296,7 @@ object Instr {
     * @param src
     *   The source memory operand.
     */
-  case class Lea[T <: Reg[T]](dest: Operand[T], src: MemoryOperand[T]) extends Instr[T] {
+  case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T]) extends Instr[T] {
     def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -306,7 +307,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Add[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class Add[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -316,7 +317,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Sub[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class Sub[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -334,7 +335,7 @@ object Instr {
     * @param optDest
     *   The optional destination operand.
     */
-  case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Operand[T]] = None) extends Instr[T] {
+  case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None) extends Instr[T] {
     def toAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
@@ -361,7 +362,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Inc[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
+  case class Inc[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     def toAsm: String = s"inc ${dest.toAsm}"
   }
 
@@ -369,7 +370,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Dec[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
+  case class Dec[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     def toAsm: String = s"dec ${dest.toAsm}"
   }
 
@@ -380,7 +381,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class And[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class And[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -390,7 +391,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Or[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class Or[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -400,7 +401,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Xor[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
+  case class Xor[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -408,7 +409,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Not[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
+  case class Not[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     def toAsm: String = s"not ${dest.toAsm}"
   }
 
@@ -416,7 +417,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Neg[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
+  case class Neg[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     def toAsm: String = s"neg ${dest.toAsm}"
   }
 
@@ -426,7 +427,7 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shl[T <: Reg[T]](dest: Operand[T], count: Operand[T]) extends Instr[T] {
+  case class Shl[T <: Reg[T]](dest: Dst[T], count: Operand[T]) extends Instr[T] {
     def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
   }
 
@@ -436,7 +437,7 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shr[T <: Reg[T]](dest: Operand[T], count: Operand[T]) extends Instr[T] {
+  case class Shr[T <: Reg[T]](dest: Dst[T], count: Operand[T]) extends Instr[T] {
     def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
   }
 
