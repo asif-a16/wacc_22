@@ -120,7 +120,7 @@ object codegen {
     }
 
     @tailrec
-    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: Int): (Seq[Instr[GenericReg]], Int) = stmts match {
+    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = stmts match {
         case Skip :: stmts => codegenStmts(stmts, rid)
         // case (x : )
         
@@ -132,11 +132,18 @@ object codegen {
         case Exit(e) :: stmts => ???
         case Print(e) :: stmts => ???
         case Println(e) :: stmts => ???
-        case If(e, stmt1, stmt2) :: stmts => ???
+        case If(e, stmt1, stmt2) :: stmts => 
+            val (instrs, rid) = codegenExpr(e, rids)
+
+            val (xinstrs, xrid) = codegenStmts(stmt1.stmts,rids.tail)
+            val (yinstrs, yrid) = codegenStmts(stmt2.stmts,rids.tail)
+
+            // TODO: find a way to make a label generator
+            ((instrs :+ Cmp(Generic(rids.head),Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, rids.head)
         case While(e, stmt) :: stmts => ???
         case Begin(stmt) :: stmts => ???
 
-        case Nil => (Nil, rid)
+        case Nil => (Nil, rids.head)
     }
 
     // TODO: StringLiteral
