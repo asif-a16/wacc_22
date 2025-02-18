@@ -2,6 +2,7 @@ package wacc.backend
 
 import wacc.frontend.ast.AST
 import wacc.frontend.ast.Stmt._
+import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.Expr
 import wacc.backend.Instr._
 import wacc.backend.Directive._
@@ -132,23 +133,37 @@ object codegen {
         case Asgn(l, r) :: stmts => ???
         case Read(l) :: stmts => ???
         case Free(e) :: stmts => ???
-        case Return(e) :: stmts => ???
+        case Stmt.Return(e) :: stmts => ???
         case Exit(e) :: stmts => ???
         case Print(e) :: stmts => ???
         case Println(e) :: stmts => ???
         case If(e, stmt1, stmt2) :: stmts => 
             val (instrs, rid) = codegenExpr(e, rids)
 
-            val (xinstrs, xrid) = codegenStmts(stmt1.stmts,rids.tail)
-            val (yinstrs, _) = codegenStmts(stmt2.stmts,rids.tail)
+            // xrid and _ should refer to the same register
+            val (xinstrs, xrid) = codegenStmts(stmt1.stmts,rids)
+            val (yinstrs, _) = codegenStmts(stmt2.stmts,rids)
+
+            val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
 
             // TODO: find a way to make a label generator
             // does it have to be xrid???
-            ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, xrid)
+            ((instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs ++ zinstrs, zrid)
+
+        /* structure for while:
+            expression
+            jump to end if expression false
+            body
+            jump to expression
+            end
+        */
         case While(e, stmt) :: stmts => 
             val (instrs, rid) = codegenExpr(e, rids)
-            val (xinstrs, xrid) = codegenStmts(stmt.stmts,rids.tail)
-            (instrs, rid)
+            val (xinstrs, xrid) = codegenStmts(stmt.stmts,rids)
+
+            val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
+
+            (Seq(Label("start")) ++ (instrs :+ Cmp(rid,Imm(0)) :+ Jz(Label("end"))) ++ (xinstrs :+ Jmp(Label("start")) :+ Label("end")) ++ zinstrs, zrid)
         case Begin(stmt) :: stmts => ???
 
         case Nil => (Nil, None)
