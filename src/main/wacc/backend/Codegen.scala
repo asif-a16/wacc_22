@@ -1,7 +1,6 @@
 package wacc.backend
 
 import wacc.frontend.ast.AST
-import wacc.frontend.ast.Stmt._
 import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.Expr
 import wacc.backend.Instr._
@@ -132,20 +131,20 @@ object codegen {
         label
     }
 
-    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) = stmts match {
-        case Skip :: stmts => codegenStmts(stmts, rids)
+    private def codegenStmts(stmts: Seq[Stmt.Stmt[SymbolTabled]], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) = stmts match {
+        case Stmt.Skip :: stmts => codegenStmts(stmts, rids)
         // case (x : )
         
-        case Declare(t, ident, rvalue) :: stmts => ???
-        case Asgn(l, r) :: stmts => ???
-        case Read(l) :: stmts => ???
-        case Free(e) :: stmts => ???
+        case Stmt.Declare(t, ident, rvalue) :: stmts => ???
+        case Stmt.Asgn(l, r) :: stmts => ???
+        case Stmt.Read(l) :: stmts => ???
+        case Stmt.Free(e) :: stmts => ???
         case Stmt.Return(e) :: _ =>
             val (instrs, rid) = codegenExpr(e,rids)
             (instrs, Some(rid))
-        case Exit(e) :: stmts => ???
-        case Print(e) :: stmts => ???
-        case Println(e) :: stmts => ???
+        case Stmt.Exit(e) :: stmts => ???
+        case Stmt.Print(e) :: stmts => ???
+        case Stmt.Println(e) :: stmts => ???
 
         /* structure of if:
             expression
@@ -155,7 +154,7 @@ object codegen {
             else body  
             end      
          */
-        case If(e, stmt1, stmt2) :: stmts => 
+        case Stmt.If(e, stmt1, stmt2) :: stmts => 
             val (instrs, rid) = codegenExpr(e, rids)
 
             // xrid and _ should refer to the same register
@@ -178,7 +177,7 @@ object codegen {
             jump to expression
             end
         */
-        case While(e, stmt) :: stmts => 
+        case Stmt.While(e, stmt) :: stmts => 
             val (instrs, rid) = codegenExpr(e, rids)
             val (xinstrs, xrid) = codegenStmts(stmt.stmts,rids)
 
@@ -189,7 +188,7 @@ object codegen {
 
             (Seq(start) ++ (instrs :+ Cmp(rid,Imm(0)) :+ Jz(end)) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs, zrid)
 
-        case Begin(stmt) :: stmts => 
+        case Stmt.Begin(stmt) :: stmts => 
             val (instrs, xrid) = codegenStmts(stmt.stmts,rids)
             val (zinstrs, zrid) = codegenStmts(stmts,rids.tail)
             (instrs ++ zinstrs, zrid)
@@ -210,7 +209,6 @@ object codegen {
     // TODO: Snd
     // TODO: ArrayLiteral
     // TODO: Newpair
-    // TODO: Call
 
     private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = expr match {
         case Expr.IntLiteral(i) => codegenLiteral(i, rids)
@@ -242,6 +240,21 @@ object codegen {
         
         case Expr.And(e1, e2) => codegenBinary(e1,e2,And(_,_),rids)
         case Expr.Or(e1,e2) => codegenBinary(e1,e2,Or(_,_),rids)
+
+        case Expr.Call(ident, es) => 
+            var rs = rids
+            var instrs: Seq[Instr[GenericReg]] = Nil
+            var dsts: Seq[Dst[GenericReg]] = Nil
+            for (e <- es.reverse) {
+                val (instr, dst) = codegenExpr(e,rs)
+                rs = rs.tail
+                instrs = instrs ++ instr
+                dsts = dsts :+ dst
+            }
+            for (dst <- dsts) {
+                instrs = instrs :+ Push(dst)
+            }
+            (instrs :+ Call(ident.ident), Return) 
     }
 
     private def codegenLiteral(v: Int, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = 
