@@ -203,12 +203,6 @@ object codegen {
     // TODO: Chr
     // TODO: Div
     // TODO: Mod
-    // TODO: Greater
-    // TODO: GreaterEq
-    // TODO: Less
-    // TODO: LessEq
-    // TODO: Eq
-    // TODO: Neq
     // TODO: And
     // TODO: Or
     // TODO: Identifier
@@ -231,6 +225,22 @@ object codegen {
         case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
         case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
         case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
+
+        /* implementation of comparisons:
+            evaluate expression
+            if success jump to y
+            0 is stored into reg
+            jump to end
+            y:
+            1 is stored into reg
+            end
+        */
+        case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
+        case Expr.GreaterEq(e1, e2) => codegenCompare(e1, e2, Jg(_), Some(Jz(_)), rids)
+        case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
+        case Expr.LessEq(e1, e2) => codegenCompare(e1, e2, Jl(_), Some(Jz(_)), rids)
+        case Expr.Eq(e1, e2) => codegenCompare(e1, e2, Jz(_), None, rids)
+        case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
         
     }
 
@@ -251,7 +261,22 @@ object codegen {
             val (instrs2, op2) = codegenExpr(e1, rids.head #:: rids.tail)
             (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
         }
+    
+    private def codegenCompare(e1: Expr.Expr, e2: Expr.Expr, instr: (Label[GenericReg]) => Instr[GenericReg], instr2: Option[(Label[GenericReg]) => Instr[GenericReg]], rids: LazyList[Int]):  (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+            // TODO: check that the findla return register should be op
+            // op is usually used to store the final result, but Cmp does not store anything
+            // so I just reused it to store the compare results
+            val (instrs, op) = codegenBinary(e1, e2, Cmp(_,_), rids)
 
+            val end:Label[GenericReg] = generateLabel()
+            val success:Label[GenericReg] = generateLabel()
+
+            instr2 match {
+                case Some(i) => (instrs :+ instr(success) :+ i(success) :+ Mov(op,Imm(0)):+ Jmp(end) :+ success :+ Mov(op,Imm(1)) :+ end, op) 
+                case None    => (instrs :+ instr(success) :+ Mov(op,Imm(0)):+ Jmp(end) :+ success :+ Mov(op,Imm(1)) :+ end, op) 
+            }       
+
+    // TODO: should there be a + 1??
     private def weight(expr: Expr.Expr): Int = expr match {
         case Expr.IntLiteral(_) => 1
         case Expr.BoolLiteral(_) => 1
@@ -261,5 +286,11 @@ object codegen {
         case Expr.Add(e1, e2) => max(weight(e1), weight(e2)) + 1
         case Expr.Sub(e1, e2) => max(weight(e1), weight(e2)) + 1
         case Expr.Mul(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Greater(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.GreaterEq(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Less(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.LessEq(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Eq(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Neq(e1, e2) => max(weight(e1), weight(e2)) + 1
     } 
 }

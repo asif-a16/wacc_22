@@ -492,6 +492,38 @@ object Instr {
     def toAsm: String = s"jnz ${label.name}"
   }
 
+  /** Represents a JG instruction.
+    * @param label
+    *   The label to jump to if greater than, signed.
+    */
+  case class Jg[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    def toAsm: String = s"jg ${label.name}"
+  }
+
+  /** Represents a JL instruction.
+    * @param label
+    *   The label to jump to if less than, signed.
+    */
+  case class Jl[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    def toAsm: String = s"jl ${label.name}"
+  }
+
+  /** Represents a JA instruction.
+    * @param label
+    *   The label to jump to if above/greater than, unsigned.
+    */
+  case class Ja[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    def toAsm: String = s"ja ${label.name}"
+  }
+
+  /** Represents a JB instruction.
+    * @param label
+    *   The label to jump to if below/greater than, unsigned.
+    */
+  case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    def toAsm: String = s"jb ${label.name}"
+  }
+
   /** Represents a CALL instruction.
     * @param label
     *   The label to call.
