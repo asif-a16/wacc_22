@@ -200,8 +200,6 @@ object codegen {
     // TODO: Len
     // TODO: Ord
     // TODO: Chr
-    // TODO: Div
-    // TODO: Mod
     // TODO: Identifier
     // TODO: Pair Literal
     // TODO: Array Element
@@ -221,12 +219,9 @@ object codegen {
         case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
         case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
         case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
-        case Expr.Div(e1, e2) =>
-            val (i1, d1) = codegenExpr(e1, rids)
-            val (i2, d2) = codegenExpr(e2, rids.tail)
-            val reg = Generic(rids.head)
-            (i1 ++ i2 ++ List(Push(Return), Push(Remainder), Mov(Return, d1), Mov(Remainder, MemoryBase(d1, Imm(4))), Div(d2), Mov(reg, Return), Pop(Remainder), Pop(Return)), reg)
-
+        
+        case Expr.Div(e1, e2) => codegenDiv(e1, e2, true, rids)
+        case Expr.Mod(e1, e2) => codegenDiv(e1, e2, false, rids)
         /* implementation of comparisons:
             evaluate expression
             if success jump to y
@@ -292,7 +287,14 @@ object codegen {
             instr2 match {
                 case Some(i) => (instrs :+ instr(success) :+ i(success) :+ Mov(op,Imm(0)):+ Jmp(end) :+ success :+ Mov(op,Imm(1)) :+ end, op) 
                 case None    => (instrs :+ instr(success) :+ Mov(op,Imm(0)):+ Jmp(end) :+ success :+ Mov(op,Imm(1)) :+ end, op) 
-            }       
+            }
+
+    private def codegenDiv(e1: Expr.Expr, e2: Expr.Expr, div: Boolean, rids: LazyList[Int]):  (Seq[Instr[GenericReg]], Reg[GenericReg]) = {
+            val (i1, d1) = codegenExpr(e1, rids)
+            val (i2, d2) = codegenExpr(e2, rids.tail)
+            val reg = Generic(rids.head)
+            (i1 ++ i2 ++ List(Push(Return), Push(Remainder), Mov(Return, d1), Mov(Remainder, MemoryBase(d1, Imm(4))), Div(d2), Mov(reg, if(div) Return else Remainder), Pop(Remainder), Pop(Return)), reg)
+    }   
 
     // TODO: should there be a + 1??
     private def weight(expr: Expr.Expr): Int = expr match {
