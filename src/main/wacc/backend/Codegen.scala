@@ -138,11 +138,11 @@ object codegen {
             val (yinstrs, yrid) = codegenStmts(stmt2.stmts,rids.tail)
 
             // TODO: find a way to make a label generator
-            ((instrs :+ Cmp(Generic(rids.head),Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, rids.head)
+            ((instrs :+ Cmp(Generic(rids.head),Imm(0)) :+ Jz(Label("hello"))) ++ (xinstrs :+ Label("hello")) ++ yinstrs, Some(Generic(rids.head)))
         case While(e, stmt) :: stmts => ???
         case Begin(stmt) :: stmts => ???
 
-        case Nil => (Nil, rids.head)
+        case Nil => (Nil, None)
     }
 
     // TODO: StringLiteral
