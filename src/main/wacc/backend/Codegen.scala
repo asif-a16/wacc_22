@@ -112,6 +112,18 @@ object codegen {
     private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: Int): (Seq[Instr[GenericReg]], Int) = stmts match {
         case Skip :: stmts => codegenStmts(stmts, rid)
         // case (x : )
+        
+        case Declare(t, ident, rvalue) :: stmts => ???
+        case Asgn(l, r) :: stmts => ???
+        case Read(l) :: stmts => ???
+        case Free(e) :: stmts => ???
+        case Return(e) :: stmts => ???
+        case Exit(e) :: stmts => ???
+        case Print(e) :: stmts => ???
+        case Println(e) :: stmts => ???
+        case If(e, stmt1, stmt2) :: stmts => ???
+        case While(e, stmt) :: stmts => ???
+        case Begin(stmt) :: stmts => ???
 
         case Nil => (Nil, rid)
     }
