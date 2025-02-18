@@ -2,63 +2,144 @@ package wacc.backend
 
 /** Represents an assembly language instruction or operand.
   */
-sealed trait ASM {
+sealed trait ASM[T <: Reg[T]] {
   def toAsm: String
 }
 
 /** Represents an operand in an assembly instruction.
   */
-sealed trait Operand extends ASM
+sealed trait Operand[T <: Reg[T]] extends ASM[T]
+
+
+/**
+ * Represents a register in the instruction set.
+ * 
+ * @tparam T the type of the register
+ */
+sealed trait Reg[T <: Reg[T]] extends Operand[T]
+
+/**
+ * Represents a generic register.
+ * 
+ * @param toAsm the assembly representation of the register
+ */
+abstract class GenericReg(val toAsm: String) extends Reg[GenericReg]
+
+object GenericReg {
+  /**
+   * Represents a generic register.
+   */
+  case object Generic extends GenericReg("reg")
+
+  /**
+   * Represents the stack pointer register.
+   */
+  case object StackPointer extends GenericReg("rsp")
+
+  /**
+   * Represents the base pointer register.
+   */
+  case object BasePointer extends GenericReg("rbp")
+}
+
+/**
+ * Represents a real register.
+ * 
+ * @param toAsm the assembly representation of the register
+ */
+abstract class RealReg(val toAsm: String) extends Reg[RealReg]
+
+object RealReg {
+  /**
+   * Represents the base pointer register.
+   */
+  case object RBP extends RealReg("rbp")
+
+  /**
+   * Represents the stack pointer register.
+   */
+  case object RSP extends RealReg("rsp")
+
+  /**
+   * Represents the source index register.
+   */
+  case object RSI extends RealReg("rsi")
+
+  /**
+   * Represents the source index register (32-bit).
+   */
+  case object ESI extends RealReg("esi")
+
+  /**
+   * Represents the destination index register.
+   */
+  case object RDI extends RealReg("rdi")
+
+  /**
+   * Represents the destination index register (32-bit).
+   */
+  case object EDI extends RealReg("edi")
+
+  /**
+   * Represents the instruction pointer register.
+   */
+  case object RIP extends RealReg("rip")
+
+  /**
+   * Represents the data register.
+   */
+  case object RDX extends RealReg("rdx")
+
+  /**
+   * Represents the accumulator register.
+   */
+  case object RAX extends RealReg("rax")
+
+  /**
+   * Represents the accumulator register (32-bit).
+   */
+  case object EAX extends RealReg("eax")
+
+  /**
+   * Represents the accumulator register (16-bit).
+   */
+  case object AX extends RealReg("ax")
+
+  /**
+   * Represents the destination index register (8-bit).
+   */
+  case object DIL extends RealReg("dil")
+
+  /**
+   * Represents the accumulator register (8-bit).
+   */
+  case object AL extends RealReg("al")
+}
 
 /** Represents a memory operand in an assembly instruction.
   */
-sealed trait MemoryOperand extends Operand
+sealed trait MemoryOperand[T <: Reg[T]] extends Operand[T]
 
 object Operand {
-
-  /** Represents a register operand.
-    * @param name
-    *   The name of the register.
-    */
-  case class Register(name: String) extends Operand {
-    override def toAsm: String = name
-  }
-
-  val RBP = Register("rbp")
-  val RSP = Register("rsp")
-
-  val RSI = Register("rsi")
-  val ESI = Register("esi")
-
-  val RDI = Register("rdi")
-  val EDI = Register("edi")
-
-  val RIP = Register("rip")
-
-  val RDX = Register("rdx")
-
-  val RAX = Register("rax")
-  val EAX = Register("eax")
-  val AX = Register("ax")
-
-  val DIL = Register("dil")
-  val AL = Register("al")
 
   /** Represents an immediate value operand.
     * @param value
     *   The immediate value.
     */
-  case class Imm(value: Int) extends Operand {
+  case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
     override def toAsm: String = s"$${value}" // Intel-style immediate
   }
 
-  /**
-   * Represents a memory type with a specific type string and an inner memory operand.
-   *
-   * @param t the type string representing the memory type
-   * @param inner the inner memory operand
-   */
-  case class MType(t: String, inner: MemoryOperand) extends MemoryOperand {
+  /** Represents a memory type with a specific type string and an inner memory
+    * operand.
+    *
+    * @param t
+    *   the type string representing the memory type
+    * @param inner
+    *   the inner memory operand
+    */
+  case class MType[T <: Reg[T]](t: String, inner: MemoryOperand[T])
+      extends MemoryOperand[T] {
     def toAsm: String = s"$t ${inner.toAsm}"
   }
 
@@ -66,7 +147,7 @@ object Operand {
     * @param address
     *   The memory address.
     */
-  case class Memory(address: Int) extends MemoryOperand {
+  case class Memory[T <: Reg[T]](address: Int) extends MemoryOperand[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
   }
 
@@ -74,7 +155,7 @@ object Operand {
     * @param label
     *   The label.
     */
-  case class MemoryLabel(label: Instr.Label) extends MemoryOperand {
+  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T]) extends MemoryOperand[T] {
     override def toAsm: String = s"[${label.toString}]"
   }
 
@@ -85,10 +166,10 @@ object Operand {
     * @param offset
     *   The optional offset.
     */
-  case class MemoryBase(
-      base: Register,
-      offset: Option[Either[Imm, Instr.Label]]
-  ) extends MemoryOperand {
+  case class MemoryBase[T <: Reg[T]](
+      base: T,
+      offset: Option[Either[Imm[T], Instr.Label[T]]]
+  ) extends MemoryOperand[T] {
 
     override def toAsm: String = offset match {
       case Some(Left(o))  => s"[${base.toAsm} + ${o.toAsm}]"
@@ -102,13 +183,15 @@ object Operand {
     */
   object MemoryBase {
 
-    /**
-     * Creates a MemoryBase instance with the given base register and no offset.
-     *
-     * @param base the base register to be used for the MemoryBase
-     * @return a MemoryBase instance with the specified base register and no offset
-     */
-    def apply(base: Register): MemoryBase = MemoryBase(base, None)
+    /** Creates a MemoryBase instance with the given base register and no
+      * offset.
+      *
+      * @param base
+      *   the base register to be used for the MemoryBase
+      * @return
+      *   a MemoryBase instance with the specified base register and no offset
+      */
+    def apply[T <: Reg[T]](base: T): MemoryBase[T] = MemoryBase(base, None)
 
     /** Creates a `MemoryBase` instance with a base register and an immediate
       * offset.
@@ -120,7 +203,7 @@ object Operand {
       * @return
       *   A `MemoryBase` instance.
       */
-    def apply(base: Register, offset: Imm): MemoryBase =
+    def apply[T <: Reg[T]](base: T, offset: Imm[T]): MemoryBase[T] =
       MemoryBase(base, Some(Left(offset)))
 
     /** Creates a `MemoryBase` instance with a base register and a label offset.
@@ -132,7 +215,7 @@ object Operand {
       * @return
       *   A `MemoryBase` instance.
       */
-    def apply(base: Register, offset: Instr.Label): MemoryBase =
+    def apply[T <: Reg[T]](base: T, offset: Instr.Label[T]): MemoryBase[T] =
       MemoryBase(base, Some(Right(offset)))
   }
 
@@ -147,12 +230,12 @@ object Operand {
     * @param offset
     *   The optional offset.
     */
-  case class MemoryBaseIndex(
-      base: Register,
-      index: Register,
-      scale: Imm = Imm(1),
-      offset: Option[Either[Imm, Instr.Label]] = None
-  ) extends MemoryOperand {
+  case class MemoryBaseIndex[T <: Reg[T]](
+      base: T,
+      index: T,
+      scale: Imm[T] = Imm(1),
+      offset: Option[Either[Imm[T], Instr.Label[T]]] = None
+  ) extends MemoryOperand[T] {
     override def toAsm: String = {
       val basePart = s"[${base.toAsm} + ${index.toAsm} * ${scale.toAsm}]"
       offset match {
@@ -167,7 +250,7 @@ object Operand {
 // Instrs
 /** Represents an assembly instruction.
   */
-sealed trait Instr extends ASM
+sealed trait Instr[T <: Reg[T]] extends ASM[T]
 
 object Instr {
 
@@ -175,7 +258,7 @@ object Instr {
     * @param name
     *   The name of the label.
     */
-  case class Label(name: String) extends Instr {
+  case class Label[T <: Reg[T]](name: String) extends Instr[T] {
     override def toAsm: String = s"$name:"
   }
 
@@ -186,7 +269,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Mov(dest: Operand, src: Operand) extends Instr {
+  case class Mov[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"mov ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -194,7 +277,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Push(src: Operand) extends Instr {
+  case class Push[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"push ${src.toAsm}"
   }
 
@@ -202,7 +285,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Pop(dest: Operand) extends Instr {
+  case class Pop[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
     def toAsm: String = s"pop ${dest.toAsm}"
   }
 
@@ -212,7 +295,7 @@ object Instr {
     * @param src
     *   The source memory operand.
     */
-  case class Lea(dest: Operand.Register, src: MemoryOperand) extends Instr {
+  case class Lea[T <: Reg[T]](dest: Operand[T], src: MemoryOperand[T]) extends Instr[T] {
     def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -223,7 +306,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Add(dest: Operand, src: Operand) extends Instr {
+  case class Add[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -233,7 +316,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Sub(dest: Operand, src: Operand) extends Instr {
+  case class Sub[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -241,7 +324,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Mul(src: Operand) extends Instr {
+  case class Mul[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"mul ${src.toAsm}"
   }
 
@@ -251,7 +334,7 @@ object Instr {
     * @param optDest
     *   The optional destination operand.
     */
-  case class IMul(src: Operand, optDest: Option[Operand] = None) extends Instr {
+  case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Operand[T]] = None) extends Instr[T] {
     def toAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
@@ -262,7 +345,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Div(src: Operand) extends Instr {
+  case class Div[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"div ${src.toAsm}"
   }
 
@@ -270,7 +353,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class IDiv(src: Operand) extends Instr {
+  case class IDiv[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"idiv ${src.toAsm}"
   }
 
@@ -278,7 +361,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Inc(dest: Operand) extends Instr {
+  case class Inc[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
     def toAsm: String = s"inc ${dest.toAsm}"
   }
 
@@ -286,7 +369,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Dec(dest: Operand) extends Instr {
+  case class Dec[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
     def toAsm: String = s"dec ${dest.toAsm}"
   }
 
@@ -297,7 +380,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class And(dest: Operand, src: Operand) extends Instr {
+  case class And[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -307,7 +390,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Or(dest: Operand, src: Operand) extends Instr {
+  case class Or[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -317,7 +400,7 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Xor(dest: Operand, src: Operand) extends Instr {
+  case class Xor[T <: Reg[T]](dest: Operand[T], src: Operand[T]) extends Instr[T] {
     def toAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -325,7 +408,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Not(dest: Operand) extends Instr {
+  case class Not[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
     def toAsm: String = s"not ${dest.toAsm}"
   }
 
@@ -333,7 +416,7 @@ object Instr {
     * @param dest
     *   The destination operand.
     */
-  case class Neg(dest: Operand) extends Instr {
+  case class Neg[T <: Reg[T]](dest: Operand[T]) extends Instr[T] {
     def toAsm: String = s"neg ${dest.toAsm}"
   }
 
@@ -343,7 +426,7 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shl(dest: Operand, count: Operand) extends Instr {
+  case class Shl[T <: Reg[T]](dest: Operand[T], count: Operand[T]) extends Instr[T] {
     def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
   }
 
@@ -353,7 +436,7 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shr(dest: Operand, count: Operand) extends Instr {
+  case class Shr[T <: Reg[T]](dest: Operand[T], count: Operand[T]) extends Instr[T] {
     def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
   }
 
@@ -364,7 +447,7 @@ object Instr {
     * @param operand2
     *   The second operand.
     */
-  case class Cmp(operand1: Operand, operand2: Operand) extends Instr {
+  case class Cmp[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T]) extends Instr[T] {
     def toAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
@@ -374,7 +457,7 @@ object Instr {
     * @param operand2
     *   The second operand.
     */
-  case class Test(operand1: Operand, operand2: Operand) extends Instr {
+  case class Test[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T]) extends Instr[T] {
     def toAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
@@ -383,7 +466,7 @@ object Instr {
     * @param label
     *   The label to jump to.
     */
-  case class Jmp(label: Label) extends Instr {
+  case class Jmp[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     def toAsm: String = s"jmp ${label.name}"
   }
 
@@ -391,7 +474,7 @@ object Instr {
     * @param label
     *   The label to jump to if zero.
     */
-  case class Jz(label: Label) extends Instr {
+  case class Jz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     def toAsm: String = s"jz ${label.name}"
   }
 
@@ -399,7 +482,7 @@ object Instr {
     * @param label
     *   The label to jump to if not zero.
     */
-  case class Jnz(label: Label) extends Instr {
+  case class Jnz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     def toAsm: String = s"jnz ${label.name}"
   }
 
@@ -407,7 +490,7 @@ object Instr {
     * @param label
     *   The label to call.
     */
-  case class Call(func: Either[String, Label]) extends Instr {
+  case class Call[T <: Reg[T]](func: Either[String, Label[T]]) extends Instr[T] {
     def toAsm: String = func match {
       case Left(f)  => s"call $f"
       case Right(l) => s"call ${l.name}"
@@ -427,31 +510,31 @@ object Instr {
     *   }}}
     */
   object Call {
-    def apply(func: String): Call = Call(Left(func))
-    def apply(label: Label): Call = Call(Right(label))
+    def apply[T <: Reg[T]](func: String): Call[T] = Call(Left(func))
+    def apply[T <: Reg[T]](label: Label[T]): Call[T] = Call(Right(label))
   }
 
   /** Represents a RET instruction.
     */
-  case object Ret extends Instr {
+  case class Ret[T <: Reg[T]]() extends Instr[T] {
     def toAsm: String = "ret"
   }
 
   // System & Misc
   /** Represents a NOP instruction.
     */
-  case object Nop extends Instr {
+  case class Nop[T <: Reg[T]]() extends Instr[T] {
     def toAsm: String = "nop"
   }
 
   /** Represents a HLT instruction.
     */
-  case object Hlt extends Instr {
+  case class Hlt[T <: Reg[T]]() extends Instr[T] {
     def toAsm: String = "hlt"
   }
 }
 
-sealed trait Directive extends Instr
+sealed trait Directive[T <: Reg[T]] extends Instr[T]
 
 object Directive {
 
@@ -460,7 +543,7 @@ object Directive {
     * @param additional
     *   Additional options or parameters for the Intel syntax directive.
     */
-  case class IntelSyntax(additional: String) extends Directive {
+  case class IntelSyntax[T <: Reg[T]](additional: String) extends Directive[T] {
     override def toAsm: String = s".intel_syntax $additional"
   }
 
@@ -468,7 +551,7 @@ object Directive {
     * @param section
     *   The section name.
     */
-  case class Section(section: String) extends Directive {
+  case class Section[T <: Reg[T]](section: String) extends Directive[T] {
     override def toAsm: String = s".section $section"
   }
 
@@ -476,7 +559,7 @@ object Directive {
     * @param symbol
     *   The symbol name.
     */
-  case class Global(symbol: String) extends Directive {
+  case class Global[T <: Reg[T]](symbol: String) extends Directive[T] {
     override def toAsm: String = s".global $symbol"
   }
 
@@ -484,7 +567,7 @@ object Directive {
     * @param symbol
     *   The symbol name.
     */
-  case class Extern(symbol: String) extends Directive {
+  case class Extern[T <: Reg[T]](symbol: String) extends Directive[T] {
     override def toAsm: String = s".extern $symbol"
   }
 
@@ -492,7 +575,7 @@ object Directive {
     * @param alignment
     *   The alignment value.
     */
-  case class Align(alignment: Int) extends Directive {
+  case class Align[T <: Reg[T]](alignment: Int) extends Directive[T] {
     override def toAsm: String = s".align $alignment"
   }
 
@@ -500,7 +583,7 @@ object Directive {
     * @param value
     *   The byte value.
     */
-  case class Byte(value: Int) extends Directive {
+  case class Byte[T <: Reg[T]](value: Int) extends Directive[T] {
     override def toAsm: String = s".byte $value"
   }
 
@@ -508,7 +591,7 @@ object Directive {
     * @param value
     *   The int value.
     */
-  case class IntDir(value: Int) extends Directive {
+  case class IntDir[T <: Reg[T]](value: Int) extends Directive[T] {
     override def toAsm: String = s".int $value"
   }
 
@@ -516,7 +599,7 @@ object Directive {
     * @param str
     *   The ASCII string.
     */
-  case class Ascii(str: String) extends Directive {
+  case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
     override def toAsm: String = s".ascii \"$str\""
   }
 
@@ -524,7 +607,7 @@ object Directive {
     * @param str
     *   The null-terminated ASCII string.
     */
-  case class Asciz(str: String) extends Directive {
+  case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
     override def toAsm: String = s".asciz \"$str\""
   }
 
@@ -532,7 +615,7 @@ object Directive {
     * the `Directive` class and overrides the `toAsm` method to return the
     * string representation of the `.text` directive.
     */
-  case object Text extends Directive {
+  case class Text[T <: Reg[T]]() extends Directive[T] {
     override def toAsm: String = s".text"
   }
 }
@@ -547,5 +630,5 @@ object Directive {
   *   A string containing the assembly language representation of the
   *   instructions, with each instruction separated by a newline character.
   */
-def prettyPrint(instrs: Seq[Instr]): String =
+def prettyPrint(instrs: Seq[Instr[?]]): String =
   instrs.map(_.toAsm).mkString("\n")

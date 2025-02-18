@@ -4,25 +4,26 @@ import wacc.frontend.ast.AST
 import wacc.backend.Instr._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
+import wacc.backend.RealReg._
 
 object codegen {
 
-    val preamable: Seq[Instr] = Seq(
+    val preamable: Seq[Instr[RealReg]] = Seq(
         IntelSyntax("noprefix"),
         Global("main"),
         Section(".rodata"),
         // String pool goes here
-        Text,
+        Text(),
         Label("main"),
     )
 
-    val epilogue: Seq[Instr] = Seq(
+    val epilogue: Seq[Instr[RealReg]] = Seq(
         // printi
         Section(".rodata"),
         IntDir(2),
         Label(".L._printi_str0"),
         Asciz("%d"),
-        Text,
+        Text(),
         Label("_printi"),
         Push(RBP),
         Mov(RBP, RSP),
@@ -35,14 +36,14 @@ object codegen {
         Call("fflush@plt"),
         Mov(RSP, RBP),
         Pop(RBP),
-        Ret,
+        Ret(),
 
         // prints
         Section(".rodata"),
         IntDir(4),
         Label(".L._prints_str0"),
         Asciz("%.*s"),
-        Text,
+        Text(),
         Label("_prints"),
         Push(RBP),
         Mov(RBP, RSP),
@@ -56,14 +57,14 @@ object codegen {
         Call("fflush@plt"),
         Mov(RSP, RBP),
         Pop(RBP),
-        Ret,
+        Ret(),
 
         // readi
         Section(".rodata"),
         IntDir(2),
         Label(".L._readi_str0"),
         Asciz("%d"),
-        Text,
+        Text(),
         Label("_readi"),
         Push(RBP),
         Mov(RBP, RSP),
@@ -78,14 +79,14 @@ object codegen {
         Add(RSP, Imm(16)),
         Mov(RSP, RBP),
         Pop(RBP),
-        Ret,
+        Ret(),
 
         // errOverflow
         Section(".rodata"),
         IntDir(52),
         Label(".L._errOverflow_str0"),
         Asciz("fatal error: integer overflow or underflow occured\\n"),
-        Text,
+        Text(),
         Label("_errOverflow"),
         And(RSP, Imm(-16)),
         Lea(RDI, MemoryBase(RIP, Label(".L._errOverflow_str0"))),
@@ -94,7 +95,7 @@ object codegen {
         Call("exit@plt"),
     )
 
-    def codegen(ast: AST): Seq[Instr] = preamable ++ codegenProgram(ast) //++ epilogue
+    def codegen(ast: AST): Seq[Instr[RealReg]] = preamable ++ codegenProgram(ast) //++ epilogue
 
-    private def codegenProgram(ast: AST): Seq[Instr] = ???
+    private def codegenProgram(ast: AST): Seq[Instr[RealReg]] = ???
 }
