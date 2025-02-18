@@ -31,6 +31,11 @@ object GenericReg {
    * Represents a generic register.
    */
   case class Generic(val id: Int) extends GenericReg("reg")
+  
+  /**
+   * Represents the rax return register.
+   */
+  case object Return extends GenericReg("ret")
 
   /**
    * Represents the stack pointer register.
