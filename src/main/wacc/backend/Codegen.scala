@@ -119,9 +119,8 @@ object codegen {
         instrs5 :+ Ret()
     }
 
-    @tailrec
-    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rid: LazyList[Int]): (Seq[Instr[GenericReg]], Dst[GenericReg]) = stmts match {
-        case Skip :: stmts => codegenStmts(stmts, rid)
+    private def codegenStmts(stmts: Seq[Stmt[SymbolTabled]], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) = stmts match {
+        case Skip :: stmts => codegenStmts(stmts, rids)
         // case (x : )
         
         case Declare(t, ident, rvalue) :: stmts => ???
