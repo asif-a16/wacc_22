@@ -7,8 +7,10 @@ import wacc.backend.Instr._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 import wacc.backend.RealReg._
+import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
 import scala.annotation.tailrec
+import scala.math.max
 
 object codegen {
 
@@ -114,48 +116,37 @@ object codegen {
         case Nil => (Nil, rid)
     }
 
-    private def codegenExpr(expr: Expr.Expr, rid: Int): (Seq[Instr[GenericReg]], Operand[GenericReg], Int) = expr match {
-        case Expr.IntLiteral(i) => (Nil, Imm(i), rid)
-        case Expr.BoolLiteral(b) => (Nil, Imm(if (b) 1 else 0), rid)
-        case Expr.CharLiteral(c) => (Nil, Imm(c.toInt), rid)
-        // TODO: StringLiteral
-        // case Expr.StringLiteral(s) => (Nil, Label(s), rid)
+    // TODO: StringLiteral
+    // TODO: Len
+    // TODO: Ord
+    // TODO: Cha
+
+    private def codegenExpr(expr: Expr.Expr, rid: Int): (Seq[Instr[GenericReg]], Dst[GenericReg], Int) = expr match {
+        case Expr.IntLiteral(i) => (List(Mov(Generic(rid), Imm(i))), Generic(rid), rid + 1)
+        case Expr.BoolLiteral(b) => (List(Mov(Generic(rid), Imm(if (b) 1 else 0))), Generic(rid), rid + 1)
+        case Expr.CharLiteral(c) => (List(Mov(Generic(rid), Imm(c.toInt))), Generic(rid), rid + 1)
+
 
         case Expr.Not(e) =>
             val (instrs, op, rid1) = codegenExpr(e, rid)
-            op match {
-                case r: GenericReg => (instrs :+ Not(r), r, rid1)
-                // Here, we assume that the immediate value inside here can only be a boolean
-                case Imm(v) => (instrs, Imm(if (v == 0) 1 else 0), rid1)
-                case _ => ??? // TODO: Error Well
-            }
+            (instrs :+ Not(op), op, rid1)
 
         case Expr.Neg(e) =>
             val (instrs, op, rid1) = codegenExpr(e, rid)
-            op match {
-                case r: GenericReg => (instrs :+ Neg(r), r, rid1)
-                case Imm(v) => (instrs, Imm(-v), rid1)
-                case _ => ??? // TODO: Error Well
-            }
-
-        // TODO: Len
-        case Expr.Len(e) => ???
-
-        // TODO: Ord
-        case Expr.Ord(e) => ???
-
-        // TODO: Chr
-        case Expr.Chr(e) => ???
+            (instrs :+ Neg(op), op, rid1)
 
         case Expr.Add(e1, e2) =>
             val (instrs1, op1, rid1) = codegenExpr(e1, rid)
             val (instrs2, op2, rid2) = codegenExpr(e2, rid1)
-            op1 match {
-                case r1: GenericReg =>
-                    (instrs1 ++ instrs2 :+ Add(r1, op2), r1, rid2)
-                case Imm(v1) =>
-                    // TODO: Assign a new register
-                    ???
-            }
+            (instrs1 ++ instrs2 :+ Add(op1, op2), op1, rid2)
     }
+
+    private def weight(expr: Expr.Expr): Int = expr match {
+        case Expr.IntLiteral(_) => 1
+        case Expr.BoolLiteral(_) => 1
+        case Expr.CharLiteral(_) => 1
+        case Expr.Not(e) => weight(e)
+        case Expr.Neg(e) => weight(e)
+        case Expr.Add(e1, e2) => max(weight(e1), weight(e2)) + 1
+    } 
 }
