@@ -130,27 +130,10 @@ object typechecking {
         checkStmts(stmts2)
 
       // Print statement: check that the expression being printed is of an unknown type (any type)
-      case s @ Stmt.Print(e: Expr) =>
-        assertType(e, TUnknown()) match {
-          case Some(t) => s.t = t
-          case None    =>
-            // TODO: Stop compilation here (gracefully)
-            ctx.errors ++= TypeError.special(
-              e.pos,
-              "could not infer print type"
-            )
-        }
+      case Stmt.Print(e: Expr) => assertType(e, TUnknown())
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
-      case s @ Stmt.Println(e: Expr) =>
-        assertType(e, TUnknown()) match {
-          case Some(t) => s.t = t
-          case None =>
-            ctx.errors ++= TypeError.special(
-              e.pos,
-              "could not infer print type"
-            )
-        }
+      case Stmt.Println(e: Expr) => assertType(e, TUnknown())
 
       // Read statement: check that the expression being read into is of type TInt or TChar
       case Stmt.Read(e: Expr) =>
@@ -227,30 +210,21 @@ object typechecking {
   def assertType(e: Expr, t: Type)(implicit
       ctx: TypeCtx,
       err: ErrorContext
-  ): Option[Type] =
+  ): Unit =
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
         // TODO: Fix this
         if (t !~> TPair(TUnknown(), TUnknown())) {
           ctx.errors ++= TypeError.basic(e.pos, t, "pair")
-          None
-        } else {
-          Some(
-            t
-          ) // If this is TPair(TUnknown(), TUnknown()) then we won't infer the actual type?
         }
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
-        if (t !~> op.expectedType) {
+        if (t !~> op.expectedType)
           ctx.errors ++= TypeError.basic(e.pos, t, op.expectedType)
-          None
-        } else {
-          assertType(op.left, op.leftType)
-          assertType(op.right, op.rightType)
-          Some(op.expectedType)
-        }
+        assertType(op.left, op.leftType)
+        assertType(op.right, op.rightType)
       }
 
       // Comparison binary operation: check that the left and right operands are of type TInt or TChar, and that the result is of type TBool
@@ -262,7 +236,6 @@ object typechecking {
             "int or char",
             t1
           )
-          None
         }
         val t2 = getExprType(op.right)
         if (t2 !~> TInt() && t2 !~> TChar()) {
@@ -271,7 +244,6 @@ object typechecking {
             "int or char",
             t2
           )
-          None
         }
 
         // Check that the types of the left and right operands match
@@ -281,7 +253,6 @@ object typechecking {
             t1,
             t2
           )
-          None
         }
         if (t !~> TBool()) {
           ctx.errors ++= TypeError.basic(
@@ -289,26 +260,23 @@ object typechecking {
             t,
             TBool()
           )
-          None
         }
-
-        Some(Type.TBool())
       }
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
       case op: EqualityBinOp => {
         assertType(op.right, getExprType(op.left))
-        if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
+        mustBe(e, t, TBool())
       }
 
       // Unary operation: check that the operand has the expected input type, and that the result has the expected output type
       case op: UnaryOp => {
         assertType(op.e, op.input)
-        if (mustBe(e, t, op.output)) Some(op.input) else None
+        mustBe(e, t, op.output)
       }
 
       // Literal: check that the type of the literal matches the expected type
-      case l: Literal => if (mustBe(e, t, l.t)) Some(l.t) else None
+      case l: Literal => mustBe(e, t, l.t)
 
       // Identifier: check that the type of the identifier matches the expected type
       case Expr.Identifier(ident) => {
@@ -323,9 +291,6 @@ object typechecking {
             t,
             actualType
           )
-          None
-        } else {
-          Some(actualType)
         }
       }
 
@@ -340,10 +305,8 @@ object typechecking {
         }
         indices.foreach(idx => { assertType(idx, TInt()) })
 
-        val array = (1 to indices.size).foldLeft(t) { case (a, _) =>
-          TArray(a)
-        } // TODO: Fix this
-        if (mustBe(e, array, arrayType)) Some(array) else None
+        val array = (1 to indices.size).foldLeft(t) { case (a, _) => TArray(a) }
+        mustBe(e, array, arrayType)
       }
 
       // Array literal: check that the type of the array literal matches the expected type
@@ -376,14 +339,13 @@ object typechecking {
             }
           case _ =>
         }
-        val arrType = getExprType(l)
-        if (mustBe(e, t, arrType)) Some(arrType) else None
+        mustBe(e, t, getExprType(l))
 
       // New pair: check that the type of the new pair matches the expected type
       case Expr.NewPair(e1, e2) => {
         val lt = getExprType(e1)
         val rt = getExprType(e2)
-        if (mustBe(e, t, TPair(lt, rt))) Some(TPair(lt, rt)) else None
+        mustBe(e, t, TPair(lt, rt))
       }
 
       // Function call: check that the type of the function call matches the expected type, and that the arguments have the expected types
@@ -402,10 +364,9 @@ object typechecking {
             args.zip(tArgs).foreach { case (arg, tArg) =>
               assertType(arg, tArg)
             }
-            Some(tFunc)
-          case None => None
+          case None =>
         }
-      case _ => None
+      case _ =>
     }
 
   /** Retrieves the type of the given expression.
@@ -523,16 +484,14 @@ object typechecking {
   def mustBe(e: Expr, t: Type, acc: Type)(implicit
       ctx: TypeCtx,
       err: ErrorContext
-  ): Boolean = {
-    val equiv = t ~~> acc
-    if (!equiv) {
+  ) = {
+    if (t !~> acc) {
       ctx.errors ++= TypeError.basic(
         e.pos,
         t,
         acc
       )
     }
-    equiv
   }
 
   // Utility extension method
