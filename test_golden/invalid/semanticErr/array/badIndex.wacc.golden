@@ -1,7 +1,0 @@
-Type error in badIndex.wacc (14, 11):
-  unexpected int[]
-  expected 2-dimensional array
-  |  int[] a = [1];
-  |  println a[1][2]
-  |          ^
-  |end

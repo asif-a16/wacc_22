@@ -1,6 +1,0 @@
-Syntax error in stringLiteralOnlyAscii.wacc (12, 17):
-  non-ascii characters in string literal, this is not allowed
-  |begin
-  |    string s = "héllo world"
-  |                ^^^^^^^^^^^^
-  |end

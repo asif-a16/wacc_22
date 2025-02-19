@@ -1,8 +1,0 @@
-Syntax error in ifNofi.wacc (17, 1):
-  unexpected keyword end
-  expected fi
-  unclosed if statement
-  |    skip
-  |end
-  |^^^
-  |

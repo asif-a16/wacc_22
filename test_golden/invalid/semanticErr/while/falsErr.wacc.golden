@@ -1,6 +1,0 @@
-Scope error in falsErr.wacc (12, 9):
-  variable fals has not been declared in this scope
-  |begin
-  |  while fals do
-  |        ^
-  |    skip

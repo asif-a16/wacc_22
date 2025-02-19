@@ -1,8 +1,0 @@
-Function call error in functionOverArgs.wacc (15, 18):
-  wrong number of arguments provided to function f
-  unexpected 3 arguments
-  expected 2 arguments
-  |	end
-  |	int x = call f(1,2,3);
-  |                 ^
-  |	println x

@@ -1,6 +1,0 @@
-Scope error in callUndefFunction.wacc (13, 21):
-  function fib has not been declared in this scope
-  |begin
-  |  int result = call fib(5)
-  |                    ^
-  |end

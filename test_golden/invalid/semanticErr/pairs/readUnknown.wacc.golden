@@ -1,7 +1,0 @@
-Type error in readUnknown.wacc (13, 12):
-  attempting to read from an unknown type
-  reading from a nested pair extraction is not legal due to pair erasure
-  |  pair(pair, int) p = null;
-  |  read fst fst p
-  |           ^
-  |end

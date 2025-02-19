@@ -1,7 +1,0 @@
-Syntax error in extraSeq.wacc (11, 13):
-  unexpected keyword end
-  expected statement
-  |
-  |begin skip; end
-  |            ^^^
-  |

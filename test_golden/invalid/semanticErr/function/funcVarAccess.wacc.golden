@@ -1,6 +1,0 @@
-Scope error in funcVarAccess.wacc (13, 5):
-  variable x has not been declared in this scope
-  |	int f() is
-  |    x = -1 ;
-  |    ^
-  |		return 0

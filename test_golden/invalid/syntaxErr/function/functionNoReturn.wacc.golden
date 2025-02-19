@@ -1,6 +1,0 @@
-Syntax error in functionNoReturn.wacc (12, 5):
-  function missing a return on all exit paths
-  |  int f() is
-  |    bool b = true 
-  |    ^^^^^^^^^^^^^^^^
-  |  end

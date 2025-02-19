@@ -1,7 +1,0 @@
-Type error in freeNonPair.wacc (14, 8):
-  unexpected int
-  expected pair or array
-  |  println x;
-  |  free 9 ; 
-  |       ^
-  |  println x

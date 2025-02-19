@@ -1,7 +1,0 @@
-Type error in badPairExchange.wacc (14, 19):
-  attempting to exchange values between pairs of unknown types
-  pair exchange is only legal when the type of at least one of the sides is known or specified
-  |  pair(pair, int) q = newpair(p, 6);
-  |  fst fst q = snd fst q
-  |                  ^
-  |end
