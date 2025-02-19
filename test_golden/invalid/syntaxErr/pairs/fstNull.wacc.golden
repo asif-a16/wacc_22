@@ -4,4 +4,4 @@ Syntax error in fstNull.wacc (12, 15):
   |begin
   |  int i = fst null;
   |              ^^^^
-  |  println i
+  |  println i

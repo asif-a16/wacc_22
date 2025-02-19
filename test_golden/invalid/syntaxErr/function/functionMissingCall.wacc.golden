@@ -7,4 +7,4 @@ Syntax error in functionMissingCall.wacc (15, 11):
   |  end
   |  int x = f()
   |          ^
-  |end
+  |end

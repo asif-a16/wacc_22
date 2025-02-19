@@ -3,4 +3,4 @@ Syntax error in bigIntAssignment.wacc (12, 11):
   |begin
   |  int x = 2200000000 
   |          ^^^^^^^^^^
-  |end
+  |end
