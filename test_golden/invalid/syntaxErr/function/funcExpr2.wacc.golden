@@ -1,0 +1,7 @@
+Syntax error in funcExpr2.wacc (17, 13):
+  unexpected identifier f
+  function call may not appear in expressions and must use "call"
+  |  int x = 2 ;
+  |  while x > f(x) do
+  |            ^
+  |    println x ;

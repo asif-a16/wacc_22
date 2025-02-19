@@ -1,0 +1,7 @@
+Type error in wrongArrayType.wacc (13, 32):
+  unexpected char[]
+  expected int[]
+  |begin
+  |  int[] should_be_int_array = ['a', 'b', 'c']
+  |                               ^
+  |end

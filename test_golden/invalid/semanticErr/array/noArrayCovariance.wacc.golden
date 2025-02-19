@@ -1,0 +1,7 @@
+Type error in noArrayCovariance.wacc (14, 18):
+  unexpected char[][]
+  expected string[]
+  |  char[][] acs = [] ;
+  |  string[] bad = acs
+  |                 ^
+  |end

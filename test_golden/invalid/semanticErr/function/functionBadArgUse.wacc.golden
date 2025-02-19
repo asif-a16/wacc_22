@@ -1,0 +1,7 @@
+Type error in functionBadArgUse.wacc (13, 14):
+  unexpected int
+  expected bool
+  |	int f(int x) is
+  |    bool b = x && true ;
+  |             ^
+  |		return 0

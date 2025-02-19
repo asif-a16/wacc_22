@@ -1,0 +1,8 @@
+Syntax error in badEscape.wacc (12, 14):
+  unexpected "H"
+  expected end of escape sequence
+  valid escape sequences are: \', \", \\, \0, \b, \t, \n, \f, \r
+  |begin
+  |  char a = '\H'
+  |             ^
+  |end

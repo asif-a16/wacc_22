@@ -1,0 +1,8 @@
+Syntax error in multipleBegins.wacc (15, 1):
+  unexpected keyword begin
+  expected end of input
+  the program must end with `end`, with nothing following it
+  |
+  |begin 
+  |^^^^^
+  |  skip 

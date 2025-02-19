@@ -1,0 +1,7 @@
+Type error in mismatchedPair.wacc (12, 32):
+  unexpected pair(int, int)
+  expected pair(char, bool)
+  |begin
+  |  pair(char, bool) x = newpair(10, 20)
+  |                               ^
+  |end

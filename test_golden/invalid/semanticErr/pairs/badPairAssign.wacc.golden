@@ -1,0 +1,7 @@
+Type error in badPairAssign.wacc (12, 19):
+  unexpected pair(int, int)
+  expected int
+  |begin
+  |  int x = newpair(10, 20)
+  |                  ^
+  |end
