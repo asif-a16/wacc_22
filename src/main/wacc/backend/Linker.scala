@@ -52,25 +52,34 @@ class CodegenCtx() {
     }
     stringPool(str)
   }
+
+  def generateStringPool(): Seq[Instr[RealReg]] =
+    stringPool.flatMap { case (str, label) =>
+      Seq(
+        IntDir[RealReg](str.size),
+        label.asInstanceOf[Label[RealReg]],
+        Asciz[RealReg](str)
+      )
+    }.toSeq
 }
 
 object Linker {
-  def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] = Seq(
-    IntelSyntax("noprefix"),
-    Global("main"),
-    Section(".rodata"),
-    // TODO: Insert strings pool here
-    Text(),
-    Label("main")
-  )
+  def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] =
+    Seq(
+      IntelSyntax[RealReg]("noprefix"),
+      Global[RealReg]("main"),
+      Section[RealReg](".rodata")
+    ) ++
+      ctx.generateStringPool() ++
+      Seq(Text(), Label("main"))
 
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
     if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
-    if (ctx.getPrintb()) instrs = instrs ++ generatePrints()
-    if (ctx.getPrintc()) instrs = instrs ++ generatePrints()
-    if (ctx.getPrintln()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
+    if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
+    if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
     if (ctx.getReadi()) instrs = instrs ++ generateReadi()
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
