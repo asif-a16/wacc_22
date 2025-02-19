@@ -210,9 +210,16 @@ object codegen {
         case Expr.IntLiteral(i) => codegenLiteral(i, rids)
         case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
         case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
+        case Expr.StrLiteral(s) => ???
+        case Expr.PairLiteral(p) => ???
+        case Expr.Identifier(i) => ???
+        case Expr.ArrayElem(i,es) => ???
 
         case Expr.Not(e) => codegenUnary(e, Not(_), rids)
         case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
+        case Expr.Len(e) => ???
+        case Expr.Ord(e) => ???
+        case Expr.Chr(e) => ???
 
         case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
         case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
@@ -238,6 +245,11 @@ object codegen {
         
         case Expr.And(e1, e2) => codegenBinary(e1,e2,And(_,_),rids)
         case Expr.Or(e1,e2) => codegenBinary(e1,e2,Or(_,_),rids)
+
+        case Expr.Fst(e) => ???
+        case Expr.Snd(e) => ???
+        case Expr.ArrayLiter(es) => ???
+        case Expr.NewPair(e1, e2) => ???
 
         // NOTE: result is pushed immediately
         // so we dont need to keep any registers
