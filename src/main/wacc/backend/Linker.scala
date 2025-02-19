@@ -1,0 +1,153 @@
+package wacc.backend
+
+import wacc.backend.Directive._
+import wacc.backend.Instr._
+import wacc.backend.RealReg._
+import wacc.backend.Operand._
+
+class CodegenCtx() {
+  private var labelCount = 0
+  def generateLabel[T <: Reg[T]](): Label[T] = {
+    val label = Label[T](s".L$labelCount")
+    labelCount += 1
+    label
+  }
+
+  private var mustPrinti = false
+  private var mustPrints = false
+  private var mustReadi = false
+  private var mustErrOverflow = false
+  private var mustExit = false
+
+  def setPrinti(): Unit = mustPrinti = true
+  def setPrints(): Unit = mustPrints = true
+  def setReadi(): Unit = mustReadi = true
+  def setErrOverflow(): Unit = mustErrOverflow = true
+  def setExit(): Unit = mustExit = true
+
+  def getPrinti(): Boolean = mustPrinti
+  def getPrints(): Boolean = mustPrints
+  def getReadi(): Boolean = mustReadi
+  def getErrOverflow(): Boolean = mustErrOverflow
+  def getExit(): Boolean = mustExit
+
+  private var stringPool = Map[String, Label[?]]()
+  def addStringToPool(str: String): Label[?] = {
+    if (!stringPool.contains(str)) {
+      val label = generateLabel()
+      stringPool += (str -> label)
+    }
+    stringPool(str)
+  }
+}
+
+object Linker {
+  def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] = Seq(
+    IntelSyntax("noprefix"),
+    Global("main"),
+    Section(".rodata"),
+    // TODO: Insert strings pool here
+    Text(),
+    Label("main")
+  )
+
+  def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
+    var instrs = Seq.empty[Instr[RealReg]]
+    if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
+    if (ctx.getPrints()) instrs = instrs ++ generatePrints()
+    if (ctx.getReadi()) instrs = instrs ++ generateReadi()
+    if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
+    if (ctx.getExit()) instrs = instrs ++ generateExit()
+    instrs
+  }
+
+  def generatePrinti(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._printi_str0"),
+    Asciz("%d"),
+    Text(),
+    Label("_printi"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Mov(ESI, EDI),
+    Lea(RDI, MemoryBase(RIP, Label(".L._printi_str0"))),
+    Mov(AL, Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI, Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+
+  def generatePrints(): Seq[Instr[RealReg]] = Seq(
+     Section(".rodata"),
+    IntDir(4),
+    Label(".L._prints_str0"),
+    Asciz("%.*s"),
+    Text(),
+    Label("_prints"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Mov(RDX, RDI),
+    Mov(ESI, MType("dword ptr", MemoryBase(RDI, Imm(-4)))),
+    Lea(RDI, MemoryBase(RIP, Label(".L._prints_str0"))),
+    Mov(AL, Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI, Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+
+  def generateReadi(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._readi_str0"),
+    Asciz("%d"),
+    Text(),
+    Label("_readi"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Sub(RSP, Imm(16)),
+    Mov(MType("dword ptr", MemoryBase(RSP)), EDI),
+    Lea(RSI, MType("qword ptr", MemoryBase(RSP))),
+    Lea(RDI, MemoryBase(RIP, Label(".L._readi_str0"))),
+    Mov(AL, Imm(0)),
+    Call("scanf@plt"),
+    Mov(EAX, MType("dword ptr", MemoryBase(RSP))),
+    Add(RSP, Imm(16)),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+
+  def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(52),
+    Label(".L._errOverflow_str0"),
+    Asciz("fatal error: integer overflow or underflow occured\\n"),
+    Text(),
+    Label("_errOverflow"),
+    And(RSP, Imm(-16)),
+    Lea(RDI, MemoryBase(RIP, Label(".L._errOverflow_str0"))),
+    Call(Label("_prints")),
+    Mov(DIL, Imm(-1)),
+    Call("exit@plt")
+  )
+
+  def generateExit(): Seq[Instr[RealReg]] = Seq(
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Call("exit@plt"),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+}

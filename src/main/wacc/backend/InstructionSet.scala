@@ -39,6 +39,10 @@ object GenericReg {
   /** Represents the rdx register used in division.
     */
   case object Remainder extends GenericReg("rdx")
+
+  /** Represents the rbp register.
+    */
+  case object BasePointer extends GenericReg("rbp")
 }
 
 /** Represents a real register.
