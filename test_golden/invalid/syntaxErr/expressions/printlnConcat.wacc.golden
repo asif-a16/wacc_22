@@ -4,4 +4,4 @@ Syntax error in printlnConcat.wacc (12, 22):
   |begin
   |  println "Hello " ++ "World!"
   |                     ^
-  |end
+  |end
