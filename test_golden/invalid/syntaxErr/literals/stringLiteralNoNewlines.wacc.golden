@@ -4,4 +4,4 @@ Syntax error in stringLiteralNoNewlines.wacc (12, 22):
   |begin
   |    string s = "hello
   |                     ^
-  | world"
+  | world"

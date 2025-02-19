@@ -3,4 +3,4 @@ Syntax error in stringLiteralOnlyAscii.wacc (12, 17):
   |begin
   |    string s = "héllo world"
   |                ^^^^^^^^^^^^
-  |end
+  |end

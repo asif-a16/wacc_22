@@ -4,4 +4,4 @@ Syntax error in badintAssignments2.wacc (12, 12):
   |begin
   |  int y = 1A4
   |           ^^
-  |end 
+  |end 

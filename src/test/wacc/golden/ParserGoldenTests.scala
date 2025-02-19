@@ -22,15 +22,18 @@ abstract class ParserGoldenTests(private val name: String)
     extends IgnorerFlatSpec
     with GoldenMatchers {
 
+  // Utility function to normalize both line endings and trailing newlines.
+  private def normalize(s: String): String =
+    s.replaceAll("\\r\\n?", "\n").stripSuffix("\n")
+
   TestParser.foreach(name) { (scope, test, ignored) =>
     itOrIgnore(
       ignored,
       s"error well for ${test}", {
         wacc.compile(s"test_integration/$test") match {
           case Failure(x) =>
-            val errorMessage =
-              x.map(_.asStr).mkString("\n\n").replaceAll("\r\n", "\n")
-            errorMessage should matchGolden(
+            val normalizedOutput = normalize(x.map(_.asStr).mkString("\n\n"))
+            normalizedOutput should matchGolden(
               s"test_golden/${test}.golden"
             )
           case _ => fail("No error message provided.")

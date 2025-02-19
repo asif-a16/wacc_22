@@ -3,4 +3,4 @@ Syntax error in functionReturnInLoop.wacc (13, 5):
   |  int f(int n) is
   |    int i = 0;
   |    ^^^^^^^^^^^^
-  |    while i < n do
+  |    while i < n do
