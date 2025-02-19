@@ -133,16 +133,14 @@ object typechecking {
       case s @ Stmt.Print(e: Expr) =>
         assertType(e, TUnknown()) match {
           case Some(t) => s.t = t
-          case None    =>
-            // TODO: Stop compilation here (gracefully)
+          case None    => // Can't infer type
         }
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
       case s @ Stmt.Println(e: Expr) =>
         assertType(e, TUnknown()) match {
           case Some(t) => s.t = t
-          case None =>
-            // TODO: Stop compilation here (gracefully)
+          case None => // Can't infer type
         }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
