@@ -9,7 +9,7 @@ import wacc.backend.Operand._
 import wacc.backend.RealReg._
 import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
-import scala.math.{max, min}
+import scala.math.{max}
 import wacc.frontend.ast.Func
 
 object codegen {
