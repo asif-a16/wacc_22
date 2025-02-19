@@ -10,120 +10,104 @@ sealed trait ASM[T <: Reg[T]] {
   */
 sealed trait Operand[T <: Reg[T]] extends ASM[T]
 
-
 sealed trait Dst[T <: Reg[T]] extends Operand[T]
-/**
- * Represents a register in the instruction set.
- * 
- * @tparam T the type of the register
- */
+
+/** Represents a register in the instruction set.
+  *
+  * @tparam T
+  *   the type of the register
+  */
 sealed trait Reg[T <: Reg[T]] extends Dst[T]
 
-/**
- * Represents a generic register.
- * 
- * @param toAsm the assembly representation of the register
- */
+/** Represents a generic register.
+  *
+  * @param toAsm
+  *   the assembly representation of the register
+  */
 abstract class GenericReg(val toAsm: String) extends Reg[GenericReg]
 
 object GenericReg {
-  /**
-   * Represents a generic register.
-   */
+
+  /** Represents a generic register.
+    */
   case class Generic(val id: Int) extends GenericReg("reg")
-  
-  /**
-   * Represents the rax return register.
-   */
+
+  /** Represents the rax return register.
+    */
   case object Return extends GenericReg("rax")
 
-  /**
-   * Represents the rdx register used in division.
-   */
+  /** Represents the rdx register used in division.
+    */
   case object Remainder extends GenericReg("rdx")
 
-  /**
-   * Represents the stack pointer register.
-   */
+  /** Represents the stack pointer register.
+    */
   case object StackPointer extends GenericReg("rsp")
 
-  /**
-   * Represents the base pointer register.
-   */
+  /** Represents the base pointer register.
+    */
   case object BasePointer extends GenericReg("rbp")
 }
 
-/**
- * Represents a real register.
- * 
- * @param toAsm the assembly representation of the register
- */
+/** Represents a real register.
+  *
+  * @param toAsm
+  *   the assembly representation of the register
+  */
 abstract class RealReg(val toAsm: String) extends Reg[RealReg]
 
 object RealReg {
-  /**
-   * Represents the base pointer register.
-   */
+
+  /** Represents the base pointer register.
+    */
   case object RBP extends RealReg("rbp")
 
-  /**
-   * Represents the stack pointer register.
-   */
+  /** Represents the stack pointer register.
+    */
   case object RSP extends RealReg("rsp")
 
-  /**
-   * Represents the source index register.
-   */
+  /** Represents the source index register.
+    */
   case object RSI extends RealReg("rsi")
 
-  /**
-   * Represents the source index register (32-bit).
-   */
+  /** Represents the source index register (32-bit).
+    */
   case object ESI extends RealReg("esi")
 
-  /**
-   * Represents the destination index register.
-   */
+  /** Represents the destination index register.
+    */
   case object RDI extends RealReg("rdi")
 
-  /**
-   * Represents the destination index register (32-bit).
-   */
+  /** Represents the destination index register (32-bit).
+    */
   case object EDI extends RealReg("edi")
 
-  /**
-   * Represents the instruction pointer register.
-   */
+  /** Represents the instruction pointer register.
+    */
   case object RIP extends RealReg("rip")
 
-  /**
-   * Represents the data register.
-   */
+  /** Represents the data register.
+    */
   case object RDX extends RealReg("rdx")
 
-  /**
-   * Represents the accumulator register.
-   */
+  /** Represents the accumulator register.
+    */
   case object RAX extends RealReg("rax")
 
-  /**
-   * Represents the accumulator register (32-bit).
-   */
+  /** Represents the accumulator register (32-bit).
+    */
   case object EAX extends RealReg("eax")
 
-  /**
-   * Represents the accumulator register (16-bit).
-   */
+  /** Represents the accumulator register (16-bit).
+    */
   case object AX extends RealReg("ax")
 
-  /**
-   * Represents the destination index register (8-bit).
-   */
+  /** Represents the destination index register (8-bit).
+    */
   case object DIL extends RealReg("dil")
 
-  /**
-   * Represents the accumulator register (8-bit).
-   */
+  /** Represents the accumulator register (8-bit).
+    */
   case object AL extends RealReg("al")
 }
 
@@ -150,7 +134,8 @@ object Operand {
     *   the inner memory operand
     */
   case class MType[T <: Reg[T]](t: String, inner: MemoryOperand[T])
-      extends MemoryOperand[T] with Dst[T] {
+      extends MemoryOperand[T]
+      with Dst[T] {
     def toAsm: String = s"$t ${inner.toAsm}"
   }
 
@@ -158,7 +143,9 @@ object Operand {
     * @param address
     *   The memory address.
     */
-  case class Memory[T <: Reg[T]](address: Int) extends MemoryOperand[T] with Dst[T] {
+  case class Memory[T <: Reg[T]](address: Int)
+      extends MemoryOperand[T]
+      with Dst[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
   }
 
@@ -166,7 +153,9 @@ object Operand {
     * @param label
     *   The label.
     */
-  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T]) extends MemoryOperand[T] with Dst[T] {
+  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
+      extends MemoryOperand[T]
+      with Dst[T] {
     override def toAsm: String = s"[${label.toString}]"
   }
 
@@ -180,7 +169,8 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
-  ) extends MemoryOperand[T] with Dst[T] {
+  ) extends MemoryOperand[T]
+      with Dst[T] {
 
     override def toAsm: String = offset match {
       case Some(Left(o))  => s"[${base.toAsm} + ${o.toAsm}]"
@@ -246,7 +236,8 @@ object Operand {
       index: T,
       scale: Imm[T] = Imm(1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
-  ) extends MemoryOperand[T] with Dst[T] {
+  ) extends MemoryOperand[T]
+      with Dst[T] {
     override def toAsm: String = {
       val basePart = s"[${base.toAsm} + ${index.toAsm} * ${scale.toAsm}]"
       offset match {
@@ -306,7 +297,8 @@ object Instr {
     * @param src
     *   The source memory operand.
     */
-  case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T]) extends Instr[T] {
+  case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T])
+      extends Instr[T] {
     def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
   }
 
@@ -345,7 +337,8 @@ object Instr {
     * @param optDest
     *   The optional destination operand.
     */
-  case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None) extends Instr[T] {
+  case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None)
+      extends Instr[T] {
     def toAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
@@ -437,7 +430,8 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shl[T <: Reg[T]](dest: Dst[T], count: Operand[T]) extends Instr[T] {
+  case class Shl[T <: Reg[T]](dest: Dst[T], count: Operand[T])
+      extends Instr[T] {
     def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
   }
 
@@ -447,7 +441,8 @@ object Instr {
     * @param count
     *   The count operand.
     */
-  case class Shr[T <: Reg[T]](dest: Dst[T], count: Operand[T]) extends Instr[T] {
+  case class Shr[T <: Reg[T]](dest: Dst[T], count: Operand[T])
+      extends Instr[T] {
     def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
   }
 
@@ -458,7 +453,8 @@ object Instr {
     * @param operand2
     *   The second operand.
     */
-  case class Cmp[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T]) extends Instr[T] {
+  case class Cmp[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
+      extends Instr[T] {
     def toAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
@@ -468,7 +464,8 @@ object Instr {
     * @param operand2
     *   The second operand.
     */
-  case class Test[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T]) extends Instr[T] {
+  case class Test[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
+      extends Instr[T] {
     def toAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
@@ -533,7 +530,8 @@ object Instr {
     * @param label
     *   The label to call.
     */
-  case class Call[T <: Reg[T]](func: Either[String, Label[T]]) extends Instr[T] {
+  case class Call[T <: Reg[T]](func: Either[String, Label[T]])
+      extends Instr[T] {
     def toAsm: String = func match {
       case Left(f)  => s"call $f"
       case Right(l) => s"call ${l.name}"

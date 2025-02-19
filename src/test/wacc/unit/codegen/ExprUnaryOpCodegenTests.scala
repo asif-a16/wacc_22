@@ -17,43 +17,58 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   /** Test that the Not operation generates correct code for true.
     */
   "Not operation" should "generate correct code for true" in {
-    val (instrs, _) = codegenExpr(Expr.Not(Expr.BoolLiteral(true): Expr.Expr), LazyList.from(0))
+    val (instrs, _) =
+      codegenExpr(Expr.Not(Expr.BoolLiteral(true): Expr.Expr), LazyList.from(0))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(1)), Not(Generic(0))))
   }
 
   /** Test that the Not operation generates correct code for false.
     */
   it should "generate correct code for false" in {
-    val (instrs, _) = codegenExpr(Expr.Not(Expr.BoolLiteral(false): Expr.Expr), LazyList.from(0))
+    val (instrs, _) = codegenExpr(
+      Expr.Not(Expr.BoolLiteral(false): Expr.Expr),
+      LazyList.from(0)
+    )
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(0)), Not(Generic(0))))
   }
 
   /** Test that the Not operation handles nested operations correctly.
     */
   it should "handle nested operations correctly" in {
-    val (instrs, _) = codegenExpr(Expr.Not(Expr.Not(Expr.BoolLiteral(true): Expr.Expr): Expr.Expr), LazyList.from(0))
-    instrs should matchInstrSeq(List(Mov(Generic(0), Imm(1)), Not(Generic(0)), Not(Generic(0))))
+    val (instrs, _) = codegenExpr(
+      Expr.Not(Expr.Not(Expr.BoolLiteral(true): Expr.Expr): Expr.Expr),
+      LazyList.from(0)
+    )
+    instrs should matchInstrSeq(
+      List(Mov(Generic(0), Imm(1)), Not(Generic(0)), Not(Generic(0)))
+    )
   }
 
   /** Test that the Neg operation generates correct code for positive integer.
     */
   "Neg operation" should "generate correct code for positive integer" in {
-    val (instrs, _) = codegenExpr(Expr.Neg(Expr.IntLiteral(5): Expr.Expr), LazyList.from(0))
+    val (instrs, _) =
+      codegenExpr(Expr.Neg(Expr.IntLiteral(5): Expr.Expr), LazyList.from(0))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(5)), Neg(Generic(0))))
   }
 
   /** Test that the Neg operation generates correct code for negative integer.
     */
   it should "generate correct code for negative integer" in {
-    val (instrs, _) = codegenExpr(Expr.Neg(Expr.IntLiteral(-5): Expr.Expr), LazyList.from(0))
+    val (instrs, _) =
+      codegenExpr(Expr.Neg(Expr.IntLiteral(-5): Expr.Expr), LazyList.from(0))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(-5)), Neg(Generic(0))))
   }
 
   /** Test that the Neg operation handles nested operations correctly.
     */
   it should "handle nested operations correctly" in {
-    val (instrs, _) = codegenExpr(Expr.Neg(Expr.Neg(Expr.IntLiteral(5): Expr.Expr): Expr.Expr), LazyList.from(0))
-    instrs should matchInstrSeq(List(Mov(Generic(0), Imm(5)), Neg(Generic(0)), Neg(Generic(0))))
+    val (instrs, _) = codegenExpr(
+      Expr.Neg(Expr.Neg(Expr.IntLiteral(5): Expr.Expr): Expr.Expr),
+      LazyList.from(0)
+    )
+    instrs should matchInstrSeq(
+      List(Mov(Generic(0), Imm(5)), Neg(Generic(0)), Neg(Generic(0)))
+    )
   }
 }
-

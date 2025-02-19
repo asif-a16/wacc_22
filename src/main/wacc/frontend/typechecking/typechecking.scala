@@ -140,11 +140,11 @@ object typechecking {
       case s @ Stmt.Println(e: Expr) =>
         assertType(e, TUnknown()) match {
           case Some(t) => s.t = t
-          case None => // Can't infer type
+          case None    => // Can't infer type
         }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
-      case r@Stmt.Read(e: Expr) =>
+      case r @ Stmt.Read(e: Expr) =>
         val t = getExprType(e)
         if (t == TErased) {
           ctx.errors ++= TypeError.special(
