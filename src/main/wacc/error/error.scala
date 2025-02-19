@@ -297,7 +297,9 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(implicit ctx: ErrorContext) =
+    def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(implicit
+        ctx: ErrorContext
+    ) =
       b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(pos)
   }
 

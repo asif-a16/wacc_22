@@ -17,8 +17,19 @@ sealed trait Dst[T <: Reg[T]] extends Operand[T]
   * @tparam T
   *   the type of the register
   */
+
+/** Represents a register in the instruction set.
+  *
+  * @tparam T
+  *   the type of the register
+  */
 sealed trait Reg[T <: Reg[T]] extends Dst[T]
 
+/** Represents a generic register.
+  *
+  * @param toAsm
+  *   the assembly representation of the register
+  */
 /** Represents a generic register.
   *
   * @param toAsm
@@ -30,12 +41,20 @@ object GenericReg {
 
   /** Represents a generic register.
     */
+
+  /** Represents a generic register.
+    */
   case class Generic(val id: Int) extends GenericReg("reg")
+
+  /** Represents the rax return register.
+    */
 
   /** Represents the rax return register.
     */
   case object Return extends GenericReg("rax")
 
+  /** Represents the rdx register used in division.
+    */
   /** Represents the rdx register used in division.
     */
   case object Remainder extends GenericReg("rdx")
@@ -58,9 +77,17 @@ object GenericReg {
   * @param toAsm
   *   the assembly representation of the register
   */
+/** Represents a real register.
+  *
+  * @param toAsm
+  *   the assembly representation of the register
+  */
 abstract class RealReg(val toAsm: String) extends Reg[RealReg]
 
 object RealReg {
+
+  /** Represents the base pointer register.
+    */
 
   /** Represents the base pointer register.
     */
@@ -68,44 +95,66 @@ object RealReg {
 
   /** Represents the stack pointer register.
     */
+  /** Represents the stack pointer register.
+    */
   case object RSP extends RealReg("rsp")
 
+  /** Represents the source index register.
+    */
   /** Represents the source index register.
     */
   case object RSI extends RealReg("rsi")
 
   /** Represents the source index register (32-bit).
     */
+  /** Represents the source index register (32-bit).
+    */
   case object ESI extends RealReg("esi")
 
+  /** Represents the destination index register.
+    */
   /** Represents the destination index register.
     */
   case object RDI extends RealReg("rdi")
 
   /** Represents the destination index register (32-bit).
     */
+  /** Represents the destination index register (32-bit).
+    */
   case object EDI extends RealReg("edi")
 
+  /** Represents the instruction pointer register.
+    */
   /** Represents the instruction pointer register.
     */
   case object RIP extends RealReg("rip")
 
   /** Represents the data register.
     */
+  /** Represents the data register.
+    */
   case object RDX extends RealReg("rdx")
 
+  /** Represents the accumulator register.
+    */
   /** Represents the accumulator register.
     */
   case object RAX extends RealReg("rax")
 
   /** Represents the accumulator register (32-bit).
     */
+  /** Represents the accumulator register (32-bit).
+    */
   case object EAX extends RealReg("eax")
 
   /** Represents the accumulator register (16-bit).
     */
+  /** Represents the accumulator register (16-bit).
+    */
   case object AX extends RealReg("ax")
 
+  /** Represents the destination index register (8-bit).
+    */
   /** Represents the destination index register (8-bit).
     */
   case object DIL extends RealReg("dil")
@@ -194,6 +243,9 @@ object Operand {
   case class Memory[T <: Reg[T]](address: Int)
       extends MemoryOperand[T]
       with Dst[T] {
+  case class Memory[T <: Reg[T]](address: Int)
+      extends MemoryOperand[T]
+      with Dst[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
   }
 
@@ -201,6 +253,9 @@ object Operand {
     * @param label
     *   The label.
     */
+  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
+      extends MemoryOperand[T]
+      with Dst[T] {
   case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
       extends MemoryOperand[T]
       with Dst[T] {
@@ -217,6 +272,8 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
+  ) extends MemoryOperand[T]
+      with Dst[T] {
   ) extends MemoryOperand[T]
       with Dst[T] {
 
@@ -284,6 +341,8 @@ object Operand {
       index: T,
       scale: Imm[T] = Imm(1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
+  ) extends MemoryOperand[T]
+      with Dst[T] {
   ) extends MemoryOperand[T]
       with Dst[T] {
     override def toAsm: String = {

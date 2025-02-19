@@ -130,13 +130,21 @@ object typechecking {
         checkStmts(stmts2)
 
       // Print statement: check that the expression being printed is of an unknown type (any type)
-      case Stmt.Print(e: Expr) => assertType(e, TUnknown())
+      case s @ Stmt.Print(e: Expr) =>
+        assertType(e, TUnknown()) match {
+          case Some(t) => s.t = t
+          case None    => // Can't infer type
+        }
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
-      case Stmt.Println(e: Expr) => assertType(e, TUnknown())
+      case s @ Stmt.Println(e: Expr) =>
+        assertType(e, TUnknown()) match {
+          case Some(t) => s.t = t
+          case None    => // Can't infer type
+        }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
-      case Stmt.Read(e: Expr) =>
+      case r @ Stmt.Read(e: Expr) =>
         val t = getExprType(e)
         if (t == TErased) {
           ctx.errors ++= TypeError.special(
@@ -157,6 +165,8 @@ object typechecking {
             "int or char",
             t
           )
+        } else {
+          r.t = t
         }
 
       // Return statement: check that the expression being returned has the same type as the return type of the function
@@ -210,25 +220,36 @@ object typechecking {
   def assertType(e: Expr, t: Type)(implicit
       ctx: TypeCtx,
       err: ErrorContext
-  ): Unit =
+  ): Option[Type] =
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
         // TODO: Fix this
         if (t !~> TPair(TUnknown(), TUnknown())) {
           ctx.errors ++= TypeError.basic(e.pos, t, "pair")
+          None
+        } else {
+          Some(
+            t
+          ) // If this is TPair(TUnknown(), TUnknown()) then we won't infer the actual type?
         }
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
-        if (t !~> op.expectedType)
+        var ret: Option[Type] = None
+        if (t !~> op.expectedType) {
           ctx.errors ++= TypeError.basic(e.pos, t, op.expectedType)
+        } else {
+          ret = Some(op.expectedType)
+        }
         assertType(op.left, op.leftType)
         assertType(op.right, op.rightType)
+        ret
       }
 
       // Comparison binary operation: check that the left and right operands are of type TInt or TChar, and that the result is of type TBool
       case op: ComparisonBinOp => {
+        var ret: Option[Type] = Some(TBool())
         val t1 = getExprType(op.left)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
@@ -236,6 +257,7 @@ object typechecking {
             "int or char",
             t1
           )
+          ret = None
         }
         val t2 = getExprType(op.right)
         if (t2 !~> TInt() && t2 !~> TChar()) {
@@ -244,6 +266,7 @@ object typechecking {
             "int or char",
             t2
           )
+          ret = None
         }
 
         // Check that the types of the left and right operands match
@@ -253,6 +276,7 @@ object typechecking {
             t1,
             t2
           )
+          ret = None
         }
         if (t !~> TBool()) {
           ctx.errors ++= TypeError.basic(
@@ -260,23 +284,26 @@ object typechecking {
             t,
             TBool()
           )
+          ret = None
         }
+
+        ret
       }
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
       case op: EqualityBinOp => {
         assertType(op.right, getExprType(op.left))
-        mustBe(e, t, TBool())
+        if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
       }
 
       // Unary operation: check that the operand has the expected input type, and that the result has the expected output type
       case op: UnaryOp => {
         assertType(op.e, op.input)
-        mustBe(e, t, op.output)
+        if (mustBe(e, t, op.output)) Some(op.input) else None
       }
 
       // Literal: check that the type of the literal matches the expected type
-      case l: Literal => mustBe(e, t, l.t)
+      case l: Literal => if (mustBe(e, t, l.t)) Some(l.t) else None
 
       // Identifier: check that the type of the identifier matches the expected type
       case Expr.Identifier(ident) => {
@@ -291,6 +318,9 @@ object typechecking {
             t,
             actualType
           )
+          None
+        } else {
+          Some(actualType)
         }
       }
 
@@ -305,8 +335,10 @@ object typechecking {
         }
         indices.foreach(idx => { assertType(idx, TInt()) })
 
-        val array = (1 to indices.size).foldLeft(t) { case (a, _) => TArray(a) }
-        mustBe(e, array, arrayType)
+        val array = (1 to indices.size).foldLeft(t) { case (a, _) =>
+          TArray(a)
+        } // TODO: Fix this
+        if (mustBe(e, array, arrayType)) Some(array) else None
       }
 
       // Array literal: check that the type of the array literal matches the expected type
@@ -339,13 +371,14 @@ object typechecking {
             }
           case _ =>
         }
-        mustBe(e, t, getExprType(l))
+        val arrType = getExprType(l)
+        if (mustBe(e, t, arrType)) Some(arrType) else None
 
       // New pair: check that the type of the new pair matches the expected type
       case Expr.NewPair(e1, e2) => {
         val lt = getExprType(e1)
         val rt = getExprType(e2)
-        mustBe(e, t, TPair(lt, rt))
+        if (mustBe(e, t, TPair(lt, rt))) Some(TPair(lt, rt)) else None
       }
 
       // Function call: check that the type of the function call matches the expected type, and that the arguments have the expected types
@@ -364,9 +397,10 @@ object typechecking {
             args.zip(tArgs).foreach { case (arg, tArg) =>
               assertType(arg, tArg)
             }
-          case None =>
+            Some(tFunc)
+          case None => None
         }
-      case _ =>
+      case _ => None
     }
 
   /** Retrieves the type of the given expression.
@@ -484,13 +518,73 @@ object typechecking {
   def mustBe(e: Expr, t: Type, acc: Type)(implicit
       ctx: TypeCtx,
       err: ErrorContext
-  ) = {
-    if (t !~> acc) {
+  ): Boolean = {
+    val equiv = t ~~> acc
+    if (!equiv) {
       ctx.errors ++= TypeError.basic(
         e.pos,
         t,
         acc
       )
     }
+    equiv
   }
+
+  // Utility extension method
+  // "Reduces to"
+  extension (t1: Type)
+    def ~~>(t2: Type): Boolean = (t2 match {
+      case TUnknown(_) => true
+      case _           => false
+    }) || (t1 match {
+      case TString(_) if (t2 ~~> TArray(TChar())) => true
+
+      case TArray(tarr) =>
+        t2 match {
+          case TArray(tarr_) => tarr ~~> tarr_
+          case TUnknown(_)   => true
+          case TFreeable     => true
+          case _             => false
+        }
+
+      case TPair(tp1, tp2) =>
+        t2 match {
+          case TPair(tp1_, tp2_) => tp1 ~~> tp1_ && tp2 ~~> tp2_
+          case TErasedPair       => true // Pair(Int, Int) ~~> Pair
+          case TFreeable         => true
+          case _                 => false
+        }
+
+      case TFreeable =>
+        t2 match {
+          case TArray(_)   => true
+          case TPair(_, _) => true
+          case TErasedPair => true
+          case _           => false
+        }
+
+      case TErasedPair =>
+        t2 match {
+          case TPair(_, _) => true
+          case TFreeable   => true
+          case TErasedPair => true
+          case _           => false
+        }
+
+      case TUnknown(_) => true
+
+      case _ =>
+        (t1, t2) match {
+          case (TInt(_), TInt(_))         => true
+          case (TBool(_), TBool(_))       => true
+          case (TChar(_), TChar(_))       => true
+          case (TString(_), TString(_))   => true
+          case (TUnknown(_), TUnknown(_)) => true
+          case (TFreeable, TFreeable)     => true
+          case (TErased, TErased)         => true
+          case _                          => false
+        }
+    })
+
+  extension (t1: Type) def !~>(t2: Type): Boolean = !(t1 ~~> t2)
 }

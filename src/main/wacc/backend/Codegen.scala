@@ -7,6 +7,7 @@ import wacc.backend.Instr._
 import wacc.backend.Operand._
 import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
+import scala.math.{max}
 import wacc.frontend.ast.Func
 import wacc.backend.RegisterAllocator.allocateRegisters
 import wacc.frontend.ast.Type
@@ -309,6 +310,22 @@ object codegen {
           op
         )
     }
+    instr2 match {
+      case Some(i) =>
+        (
+          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
+            end
+          ) :+ success :+ Mov(op, Imm(1)) :+ end,
+          op
+        )
+      case None =>
+        (
+          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
+            end
+          ) :+ success :+ Mov(op, Imm(1)) :+ end,
+          op
+        )
+    }
 
   private def codegenDiv(
       e1: Expr.Expr,
@@ -366,6 +383,38 @@ object codegen {
     case Expr.Neq(e1, e2)         => binaryWeight(e1, e2)
     case Expr.And(e1, e2)         => binaryWeight(e1, e2)
     case Expr.Or(e1, e2)          => binaryWeight(e1, e2)
+  // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
+  // under different order.
+  private def weight(expr: Expr.Expr): Int = expr match {
+    case Expr.IntLiteral(_)       => 1
+    case Expr.BoolLiteral(_)      => 1
+    case Expr.CharLiteral(_)      => 1
+    case Expr.StrLiteral(e)       => ???
+    case Expr.Len(e)              => ???
+    case Expr.Ord(e)              => ???
+    case Expr.Chr(e)              => ???
+    case Expr.Identifier(e)       => ???
+    case Expr.PairLiteral(pos)    => ???
+    case Expr.ArrayElem(ident, e) => ???
+    case Expr.Fst(e)              => ???
+    case Expr.Snd(e)              => ???
+    case Expr.ArrayLiter(es)      => ???
+    case Expr.NewPair(e1, e2)     => ???
+    case Expr.Not(e)              => weight(e)
+    case Expr.Neg(e)              => weight(e)
+    case Expr.Add(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Sub(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Mul(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Div(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Mod(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Greater(e1, e2)     => binaryWeight(e1, e2)
+    case Expr.GreaterEq(e1, e2)   => binaryWeight(e1, e2)
+    case Expr.Less(e1, e2)        => binaryWeight(e1, e2)
+    case Expr.LessEq(e1, e2)      => binaryWeight(e1, e2)
+    case Expr.Eq(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Neq(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.And(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.Or(e1, e2)          => binaryWeight(e1, e2)
 
     /** for now, has to be from e1 -> en, since thats the order we push the
       * params
@@ -382,4 +431,9 @@ object codegen {
     val w1 = weight(e1);
     val w2 = weight(e2);
     max(w1, w2) + (if (w1 == w2) 1 else 0)
+  private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
+    val w1 = weight(e1);
+    val w2 = weight(e2);
+    max(w1, w2) + (if (w1 == w2) 1 else 0)
 }
+
