@@ -1,9 +1,7 @@
 package wacc.backend
 
-import wacc.backend.GenericReg.Return
 import wacc.backend.RealReg._
-import wacc.backend.GenericReg.Remainder
-import wacc.backend.GenericReg.BasePointer
+import wacc.backend.GenericReg._
 
 case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
   def addEdge(a: GenericReg, b: GenericReg): InterferenceGraph = {
@@ -63,7 +61,9 @@ object RegisterAllocator {
     var colouring: Map[GenericReg, RealReg] = Map(
       Return -> RAX,
       Remainder -> RDX,
-      BasePointer -> RBP
+      BasePointer -> RBP,
+      StackPointer -> RSP,
+      DestinationIndex -> EDI
     )
 
     // Order the remaining nodes (those not already precolored) by descending degree.

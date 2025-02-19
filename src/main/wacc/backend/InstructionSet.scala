@@ -43,6 +43,14 @@ object GenericReg {
   /** Represents the rbp register.
     */
   case object BasePointer extends GenericReg("rbp")
+
+  /** Represents the rsp register.
+    */
+  case object StackPointer extends GenericReg("rsp")
+
+  /** Represents the edi register.
+    */
+  case object DestinationIndex extends GenericReg("edi")
 }
 
 /** Represents a real register.
@@ -101,6 +109,10 @@ object RealReg {
   /** Represents the destination index register (8-bit).
     */
   case object DIL extends RealReg("dil")
+
+  /** Represents the source index register (8-bit).
+    */
+  case object SIL extends RealReg("sil")
 
   /** Represents the accumulator register (8-bit).
     */
@@ -673,6 +685,22 @@ object Instr {
     */
   case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     override def toAsm: String = s"jb ${label.name}"
+  }
+
+  /** Represents a JNE instruction.
+    * @param label
+    *   The label to jump to if not equal.
+    */
+  case class Jne[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    override def toAsm: String = s"jne ${label.name}"
+  }
+
+  /** Represents a JE instruction.
+    * @param label
+    *   The label to jump to if equal.
+    */
+  case class Je[T <: Reg[T]](label: Label[T]) extends Instr[T] {
+    override def toAsm: String = s"je ${label.name}"
   }
 
   /** Represents a CALL instruction.
