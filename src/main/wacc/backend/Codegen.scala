@@ -206,7 +206,7 @@ object codegen {
     // TODO: ArrayLiteral
     // TODO: Newpair
 
-    private def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = expr match {
+    def codegenExpr(expr: Expr.Expr, rids: LazyList[Int]): (Seq[Instr[GenericReg]], Reg[GenericReg]) = expr match {
         case Expr.IntLiteral(i) => codegenLiteral(i, rids)
         case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
         case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
