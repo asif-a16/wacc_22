@@ -3,6 +3,7 @@ package wacc.backend
 import wacc.backend.GenericReg.Return
 import wacc.backend.RealReg._
 import wacc.backend.GenericReg.Remainder
+import wacc.backend.GenericReg.BasePointer
 
 case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
   def addEdge(a: GenericReg, b: GenericReg): InterferenceGraph = {
@@ -58,14 +59,12 @@ object RegisterAllocator {
     * @throws Exception if spilling is needed.
     */
   def colourGraph(graph: InterferenceGraph, availableRegs: Seq[RealReg]): Map[GenericReg, RealReg] = {
-    // Pre-color nodes that are of type Return to RAX.
-    val precoloured: Map[GenericReg, RealReg] = graph.edges.keys.collect {
-      case Return => (Return -> RAX)
-      case Remainder => (Remainder -> RDX)
-    }.toMap
-
     // Start with the precolored mapping.
-    var colouring: Map[GenericReg, RealReg] = precoloured
+    var colouring: Map[GenericReg, RealReg] = Map(
+      Return -> RAX,
+      Remainder -> RDX,
+      BasePointer -> RBP
+    )
 
     // Order the remaining nodes (those not already precolored) by descending degree.
     val nodesOrdered = graph.edges.keys.filterNot(colouring.contains).toList.sortBy(reg => -graph.edges(reg).size)
@@ -101,7 +100,9 @@ object RegisterAllocator {
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     val graph = buildInterferenceGraph(instrs)
+    println(graph)
     val colouring = colourGraph(graph, available)
+    println(colouring)
     applyColouring(instrs, colouring)
   }
 }

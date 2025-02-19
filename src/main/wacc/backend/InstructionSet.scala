@@ -303,6 +303,12 @@ extension (instr: Instr[GenericReg])
       case mem: MemoryOperand[GenericReg] => mapMemoryOperand(mem)
     }
 
+    def mapDst(dst: Dst[GenericReg]): Dst[RealReg] = dst match {
+      case reg: GenericReg => f(reg)
+      case mem: MemoryOperand[GenericReg] =>
+        mapMemoryOperand(mem).asInstanceOf[Dst[RealReg]]
+    }
+
     def mapMemoryOperand(
         mem: MemoryOperand[GenericReg]
     ): MemoryOperand[RealReg] = mem match {
@@ -332,38 +338,38 @@ extension (instr: Instr[GenericReg])
 
     instr match {
       case Instr.Mov(dest, src) =>
-        Instr.Mov(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
+        Instr.Mov(mapDst(dest), mapOperand(src))
       case Instr.Push(src) => Instr.Push(mapOperand(src))
-      case Instr.Pop(dest) => Instr.Pop(f(dest.asInstanceOf[GenericReg]))
+      case Instr.Pop(dest) => Instr.Pop(mapDst(dest))
       case Instr.Lea(dest, src) =>
-        Instr.Lea(f(dest.asInstanceOf[GenericReg]), mapMemoryOperand(src))
+        Instr.Lea(mapDst(dest), mapMemoryOperand(src))
       case Instr.Add(dest, src) =>
-        Instr.Add(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
+        Instr.Add(mapDst(dest), mapOperand(src))
       case Instr.Sub(dest, src) =>
-        Instr.Sub(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
+        Instr.Sub(mapDst(dest), mapOperand(src))
       case Instr.Mul(src) => Instr.Mul(mapOperand(src))
       case Instr.IMul(src, optDest) =>
         Instr.IMul(
           mapOperand(src),
-          optDest.map(d => f(d.asInstanceOf[GenericReg]))
+          optDest.map(mapDst)
         )
       case Instr.Div(src)  => Instr.Div(mapOperand(src))
       case Instr.IDiv(src) => Instr.IDiv(mapOperand(src))
       case Instr.And(dest, src) =>
-        Instr.And(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
+        Instr.And(mapDst(dest), mapOperand(src))
       case Instr.Or(dest, src) =>
-        Instr.Or(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
+        Instr.Or(mapDst(dest), mapOperand(src))
       case Instr.Xor(dest, src) =>
-        Instr.Xor(f(dest.asInstanceOf[GenericReg]), mapOperand(src))
-      case Instr.Not(dest) => Instr.Not(f(dest.asInstanceOf[GenericReg]))
-      case Instr.Neg(dest) => Instr.Neg(f(dest.asInstanceOf[GenericReg]))
+        Instr.Xor(mapDst(dest), mapOperand(src))
+      case Instr.Not(dest) => Instr.Not(mapDst(dest))
+      case Instr.Neg(dest) => Instr.Neg(mapDst(dest))
       case Instr.Shl(dest, count) =>
-        Instr.Shl(f(dest.asInstanceOf[GenericReg]), mapOperand(count))
+        Instr.Shl(mapDst(dest), mapOperand(count))
       case Instr.Shr(dest, count) =>
-        Instr.Shr(f(dest.asInstanceOf[GenericReg]), mapOperand(count))
+        Instr.Shr(mapDst(dest), mapOperand(count))
       case Instr.Cmp(op1, op2)  => Instr.Cmp(mapOperand(op1), mapOperand(op2))
       case Instr.Test(op1, op2) => Instr.Test(mapOperand(op1), mapOperand(op2))
-      case _           => instr.asInstanceOf[Instr[RealReg]]
+      case _                    => instr.asInstanceOf[Instr[RealReg]]
     }
 
   }

@@ -4,9 +4,7 @@ import wacc.frontend.ast.AST
 import wacc.frontend.ast.Stmt
 import wacc.frontend.ast.Expr
 import wacc.backend.Instr._
-import wacc.backend.Directive._
 import wacc.backend.Operand._
-import wacc.backend.RealReg._
 import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
 import wacc.frontend.ast.Func
