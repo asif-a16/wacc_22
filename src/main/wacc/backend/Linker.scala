@@ -186,11 +186,15 @@ object Linker {
   )
 
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    Label(".L._println_str0"),
+    Asciz(""),
+    Text(),
     Label("_println"),
     Push(RBP),
     Mov(RBP, RSP),
     And(RSP, Imm(-16)),
-    Lea(RDI, MemoryBase(RIP)),
+    Lea(RDI, MemoryBase(RIP, Label(".L._println_str0"))),
     Call("puts@plt"),
     Mov(RDI, Imm(0)),
     Call("fflush@plt"),

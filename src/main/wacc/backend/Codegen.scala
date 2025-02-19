@@ -168,7 +168,7 @@ object codegen {
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ zinstrs, zrid)
 
-      case Nil => (Nil, None)
+      case Nil => (List(Mov (Return, Imm(0))), None)
     }
 
   def codegenPrint(t: Type.Type, e: Expr.Expr, rids: LazyList[Int])(using
