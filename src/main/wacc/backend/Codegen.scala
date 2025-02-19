@@ -239,12 +239,13 @@ object codegen {
         case Expr.And(e1, e2) => codegenBinary(e1,e2,And(_,_),rids)
         case Expr.Or(e1,e2) => codegenBinary(e1,e2,Or(_,_),rids)
 
-        case Expr.Call(ident, es) => 
-            var rs = rids
+        // NOTE: result is pushed immediately
+        // so we dont need to keep any registers
+        // TODO: only works if PUSH and POP instructions follows a stack style
+        case Expr.Call(ident, es) =>
             var instrs: Seq[Instr[GenericReg]] = Nil
             for (e <- es.reverse) {
-                val (instr, dst) = codegenExpr(e,rs)
-                rs = rs.tail
+                val (instr, dst) = codegenExpr(e,rids)
                 instrs = instrs ++ instr :+ Push(dst)
             }
             (instrs :+ Call(ident.ident), Return) 
@@ -321,7 +322,15 @@ object codegen {
         case Expr.Neq(e1, e2) => binaryWeight(e1, e2)
         case Expr.And(e1, e2) => binaryWeight(e1, e2)
         case Expr.Or(e1, e2) => binaryWeight(e1, e2)
-        case Expr.Call(_, es) => ???
+
+        /** for now, has to be from e1 -> en, since thats the order we push the params
+        */
+        case Expr.Call(_, es) => 
+            var ret = 0
+            for (e <- es) {
+                ret = max(ret, weight(e))
+            }
+            ret
     } 
 
     private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
