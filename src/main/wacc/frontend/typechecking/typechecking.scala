@@ -135,10 +135,6 @@ object typechecking {
           case Some(t) => s.t = t
           case None    =>
             // TODO: Stop compilation here (gracefully)
-            ctx.errors ++= TypeError.special(
-              e.pos,
-              "could not infer print type"
-            )
         }
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
@@ -146,10 +142,7 @@ object typechecking {
         assertType(e, TUnknown()) match {
           case Some(t) => s.t = t
           case None =>
-            ctx.errors ++= TypeError.special(
-              e.pos,
-              "could not infer print type"
-            )
+            // TODO: Stop compilation here (gracefully)
         }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
@@ -243,18 +236,20 @@ object typechecking {
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
+        var ret: Option[Type] = None
         if (t !~> op.expectedType) {
           ctx.errors ++= TypeError.basic(e.pos, t, op.expectedType)
-          None
         } else {
-          assertType(op.left, op.leftType)
-          assertType(op.right, op.rightType)
-          Some(op.expectedType)
+          ret = Some(op.expectedType)
         }
+        assertType(op.left, op.leftType)
+        assertType(op.right, op.rightType)
+        ret
       }
 
       // Comparison binary operation: check that the left and right operands are of type TInt or TChar, and that the result is of type TBool
       case op: ComparisonBinOp => {
+        var ret: Option[Type] = Some(TBool())
         val t1 = getExprType(op.left)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
@@ -262,7 +257,7 @@ object typechecking {
             "int or char",
             t1
           )
-          None
+          ret = None
         }
         val t2 = getExprType(op.right)
         if (t2 !~> TInt() && t2 !~> TChar()) {
@@ -271,7 +266,7 @@ object typechecking {
             "int or char",
             t2
           )
-          None
+          ret = None
         }
 
         // Check that the types of the left and right operands match
@@ -281,7 +276,7 @@ object typechecking {
             t1,
             t2
           )
-          None
+          ret = None
         }
         if (t !~> TBool()) {
           ctx.errors ++= TypeError.basic(
@@ -289,10 +284,10 @@ object typechecking {
             t,
             TBool()
           )
-          None
+          ret = None
         }
 
-        Some(Type.TBool())
+        ret
       }
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
