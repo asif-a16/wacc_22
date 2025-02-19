@@ -331,6 +331,6 @@ object codegen {
 
     private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
         val x = max(weight(e1), weight(e2) + 1)
-        val y = max(weight(e1) + 1, weight(e1))
+        val y = max(weight(e1) + 1, weight(e2))
         min(x,y)
 }
