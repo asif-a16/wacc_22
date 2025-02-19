@@ -243,9 +243,6 @@ object Operand {
   case class Memory[T <: Reg[T]](address: Int)
       extends MemoryOperand[T]
       with Dst[T] {
-  case class Memory[T <: Reg[T]](address: Int)
-      extends MemoryOperand[T]
-      with Dst[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
   }
 
@@ -253,9 +250,6 @@ object Operand {
     * @param label
     *   The label.
     */
-  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
-      extends MemoryOperand[T]
-      with Dst[T] {
   case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
       extends MemoryOperand[T]
       with Dst[T] {
@@ -272,8 +266,6 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
-  ) extends MemoryOperand[T]
-      with Dst[T] {
   ) extends MemoryOperand[T]
       with Dst[T] {
 
@@ -343,8 +335,6 @@ object Operand {
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
   ) extends MemoryOperand[T]
       with Dst[T] {
-  ) extends MemoryOperand[T]
-      with Dst[T] {
     override def toAsm: String = {
       val basePart = s"[${base.toAsm} + ${index.toAsm} * ${scale.toAsm}]"
       offset match {
@@ -366,7 +356,7 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
 }
 
-extension (instr: Instr[GenericReg])
+extension (instr: Instr[GenericReg]) {
   def mapToRealReg(f: GenericReg => RealReg): Instr[RealReg] = {
     def mapOperand(op: Operand[GenericReg]): Operand[RealReg] = op match {
       case reg: GenericReg                => f(reg)
@@ -444,6 +434,8 @@ extension (instr: Instr[GenericReg])
     }
 
   }
+}
+
 object Instr {
 
   /** Represents a label in assembly code.
