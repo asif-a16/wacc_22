@@ -154,7 +154,7 @@ object Operand {
     *   The immediate value.
     */
   case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
-    override def toAsm: String = s"$${value}" // Intel-style immediate
+    override def toAsm: String = s"$$${value}" // Intel-style immediate
   }
 
   /** Represents a memory type with a specific type string and an inner memory

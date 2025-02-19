@@ -2,7 +2,7 @@ package test.wacc.unit.codegen
 
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.flatspec.AnyFlatSpec
-import test.wacc.unit.codegen.CustomMatchers._
+import test.wacc.unit.CustomMatchers._
 
 import wacc.frontend.ast.Expr
 import wacc.backend.codegen._
