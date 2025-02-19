@@ -4,4 +4,4 @@ Syntax error in sndNull.wacc (12, 15):
   |begin
   |  int i = snd null;
   |              ^^^^
-  |  println i
+  |  println i

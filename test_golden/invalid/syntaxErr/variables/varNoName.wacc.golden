@@ -4,4 +4,4 @@ Syntax error in varNoName.wacc (13, 7):
   |begin
   |  int = 42
   |      ^
-  |end
+  |end

@@ -4,4 +4,4 @@ Syntax error in dooErr.wacc (12, 17):
   |begin
   |  while false doo
   |                ^
-  |    skip
+  |    skip

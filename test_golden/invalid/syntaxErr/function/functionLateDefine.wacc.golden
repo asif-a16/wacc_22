@@ -5,4 +5,4 @@ Syntax error in functionLateDefine.wacc (17, 3):
   |  println x ;
   |  int g() is
   |  ^^^^^^^^
-  |    return 1
+  |    return 1
