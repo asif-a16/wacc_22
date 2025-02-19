@@ -790,7 +790,10 @@ object ast {
       * @param pos
       *   The position of the read statement.
       */
-    case class Read(l: Expr)(override val pos: Pos) extends Stmt[Nothing]
+    case class Read(l: Expr)(override val pos: Pos) extends Stmt[Nothing] {
+      // The type of the l-value being read into (must be TInt or TChar)
+      var t: Type = TUnknown() // Will be changed during typechecking
+    }
 
     /** Represents a free statement in the AST.
       * @param e
@@ -823,7 +826,8 @@ object ast {
       *   The position of the print statement.
       */
     case class Print(e: Expr)(override val pos: Pos) extends Stmt[Nothing] {
-      var t: Type = TUnknown()
+      // The type of the expression being printed
+      var t: Type = TUnknown() // Will be changed during typechecking
     }
 
     /** Represents a println statement in the AST.
@@ -833,7 +837,8 @@ object ast {
       *   The position of the println statement.
       */
     case class Println(e: Expr)(override val pos: Pos) extends Stmt[Nothing] {
-      var t: Type = TUnknown()
+      // The type of the expression being printed
+      var t: Type = TUnknown() // Will be changed during typechecking
     }
 
     /** Represents an if statement in the AST.

@@ -146,7 +146,7 @@ object typechecking {
         }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
-      case Stmt.Read(e: Expr) =>
+      case r@Stmt.Read(e: Expr) =>
         val t = getExprType(e)
         if (t == TErased) {
           ctx.errors ++= TypeError.special(
@@ -167,6 +167,8 @@ object typechecking {
             "int or char",
             t
           )
+        } else {
+          r.t = t
         }
 
       // Return statement: check that the expression being returned has the same type as the return type of the function
