@@ -39,6 +39,14 @@ object GenericReg {
   /** Represents the rdx register used in division.
     */
   case object Remainder extends GenericReg("rdx")
+
+  /** Represents the stack pointer register.
+    */
+  case object StackPointer extends GenericReg("rsp")
+
+  /** Represents the base pointer register.
+    */
+  case object BasePointer extends GenericReg("rbp")
 }
 
 /** Represents a real register.
@@ -168,7 +176,7 @@ object Operand {
   case class MType[T <: Reg[T]](t: String, inner: MemoryOperand[T])
       extends MemoryOperand[T]
       with Dst[T] {
-    override def toAsm: String = s"$t ${inner.toAsm}"
+    def toAsm: String = s"$t ${inner.toAsm}"
   }
 
   /** Represents a memory address operand.
@@ -412,9 +420,7 @@ object Instr {
     */
   case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T])
       extends Instr[T] {
-    override def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
-    override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
   }
 
   // Arithmetic & Logic
@@ -463,7 +469,7 @@ object Instr {
     */
   case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None)
       extends Instr[T] {
-    override def toAsm: String = optDest match {
+    def toAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
     }
@@ -565,9 +571,7 @@ object Instr {
     */
   case class Shl[T <: Reg[T]](dest: Dst[T], count: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
-    override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
   }
 
   /** Represents a SHR instruction.
@@ -578,9 +582,7 @@ object Instr {
     */
   case class Shr[T <: Reg[T]](dest: Dst[T], count: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
-    override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
   }
 
   // Comparison & Test
@@ -592,8 +594,7 @@ object Instr {
     */
   case class Cmp[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
-    override val srcs = Seq(operand1, operand2)
+    def toAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
   /** Represents a TEST instruction.
@@ -604,8 +605,7 @@ object Instr {
     */
   case class Test[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
-    override val srcs = Seq(operand1, operand2)
+    def toAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
   }
 
   // Control Flow with Labels
@@ -671,7 +671,7 @@ object Instr {
     */
   case class Call[T <: Reg[T]](func: Either[String, Label[T]])
       extends Instr[T] {
-    override def toAsm: String = func match {
+    def toAsm: String = func match {
       case Left(f)  => s"call $f"
       case Right(l) => s"call ${l.name}"
     }

@@ -46,13 +46,17 @@ object CustomMatchers {
           case _ => leftReg == rightReg
         }
 
-      /**
-       * Matches two labels to determine if they are equivalent.
-       *
-       * @param left  The first label to match. It can be a String, a Label, or an Either containing a String or a Label.
-       * @param right The second label to match. It can be a String, a Label, or an Either containing a String or a Label.
-       * @return      A Boolean indicating whether the two labels match.
-       */
+      /** Matches two labels to determine if they are equivalent.
+        *
+        * @param left
+        *   The first label to match. It can be a String, a Label, or an Either
+        *   containing a String or a Label.
+        * @param right
+        *   The second label to match. It can be a String, a Label, or an Either
+        *   containing a String or a Label.
+        * @return
+        *   A Boolean indicating whether the two labels match.
+        */
       def matchLabels(
           left: String | Label[?] | Either[String, Label[?]],
           right: String | Label[?] | Either[String, Label[?]]
@@ -70,14 +74,18 @@ object CustomMatchers {
         _matchLabels(l, r)
       }
 
-      /**
-       * Matches two labels by checking if they are mapped to each other in the labelMap.
-       * If both labels are not present in the map, they are added as a pair.
-       *
-       * @param leftLabel the first label to match
-       * @param rightLabel the second label to match
-       * @return true if the labels match or are successfully added to the map, false otherwise
-       */
+      /** Matches two labels by checking if they are mapped to each other in the
+        * labelMap. If both labels are not present in the map, they are added as
+        * a pair.
+        *
+        * @param leftLabel
+        *   the first label to match
+        * @param rightLabel
+        *   the second label to match
+        * @return
+        *   true if the labels match or are successfully added to the map, false
+        *   otherwise
+        */
       def _matchLabels(leftLabel: String, rightLabel: String): Boolean = {
         (labelMap.get(leftLabel), labelMap.get(rightLabel)) match {
           case (Some(l), Some(r)) => l == rightLabel && r == leftLabel
@@ -116,7 +124,7 @@ object CustomMatchers {
         case (Pop(x1), Pop(x2))     => matchRegs(x1, x2)
         case (Call(l1), Call(l2))   => matchLabels(l1, l2)
         case (Label(l1), Label(l2)) => matchLabels(l1, l2)
-        case (a, b)                 =>
+        case (a, b) =>
           println(s"$a did not equal $b")
           false
       }
