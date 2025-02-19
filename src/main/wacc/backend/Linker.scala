@@ -261,6 +261,7 @@ object Linker {
   )
 
   def generateExit(): Seq[Instr[RealReg]] = Seq(
+    Label("_exit"),
     Push(RBP),
     Mov(RBP, RSP),
     And(RSP, Imm(-16)),

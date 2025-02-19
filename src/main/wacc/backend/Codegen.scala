@@ -34,7 +34,7 @@ object codegen {
     val rids = LazyList.from(0)
     val funcs = codegenFuncs(ast.funcs, rids)
     val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, rids)
-    funcs ++ main
+    funcs ++ main :+ Ret()
   }
 
   private def codegenFuncs(
@@ -107,6 +107,7 @@ object codegen {
         val (instrs, rid) = codegenExpr(e, rids)
         (instrs, Some(rid))
       case Stmt.Exit(e) :: _ =>
+        ctx.setExit()
         val instrs = codegenBuiltin(e, rids, "_exit")
         (instrs, None)
 

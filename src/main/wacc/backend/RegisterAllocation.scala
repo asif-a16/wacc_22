@@ -63,7 +63,7 @@ object RegisterAllocator {
       Remainder -> RDX,
       BasePointer -> RBP,
       StackPointer -> RSP,
-      DestinationIndex -> EDI
+      DestinationIndex -> RDI
     )
 
     // Order the remaining nodes (those not already precolored) by descending degree.

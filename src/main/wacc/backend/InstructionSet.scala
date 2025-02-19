@@ -170,7 +170,7 @@ object Operand {
     *   The immediate value.
     */
   case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
-    override def toAsm: String = s"$$${value}" // Intel-style immediate
+    override def toAsm: String = value.toString()
   }
 
   /** Represents a memory type with a specific type string and an inner memory
@@ -301,6 +301,8 @@ object Operand {
 /** Represents an assembly instruction.
   */
 sealed trait Instr[T <: Reg[T]] extends ASM[T] {
+  override def toAsm: String = "  " + asAsm
+  def asAsm: String
   val dsts: Seq[Dst[T]] = Nil
   val srcs: Seq[Operand[T]] = Nil
   def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
@@ -433,6 +435,7 @@ object Instr {
     */
   case class Label[T <: Reg[T]](name: String) extends Instr[T] {
     override def toAsm: String = s"$name:"
+    override def asAsm: String = toAsm
   }
 
   // Data Movement
@@ -443,7 +446,7 @@ object Instr {
     *   The source operand.
     */
   case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"mov ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"mov ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -453,7 +456,7 @@ object Instr {
     *   The source operand.
     */
   case class Push[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"push ${src.toAsm}"
+    override def asAsm: String = s"push ${src.toAsm}"
     override val srcs = Seq(src)
   }
 
@@ -462,7 +465,7 @@ object Instr {
     *   The destination operand.
     */
   case class Pop[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
-    override def toAsm: String = s"pop ${dest.toAsm}"
+    override def asAsm: String = s"pop ${dest.toAsm}"
     override val dsts = Seq(dest)
   }
 
@@ -474,7 +477,7 @@ object Instr {
     */
   case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T])
       extends Instr[T] {
-    override def toAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -487,7 +490,7 @@ object Instr {
     *   The source operand.
     */
   case class Add[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -499,7 +502,7 @@ object Instr {
     *   The source operand.
     */
   case class Sub[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -509,7 +512,7 @@ object Instr {
     *   The source operand.
     */
   case class Mul[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"mul ${src.toAsm}"
+    override def asAsm: String = s"mul ${src.toAsm}"
     override val dsts = Seq(
       GenericReg.Return.asInstanceOf[Dst[T]],
       GenericReg.Remainder.asInstanceOf[Dst[T]]
@@ -525,7 +528,7 @@ object Instr {
     */
   case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None)
       extends Instr[T] {
-    override def toAsm: String = optDest match {
+    override def asAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
     }
@@ -541,7 +544,7 @@ object Instr {
     *   The source operand.
     */
   case class Div[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"div ${src.toAsm}"
+    override def asAsm: String = s"div ${src.toAsm}"
     override val dsts = Seq(
       GenericReg.Return.asInstanceOf[Dst[T]],
       GenericReg.Remainder.asInstanceOf[Dst[T]]
@@ -554,7 +557,7 @@ object Instr {
     *   The source operand.
     */
   case class IDiv[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"idiv ${src.toAsm}"
+    override def asAsm: String = s"idiv ${src.toAsm}"
     override val dsts = Seq(
       GenericReg.Return.asInstanceOf[Dst[T]],
       GenericReg.Remainder.asInstanceOf[Dst[T]]
@@ -570,7 +573,7 @@ object Instr {
     *   The source operand.
     */
   case class And[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -582,7 +585,7 @@ object Instr {
     *   The source operand.
     */
   case class Or[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -594,7 +597,7 @@ object Instr {
     *   The source operand.
     */
   case class Xor[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def toAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -604,7 +607,7 @@ object Instr {
     *   The destination operand.
     */
   case class Not[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
-    override def toAsm: String = s"not ${dest.toAsm}"
+    override def asAsm: String = s"not ${dest.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(dest)
   }
@@ -614,7 +617,7 @@ object Instr {
     *   The destination operand.
     */
   case class Neg[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
-    override def toAsm: String = s"neg ${dest.toAsm}"
+    override def asAsm: String = s"neg ${dest.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(dest)
   }
@@ -627,7 +630,7 @@ object Instr {
     */
   case class Shl[T <: Reg[T]](dest: Dst[T], count: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
+    override def asAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(count)
   }
@@ -640,7 +643,7 @@ object Instr {
     */
   case class Shr[T <: Reg[T]](dest: Dst[T], count: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
+    override def asAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(count)
   }
@@ -654,7 +657,7 @@ object Instr {
     */
   case class Cmp[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
+    override def asAsm: String = s"cmp ${operand1.toAsm}, ${operand2.toAsm}"
     override val srcs = Seq(operand1, operand2)
   }
 
@@ -666,7 +669,7 @@ object Instr {
     */
   case class Test[T <: Reg[T]](operand1: Operand[T], operand2: Operand[T])
       extends Instr[T] {
-    override def toAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
+    override def asAsm: String = s"test ${operand1.toAsm}, ${operand2.toAsm}"
     override val srcs = Seq(operand1, operand2)
   }
 
@@ -676,7 +679,7 @@ object Instr {
     *   The label to jump to.
     */
   case class Jmp[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jmp ${label.name}"
+    override def asAsm: String = s"jmp ${label.name}"
   }
 
   /** Represents a JZ instruction.
@@ -684,7 +687,7 @@ object Instr {
     *   The label to jump to if zero.
     */
   case class Jz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jz ${label.name}"
+    override def asAsm: String = s"jz ${label.name}"
   }
 
   /** Represents a JNZ instruction.
@@ -692,7 +695,7 @@ object Instr {
     *   The label to jump to if not zero.
     */
   case class Jnz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jnz ${label.name}"
+    override def asAsm: String = s"jnz ${label.name}"
   }
 
   /** Represents a JG instruction.
@@ -700,7 +703,7 @@ object Instr {
     *   The label to jump to if greater than, signed.
     */
   case class Jg[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jg ${label.name}"
+    override def asAsm: String = s"jg ${label.name}"
   }
 
   /** Represents a JL instruction.
@@ -708,7 +711,7 @@ object Instr {
     *   The label to jump to if less than, signed.
     */
   case class Jl[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jl ${label.name}"
+    override def asAsm: String = s"jl ${label.name}"
   }
 
   /** Represents a JA instruction.
@@ -716,7 +719,7 @@ object Instr {
     *   The label to jump to if above/greater than, signed.
     */
   case class Ja[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"ja ${label.name}"
+    override def asAsm: String = s"ja ${label.name}"
   }
 
   /** Represents a JB instruction.
@@ -724,7 +727,7 @@ object Instr {
     *   The label to jump to if below/greater than, signed.
     */
   case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jb ${label.name}"
+    override def asAsm: String = s"jb ${label.name}"
   }
 
   /** Represents a JNE instruction.
@@ -732,7 +735,7 @@ object Instr {
     *   The label to jump to if not equal.
     */
   case class Jne[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"jne ${label.name}"
+    override def asAsm: String = s"jne ${label.name}"
   }
 
   /** Represents a JE instruction.
@@ -740,7 +743,7 @@ object Instr {
     *   The label to jump to if equal.
     */
   case class Je[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def toAsm: String = s"je ${label.name}"
+    override def asAsm: String = s"je ${label.name}"
   }
 
   /** Represents a CALL instruction.
@@ -749,7 +752,7 @@ object Instr {
     */
   case class Call[T <: Reg[T]](func: Either[String, Label[T]])
       extends Instr[T] {
-    override def toAsm: String = func match {
+    override def asAsm: String = func match {
       case Left(f)  => s"call $f"
       case Right(l) => s"call ${l.name}"
     }
@@ -776,7 +779,7 @@ object Instr {
   /** Represents a RET instruction.
     */
   case class Ret[T <: Reg[T]]() extends Instr[T] {
-    override def toAsm: String = "ret"
+    override def asAsm: String = "ret\n"
     override val srcs = Seq(GenericReg.Return.asInstanceOf[Operand[T]])
   }
 
@@ -784,17 +787,19 @@ object Instr {
   /** Represents a NOP instruction.
     */
   case class Nop[T <: Reg[T]]() extends Instr[T] {
-    override def toAsm: String = "nop"
+    override def asAsm: String = "nop"
   }
 
   /** Represents a HLT instruction.
     */
   case class Hlt[T <: Reg[T]]() extends Instr[T] {
-    override def toAsm: String = "hlt"
+    override def asAsm: String = "hlt"
   }
 }
 
-sealed trait Directive[T <: Reg[T]] extends Instr[T]
+sealed trait Directive[T <: Reg[T]] extends Instr[T] {
+  override def toAsm: String = asAsm
+}
 
 object Directive {
 
@@ -804,7 +809,7 @@ object Directive {
     *   Additional options or parameters for the Intel syntax directive.
     */
   case class IntelSyntax[T <: Reg[T]](additional: String) extends Directive[T] {
-    override def toAsm: String = s".intel_syntax $additional"
+    override def asAsm: String = s".intel_syntax $additional"
   }
 
   /** Represents a section directive.
@@ -812,7 +817,7 @@ object Directive {
     *   The section name.
     */
   case class Section[T <: Reg[T]](section: String) extends Directive[T] {
-    override def toAsm: String = s".section $section"
+    override def asAsm: String = s".section $section"
   }
 
   /** Represents a global directive.
@@ -820,7 +825,7 @@ object Directive {
     *   The symbol name.
     */
   case class Global[T <: Reg[T]](symbol: String) extends Directive[T] {
-    override def toAsm: String = s".global $symbol"
+    override def asAsm: String = s".global $symbol"
   }
 
   /** Represents an extern directive.
@@ -828,7 +833,7 @@ object Directive {
     *   The symbol name.
     */
   case class Extern[T <: Reg[T]](symbol: String) extends Directive[T] {
-    override def toAsm: String = s".extern $symbol"
+    override def asAsm: String = s".extern $symbol"
   }
 
   /** Represents an align directive.
@@ -836,7 +841,7 @@ object Directive {
     *   The alignment value.
     */
   case class Align[T <: Reg[T]](alignment: Int) extends Directive[T] {
-    override def toAsm: String = s".align $alignment"
+    override def asAsm: String = s".align $alignment"
   }
 
   /** Represents a byte directive.
@@ -844,7 +849,7 @@ object Directive {
     *   The byte value.
     */
   case class Byte[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def toAsm: String = s".byte $value"
+    override def asAsm: String = s".byte $value"
   }
 
   /** Represents a int directive.
@@ -852,7 +857,7 @@ object Directive {
     *   The int value.
     */
   case class IntDir[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def toAsm: String = s".int $value"
+    override def asAsm: String = s".int $value"
   }
 
   /** Represents an ascii directive.
@@ -860,7 +865,7 @@ object Directive {
     *   The ASCII string.
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def toAsm: String = s".ascii \"$str\""
+    override def asAsm: String = s".ascii \"$str\""
   }
 
   /** Represents an asciz directive.
@@ -868,7 +873,7 @@ object Directive {
     *   The null-terminated ASCII string.
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
-    override def toAsm: String = s".asciz \"$str\""
+    override def asAsm: String = s".asciz \"$str\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends
@@ -876,7 +881,7 @@ object Directive {
     * string representation of the `.text` directive.
     */
   case class Text[T <: Reg[T]]() extends Directive[T] {
-    override def toAsm: String = s".text"
+    override def asAsm: String = s".text"
   }
 }
 
