@@ -1,0 +1,13 @@
+#!/bin/bash
+printf "\e[1;36mCompiling asm.s\e[0m\n"
+gcc -o asm -z noexecstack $1 
+
+if [ $? -ne 0 ]; then
+    printf "\e[1;31mCompilation failed with exit code \e[1;35m$?\e[0m\n"
+    exit 1
+fi
+
+printf "\e[1;36mConsole output:\n\e[0m" 
+./asm
+printf "\n\n\e[1;32mCompleted with exit code \e[1;35m$?\e[0m\n"
+rm asm

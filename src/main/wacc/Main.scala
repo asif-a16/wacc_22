@@ -13,6 +13,8 @@ import wacc.backend.codegen.codegen
 import wacc.error._
 import wacc.util._
 import wacc.backend.prettyPrint
+import java.io.BufferedWriter
+import java.io.FileWriter
 
 /** The main entry point for the WACC compiler.
   * @param args
@@ -20,9 +22,9 @@ import wacc.backend.prettyPrint
   */
 def main(args: Array[String]): Unit = {
   args.headOption match {
-    case Some(filename) => {
-      compile(filename) match {
-        case Success(tree) => println(tree)
+    case Some(f) => {
+      compile(f) match {
+        case Success(tree) => writeToFile(destinationFile(f), tree)
         case Failure(err) =>
           println(err.map(_.asStr).mkString("\n\n"))
           System.exit(err(0).code)
@@ -108,4 +110,33 @@ def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
 def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
   case Success(ast)     => Success(prettyPrint(codegen(ast)))
   case x @ Failure(err) => x
+}
+
+/** Writes the given content to a file with the specified filename.
+  *
+  * @param filename
+  *   the name of the file to write to
+  * @param content
+  *   the content to write to the file
+  */
+def writeToFile(filename: String, content: String): Unit = {
+  val file = new File(filename)
+  val bw = new BufferedWriter(new FileWriter(file))
+  bw.write(content)
+  bw.close()
+}
+
+/**
+ * Generates the destination file name based on the input file path.
+ *
+ * This function takes an input file path, extracts the file name, removes the file extension,
+ * and appends ".s" to the resulting name.
+ *
+ * @param input The input file path as a string.
+ * @return The destination file name with ".s" extension.
+ */
+def destinationFile(input: String): String = {
+  val filename = input.split("/").last
+  val name = filename.split('.').head
+  s"$name.s"
 }
