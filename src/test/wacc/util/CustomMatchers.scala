@@ -1,4 +1,4 @@
-package test.wacc.unit
+package test.wacc.util
 
 import org.scalatest.matchers.{MatchResult, Matcher}
 import wacc.backend.Instr
