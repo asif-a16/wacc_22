@@ -11,6 +11,7 @@ import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
 import scala.math.{max,min}
 import wacc.frontend.ast.Func
+import wacc.backend.RegisterAllocator.allocateRegisters
 
 object codegen {
 
@@ -101,7 +102,11 @@ object codegen {
         Call("exit@plt"),
     )
 
-    def codegen(ast: AST): Seq[Instr[RealReg]] = preamable //++ codegenProgram(ast) //++ epilogue
+    def codegen(ast: AST): Seq[Instr[RealReg]] = preamable ++ allocatedProgram(ast) ++ epilogue
+
+    private def allocatedProgram(ast: AST): Seq[Instr[RealReg]] = {
+        allocateRegisters(codegenProgram(ast))
+    }
 
     private def codegenProgram(ast: AST): Seq[Instr[GenericReg]] = {
         val rids = LazyList.from(0)
