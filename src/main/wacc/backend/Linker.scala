@@ -7,8 +7,8 @@ import wacc.backend.Operand._
 
 class CodegenCtx() {
   private var labelCount = 0
-  def generateLabel[T <: Reg[T]](): Label[T] = {
-    val label = Label[T](s".L$labelCount")
+  def generateLabel(): Label[GenericReg] = {
+    val label = Label[GenericReg](s".L$labelCount")
     labelCount += 1
     label
   }
@@ -37,8 +37,8 @@ class CodegenCtx() {
   def getErrOverflow(): Boolean = mustErrOverflow
   def getExit(): Boolean = mustExit
 
-  private var stringPool = Map[String, Label[?]]()
-  def addStringToPool(str: String): Label[?] = {
+  private var stringPool = Map[String, Label[GenericReg]]()
+  def addStringToPool(str: String): Label[GenericReg] = {
     if (!stringPool.contains(str)) {
       val label = generateLabel()
       stringPool += (str -> label)

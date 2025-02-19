@@ -7,7 +7,6 @@ import wacc.backend.Instr._
 import wacc.backend.Operand._
 import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
-import scala.math.{max}
 import wacc.frontend.ast.Func
 import wacc.backend.RegisterAllocator.allocateRegisters
 import wacc.frontend.ast.Type
@@ -86,15 +85,24 @@ object codegen {
             Mov(MemoryBase(BasePointer, Imm(st._1(ident).ty.toSize)), rReg)
           // case Expr.ArrayElem(ident, indices) => ??? // Handle array element assignment
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
-          case _ => ???
+          case _ => throw new Exception("Invalid assignment")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         (rInstrs ++ List(lInstr) ++ restInstrs, restReg)
 
-      case Stmt.Print(e) :: stmts   => ???
-      case Stmt.Println(e) :: stmts => ???
-      case Stmt.Read(l) :: stmts    => ???
-      case Stmt.Free(e) :: stmts    => ???
+      case (p: Stmt.Print) :: stmts =>
+        val instrs = p.t match {
+          case Type.TInt(_)    => codegenBuiltin(p.e, rids, "_printi")
+          case Type.TBool(_)   => codegenBuiltin(p.e, rids, "_printb")
+          case Type.TChar(_)   => codegenBuiltin(p.e, rids, "_printc")
+          case Type.TString(_) => codegenBuiltin(p.e, rids, "_prints")
+          case _               => throw new Exception("Invalid print type")
+        }
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
+        (instrs ++ restInstrs, restReg)
+      case (p: Stmt.Println) :: stmts => throw new Exception("Not implemented")
+      case Stmt.Read(l) :: stmts      => ???
+      case Stmt.Free(e) :: stmts      => ???
 
       case Stmt.Return(e) :: _ =>
         val (instrs, rid) = codegenExpr(e, rids)
@@ -169,7 +177,7 @@ object codegen {
     val (instrs, reg) = codegenExpr(e, rids)
     instrs ++ Seq(
       Mov(DestinationIndex, reg),
-      Call(builtin),
+      Call(builtin)
     )
 
   // TODO: StringLiteral
@@ -187,12 +195,14 @@ object codegen {
   def codegenExpr(
       expr: Expr.Expr,
       rids: LazyList[Int]
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) =
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     expr match {
-      case Expr.IntLiteral(i)    => codegenLiteral(i, rids)
-      case Expr.BoolLiteral(b)   => codegenLiteral(if (b) 1 else 0, rids)
-      case Expr.CharLiteral(c)   => codegenLiteral(c.toInt, rids)
-      case Expr.StrLiteral(s)    => ???
+      case Expr.IntLiteral(i)  => codegenLiteral(i, rids)
+      case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
+      case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
+      case Expr.StrLiteral(s) =>
+        val label = ctx.addStringToPool(s)
+        (Nil, MemoryLabel(label))
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => ???
       case Expr.ArrayElem(i, es) => ???
@@ -251,14 +261,14 @@ object codegen {
   private def codegenLiteral(
       v: Int,
       rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) =
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     (List(Mov(Generic(rids.head), Imm(v))), Generic(rids.head))
 
   private def codegenUnary(
       e: Expr.Expr,
       instr: Dst[GenericReg] => Instr[GenericReg],
       rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) =
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     val (instrs, op) = codegenExpr(e, rids)
     (instrs :+ instr(op), op)
 
@@ -267,7 +277,7 @@ object codegen {
       e2: Expr.Expr,
       instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg],
       rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) =
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     if (weight(e1) > weight(e2)) {
       val (instrs1, op1) = codegenExpr(e1, rids)
       val (instrs2, op2) = codegenExpr(e2, rids.tail)
@@ -285,7 +295,7 @@ object codegen {
       instr: (Label[GenericReg]) => Instr[GenericReg],
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       rids: LazyList[Int]
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) =
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     // TODO: check that the findla return register should be op
     // op is usually used to store the final result, but Cmp does not store anything
     // so I just reused it to store the compare results
@@ -332,8 +342,10 @@ object codegen {
       e2: Expr.Expr,
       div: Boolean,
       rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Reg[GenericReg]) = {
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (i1, d1) = codegenExpr(e1, rids)
+    if (!d1.isInstanceOf[Reg[GenericReg]])
+      throw new Exception("Cannot divide by memory")
     val (i2, d2) = codegenExpr(e2, rids.tail)
     val reg = Generic(rids.head)
     (
@@ -341,7 +353,7 @@ object codegen {
         Push(Return),
         Push(Remainder),
         Mov(Return, d1),
-        Mov(Remainder, MemoryBase(d1, Imm(4))),
+        Mov(Remainder, MemoryBase(d1.asInstanceOf[Reg[GenericReg]], Imm(4))),
         Div(d2),
         Mov(reg, if (div) Return else Remainder),
         Pop(Remainder),
@@ -357,7 +369,7 @@ object codegen {
     case Expr.IntLiteral(_)       => 1
     case Expr.BoolLiteral(_)      => 1
     case Expr.CharLiteral(_)      => 1
-    case Expr.StrLiteral(e)       => ???
+    case Expr.StrLiteral(e)       => 0
     case Expr.Len(e)              => ???
     case Expr.Ord(e)              => ???
     case Expr.Chr(e)              => ???
@@ -400,4 +412,3 @@ object codegen {
     val w2 = weight(e2);
     max(w1, w2) + (if (w1 == w2) 1 else 0)
 }
-
