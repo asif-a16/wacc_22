@@ -17,7 +17,10 @@ class CodegenCtx() {
   private var mustPrintb = false
   private var mustPrintc = false
   private var mustPrints = false
+  private var mustPrintln = false
   private var mustReadi = false
+
+  private var mustMalloc = false
   private var mustErrOverflow = false
   private var mustExit = false
 
@@ -25,7 +28,9 @@ class CodegenCtx() {
   def setPrints(): Unit = mustPrints = true
   def setPrintb(): Unit = mustPrintb = true
   def setPrintc(): Unit = mustPrintc = true
+  def setPrintln(): Unit = mustPrintln = true
   def setReadi(): Unit = mustReadi = true
+  def setMalloc(): Unit = mustMalloc = true
   def setErrOverflow(): Unit = mustErrOverflow = true
   def setExit(): Unit = mustExit = true
 
@@ -33,7 +38,9 @@ class CodegenCtx() {
   def getPrints(): Boolean = mustPrints
   def getPrintb(): Boolean = mustPrintb
   def getPrintc(): Boolean = mustPrintc
+  def getPrintln(): Boolean = mustPrintln
   def getReadi(): Boolean = mustReadi
+  def getMalloc(): Boolean = mustMalloc
   def getErrOverflow(): Boolean = mustErrOverflow
   def getExit(): Boolean = mustExit
 
@@ -60,10 +67,12 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrintln()) instrs = instrs ++ generatePrints()
     if (ctx.getReadi()) instrs = instrs ++ generateReadi()
+    if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     instrs
@@ -146,7 +155,7 @@ object Linker {
   )
 
   def generatePrints(): Seq[Instr[RealReg]] = Seq(
-     Section(".rodata"),
+    Section(".rodata"),
     IntDir(4),
     Label(".L._prints_str0"),
     Asciz("%.*s"),
@@ -160,6 +169,20 @@ object Linker {
     Lea(RDI, MemoryBase(RIP, Label(".L._prints_str0"))),
     Mov(AL, Imm(0)),
     Call("printf@plt"),
+    Mov(RDI, Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+
+  def generatePrintln(): Seq[Instr[RealReg]] = Seq(
+    Label("_println"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Lea(RDI, MemoryBase(RIP)),
+    Call("puts@plt"),
     Mov(RDI, Imm(0)),
     Call("fflush@plt"),
     Mov(RSP, RBP),
@@ -188,6 +211,30 @@ object Linker {
     Mov(RSP, RBP),
     Pop(RBP),
     Ret()
+  )
+
+  def generateMalloc(): Seq[Instr[RealReg]] = Seq(
+    Label("_malloc"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Call("malloc@plt"),
+    Cmp(RAX, Imm(0)),
+    Je(Label("_errOutOfMemory")),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret(),
+    Section(".rodata"),
+    IntDir(27),
+    Label(".L._errOutOfMemory_str0"),
+    Asciz("fatal error: out of memory\\n"),
+    Text(),
+    Label("_errOutOfMemory"),
+    And(RSP, Imm(-16)),
+    Lea(RDI, MemoryBase(RIP, Label(".L._errOutOfMemory_str0"))),
+    Call(Label("_prints")),
+    Mov(DIL, Imm(-1)),
+    Call("exit@plt")
   )
 
   def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(

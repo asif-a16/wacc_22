@@ -17,19 +17,8 @@ sealed trait Dst[T <: Reg[T]] extends Operand[T]
   * @tparam T
   *   the type of the register
   */
-
-/** Represents a register in the instruction set.
-  *
-  * @tparam T
-  *   the type of the register
-  */
 sealed trait Reg[T <: Reg[T]] extends Dst[T]
 
-/** Represents a generic register.
-  *
-  * @param toAsm
-  *   the assembly representation of the register
-  */
 /** Represents a generic register.
   *
   * @param toAsm
@@ -41,20 +30,12 @@ object GenericReg {
 
   /** Represents a generic register.
     */
-
-  /** Represents a generic register.
-    */
   case class Generic(val id: Int) extends GenericReg("reg")
-
-  /** Represents the rax return register.
-    */
 
   /** Represents the rax return register.
     */
   case object Return extends GenericReg("rax")
 
-  /** Represents the rdx register used in division.
-    */
   /** Represents the rdx register used in division.
     */
   case object Remainder extends GenericReg("rdx")
@@ -77,17 +58,9 @@ object GenericReg {
   * @param toAsm
   *   the assembly representation of the register
   */
-/** Represents a real register.
-  *
-  * @param toAsm
-  *   the assembly representation of the register
-  */
 abstract class RealReg(val toAsm: String) extends Reg[RealReg]
 
 object RealReg {
-
-  /** Represents the base pointer register.
-    */
 
   /** Represents the base pointer register.
     */
@@ -95,66 +68,44 @@ object RealReg {
 
   /** Represents the stack pointer register.
     */
-  /** Represents the stack pointer register.
-    */
   case object RSP extends RealReg("rsp")
 
-  /** Represents the source index register.
-    */
   /** Represents the source index register.
     */
   case object RSI extends RealReg("rsi")
 
   /** Represents the source index register (32-bit).
     */
-  /** Represents the source index register (32-bit).
-    */
   case object ESI extends RealReg("esi")
 
-  /** Represents the destination index register.
-    */
   /** Represents the destination index register.
     */
   case object RDI extends RealReg("rdi")
 
   /** Represents the destination index register (32-bit).
     */
-  /** Represents the destination index register (32-bit).
-    */
   case object EDI extends RealReg("edi")
 
-  /** Represents the instruction pointer register.
-    */
   /** Represents the instruction pointer register.
     */
   case object RIP extends RealReg("rip")
 
   /** Represents the data register.
     */
-  /** Represents the data register.
-    */
   case object RDX extends RealReg("rdx")
 
-  /** Represents the accumulator register.
-    */
   /** Represents the accumulator register.
     */
   case object RAX extends RealReg("rax")
 
   /** Represents the accumulator register (32-bit).
     */
-  /** Represents the accumulator register (32-bit).
-    */
   case object EAX extends RealReg("eax")
 
   /** Represents the accumulator register (16-bit).
     */
-  /** Represents the accumulator register (16-bit).
-    */
   case object AX extends RealReg("ax")
 
-  /** Represents the destination index register (8-bit).
-    */
   /** Represents the destination index register (8-bit).
     */
   case object DIL extends RealReg("dil")
@@ -356,20 +307,57 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
 }
 
+/** Extension method for the `Instr[GenericReg]` class that provides a method to
+  * map instructions with generic registers to instructions with real registers.
+  */
 extension (instr: Instr[GenericReg]) {
+
+  /** Maps the instruction's generic registers to real registers using the
+    * provided function.
+    *
+    * @param f
+    *   A function that maps a `GenericReg` to a `RealReg`.
+    * @return
+    *   An instruction with real registers.
+    */
   def mapToRealReg(f: GenericReg => RealReg): Instr[RealReg] = {
+
+    /** Maps an operand with generic registers to an operand with real
+      * registers.
+      *
+      * @param op
+      *   The operand with generic registers.
+      * @return
+      *   The operand with real registers.
+      */
     def mapOperand(op: Operand[GenericReg]): Operand[RealReg] = op match {
       case reg: GenericReg                => f(reg)
       case Operand.Imm(value)             => Operand.Imm[RealReg](value)
       case mem: MemoryOperand[GenericReg] => mapMemoryOperand(mem)
     }
 
+    /** Maps a destination operand with generic registers to a destination
+      * operand with real registers.
+      *
+      * @param dst
+      *   The destination operand with generic registers.
+      * @return
+      *   The destination operand with real registers.
+      */
     def mapDst(dst: Dst[GenericReg]): Dst[RealReg] = dst match {
       case reg: GenericReg => f(reg)
       case mem: MemoryOperand[GenericReg] =>
         mapMemoryOperand(mem).asInstanceOf[Dst[RealReg]]
     }
 
+    /** Maps a memory operand with generic registers to a memory operand with
+      * real registers.
+      *
+      * @param mem
+      *   The memory operand with generic registers.
+      * @return
+      *   The memory operand with real registers.
+      */
     def mapMemoryOperand(
         mem: MemoryOperand[GenericReg]
     ): MemoryOperand[RealReg] = mem match {
@@ -397,6 +385,7 @@ extension (instr: Instr[GenericReg]) {
       case Operand.MType(t, inner) => Operand.MType(t, mapMemoryOperand(inner))
     }
 
+    // Match and map the instruction based on its type
     instr match {
       case Instr.Mov(dest, src) =>
         Instr.Mov(mapDst(dest), mapOperand(src))
