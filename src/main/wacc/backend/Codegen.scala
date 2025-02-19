@@ -274,6 +274,7 @@ object codegen {
         instrs = instrs ++ instr :+ Push(dst)
       }
       (instrs :+ Call(ident.ident), Return)
+    case _ => ???
   }
 
   private def codegenLiteral(
@@ -405,6 +406,7 @@ object codegen {
         ret = max(ret, weight(e))
       }
       ret
+    case _ => ???
   }
 
   private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
