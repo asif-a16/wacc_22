@@ -100,9 +100,7 @@ object RegisterAllocator {
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     val graph = buildInterferenceGraph(instrs)
-    println(graph)
     val colouring = colourGraph(graph, available)
-    println(colouring)
     applyColouring(instrs, colouring)
   }
 }

@@ -107,8 +107,8 @@ object codegen {
         val (instrs, rid) = codegenExpr(e, rids)
         (instrs, Some(rid))
       case Stmt.Exit(e) :: _ =>
-        val (instrs, rid) = codegenExpr(e, rids)
-        (instrs, Some(rid))
+        val instrs = codegenBuiltin(e, rids, "_exit")
+        (instrs, None)
 
       /* structure of if:
             expression
@@ -199,10 +199,7 @@ object codegen {
       Call(builtin)
     )
 
-  // TODO: StringLiteral
   // TODO: Len
-  // TODO: Ord
-  // TODO: Chr
   // TODO: Identifier
   // TODO: Pair Literal
   // TODO: Array Element
