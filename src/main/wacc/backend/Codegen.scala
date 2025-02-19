@@ -294,7 +294,6 @@ object codegen {
             (i1 ++ i2 ++ List(Push(Return), Push(Remainder), Mov(Return, d1), Mov(Remainder, MemoryBase(d1, Imm(4))), Div(d2), Mov(reg, if(div) Return else Remainder), Pop(Remainder), Pop(Return)), reg)
     }   
 
-    // TODO: should there be a + 1??
     // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
     // under different order.
     private def weight(expr: Expr.Expr): Int = expr match {
