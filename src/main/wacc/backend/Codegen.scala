@@ -242,15 +242,10 @@ object codegen {
         case Expr.Call(ident, es) => 
             var rs = rids
             var instrs: Seq[Instr[GenericReg]] = Nil
-            var dsts: Seq[Dst[GenericReg]] = Nil
             for (e <- es.reverse) {
                 val (instr, dst) = codegenExpr(e,rs)
                 rs = rs.tail
-                instrs = instrs ++ instr
-                dsts = dsts :+ dst
-            }
-            for (dst <- dsts) {
-                instrs = instrs :+ Push(dst)
+                instrs = instrs ++ instr :+ Push(dst)
             }
             (instrs :+ Call(ident.ident), Return) 
     }
