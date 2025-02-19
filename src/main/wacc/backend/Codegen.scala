@@ -91,18 +91,17 @@ object codegen {
         (rInstrs ++ List(lInstr) ++ restInstrs, restReg)
 
       case (p: Stmt.Print) :: stmts =>
-        val instrs = p.t match {
-          case Type.TInt(_)    => codegenBuiltin(p.e, rids, "_printi")
-          case Type.TBool(_)   => codegenBuiltin(p.e, rids, "_printb")
-          case Type.TChar(_)   => codegenBuiltin(p.e, rids, "_printc")
-          case Type.TString(_) => codegenBuiltin(p.e, rids, "_prints")
-          case _               => throw new Exception("Invalid print type")
-        }
+        val instrs = codegenPrint(p.t, p.e, rids)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         (instrs ++ restInstrs, restReg)
-      case (p: Stmt.Println) :: stmts => throw new Exception("Not implemented")
-      case Stmt.Read(l) :: stmts      => ???
-      case Stmt.Free(e) :: stmts      => ???
+      case (p: Stmt.Println) :: stmts =>
+        ctx.setPrintln()
+        val instrs = codegenPrint(p.t, p.e, rids)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
+        ((instrs :+ Call("_println")) ++ restInstrs, restReg)
+    
+      case Stmt.Read(l) :: stmts => ???
+      case Stmt.Free(e) :: stmts => ???
 
       case Stmt.Return(e) :: _ =>
         val (instrs, rid) = codegenExpr(e, rids)
@@ -171,8 +170,28 @@ object codegen {
       case Nil => (Nil, None)
     }
 
-  def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String)(using
+  def codegenPrint(t: Type.Type, e: Expr.Expr, rids: LazyList[Int])(using
       ctx: CodegenCtx
+  ): Seq[Instr[GenericReg]] = {
+    t match {
+      case Type.TInt(_) =>
+        ctx.setPrinti()
+        codegenBuiltin(e, rids, "_printi")
+      case Type.TBool(_) =>
+        ctx.setPrintb()
+        codegenBuiltin(e, rids, "_printb")
+      case Type.TChar(_) =>
+        ctx.setPrintc()
+        codegenBuiltin(e, rids, "_printc")
+      case Type.TString(_) =>
+        ctx.setPrints()
+        codegenBuiltin(e, rids, "_prints")
+      case _ => throw new Exception("Invalid print type")
+    }
+  }
+
+  def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String)(using
+      CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
     instrs ++ Seq(
@@ -371,8 +390,8 @@ object codegen {
     case Expr.CharLiteral(_)      => 1
     case Expr.StrLiteral(e)       => 0
     case Expr.Len(e)              => ???
-    case Expr.Ord(e)              => ???
-    case Expr.Chr(e)              => ???
+    case Expr.Ord(e)              => weight(e)
+    case Expr.Chr(e)              => weight(e)
     case Expr.Identifier(e)       => ???
     case Expr.PairLiteral(pos)    => ???
     case Expr.ArrayElem(ident, e) => ???
