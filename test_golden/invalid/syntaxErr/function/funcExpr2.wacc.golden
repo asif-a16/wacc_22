@@ -4,4 +4,4 @@ Syntax error in funcExpr2.wacc (17, 13):
   |  int x = 2 ;
   |  while x > f(x) do
   |            ^
-  |    println x ;
+  |    println x ;

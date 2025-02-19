@@ -5,19 +5,3 @@ Type error in exprTypeErr.wacc (12, 18):
   |  int b = 15 + 6 || 19
   |                 ^
   |end
-
-Type error in exprTypeErr.wacc (12, 14):
-  unexpected int
-  expected bool
-  |begin
-  |  int b = 15 + 6 || 19
-  |             ^
-  |end
-
-Type error in exprTypeErr.wacc (12, 21):
-  unexpected int
-  expected bool
-  |begin
-  |  int b = 15 + 6 || 19
-  |                    ^
-  |end

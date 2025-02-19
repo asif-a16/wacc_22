@@ -5,3 +5,10 @@ Type error in badIndex.wacc (14, 11):
   |  println a[1][2]
   |          ^
   |end
+
+Type error in badIndex.wacc (14, 11):
+  could not infer print type
+  |  int[] a = [1];
+  |  println a[1][2]
+  |          ^
+  |end
