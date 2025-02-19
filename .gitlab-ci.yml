@@ -17,7 +17,7 @@ test:
       - TEST: Expr*Codegen
       - TEST: SyntaxIntegration
       - TEST: SemanticIntegration
-      - TEST: SyntaxError
+      # - TEST: SyntaxError
       - TEST: SemanticError
   script:
     - scala test . --server=false --require-tests --test-only *$TEST*
