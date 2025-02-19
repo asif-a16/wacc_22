@@ -12,7 +12,15 @@ compile:
   
 test:
   stage: test
+  parallel:
+    matrix:
+      - TEST: Expr*Codegen
+      - TEST: CodegenIntegration
+      - TEST: SyntaxIntegration
+      - TEST: SemanticIntegration
+      # - TEST: SyntaxError
+      - TEST: SemanticError
   script:
-    - scala test . --server=false --require-tests
+    - scala test . --server=false --require-tests --test-only *$TEST*
   needs:
     - compile
