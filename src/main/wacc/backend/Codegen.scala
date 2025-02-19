@@ -9,8 +9,7 @@ import wacc.backend.Operand._
 import wacc.backend.RealReg._
 import wacc.backend.GenericReg._
 import wacc.frontend.ast.SymbolTabled
-import scala.annotation.tailrec
-import scala.math.max
+import scala.math.{max,min}
 import wacc.frontend.ast.Func
 
 object codegen {
@@ -119,7 +118,7 @@ object codegen {
     private def codegenFunc(func: Func[SymbolTabled], rids: LazyList[Int]): Seq[Instr[GenericReg]] = {
         val (stmts, reg) = codegenStmts(func.stmts.stmts, rids)
         List(Label(func.ident.ident)) ++ stmts ++ (reg match {
-            case Some(r) => List(Mov(Generic(rids.head), r), Ret())
+            case Some(r) => List(Mov(Return, r), Ret())
             case None => List(Ret())
         })
     }
@@ -133,7 +132,6 @@ object codegen {
 
     private def codegenStmts(stmts: Seq[Stmt.Stmt[SymbolTabled]], rids: LazyList[Int]): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) = stmts match {
         case Stmt.Skip :: stmts => codegenStmts(stmts, rids)
-        // case (x : )
         
         case Stmt.Declare(t, ident, rvalue) :: stmts => ???
         case Stmt.Asgn(l, r) :: stmts => ???
@@ -297,20 +295,29 @@ object codegen {
     }   
 
     // TODO: should there be a + 1??
+    // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
+    // under different order.
     private def weight(expr: Expr.Expr): Int = expr match {
         case Expr.IntLiteral(_) => 1
         case Expr.BoolLiteral(_) => 1
         case Expr.CharLiteral(_) => 1
         case Expr.Not(e) => weight(e)
         case Expr.Neg(e) => weight(e)
-        case Expr.Add(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Sub(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Mul(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Greater(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.GreaterEq(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Less(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.LessEq(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Eq(e1, e2) => max(weight(e1), weight(e2)) + 1
-        case Expr.Neq(e1, e2) => max(weight(e1), weight(e2)) + 1
+        case Expr.Add(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Sub(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Mul(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Div(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Mod(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Greater(e1, e2) => binaryWeight(e1,e2)
+        case Expr.GreaterEq(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Less(e1, e2) => binaryWeight(e1,e2)
+        case Expr.LessEq(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Eq(e1, e2) => binaryWeight(e1,e2)
+        case Expr.Neq(e1, e2) => binaryWeight(e1,e2)
     } 
+
+    private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
+        val x = max(weight(e1), weight(e2) + 1)
+        val y = max(weight(e1) + 1, weight(e1))
+        min(x,y)
 }
