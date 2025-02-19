@@ -51,6 +51,10 @@ object GenericReg {
   /** Represents the edi register.
     */
   case object DestinationIndex extends GenericReg("edi")
+
+  /** Represents the rip register.
+    */
+  case object InstructionPointer extends GenericReg("rip")
 }
 
 /** Represents a real register.
@@ -204,7 +208,7 @@ object Operand {
   case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
       extends MemoryOperand[T]
       with Dst[T] {
-    override def toAsm: String = s"[${label.toString}]"
+    override def toAsm: String = s"[${label.name}]"
   }
 
   // Memory Addressing Modes
@@ -222,7 +226,7 @@ object Operand {
 
     override def toAsm: String = offset match {
       case Some(Left(o))  => s"[${base.toAsm} + ${o.toAsm}]"
-      case Some(Right(l)) => s"[${base.toAsm} + ${l.toAsm}]"
+      case Some(Right(l)) => s"[${base.toAsm} + ${l.name}]"
       case None           => s"[${base.toAsm}]"
     }
   }
@@ -825,7 +829,7 @@ object Directive {
     *   The symbol name.
     */
   case class Global[T <: Reg[T]](symbol: String) extends Directive[T] {
-    override def asAsm: String = s".global $symbol"
+    override def asAsm: String = s".globl $symbol"
   }
 
   /** Represents an extern directive.
@@ -841,7 +845,7 @@ object Directive {
     *   The alignment value.
     */
   case class Align[T <: Reg[T]](alignment: Int) extends Directive[T] {
-    override def asAsm: String = s".align $alignment"
+    override def asAsm: String = s"  .align $alignment"
   }
 
   /** Represents a byte directive.
@@ -849,7 +853,7 @@ object Directive {
     *   The byte value.
     */
   case class Byte[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def asAsm: String = s".byte $value"
+    override def asAsm: String = s"  .byte $value"
   }
 
   /** Represents a int directive.
@@ -857,7 +861,7 @@ object Directive {
     *   The int value.
     */
   case class IntDir[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def asAsm: String = s".int $value"
+    override def asAsm: String = s"  .int $value"
   }
 
   /** Represents an ascii directive.
@@ -865,7 +869,7 @@ object Directive {
     *   The ASCII string.
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s".ascii \"$str\""
+    override def asAsm: String = s"  .ascii \"$str\""
   }
 
   /** Represents an asciz directive.
@@ -873,7 +877,7 @@ object Directive {
     *   The null-terminated ASCII string.
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s".asciz \"$str\""
+    override def asAsm: String = s"  .asciz \"$str\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends

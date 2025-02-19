@@ -99,7 +99,7 @@ object codegen {
         val instrs = codegenPrint(p.t, p.e, rids)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
-    
+
       case Stmt.Read(l) :: stmts => ???
       case Stmt.Free(e) :: stmts => ???
 
@@ -195,10 +195,16 @@ object codegen {
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
-    instrs ++ Seq(
-      Mov(DestinationIndex, reg),
-      Call(builtin)
-    )
+    instrs :+ codegenLoadToReg(DestinationIndex, reg) :+ Call(builtin)
+
+  def codegenLoadToReg(
+      dst: Dst[GenericReg],
+      src: Dst[GenericReg]
+  ): Instr[GenericReg] =
+    src match {
+      case x: MemoryOperand[GenericReg] => Lea(dst, x)
+      case _                            => Mov(dst, src)
+    }
 
   // TODO: Len
   // TODO: Identifier
@@ -219,7 +225,7 @@ object codegen {
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
       case Expr.StrLiteral(s) =>
         val label = ctx.addStringToPool(s)
-        (Nil, MemoryLabel(label))
+        (Nil, MemoryBase(InstructionPointer, label))
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => ???
       case Expr.ArrayElem(i, es) => ???
