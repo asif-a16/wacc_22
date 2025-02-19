@@ -210,8 +210,8 @@ object codegen {
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
       case Expr.Len(e) => ???
-      case Expr.Ord(e) => ???
-      case Expr.Chr(e) => ???
+      case Expr.Ord(e) => codegenExpr(e, rids)
+      case Expr.Chr(e) => codegenExpr(e, rids)
 
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
