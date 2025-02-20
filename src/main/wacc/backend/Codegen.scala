@@ -53,11 +53,11 @@ object codegen {
     */
   private def codegenProgram(
       ast: AST
-  )(using CodegenCtx): Seq[Instr[GenericReg]] = {
+  )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
     val rids = LazyList.from(0)
     val funcs = codegenFuncs(ast.funcs, rids)
     val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, rids)
-    funcs ++ main :+ Ret()
+    funcs ++ codegenSaves(ctx.getUsedRegs, main) :+ Ret()
   }
 
   /** Generates the code for the given functions.
@@ -101,17 +101,63 @@ object codegen {
     })
   }
 
-  extension (t: Type.Type) {
-
-    /** Converts the type to its corresponding size in bytes.
-      * @return
-      *   The size of the type in bytes.
-      */
-    def toSize: Int = t match {
-      case Type.TInt(_) | Type.TBool(_) | Type.TChar(_) => 4
-      case Type.TArray(_) | Type.TPair(_, _)            => 8
-      case _                                            => 0
+  /** Generates a sequence of instructions to save and restore the state of the
+    * given registers.
+    *
+    * This method creates a sequence of instructions that first saves the state
+    * of the provided registers (`regs`) onto the stack, then includes the
+    * provided inner instructions (`inner`), and finally restores the state of
+    * the registers from the stack.
+    *
+    * @param regs
+    *   A sequence of `GenericReg` representing the registers to be saved and
+    *   restored.
+    * @param inner
+    *   A sequence of `Instr[GenericReg]` representing the inner instructions to
+    *   be executed between the save and restore operations.
+    * @return
+    *   A sequence of `Instr[GenericReg]` representing the complete set of
+    *   instructions including saving the registers, executing the inner
+    *   instructions, and restoring the registers.
+    */
+  private def codegenSaves(
+      regs: Seq[GenericReg],
+      inner: Seq[Instr[GenericReg]]
+  ): Seq[Instr[GenericReg]] = {
+    val instrs = List.newBuilder[Instr[GenericReg]]
+    instrs += Push(BasePointer())
+    if (regs.size == 1) {
+      instrs += Push(regs.head)
+    } else {
+      // Total size
+      val size = regs.foldLeft(0)((x, r) => x + r.size.size)
+      instrs += Sub(StackPointer(), Imm(size))
+      var curr = 0
+      for (r <- regs) {
+        instrs += Mov(
+          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr))),
+          r
+        )
+        curr += r.size.size
+      }
+      instrs += Mov(BasePointer(), StackPointer())
     }
+    instrs ++= inner
+    if (regs.size == 1) {
+      instrs += Pop(regs.head)
+    } else {
+      var curr = 0
+      for (r <- regs) {
+        instrs += Mov(
+          r,
+          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr)))
+        )
+        curr += r.size.size
+      }
+      instrs += Add(StackPointer(), Imm(curr))
+    }
+    instrs += Pop(BasePointer())
+    instrs.result
   }
 
   /** Generates the code for the given statements.

@@ -115,31 +115,29 @@ object GenericReg {
       extends MappedGenericReg(size, RIP(_))
 }
 
-/** Enumeration representing different sizes in the instruction set.
-  *
-  * The sizes are:
-  *   - QWORD: Quad word (64 bits)
-  *   - DWORD: Double word (32 bits)
-  *   - WORD: Word (16 bits)
-  *   - BYTE: Byte (8 bits)
-  */
-enum Size {
+
+/**
+ * Enumeration representing different sizes with their corresponding integer values.
+ *
+ * @param size The integer value representing the size.
+ */
+enum Size(val size: Int) {
 
   /** Quad word (64 bits)
     */
-  case QWORD
+  case QWORD extends Size(8)
 
   /** Double word (32 bits)
     */
-  case DWORD
+  case DWORD extends Size(4)
 
   /** Word (16 bits)
     */
-  case WORD
+  case WORD extends Size(2)
 
   /** Byte (8 bits)
     */
-  case BYTE
+  case BYTE extends Size(1)
 }
 
 /** Extension methods for the `Size` enum to provide comparison operators.
@@ -160,7 +158,7 @@ extension (size: Size) {
     *   `true` if the current `Size` instance is greater than the `other` `Size`
     *   instance, `false` otherwise.
     */
-  def >(other: Size): Boolean = size.ordinal < other.ordinal
+  def >(other: Size): Boolean = size.size > other.size
 
   /** Checks if the current `Size` instance is less than the specified `other`
     * `Size` instance.
@@ -173,7 +171,7 @@ extension (size: Size) {
     *   `true` if the current `Size` instance is less than the `other` `Size`
     *   instance, `false` otherwise.
     */
-  def <(other: Size): Boolean = size.ordinal > other.ordinal
+  def <(other: Size): Boolean = size.size < other.size
 }
 
 /** Represents a real register.
@@ -591,7 +589,7 @@ object Instr {
   }
 
   // Data Movement
-  /** Represents a MOV instruction.
+  /** Represents a MOV or MOVZX instruction.
     * @param dest
     *   The destination operand.
     * @param src

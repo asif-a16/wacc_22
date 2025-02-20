@@ -32,18 +32,18 @@ object RegisterAllocator {
   /** The list of available registers for allocation.
     */
   val available = Seq(
-    RBX(QWORD),
-    RCX(QWORD),
-    RSI(QWORD),
-    RDI(QWORD),
-    R8(QWORD),
-    R9(QWORD),
-    R10(QWORD),
-    R11(QWORD),
-    R12(QWORD),
-    R13(QWORD),
+    R15(QWORD),
     R14(QWORD),
-    R15(QWORD)
+    R13(QWORD),
+    R12(QWORD),
+    R11(QWORD),
+    R10(QWORD),
+    R9(QWORD),
+    R8(QWORD),
+    RDI(QWORD),
+    RSI(QWORD),
+    RCX(QWORD),
+    RBX(QWORD),
   )
 
   /** Computes the liveness information for a sequence of instructions.

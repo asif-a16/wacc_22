@@ -27,6 +27,19 @@ class CodegenCtx() {
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
 
+  /** Retrieves a set of all the generic registers used in the variable
+    * locations.
+    *
+    * @return
+    *   A set of GenericReg instances representing the used registers.
+    */
+  def getUsedRegs: Seq[GenericReg] = {
+    varLocations.values.flatMap {
+      case x: GenericReg => Some(x)
+      case _             => None
+    }.toSeq
+  }
+
   private var mustPrinti = false
   private var mustPrintb = false
   private var mustPrintc = false
