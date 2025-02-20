@@ -135,7 +135,7 @@ object codegen {
       var curr = 0
       for (r <- regs) {
         instrs += Mov(
-          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr))),
+          MType(MemoryBase(StackPointer(), Imm(curr))),
           r
         )
         curr += r.size.size
@@ -150,7 +150,7 @@ object codegen {
       for (r <- regs) {
         instrs += Mov(
           r,
-          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr)))
+          MType(MemoryBase(StackPointer(), Imm(curr)))
         )
         curr += r.size.size
       }
