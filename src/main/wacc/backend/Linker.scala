@@ -5,6 +5,9 @@ import wacc.backend.Instr._
 import wacc.backend.RealReg._
 import wacc.backend.Operand._
 
+import scala.collection.mutable
+import wacc.frontend.ast.Ident
+
 class CodegenCtx() {
   private var labelCount = 0
   def generateLabel(): Label[GenericReg] = {
@@ -12,6 +15,8 @@ class CodegenCtx() {
     labelCount += 1
     label
   }
+
+  var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
 
   private var mustPrinti = false
   private var mustPrintb = false

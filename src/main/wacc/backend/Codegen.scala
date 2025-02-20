@@ -74,15 +74,17 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         val (instrs, reg) = codegenExpr(rvalue, rids)
-        val allocInstr = Mov(MemoryBase(BasePointer, Imm(t.toSize)), reg)
-        val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
+        val loc = Generic(rids.head)
+        val allocInstr = Mov(loc, reg)
+        ctx.varLocations += (ident -> loc)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ List(allocInstr) ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r, rids)
         val lInstr = l match {
           case Expr.Identifier(ident) =>
-            Mov(MemoryBase(BasePointer, Imm(st._1(ident).ty.toSize)), rReg)
+            Mov(ctx.varLocations(ident), rReg)
           // case Expr.ArrayElem(ident, indices) => ??? // Handle array element assignment
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
@@ -207,7 +209,6 @@ object codegen {
     }
 
   // TODO: Len
-  // TODO: Identifier
   // TODO: Pair Literal
   // TODO: Array Element
   // TODO: Fst
@@ -226,8 +227,10 @@ object codegen {
       case Expr.StrLiteral(s) =>
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer, label))
+
+      
       case Expr.PairLiteral(p)   => ???
-      case Expr.Identifier(i)    => ???
+      case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
       case Expr.ArrayElem(i, es) => ???
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
