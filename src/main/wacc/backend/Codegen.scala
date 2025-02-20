@@ -373,8 +373,8 @@ object codegen {
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Jz(_), None, rids)
       case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
 
-      case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), rids)
-      case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), rids)
+      case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
+      case Expr.Or(e1, e2)  => codegenBoolean(e1, e2, false, rids)
 
       case Expr.Fst(e)          => ???
       case Expr.Snd(e)          => ???
@@ -462,6 +462,51 @@ object codegen {
       val (instrs2, op2) = codegenExpr(e1, rids.head #:: rids.tail)
       (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
     }
+
+    /** Generates code for boolean expressions.
+      *
+      * @param e1
+      *   The first boolean expression.
+      * @param e2
+      *   The second boolean expression.
+      * @param all
+      *   If true, generates code for logical AND; otherwise, generates code for
+      *   logical OR.
+      * @param rids
+      *   A lazy list of register IDs.
+      * @param ctx
+      *   The code generation context.
+      * @return
+      *   A tuple containing the sequence of generated instructions and the
+      *   destination register.
+      */
+  private def codegenBoolean(
+      e1: Expr.Expr,
+      e2: Expr.Expr,
+      all: Boolean,
+      rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val (instrs1, op1, instrs2, op2) =
+      if (weight(e1) > weight(e2)) {
+        val (i1, o1) = codegenExpr(e1, rids)
+        val (i2, o2) = codegenExpr(e2, rids.tail)
+        (i1, o1, i2, o2)
+      } else {
+        val (i1, o1) =
+          codegenExpr(e2, rids.tail.head #:: rids.head #:: rids.tail.tail)
+        val (i2, o2) = codegenExpr(e1, rids.head #:: rids.tail)
+        (i1, o1, i2, o2)
+      }
+    val label = ctx.generateLabel()
+    val is = List(
+      Cmp(op1, Imm(1)),
+      if (all) Jne(label) else Je(label),
+      Cmp(op2, Imm(1)),
+      label,
+      Sete(op1)
+    )
+    (instrs1 ++ instrs2 ++ is, op1)
+  }
 
   /** Generates the code for comparing two expressions.
     *

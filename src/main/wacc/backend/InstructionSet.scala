@@ -68,7 +68,7 @@ object GenericReg {
     */
   case object StackPointer extends MappedGenericReg(RSP)
 
-  /** Represents the edi register.
+  /** Represents the rdi register.
     */
   case object DestinationIndex extends MappedGenericReg(RDI)
 
@@ -449,6 +449,8 @@ extension (instr: Instr[GenericReg]) {
         Instr.Shr(mapDst(dest), mapOperand(count))
       case Instr.Cmp(op1, op2)  => Instr.Cmp(mapOperand(op1), mapOperand(op2))
       case Instr.Test(op1, op2) => Instr.Test(mapOperand(op1), mapOperand(op2))
+      case Instr.Sete(dest)     => Instr.Sete(mapDst(dest))
+      case Instr.Setz(dest)     => Instr.Setz(mapDst(dest))
       case _                    => instr.asInstanceOf[Instr[RealReg]]
     }
 
@@ -772,6 +774,24 @@ object Instr {
     */
   case class Je[T <: Reg[T]](label: Label[T]) extends Instr[T] {
     override def asAsm: String = s"je ${label.name}"
+  }
+
+  /** Represents a SETE instruction.
+    * @param dest
+    *   The destination operand.
+    */
+  case class Sete[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
+    override def asAsm: String = s"sete ${dest.toAsm}"
+    override val dsts = Seq(dest)
+  }
+
+  /** Represents a SETZ instruction.
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setz[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
+    override def asAsm: String = s"setz ${dest.toAsm}"
+    override val dsts = Seq(dest)
   }
 
   /** Represents a CALL instruction.
