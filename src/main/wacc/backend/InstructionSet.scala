@@ -606,7 +606,13 @@ extension (instr: Instr[GenericReg]) {
     // Match and map the instruction based on its type
     instr match {
       case Instr.Mov(dest, src) =>
-        Instr.Mov(mapDst(dest), mapOperand(src))
+        val realDest = mapDst(dest)
+        val realSrc = mapOperand(src)
+        if (
+          realDest.getSize > realSrc.getSize
+          && realDest.getSize == Size.QWORD
+        ) Instr.Mov(realDest.forceSize(Size.DWORD), realSrc)
+        else Instr.Mov(realDest, realSrc)
       case Instr.Push(src) => Instr.Push(mapOperand(src))
       case Instr.Pop(dest) => Instr.Pop(mapDst(dest))
       case Instr.Lea(dest, src) =>
@@ -666,7 +672,8 @@ object Instr {
     */
   case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     def instr = if (
-      !dest.isInstanceOf[MemoryOperand[T]] && dest.getSize > src.getSize
+      !dest.isInstanceOf[MemoryOperand[T]]
+      && dest.getSize > src.getSize
     ) "movzx"
     else "mov"
     override def asAsm: String = s"$instr ${MType.opersAsm(dest, src)}"
