@@ -1,8 +1,5 @@
 package wacc.backend
 
-import wacc.util.min
-import wacc.backend.Operand.MType
-
 /** Represents an assembly language instruction or operand.
   */
 sealed trait ASM[T <: Reg[T]] {
@@ -222,7 +219,7 @@ extension (size: Size) {
   */
 class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   override def toAsm: String = regs(size.ordinal)
-  override def forceSize(s: Size): RealReg = RealReg(min(s, size), regs*)
+  override def forceSize(s: Size): RealReg = RealReg(s, regs*)
   override def getSize = size
 }
 
@@ -524,6 +521,8 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   val srcs: Seq[Operand[T]] = Nil
   def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
   def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
+
+  val forcedSize: Option[Size] = None
 }
 
 /** Extension method for the `Instr[GenericReg]` class that provides a method to
@@ -647,6 +646,7 @@ extension (instr: Instr[GenericReg]) {
 }
 
 object Instr {
+  import Operand.MType
 
   /** Represents a label in assembly code.
     * @param name
@@ -681,6 +681,7 @@ object Instr {
   case class Push[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"push ${src.toAsm}"
     override val srcs = Seq(src)
+    override val forcedSize = Some(Size.QWORD)
   }
 
   /** Represents a POP instruction.
@@ -690,6 +691,7 @@ object Instr {
   case class Pop[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"pop ${dest.toAsm}"
     override val dsts = Seq(dest)
+    override val forcedSize = Some(Size.QWORD)
   }
 
   /** Represents a LEA instruction.

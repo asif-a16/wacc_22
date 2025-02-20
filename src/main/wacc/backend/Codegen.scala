@@ -222,7 +222,7 @@ object codegen {
           case _ => throw new Exception("Invalid read type")
         }
         val save = r.l match {
-          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return())
+          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), reg)
           case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
