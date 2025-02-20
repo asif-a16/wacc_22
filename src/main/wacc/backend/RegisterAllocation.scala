@@ -60,11 +60,13 @@ object RegisterAllocator {
     // Start with the precolored mapping.
     var colouring: Map[GenericReg, RealReg] = Map(
       Return -> RAX,
+      Return32 -> EAX,
       Remainder -> RDX,
       BasePointer -> RBP,
       StackPointer -> RSP,
       DestinationIndex -> RDI,
-      InstructionPointer -> RIP
+      InstructionPointer -> RIP,
+      AccumulatorLow -> AL
     )
 
     // Order the remaining nodes (those not already precolored) by descending degree.

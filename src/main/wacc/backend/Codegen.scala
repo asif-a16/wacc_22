@@ -102,7 +102,22 @@ object codegen {
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
 
-      case Stmt.Read(l) :: stmts => ???
+      case (r: Stmt.Read) :: stmts =>
+        val (instrs, reg) = r.t match {
+          case Type.TInt(_) =>
+            ctx.setReadi()
+            (Call[GenericReg]("_readi"), Return32)
+          case Type.TChar(_) =>
+            ctx.setReadc();
+            (Call[GenericReg]("_readc"), AccumulatorLow)
+          case _            => throw new Exception("Invalid read type")
+        }
+        val save = r.l match {
+          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return)
+          case _                      => throw new Exception("Invalid read location")
+        }
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
+        (Seq(instrs, save) ++ restInstrs, restReg)
       case Stmt.Free(e) :: stmts => ???
 
       case Stmt.Return(e) :: _ =>
@@ -170,7 +185,7 @@ object codegen {
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ zinstrs, zrid)
 
-      case Nil => (List(Mov (Return, Imm(0))), None)
+      case Nil => (List(Mov(Return, Imm(0))), None)
     }
 
   def codegenPrint(t: Type.Type, e: Expr.Expr, rids: LazyList[Int])(using
@@ -228,7 +243,6 @@ object codegen {
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer, label))
 
-      
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
       case Expr.ArrayElem(i, es) => ???
@@ -399,7 +413,7 @@ object codegen {
     case Expr.Len(e)              => ???
     case Expr.Ord(e)              => weight(e)
     case Expr.Chr(e)              => weight(e)
-    case Expr.Identifier(e)       => ???
+    case Expr.Identifier(e)       => 0
     case Expr.PairLiteral(pos)    => ???
     case Expr.ArrayElem(ident, e) => ???
     case Expr.Fst(e)              => ???

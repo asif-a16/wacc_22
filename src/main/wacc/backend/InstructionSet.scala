@@ -36,6 +36,10 @@ object GenericReg {
     */
   case object Return extends GenericReg("rax")
 
+  /** Represents the eax return register.
+    */
+  case object Return32 extends GenericReg("eax")
+
   /** Represents the rdx register used in division.
     */
   case object Remainder extends GenericReg("rdx")
@@ -55,6 +59,10 @@ object GenericReg {
   /** Represents the rip register.
     */
   case object InstructionPointer extends GenericReg("rip")
+
+  /** Represents the al register.
+    */
+  case object AccumulatorLow extends GenericReg("al")
 }
 
 /** Represents a real register.

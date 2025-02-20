@@ -24,6 +24,7 @@ class CodegenCtx() {
   private var mustPrints = false
   private var mustPrintln = false
   private var mustReadi = false
+  private var mustReadc = false
 
   private var mustMalloc = false
   private var mustErrOverflow = false
@@ -35,6 +36,7 @@ class CodegenCtx() {
   def setPrintc(): Unit = mustPrintc = true
   def setPrintln(): Unit = mustPrintln = true
   def setReadi(): Unit = mustReadi = true
+  def setReadc(): Unit = mustReadc = true
   def setMalloc(): Unit = mustMalloc = true
   def setErrOverflow(): Unit = mustErrOverflow = true
   def setExit(): Unit = mustExit = true
@@ -45,6 +47,7 @@ class CodegenCtx() {
   def getPrintc(): Boolean = mustPrintc
   def getPrintln(): Boolean = mustPrintln
   def getReadi(): Boolean = mustReadi
+  def getReadc(): Boolean = mustReadc
   def getMalloc(): Boolean = mustMalloc
   def getErrOverflow(): Boolean = mustErrOverflow
   def getExit(): Boolean = mustExit
@@ -86,6 +89,7 @@ object Linker {
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
     if (ctx.getReadi()) instrs = instrs ++ generateReadi()
+    if (ctx.getReadc()) instrs = instrs ++ generateReadc()
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
@@ -123,7 +127,7 @@ object Linker {
     Push(RBP),
     Mov(RBP, RSP),
     And(RSP, Imm(-16)),
-    Mov(SIL, EDI),
+    Mov(SIL, DIL),
     Lea(RDI, MemoryBase(RIP, Label(".L._printc_str0"))),
     Mov(AL, Imm(0)),
     Call("printf@plt"),
@@ -225,6 +229,29 @@ object Linker {
     Mov(AL, Imm(0)),
     Call("scanf@plt"),
     Mov(EAX, MType("dword ptr", MemoryBase(RSP))),
+    Add(RSP, Imm(16)),
+    Mov(RSP, RBP),
+    Pop(RBP),
+    Ret()
+  )
+
+  def generateReadc(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(3),
+    Label(".L._readc_str0"),
+    Asciz(" %c"),
+    Text(),
+    Label("_readc"),
+    Push(RBP),
+    Mov(RBP, RSP),
+    And(RSP, Imm(-16)),
+    Sub(RSP, Imm(16)),
+    Mov(MType("byte ptr", MemoryBase(RSP)), DIL),
+    Lea(RSI, MType("qword ptr", MemoryBase(RSP))),
+    Lea(RDI, MemoryBase(RIP, Label(".L._readc_str0"))),
+    Mov(AL, Imm(0)),
+    Call("scanf@plt"),
+    Mov(AL, MType("byte ptr", MemoryBase(RSP))),
     Add(RSP, Imm(16)),
     Mov(RSP, RBP),
     Pop(RBP),
