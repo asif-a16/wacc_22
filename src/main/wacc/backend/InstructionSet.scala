@@ -18,12 +18,14 @@ sealed trait Operand[T <: Reg[T]] extends ASM[T] {
   *   the type of register that extends the `Reg` trait.
   */
 sealed trait Dst[T <: Reg[T]] extends Operand[T] {
-  /**
-   * Forces the size of the instruction to the specified size.
-   *
-   * @param size The size to force the instruction to.
-   * @return The instruction with the forced size.
-   */
+
+  /** Forces the size of the instruction to the specified size.
+    *
+    * @param size
+    *   The size to force the instruction to.
+    * @return
+    *   The instruction with the forced size.
+    */
   def forceSize(size: Size) = this
 }
 
@@ -115,12 +117,12 @@ object GenericReg {
       extends MappedGenericReg(size, RIP(_))
 }
 
-
-/**
- * Enumeration representing different sizes with their corresponding integer values.
- *
- * @param size The integer value representing the size.
- */
+/** Enumeration representing different sizes with their corresponding integer
+  * values.
+  *
+  * @param size
+  *   The integer value representing the size.
+  */
 enum Size(val size: Int) {
 
   /** Quad word (64 bits)
@@ -138,6 +140,25 @@ enum Size(val size: Int) {
   /** Byte (8 bits)
     */
   case BYTE extends Size(1)
+}
+
+/** The `Size` object provides an implicit `Ordering` for the `Size` type.
+  *
+  * This allows instances of `Size` to be compared and sorted based on their
+  * `size` property.
+  *
+  * The `Ordering` is defined using the `Ordering.by` method, which takes a
+  * function that extracts the value to be used for comparison. In this case, it
+  * extracts the `size` property.
+  *
+  * Example usage:
+  * {{{
+  *   val sizes: List[Size] = List(size1, size2, size3)
+  *   val sortedSizes = sizes.sorted
+  * }}}
+  */
+object Size {
+  given Ordering[Size] = Ordering.by(_.size)
 }
 
 /** Extension methods for the `Size` enum to provide comparison operators.
@@ -172,6 +193,23 @@ extension (size: Size) {
     *   instance, `false` otherwise.
     */
   def <(other: Size): Boolean = size.size < other.size
+
+  /** Converts the size of the instruction to its corresponding assembly
+    * language representation.
+    *
+    * @return
+    *   A string representing the size in assembly language.
+    *   - "qword" for 64-bit (QWORD)
+    *   - "dword" for 32-bit (DWORD)
+    *   - "word" for 16-bit (WORD)
+    *   - "byte" for 8-bit (BYTE)
+    */
+  def toAsm: String = size match {
+    case Size.QWORD => "qword"
+    case Size.DWORD => "dword"
+    case Size.WORD  => "word"
+    case Size.BYTE  => "byte"
+  }
 }
 
 /** Represents a real register.
@@ -309,7 +347,9 @@ object RealReg {
 
 /** Represents a memory operand in an assembly instruction.
   */
-sealed trait MemoryOperand[T <: Reg[T]] extends Operand[T]
+sealed trait MemoryOperand[T <: Reg[T]] extends Operand[T] {
+  override def getSize: Size = Size.QWORD
+}
 
 object Operand {
 
@@ -329,10 +369,36 @@ object Operand {
     * @param inner
     *   the inner memory operand
     */
-  case class MType[T <: Reg[T]](t: String, inner: MemoryOperand[T])
+  case class MType[T <: Reg[T]](inner: MemoryOperand[T])
       extends MemoryOperand[T]
       with Dst[T] {
-    override def toAsm: String = s"$t ${inner.toAsm}"
+    override def toAsm: String = s"${inner.toAsm}"
+  }
+
+  /** Object MType contains methods for generating assembly code for operations
+    * involving operands.
+    */
+  object MType {
+
+    /** Generates assembly code for operations involving two operands.
+      *
+      * @param dest
+      *   The destination operand.
+      * @param src
+      *   The source operand.
+      * @tparam T
+      *   The type of the operands.
+      * @return
+      *   A string representing the assembly code for the operation.
+      */
+    def opersAsm[T <: Reg[T]](dest: Operand[T], src: Operand[T]): String =
+      (dest, src) match {
+        case (MType(inner), src: Reg[T]) =>
+          s"${src.getSize.toAsm} ptr ${dest.toAsm}, ${src.toAsm}"
+        case (dst: Reg[T], MType(inner)) =>
+          s"${dst.toAsm}, ${dst.getSize.toAsm} ptr ${inner.toAsm}"
+        case _ => s"${dest.toAsm}, ${src.toAsm}"
+      }
   }
 
   /** Represents a memory address operand.
@@ -455,6 +521,8 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   val srcs: Seq[Operand[T]] = Nil
   def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
   def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
+
+  val forcedSize: Option[Size] = None
 }
 
 /** Extension method for the `Instr[GenericReg]` class that provides a method to
@@ -532,13 +600,19 @@ extension (instr: Instr[GenericReg]) {
             case Right(label) => Right(label.asInstanceOf[Instr.Label[RealReg]])
           }
         )
-      case Operand.MType(t, inner) => Operand.MType(t, mapMemoryOperand(inner))
+      case Operand.MType(inner) => Operand.MType(mapMemoryOperand(inner))
     }
 
     // Match and map the instruction based on its type
     instr match {
       case Instr.Mov(dest, src) =>
-        Instr.Mov(mapDst(dest), mapOperand(src))
+        val realDest = mapDst(dest)
+        val realSrc = mapOperand(src)
+        if (
+          realDest.getSize > realSrc.getSize
+          && realDest.getSize == Size.QWORD
+        ) Instr.Mov(realDest.forceSize(Size.DWORD), realSrc)
+        else Instr.Mov(realDest, realSrc)
       case Instr.Push(src) => Instr.Push(mapOperand(src))
       case Instr.Pop(dest) => Instr.Pop(mapDst(dest))
       case Instr.Lea(dest, src) =>
@@ -578,6 +652,7 @@ extension (instr: Instr[GenericReg]) {
 }
 
 object Instr {
+  import Operand.MType
 
   /** Represents a label in assembly code.
     * @param name
@@ -596,8 +671,12 @@ object Instr {
     *   The source operand.
     */
   case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    def instr = if (dest.getSize > src.getSize) "movzx" else "mov"
-    override def asAsm: String = s"$instr ${dest.toAsm}, ${src.toAsm}"
+    def instr = if (
+      !dest.isInstanceOf[MemoryOperand[T]]
+      && dest.getSize > src.getSize
+    ) "movzx"
+    else "mov"
+    override def asAsm: String = s"$instr ${MType.opersAsm(dest, src)}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -609,6 +688,7 @@ object Instr {
   case class Push[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"push ${src.toAsm}"
     override val srcs = Seq(src)
+    override val forcedSize = Some(Size.QWORD)
   }
 
   /** Represents a POP instruction.
@@ -618,6 +698,7 @@ object Instr {
   case class Pop[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"pop ${dest.toAsm}"
     override val dsts = Seq(dest)
+    override val forcedSize = Some(Size.QWORD)
   }
 
   /** Represents a LEA instruction.
@@ -628,7 +709,7 @@ object Instr {
     */
   case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T])
       extends Instr[T] {
-    override def asAsm: String = s"lea ${dest.toAsm}, ${src.toAsm}"
+    override def asAsm: String = s"lea ${MType.opersAsm(dest, src)}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -668,7 +749,8 @@ object Instr {
       GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
       GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
+    override val srcs =
+      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents an IMUL instruction.
@@ -687,7 +769,8 @@ object Instr {
       GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
       GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
+    override val srcs =
+      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents a DIV instruction.
@@ -700,7 +783,8 @@ object Instr {
       GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
       GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
+    override val srcs =
+      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents an IDIV instruction.
@@ -713,7 +797,8 @@ object Instr {
       GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
       GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
+    override val srcs =
+      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   // Bitwise & Shift

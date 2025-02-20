@@ -37,3 +37,8 @@ implicit class ErrorableComposition[A](val a: Errorable[A]) extends AnyVal {
     */
   def ->>[C](b: Errorable[A] => Errorable[C]): Errorable[C] = b(a)
 }
+
+/** Returns the minimum of two values of type T.
+  */
+def min[T: Ordering](x: T, y: T): T =
+  if summon[Ordering[T]].lt(x, y) then x else y

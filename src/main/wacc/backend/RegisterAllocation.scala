@@ -2,6 +2,7 @@ package wacc.backend
 
 import wacc.backend.RealReg._
 import wacc.backend.Size._
+import wacc.util.min
 
 type Edge = (GenericReg, Size)
 
@@ -148,14 +149,13 @@ object RegisterAllocator {
     // Propagate sizes backwards through the instructions
     for (instr <- instrs.reverse) {
       for (reg <- instr.dstRegs) {
-        val regEdge = (reg, reg.size)
-        if (updatedColouring.contains(regEdge)) {
-          val realReg = updatedColouring(regEdge)
-          val smallerSize = realReg.size
-          updatedColouring = updatedColouring.map {
-            case ((r, size) -> realR) if r == reg && size < smallerSize =>
-              ((r, smallerSize) -> realR.forceSize(BYTE))
-            case other => other
+        for (src <- instr.srcRegs) {
+          if (updatedColouring.contains(src.asEdge)) {
+            val realReg = updatedColouring(src.asEdge)
+            updatedColouring = updatedColouring.updated(
+              src.asEdge,
+              realReg.forceSize(min(realReg.size, reg.size))
+            )
           }
         }
       }
@@ -170,10 +170,11 @@ object RegisterAllocator {
       instr.mapToRealReg {
         case x: MappedGenericReg => x.reg
         case reg =>
-          finalColoring.getOrElse(
+          val res = finalColoring.getOrElse(
             reg,
             throw new Exception(s"Register $reg not found in colouring")
           )
+          res.forceSize(instr.forcedSize.getOrElse(res.size))
       }
     }
   }

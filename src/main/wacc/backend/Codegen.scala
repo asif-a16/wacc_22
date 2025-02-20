@@ -128,14 +128,14 @@ object codegen {
     instrs += Push(BasePointer())
     if (regs.size == 1) {
       instrs += Push(regs.head)
-    } else {
+    } else if (regs.size > 1) {
       // Total size
       val size = regs.foldLeft(0)((x, r) => x + r.size.size)
       instrs += Sub(StackPointer(), Imm(size))
       var curr = 0
       for (r <- regs) {
         instrs += Mov(
-          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr))),
+          MType(MemoryBase(StackPointer(), Imm(curr))),
           r
         )
         curr += r.size.size
@@ -145,12 +145,12 @@ object codegen {
     instrs ++= inner
     if (regs.size == 1) {
       instrs += Pop(regs.head)
-    } else {
+    } else if (regs.size > 1) {
       var curr = 0
       for (r <- regs) {
         instrs += Mov(
           r,
-          MType("qword ptr", MemoryBase(StackPointer(), Imm(curr)))
+          MType(MemoryBase(StackPointer(), Imm(curr)))
         )
         curr += r.size.size
       }
@@ -222,7 +222,7 @@ object codegen {
           case _ => throw new Exception("Invalid read type")
         }
         val save = r.l match {
-          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return())
+          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), reg)
           case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
@@ -234,7 +234,7 @@ object codegen {
         (instrs, Some(rid))
       case Stmt.Exit(e) :: _ =>
         ctx.setExit()
-        val instrs = codegenBuiltin(e, rids, "_exit")
+        val instrs = codegenBuiltin(e, rids, "_exit", QWORD)
         (instrs, None)
 
       /* structure of if:
@@ -315,16 +315,16 @@ object codegen {
     t match {
       case Type.TInt(_) =>
         ctx.setPrinti()
-        codegenBuiltin(e, rids, "_printi")
+        codegenBuiltin(e, rids, "_printi", DWORD)
       case Type.TBool(_) =>
         ctx.setPrintb()
-        codegenBuiltin(e, rids, "_printb")
+        codegenBuiltin(e, rids, "_printb", BYTE)
       case Type.TChar(_) =>
         ctx.setPrintc()
-        codegenBuiltin(e, rids, "_printc")
+        codegenBuiltin(e, rids, "_printc", BYTE)
       case Type.TString(_) =>
         ctx.setPrints()
-        codegenBuiltin(e, rids, "_prints")
+        codegenBuiltin(e, rids, "_prints", QWORD)
       case _ => throw new Exception("Invalid print type")
     }
   }
@@ -341,11 +341,11 @@ object codegen {
     * @return
     *   A sequence of instructions representing the built-in function call.
     */
-  def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String)(using
+  def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String, size: Size)(using
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
-    instrs :+ codegenLoadToReg(DestinationIndex(DWORD), reg) :+ Call(builtin)
+    instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
 
   /** Generates the code to load a value into a register.
     * @param dst
