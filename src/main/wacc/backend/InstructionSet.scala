@@ -605,14 +605,18 @@ extension (instr: Instr[GenericReg]) {
 
     // Match and map the instruction based on its type
     instr match {
-      case Instr.Mov(dest, src) =>
+      case Instr.Mov(dest, src, force) =>
         val realDest = mapDst(dest)
         val realSrc = mapOperand(src)
-        if (
-          realDest.getSize > realSrc.getSize
-          && realDest.getSize == Size.QWORD
-        ) Instr.Mov(realDest.forceSize(Size.DWORD), realSrc)
-        else Instr.Mov(realDest, realSrc)
+        force match {
+          case Some(s) => Instr.Mov(realDest.forceSize(s), realSrc)
+          case None =>
+            if (
+              realDest.getSize > realSrc.getSize
+              && realDest.getSize == Size.QWORD
+            ) Instr.Mov(realDest.forceSize(Size.DWORD), realSrc)
+            else Instr.Mov(realDest, realSrc)
+        }
       case Instr.Push(src) => Instr.Push(mapOperand(src))
       case Instr.Pop(dest) => Instr.Pop(mapDst(dest))
       case Instr.Lea(dest, src) =>
@@ -669,8 +673,14 @@ object Instr {
     *   The destination operand.
     * @param src
     *   The source operand.
+    * @param forcedSize
+    *   The optional forced size of the instruction.
     */
-  case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
+  case class Mov[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T],
+      override val forcedSize: Option[Size]
+  ) extends Instr[T] {
     def instr = if (
       !dest.isInstanceOf[MemoryOperand[T]]
       && dest.getSize > src.getSize
@@ -679,6 +689,14 @@ object Instr {
     override def asAsm: String = s"$instr ${MType.opersAsm(dest, src)}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
+  }
+
+  /** Companion object for the `Mov` class, providing an `apply` method for
+    * creating instances of `Mov`.
+    */
+  object Mov {
+    def apply[T <: Reg[T]](dest: Dst[T], src: Operand[T]): Mov[T] =
+      Mov(dest, src, None)
   }
 
   /** Represents a PUSH instruction.

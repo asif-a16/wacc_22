@@ -140,7 +140,7 @@ object codegen {
         )
         curr += r.size.size
       }
-      instrs += Mov(BasePointer(), StackPointer())
+      instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
     }
     instrs ++= inner
     if (regs.size == 1) {
@@ -150,7 +150,8 @@ object codegen {
       for (r <- regs) {
         instrs += Mov(
           r,
-          MType(MemoryBase(StackPointer(), Imm(curr)))
+          MType(MemoryBase(StackPointer(), Imm(curr))),
+          Some(Size.QWORD)
         )
         curr += r.size.size
       }
@@ -212,7 +213,7 @@ object codegen {
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
 
       case (r: Stmt.Read) :: stmts =>
-        val (instrs, reg) = r.t match {
+        val (instr, reg) = r.t match {
           case Type.TInt(_) =>
             ctx.setReadi()
             (Call[GenericReg]("_readi"), Return(DWORD))
@@ -221,12 +222,14 @@ object codegen {
             (Call[GenericReg]("_readc"), Return(BYTE))
           case _ => throw new Exception("Invalid read type")
         }
-        val save = r.l match {
-          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), reg)
+        val (load, save) = r.l match {
+          case Expr.Identifier(ident) =>
+            val o = ctx.varLocations(ident)
+            (codegenLoadToReg(DestinationIndex(reg.size), o), Mov(o, reg))
           case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
-        (Seq(instrs, save) ++ restInstrs, restReg)
+        (Seq(load, instr, save) ++ restInstrs, restReg)
       case Stmt.Free(e) :: stmts => ???
 
       case Stmt.Return(e) :: _ =>
@@ -341,7 +344,12 @@ object codegen {
     * @return
     *   A sequence of instructions representing the built-in function call.
     */
-  def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String, size: Size)(using
+  def codegenBuiltin(
+      e: Expr.Expr,
+      rids: LazyList[Int],
+      builtin: String,
+      size: Size
+  )(using
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
