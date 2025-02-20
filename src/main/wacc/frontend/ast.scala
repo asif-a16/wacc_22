@@ -39,7 +39,7 @@ object ast {
     * @param x
     *   The symbol table.
     */
-  implicit class SymbolTableOps(val x: SymbolTable) extends AnyVal {
+  extension (x: SymbolTable) {
 
     /** Merges two symbol tables.
       * @param y
@@ -68,7 +68,7 @@ object ast {
       * @return
       *   The pretty printed string.
       */
-    def prettyPrint(implicit indent: Int): String
+    def prettyPrint(using indent: Int): String
 
     val pos: Pos = (0, 0)
   }
@@ -82,7 +82,7 @@ object ast {
       */
     val stmts: List[Stmt.Stmt[StmtType]]
 
-    def prettyPrint(implicit indent: Int): String =
+    def prettyPrint(using indent: Int): String =
       stmts.map(_.prettyPrint).mkString("\n")
   }
 
@@ -98,7 +98,7 @@ object ast {
   }
 
   object Raw extends ParserBridgePos1[List[Stmt.Stmt[Raw]], Raw] {
-    implicit def rawToList(raw: Raw): List[Stmt.Stmt[Raw]] = raw.stmts
+    given convertRawToList: Conversion[Raw, List[Stmt.Stmt[Raw]]] = raw => raw.stmts
   }
 
   /** Represents an AST node with a symbol table.
@@ -130,7 +130,7 @@ object ast {
     *   The position of the identifier.
     */
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
-    override def prettyPrint(implicit indent: Int): String = ident
+    override def prettyPrint(using indent: Int): String = ident
   }
   object Ident extends ParserBridgePos1[String, Ident]
 
@@ -139,7 +139,7 @@ object ast {
     /** Represents an expression in the AST.
       */
     sealed trait Expr extends ASTLeaf {
-      def prettyPrint(implicit indent: Int): String =
+      def prettyPrint(using indent: Int): String =
         ("\t" * indent) + (this match {
           case Not(e)            => s"!(${e.prettyPrint})"
           case Neg(e)            => s"-(${e.prettyPrint})"
@@ -572,7 +572,7 @@ object ast {
     /** Represents a type in the AST.
       */
     sealed trait Type extends ASTLeaf {
-      def prettyPrint(implicit ident: Int): String =
+      def prettyPrint(using ident: Int): String =
         ("\n" * ident) + (this match {
           case TInt(_)    => "int"
           case TBool(_)   => "bool"
@@ -677,7 +677,7 @@ object ast {
     */
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
-    def prettyPrint(implicit ident: Int): String = ???
+    def prettyPrint(using ident: Int): String = ???
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
@@ -703,7 +703,7 @@ object ast {
       stmts: T
   )(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(implicit indent: Int): String = ???
+    def prettyPrint(using indent: Int): String = ???
   }
   object Func
       extends ParserBridgePos4[Type.Type, Ident, List[Param], Raw, Func[Raw]] {
@@ -722,7 +722,7 @@ object ast {
     */
   case class Param(t: Type.Type, ident: Ident)(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(implicit indent: Int): String = s"${t.prettyPrint} $ident"
+    def prettyPrint(using indent: Int): String = s"${t.prettyPrint} $ident"
   }
   object Param extends ParserBridgePos2[Type.Type, Ident, Param]
 
@@ -734,7 +734,7 @@ object ast {
     /** Represents a statement in the AST.
       */
     sealed trait Stmt[+T <: SymbolTableable] extends ASTLeaf {
-      def prettyPrint(implicit indent: Int): String =
+      def prettyPrint(using indent: Int): String =
         ("\t" * indent) + (this match {
           case Skip => "skip"
           case Declare(t, ident, rvalue) =>

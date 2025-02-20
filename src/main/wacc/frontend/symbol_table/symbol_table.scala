@@ -1,5 +1,7 @@
 package wacc.frontend.symbol
 
+import scala.language.implicitConversions
+
 import wacc.frontend.ast._
 import wacc.error._
 import wacc.error.RedefinitionError
@@ -21,11 +23,11 @@ object symbol_table {
   def symbol(
       ctx: ErrorContext
   )(original: Errorable[ParseTree]): Errorable[AST] = {
-    implicit val errorContext: ErrorContext = ctx
+    given ErrorContext = ctx
     val funcTable = collectFunctionDefinitions(original)
     val funcSymbolTables = processFunctionBodies(original, funcTable)
     val mainSymbolTable = createSymbolTable(
-      original.t.stmts,
+      original.t.stmts.stmts,
       (Map.empty[Ident, Symbol.Variable], funcTable),
       original.errors
     )
@@ -42,7 +44,7 @@ object symbol_table {
     */
   private def collectFunctionDefinitions(
       original: Errorable[ParseTree]
-  )(implicit ctx: ErrorContext): Map[Ident, Symbol.Function] = {
+  )(using ctx: ErrorContext): Map[Ident, Symbol.Function] = {
     original.t.funcs.foldLeft(Map.empty[Ident, Symbol.Function]) { (acc, f) =>
       if (acc.contains(f.ident)) {
         original.errors ++= RedefinitionError.basic(
@@ -71,7 +73,7 @@ object symbol_table {
   private def processFunctionBodies(
       original: Errorable[ParseTree],
       funcTable: Map[Ident, Symbol.Function]
-  )(implicit ctx: ErrorContext): List[Func[SymbolTabled]] = {
+  )(using ctx: ErrorContext): List[Func[SymbolTabled]] = {
     original.t.funcs.map { f =>
       val table = createSymbolTable(
         f.stmts,
@@ -116,7 +118,7 @@ object symbol_table {
       parentSymbolTable: SymbolTable,
       errors: Errors,
       params: List[Ident] = Nil
-  )(implicit ctx: ErrorContext): SymbolTabled = {
+  )(using ctx: ErrorContext): SymbolTabled = {
 
     /** Processes the given list of statements and creates the symbol table.
       * @param stmts

@@ -38,11 +38,11 @@ object typechecking {
     *   The type-checked AST.
     */
   def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
-    implicit val errCtx: ErrorContext = err
+    given ErrorContext = err
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(TypeCtx(ast.errors, f.stmts.table, Some(f.t)))
+      checkStmts(f.stmts)(using TypeCtx(ast.errors, f.stmts.table, Some(f.t)), err)
     )
-    checkStmts(ast.t.stmts)(TypeCtx(ast.errors, ast.t.stmts.table))
+    checkStmts(ast.t.stmts)(using TypeCtx(ast.errors, ast.t.stmts.table))
     ast
   }
 
@@ -56,7 +56,7 @@ object typechecking {
     */
   def checkStmts(
       stmts: SymbolTabled
-  )(implicit ctx: TypeCtx, err: ErrorContext) = {
+  )(using ctx: TypeCtx, err: ErrorContext) = {
     stmts.stmts.foreach(checkStmt(_, TypeCtx(ctx.errors, stmts.table, ctx.ret)))
   }
 
@@ -70,9 +70,9 @@ object typechecking {
     */
   def checkStmt(
       stmt: Stmt[SymbolTabled],
-      context: TypeCtx
-  )(implicit err: ErrorContext): Unit = {
-    implicit val ctx = context
+      ctx: TypeCtx
+  )(using err: ErrorContext): Unit = {
+    given TypeCtx = ctx
     stmt match {
       // Skip statement has no semantic errors
       case Stmt.Skip => ()
@@ -195,7 +195,7 @@ object typechecking {
     */
   def getFunctionType(
       ident: Ident
-  )(implicit
+  )(using
       ctx: TypeCtx,
       err: ErrorContext
   ): Option[Symbol.Function] = {
@@ -217,7 +217,7 @@ object typechecking {
     * @param err
     *   The error context.
     */
-  def assertType(e: Expr, t: Type)(implicit
+  def assertType(e: Expr, t: Type)(using
       ctx: TypeCtx,
       err: ErrorContext
   ): Option[Type] =
@@ -365,7 +365,7 @@ object typechecking {
                 t,
                 Seq(
                   "array literal mismatch",
-                  s"literal contains mix of ${alltypes.map(_.prettyPrint(0)).mkString(" and ")}"
+                  s"literal contains mix of ${alltypes.map(_.prettyPrint(using 0)).mkString(" and ")}"
                 )
               )
             }
@@ -415,7 +415,7 @@ object typechecking {
     */
   def getExprType(
       e: Expr
-  )(implicit ctx: TypeCtx, err: ErrorContext): Type =
+  )(using ctx: TypeCtx, err: ErrorContext): Type =
     e match {
       // Integer literal: return TInt
       case _: Expr.IntLiteral => TInt()
@@ -491,7 +491,7 @@ object typechecking {
     * @return
     *   The reduced type.
     */
-  def reduceArrayType(t: Type, i: Int)(implicit
+  def reduceArrayType(t: Type, i: Int)(using
       ctx: TypeCtx,
       err: ErrorContext
   ): Type = {
@@ -515,7 +515,7 @@ object typechecking {
     * @param err
     *   The error context.
     */
-  def mustBe(e: Expr, t: Type, acc: Type)(implicit
+  def mustBe(e: Expr, t: Type, acc: Type)(using
       ctx: TypeCtx,
       err: ErrorContext
   ): Boolean = {
