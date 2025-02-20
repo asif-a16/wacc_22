@@ -78,14 +78,14 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       List(
         Mov(Generic(0), Imm(6)),
         Mov(Generic(1), Imm(3)),
-        Push(Return),
-        Push(Remainder),
-        Mov(Return, Generic(0)),
-        Mov(Remainder, MemoryBase(Generic(0), Imm(4))),
+        Push(Return()),
+        Push(Remainder()),
+        Mov(Return(), Generic(0)),
+        Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
         Div(Generic(1)),
-        Mov(Generic(0), Return),
-        Pop(Remainder),
-        Pop(Return)
+        Mov(Generic(0), Return()),
+        Pop(Remainder()),
+        Pop(Return())
       )
     )
   }
@@ -102,14 +102,14 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       List(
         Mov(Generic(0), Imm(6)),
         Mov(Generic(1), Imm(4)),
-        Push(Return),
-        Push(Remainder),
-        Mov(Return, Generic(0)),
-        Mov(Remainder, MemoryBase(Generic(0), Imm(4))),
+        Push(Return()),
+        Push(Remainder()),
+        Mov(Return(), Generic(0)),
+        Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
         Div(Generic(1)),
-        Mov(Generic(0), Remainder),
-        Pop(Remainder),
-        Pop(Return)
+        Mov(Generic(0), Remainder()),
+        Pop(Remainder()),
+        Pop(Return())
       )
     )
   }
@@ -273,7 +273,11 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       List(
         Mov(Generic(0), Imm(0)),
         Mov(Generic(1), Imm(1)),
-        And(Generic(0), Generic(1))
+        Cmp(Generic(0), Imm(1)),
+        Jne(Label(".L0")),
+        Cmp(Generic(1), Imm(1)),
+        Label(".L0"),
+        Sete(Generic(0)),
       )
     )
   }
@@ -293,7 +297,11 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       List(
         Mov(Generic(0), Imm(0)),
         Mov(Generic(1), Imm(1)),
-        Or(Generic(0), Generic(1))
+        Cmp(Generic(0), Imm(1)),
+        Je(Label(".L0")),
+        Cmp(Generic(1), Imm(1)),
+        Label(".L0"),
+        Sete(Generic(0)),
       )
     )
   }

@@ -665,10 +665,10 @@ object Instr {
   case class Mul[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"mul ${src.toAsm}"
     override val dsts = Seq(
-      GenericReg.Return.asInstanceOf[Dst[T]],
-      GenericReg.Remainder.asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return.asInstanceOf[Dst[T]], src)
+    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents an IMUL instruction.
@@ -684,10 +684,10 @@ object Instr {
       case None       => s"imul ${src.toAsm}"
     }
     override val dsts = Seq(
-      GenericReg.Return.asInstanceOf[Dst[T]],
-      GenericReg.Remainder.asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return.asInstanceOf[Dst[T]], src)
+    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents a DIV instruction.
@@ -697,10 +697,10 @@ object Instr {
   case class Div[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"div ${src.toAsm}"
     override val dsts = Seq(
-      GenericReg.Return.asInstanceOf[Dst[T]],
-      GenericReg.Remainder.asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return.asInstanceOf[Dst[T]], src)
+    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   /** Represents an IDIV instruction.
@@ -710,10 +710,10 @@ object Instr {
   case class IDiv[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"idiv ${src.toAsm}"
     override val dsts = Seq(
-      GenericReg.Return.asInstanceOf[Dst[T]],
-      GenericReg.Remainder.asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
     )
-    override val srcs = Seq(GenericReg.Return.asInstanceOf[Dst[T]], src)
+    override val srcs = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
   // Bitwise & Shift
