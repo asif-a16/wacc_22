@@ -148,14 +148,13 @@ object RegisterAllocator {
     // Propagate sizes backwards through the instructions
     for (instr <- instrs.reverse) {
       for (reg <- instr.dstRegs) {
-        val regEdge = (reg, reg.size)
-        if (updatedColouring.contains(regEdge)) {
-          val realReg = updatedColouring(regEdge)
-          val smallerSize = realReg.size
-          updatedColouring = updatedColouring.map {
-            case ((r, size) -> realR) if r == reg && size < smallerSize =>
-              ((r, smallerSize) -> realR.forceSize(BYTE))
-            case other => other
+        for (src <- instr.srcRegs) {
+          if (updatedColouring.contains(src.asEdge)) {
+            val realReg = updatedColouring(src.asEdge)
+            updatedColouring = updatedColouring.updated(
+              src.asEdge,
+              realReg.forceSize(reg.size)
+            )
           }
         }
       }

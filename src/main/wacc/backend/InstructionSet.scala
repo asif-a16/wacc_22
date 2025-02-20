@@ -1,5 +1,7 @@
 package wacc.backend
 
+import wacc.util.min
+
 /** Represents an assembly language instruction or operand.
   */
 sealed trait ASM[T <: Reg[T]] {
@@ -140,6 +142,24 @@ enum Size(val size: Int) {
   case BYTE extends Size(1)
 }
 
+/**
+ * The `Size` object provides an implicit `Ordering` for the `Size` type.
+ * 
+ * This allows instances of `Size` to be compared and sorted based on their `size` property.
+ * 
+ * The `Ordering` is defined using the `Ordering.by` method, which takes a function that 
+ * extracts the value to be used for comparison. In this case, it extracts the `size` property.
+ * 
+ * Example usage:
+ * {{{
+ *   val sizes: List[Size] = List(size1, size2, size3)
+ *   val sortedSizes = sizes.sorted
+ * }}}
+ */
+object Size {
+  given Ordering[Size] = Ordering.by(_.size)
+}
+
 /** Extension methods for the `Size` enum to provide comparison operators.
   *
   * @param size
@@ -181,7 +201,7 @@ extension (size: Size) {
   */
 class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   override def toAsm: String = regs(size.ordinal)
-  override def forceSize(s: Size): RealReg = RealReg(s, regs*)
+  override def forceSize(s: Size): RealReg = RealReg(min(s, size), regs*)
   override def getSize = size
 }
 
