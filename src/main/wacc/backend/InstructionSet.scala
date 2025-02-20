@@ -10,6 +10,11 @@ sealed trait ASM[T <: Reg[T]] {
   */
 sealed trait Operand[T <: Reg[T]] extends ASM[T]
 
+/** A sealed trait representing a destination operand in the instruction set.
+  *
+  * @tparam T
+  *   the type of register that extends the `Reg` trait.
+  */
 sealed trait Dst[T <: Reg[T]] extends Operand[T]
 
 /** Represents a register in the instruction set.
@@ -26,7 +31,18 @@ sealed trait Reg[T <: Reg[T]] extends Dst[T]
   */
 abstract class GenericReg(val toAsm: String) extends Reg[GenericReg]
 
+/** An abstract class representing a mapped generic register.
+  *
+  * @param toAsm
+  *   A string representation of the register in assembly language.
+  * @param realReg
+  *   The real register associated with this mapped generic register.
+  */
+abstract class MappedGenericReg(val realReg: RealReg)
+    extends GenericReg(realReg.toAsm)
+
 object GenericReg {
+  import RealReg._
 
   /** Represents a generic register.
     */
@@ -34,35 +50,35 @@ object GenericReg {
 
   /** Represents the rax return register.
     */
-  case object Return extends GenericReg("rax")
+  case object Return extends MappedGenericReg(RAX)
 
   /** Represents the eax return register.
     */
-  case object Return32 extends GenericReg("eax")
+  case object Return32 extends MappedGenericReg(EAX)
 
   /** Represents the rdx register used in division.
     */
-  case object Remainder extends GenericReg("rdx")
+  case object Remainder extends MappedGenericReg(RDX)
 
   /** Represents the rbp register.
     */
-  case object BasePointer extends GenericReg("rbp")
+  case object BasePointer extends MappedGenericReg(RBP)
 
   /** Represents the rsp register.
     */
-  case object StackPointer extends GenericReg("rsp")
+  case object StackPointer extends MappedGenericReg(RSP)
 
   /** Represents the edi register.
     */
-  case object DestinationIndex extends GenericReg("edi")
+  case object DestinationIndex extends MappedGenericReg(RDI)
 
   /** Represents the rip register.
     */
-  case object InstructionPointer extends GenericReg("rip")
+  case object InstructionPointer extends MappedGenericReg(RIP)
 
   /** Represents the al register.
     */
-  case object AccumulatorLow extends GenericReg("al")
+  case object AccumulatorLow extends MappedGenericReg(AL)
 }
 
 /** Represents a real register.

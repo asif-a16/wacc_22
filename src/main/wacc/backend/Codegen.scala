@@ -16,18 +16,40 @@ import scala.math.max
 
 object codegen {
 
+  /** Generates the code for the given AST.
+    * @param ast
+    *   The abstract syntax tree to generate code for.
+    * @return
+    *   A sequence of instructions representing the generated code.
+    */
   def codegen(ast: AST): Seq[Instr[RealReg]] = {
     given CodegenCtx()
     val instrs = allocatedProgram(ast)
     Linker.preamable ++ instrs ++ Linker.epilogue
   }
 
+  /** Allocates registers for the given AST.
+    * @param ast
+    *   The abstract syntax tree to allocate registers for.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions with allocated registers.
+    */
   private def allocatedProgram(
       ast: AST
   )(using CodegenCtx): Seq[Instr[RealReg]] = {
     allocateRegisters(codegenProgram(ast))
   }
 
+  /** Generates the code for the given AST.
+    * @param ast
+    *   The abstract syntax tree to generate code for.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the generated code.
+    */
   private def codegenProgram(
       ast: AST
   )(using CodegenCtx): Seq[Instr[GenericReg]] = {
@@ -37,6 +59,17 @@ object codegen {
     funcs ++ main :+ Ret()
   }
 
+  /** Generates the code for the given functions.
+    * @param funcs
+    *   The functions to generate code for.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the generated code for the
+    *   functions.
+    */
   private def codegenFuncs(
       funcs: Seq[Func[SymbolTabled]],
       rids: LazyList[Int]
@@ -45,6 +78,17 @@ object codegen {
     case f :: fs => codegenFunc(f, rids) ++ codegenFuncs(fs, rids)
   }
 
+  /** Generates the code for the given function.
+    * @param func
+    *   The function to generate code for.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the generated code for the
+    *   function.
+    */
   private def codegenFunc(
       func: Func[SymbolTabled],
       rids: LazyList[Int]
@@ -57,6 +101,11 @@ object codegen {
   }
 
   extension (t: Type.Type) {
+
+    /** Converts the type to its corresponding size in bytes.
+      * @return
+      *   The size of the type in bytes.
+      */
     def toSize: Int = t match {
       case Type.TInt(_) | Type.TBool(_) | Type.TChar(_) => 4
       case Type.TArray(_) | Type.TPair(_, _)            => 8
@@ -64,6 +113,19 @@ object codegen {
     }
   }
 
+  /** Generates the code for the given statements.
+    * @param stmts
+    *   The statements to generate code for.
+    * @param st
+    *   The symbol table.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and an optional
+    *   destination register.
+    */
   private def codegenStmts(
       stmts: Seq[Stmt.Stmt[SymbolTabled]],
       st: SymbolTable,
@@ -110,11 +172,11 @@ object codegen {
           case Type.TChar(_) =>
             ctx.setReadc();
             (Call[GenericReg]("_readc"), AccumulatorLow)
-          case _            => throw new Exception("Invalid read type")
+          case _ => throw new Exception("Invalid read type")
         }
         val save = r.l match {
           case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return)
-          case _                      => throw new Exception("Invalid read location")
+          case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         (Seq(instrs, save) ++ restInstrs, restReg)
@@ -188,6 +250,18 @@ object codegen {
       case Nil => (List(Mov(Return, Imm(0))), None)
     }
 
+  /** Generates the code for the given print statement.
+    * @param t
+    *   The type of the expression to print.
+    * @param e
+    *   The expression to print.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the print statement.
+    */
   def codegenPrint(t: Type.Type, e: Expr.Expr, rids: LazyList[Int])(using
       ctx: CodegenCtx
   ): Seq[Instr[GenericReg]] = {
@@ -208,12 +282,32 @@ object codegen {
     }
   }
 
+  /** Generates the code for the given built-in function call.
+    * @param e
+    *   The expression to pass as an argument to the built-in function.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param builtin
+    *   The name of the built-in function.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the built-in function call.
+    */
   def codegenBuiltin(e: Expr.Expr, rids: LazyList[Int], builtin: String)(using
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
     instrs :+ codegenLoadToReg(DestinationIndex, reg) :+ Call(builtin)
 
+  /** Generates the code to load a value into a register.
+    * @param dst
+    *   The destination register.
+    * @param src
+    *   The source operand.
+    * @return
+    *   An instruction to load the value into the register.
+    */
   def codegenLoadToReg(
       dst: Dst[GenericReg],
       src: Dst[GenericReg]
@@ -230,7 +324,17 @@ object codegen {
   // TODO: Snd
   // TODO: ArrayLiteral
   // TODO: Newpair
-
+  /** Generates the code for the given expression.
+    * @param expr
+    *   The expression to generate code for.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   def codegenExpr(
       expr: Expr.Expr,
       rids: LazyList[Int]
@@ -258,17 +362,8 @@ object codegen {
       case Expr.Mul(e1, e2) =>
         codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
 
-      case Expr.Div(e1, e2) => codegenDiv(e1, e2, true, rids)
-      case Expr.Mod(e1, e2) => codegenDiv(e1, e2, false, rids)
-      /* implementation of comparisons:
-            evaluate expression
-            if success jump to y
-            0 is stored into reg
-            jump to end
-            y:
-            1 is stored into reg
-            end
-       */
+      case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
+      case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e1, e2) =>
         codegenCompare(e1, e2, Jg(_), Some(Jz(_)), rids)
@@ -298,12 +393,36 @@ object codegen {
         (instrs :+ Call(ident.ident), Return)
     }
 
+  /** Generates the code for a literal value.
+    * @param v
+    *   The literal value.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   private def codegenLiteral(
       v: Int,
       rids: LazyList[Int]
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     (List(Mov(Generic(rids.head), Imm(v))), Generic(rids.head))
 
+  /** Generates the code for a unary expression.
+    * @param e
+    *   The expression to generate code for.
+    * @param instr
+    *   The instruction to apply to the expression.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   private def codegenUnary(
       e: Expr.Expr,
       instr: Dst[GenericReg] => Instr[GenericReg],
@@ -312,6 +431,21 @@ object codegen {
     val (instrs, op) = codegenExpr(e, rids)
     (instrs :+ instr(op), op)
 
+  /** Generates the code for a binary expression.
+    * @param e1
+    *   The first expression.
+    * @param e2
+    *   The second expression.
+    * @param instr
+    *   The instruction to apply to the expressions.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   private def codegenBinary(
       e1: Expr.Expr,
       e2: Expr.Expr,
@@ -329,6 +463,44 @@ object codegen {
       (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
     }
 
+  /** Generates the code for comparing two expressions.
+    *
+    * The implementation follows these steps:
+    *
+    * <ol>
+    *
+    * <li>Evaluate the first expression.</li>
+    *
+    * <li>Evaluate the second expression.</li>
+    *
+    * <li>If the comparison is successful, jump to label `y`.</li>
+    *
+    * <li>Store 0 into the register if the comparison fails.</li>
+    *
+    * <li>Jump to the end label.</li>
+    *
+    * <li>At label `y`, store 1 into the register.</li>
+    *
+    * <li>Continue to the end label.</li>
+    *
+    * </ol>
+    *
+    * @param e1
+    *   The first expression to compare.
+    * @param e2
+    *   The second expression to compare.
+    * @param instr
+    *   The instruction to execute if the comparison is successful.
+    * @param instr2
+    *   An optional instruction to execute if the comparison fails.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   private def codegenCompare(
       e1: Expr.Expr,
       e2: Expr.Expr,
@@ -377,6 +549,21 @@ object codegen {
         )
     }
 
+  /** Generates the code for a division or modulus operation.
+    * @param e1
+    *   The first expression.
+    * @param e2
+    *   The second expression.
+    * @param div
+    *   True if the operation is a division, false if it is a modulus.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
   private def codegenDiv(
       e1: Expr.Expr,
       e2: Expr.Expr,
@@ -405,6 +592,12 @@ object codegen {
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.
+  /** Calculates the weight of the given expression.
+    * @param expr
+    *   The expression to calculate the weight for.
+    * @return
+    *   The weight of the expression.
+    */
   private def weight(expr: Expr.Expr): Int = expr match {
     case Expr.IntLiteral(_)       => 1
     case Expr.BoolLiteral(_)      => 1
@@ -447,6 +640,14 @@ object codegen {
       ret
   }
 
+  /** Calculates the weight of a binary expression.
+    * @param e1
+    *   The first expression.
+    * @param e2
+    *   The second expression.
+    * @return
+    *   The weight of the binary expression.
+    */
   private def binaryWeight(e1: Expr.Expr, e2: Expr.Expr): Int =
     val w1 = weight(e1);
     val w2 = weight(e2);
