@@ -8,14 +8,24 @@ sealed trait ASM[T <: Reg[T]] {
 
 /** Represents an operand in an assembly instruction.
   */
-sealed trait Operand[T <: Reg[T]] extends ASM[T]
+sealed trait Operand[T <: Reg[T]] extends ASM[T] {
+  def getSize = Size.QWORD
+}
 
 /** A sealed trait representing a destination operand in the instruction set.
   *
   * @tparam T
   *   the type of register that extends the `Reg` trait.
   */
-sealed trait Dst[T <: Reg[T]] extends Operand[T]
+sealed trait Dst[T <: Reg[T]] extends Operand[T] {
+  /**
+   * Forces the size of the instruction to the specified size.
+   *
+   * @param size The size to force the instruction to.
+   * @return The instruction with the forced size.
+   */
+  def forceSize(size: Size) = this
+}
 
 /** Represents a register in the instruction set.
   *
@@ -25,11 +35,11 @@ sealed trait Dst[T <: Reg[T]] extends Operand[T]
 sealed trait Reg[T <: Reg[T]] extends Dst[T]
 
 /** Represents a generic register.
-  *
-  * @param toAsm
-  *   the assembly representation of the register
   */
-abstract class GenericReg(val toAsm: String) extends Reg[GenericReg]
+abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
+  override def toAsm: String = ""
+  def asEdge: (GenericReg, Size) = (this, size)
+}
 
 /** An abstract class representing a mapped generic register.
   *
@@ -38,47 +48,132 @@ abstract class GenericReg(val toAsm: String) extends Reg[GenericReg]
   * @param realReg
   *   The real register associated with this mapped generic register.
   */
-abstract class MappedGenericReg(val realReg: RealReg)
-    extends GenericReg(realReg.toAsm)
+abstract class MappedGenericReg(size: Size, val realReg: Size => RealReg)
+    extends GenericReg(size) {
+  def reg = realReg(size)
+  override def toAsm: String = reg.toAsm
+}
 
+/** The `GenericReg` object contains various case classes and objects that
+  * represent different types of generic registers. These registers are used in
+  * assembly language programming and are mapped to specific real registers with
+  * different sizes.
+  */
 object GenericReg {
   import RealReg._
+  import Size._
 
-  /** Represents a generic register.
+  /** Represents a generic register with a given identifier.
+    * @param id
+    *   The identifier of the generic register.
     */
-  case class Generic(val id: Int) extends GenericReg("reg")
+  case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
+    override def forceSize(size: Size): Generic = Generic(id, size)
+  }
 
-  /** Represents the rax return register.
+  /** Represents the `rax` return register with a specified size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object Return extends MappedGenericReg(RAX)
+  case class Return(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RAX(_))
 
-  /** Represents the eax return register.
+  /** Represents the `rdx` register used in division operations with a specified
+    * size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object Return32 extends MappedGenericReg(EAX)
+  case class Remainder(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RDX(_))
 
-  /** Represents the rdx register used in division.
+  /** Represents the `rbp` base pointer register with a specified size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object Remainder extends MappedGenericReg(RDX)
+  case class BasePointer(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RBP(_))
 
-  /** Represents the rbp register.
+  /** Represents the `rsp` stack pointer register with a specified size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object BasePointer extends MappedGenericReg(RBP)
+  case class StackPointer(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RSP(_))
 
-  /** Represents the rsp register.
+  /** Represents the `rdi` destination index register with a specified size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object StackPointer extends MappedGenericReg(RSP)
+  case class DestinationIndex(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RDI(_))
 
-  /** Represents the rdi register.
+  /** Represents the `rip` instruction pointer register with a specified size.
+    * @param size
+    *   The size of the register, default is `QWORD`.
     */
-  case object DestinationIndex extends MappedGenericReg(RDI)
+  case class InstructionPointer(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RIP(_))
+}
 
-  /** Represents the rip register.
-    */
-  case object InstructionPointer extends MappedGenericReg(RIP)
+/** Enumeration representing different sizes in the instruction set.
+  *
+  * The sizes are:
+  *   - QWORD: Quad word (64 bits)
+  *   - DWORD: Double word (32 bits)
+  *   - WORD: Word (16 bits)
+  *   - BYTE: Byte (8 bits)
+  */
+enum Size {
 
-  /** Represents the al register.
+  /** Quad word (64 bits)
     */
-  case object AccumulatorLow extends MappedGenericReg(AL)
+  case QWORD
+
+  /** Double word (32 bits)
+    */
+  case DWORD
+
+  /** Word (16 bits)
+    */
+  case WORD
+
+  /** Byte (8 bits)
+    */
+  case BYTE
+}
+
+/** Extension methods for the `Size` enum to provide comparison operators.
+  *
+  * @param size
+  *   the `Size` instance on which the extension methods are invoked.
+  */
+extension (size: Size) {
+
+  /** Checks if the current `Size` instance is greater than the specified
+    * `other` `Size` instance.
+    *
+    * The comparison is based on the ordinal values of the `Size` instances.
+    *
+    * @param other
+    *   the `Size` instance to compare with.
+    * @return
+    *   `true` if the current `Size` instance is greater than the `other` `Size`
+    *   instance, `false` otherwise.
+    */
+  def >(other: Size): Boolean = size.ordinal < other.ordinal
+
+  /** Checks if the current `Size` instance is less than the specified `other`
+    * `Size` instance.
+    *
+    * The comparison is based on the ordinal values of the `Size` instances.
+    *
+    * @param other
+    *   the `Size` instance to compare with.
+    * @return
+    *   `true` if the current `Size` instance is less than the `other` `Size`
+    *   instance, `false` otherwise.
+    */
+  def <(other: Size): Boolean = size.ordinal > other.ordinal
 }
 
 /** Represents a real register.
@@ -86,105 +181,132 @@ object GenericReg {
   * @param toAsm
   *   the assembly representation of the register
   */
-abstract class RealReg(val toAsm: String) extends Reg[RealReg]
+class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
+  override def toAsm: String = regs(size.ordinal)
+  override def forceSize(s: Size): RealReg = RealReg(s, regs*)
+  override def getSize = size
+}
 
 object RealReg {
 
-  /** Represents the base pointer register.
+  /** Represents the base pointer register (RBP).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RBP extends RealReg("rbp")
+  case class RBP(s: Size) extends RealReg(s, "rbp", "ebp", "bp", "bpl")
 
-  /** Represents the stack pointer register.
+  /** Represents the stack pointer register (RSP).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RSP extends RealReg("rsp")
+  case class RSP(s: Size) extends RealReg(s, "rsp", "esp", "sp", "spl")
 
-  /** Represents the source index register.
+  /** Represents the source index register (RSI).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RSI extends RealReg("rsi")
+  case class RSI(s: Size) extends RealReg(s, "rsi", "esi", "si", "sil")
 
-  /** Represents the source index register (32-bit).
+  /** Represents the destination index register (RDI).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object ESI extends RealReg("esi")
+  case class RDI(s: Size) extends RealReg(s, "rdi", "edi", "di", "dil")
 
-  /** Represents the destination index register.
+  /** Represents the instruction pointer register (RIP).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RDI extends RealReg("rdi")
+  case class RIP(s: Size) extends RealReg(s, "rip", "eip", "ip", "ipl")
 
-  /** Represents the destination index register (32-bit).
+  /** Represents the data register (RDX).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object EDI extends RealReg("edi")
+  case class RDX(s: Size) extends RealReg(s, "rdx", "edx", "dx", "dl")
 
-  /** Represents the instruction pointer register.
+  /** Represents the accumulator register (RAX).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RIP extends RealReg("rip")
+  case class RAX(s: Size) extends RealReg(s, "rax", "eax", "ax", "al")
 
-  /** Represents the data register.
+  /** Represents the base register (RBX).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RDX extends RealReg("rdx")
+  case class RBX(s: Size) extends RealReg(s, "rbx", "ebx", "bx", "bl")
 
-  /** Represents the accumulator register.
+  /** Represents the count register (RCX).
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object RAX extends RealReg("rax")
-
-  /** Represents the accumulator register (32-bit).
-    */
-  case object EAX extends RealReg("eax")
-
-  /** Represents the accumulator register (16-bit).
-    */
-  case object AX extends RealReg("ax")
-
-  /** Represents the destination index register (8-bit).
-    */
-  case object DIL extends RealReg("dil")
-
-  /** Represents the source index register (8-bit).
-    */
-  case object SIL extends RealReg("sil")
-
-  /** Represents the accumulator register (8-bit).
-    */
-  case object AL extends RealReg("al")
-
-  /** Represents the RBX register in the x86-64 architecture.
-    */
-  case object RBX extends RealReg("rbx")
-
-  /** Represents the RCX register in the x86-64 architecture.
-    */
-  case object RCX extends RealReg("rcx")
+  case class RCX(s: Size) extends RealReg(s, "rcx", "ecx", "cx", "cl")
 
   /** Represents the R8 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R8 extends RealReg("r8")
+  case class R8(s: Size) extends RealReg(s, "r8", "r8d", "r8w", "r8b")
 
   /** Represents the R9 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R9 extends RealReg("r9")
+  case class R9(s: Size) extends RealReg(s, "r9", "r9d", "r9w", "r9b")
 
   /** Represents the R10 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R10 extends RealReg("r10")
+  case class R10(s: Size) extends RealReg(s, "r10", "r10d", "r10w", "r10b")
 
   /** Represents the R11 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R11 extends RealReg("r11")
+  case class R11(s: Size) extends RealReg(s, "r11", "r11d", "r11w", "r11b")
 
   /** Represents the R12 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R12 extends RealReg("r12")
+  case class R12(s: Size) extends RealReg(s, "r12", "r12d", "r12w", "r12b")
 
   /** Represents the R13 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R13 extends RealReg("r13")
+  case class R13(s: Size) extends RealReg(s, "r13", "r13d", "r13w", "r13b")
 
   /** Represents the R14 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R14 extends RealReg("r14")
+  case class R14(s: Size) extends RealReg(s, "r14", "r14d", "r14w", "r14b")
 
   /** Represents the R15 register in the x86-64 architecture.
+    *
+    * @param s
+    *   The size of the register.
     */
-  case object R15 extends RealReg("r15")
+  case class R15(s: Size) extends RealReg(s, "r15", "r15d", "r15w", "r15b")
 }
 
 /** Represents a memory operand in an assembly instruction.
@@ -476,7 +598,8 @@ object Instr {
     *   The source operand.
     */
   case class Mov[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"mov ${dest.toAsm}, ${src.toAsm}"
+    def instr = if (dest.getSize > src.getSize) "movzx" else "mov"
+    override def asAsm: String = s"$instr ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -804,7 +927,7 @@ object Instr {
       case Left(f)  => s"call $f"
       case Right(l) => s"call ${l.name}"
     }
-    override val dsts = Seq(GenericReg.Return.asInstanceOf[Dst[T]])
+    override val dsts = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]])
   }
 
   /** The `Call` object provides factory methods to create instances of the
@@ -828,7 +951,9 @@ object Instr {
     */
   case class Ret[T <: Reg[T]]() extends Instr[T] {
     override def asAsm: String = "ret\n"
-    override val srcs = Seq(GenericReg.Return.asInstanceOf[Operand[T]])
+    override val srcs = Seq(
+      GenericReg.Return(Size.QWORD).asInstanceOf[Operand[T]]
+    )
   }
 
   // System & Misc

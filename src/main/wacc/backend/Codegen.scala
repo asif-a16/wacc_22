@@ -6,6 +6,7 @@ import wacc.frontend.ast.Expr
 import wacc.backend.Instr._
 import wacc.backend.Operand._
 import wacc.backend.GenericReg._
+import wacc.backend.Size._
 import wacc.frontend.ast.SymbolTabled
 import wacc.frontend.ast.Func
 import wacc.backend.RegisterAllocator.allocateRegisters
@@ -95,7 +96,7 @@ object codegen {
   )(using CodegenCtx): Seq[Instr[GenericReg]] = {
     val (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table, rids)
     List(Label(func.ident.ident)) ++ stmts ++ (reg match {
-      case Some(r) => List(Mov(Return, r), Ret())
+      case Some(r) => List(Mov(Return(), r), Ret())
       case None    => List(Ret())
     })
   }
@@ -168,14 +169,14 @@ object codegen {
         val (instrs, reg) = r.t match {
           case Type.TInt(_) =>
             ctx.setReadi()
-            (Call[GenericReg]("_readi"), Return32)
+            (Call[GenericReg]("_readi"), Return(DWORD))
           case Type.TChar(_) =>
             ctx.setReadc();
-            (Call[GenericReg]("_readc"), AccumulatorLow)
+            (Call[GenericReg]("_readc"), Return(BYTE))
           case _ => throw new Exception("Invalid read type")
         }
         val save = r.l match {
-          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return)
+          case Expr.Identifier(ident) => Mov(ctx.varLocations(ident), Return())
           case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
@@ -247,7 +248,7 @@ object codegen {
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ zinstrs, zrid)
 
-      case Nil => (List(Mov(Return, Imm(0))), None)
+      case Nil => (List(Mov(Return(), Imm(0))), None)
     }
 
   /** Generates the code for the given print statement.
@@ -298,7 +299,7 @@ object codegen {
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     val (instrs, reg) = codegenExpr(e, rids)
-    instrs :+ codegenLoadToReg(DestinationIndex, reg) :+ Call(builtin)
+    instrs :+ codegenLoadToReg(DestinationIndex(DWORD), reg) :+ Call(builtin)
 
   /** Generates the code to load a value into a register.
     * @param dst
@@ -345,7 +346,7 @@ object codegen {
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
       case Expr.StrLiteral(s) =>
         val label = ctx.addStringToPool(s)
-        (Nil, MemoryBase(InstructionPointer, label))
+        (Nil, MemoryBase(InstructionPointer(), label))
 
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
@@ -390,7 +391,7 @@ object codegen {
           val (instr, dst) = codegenExpr(e, rids)
           instrs = instrs ++ instr :+ Push(dst)
         }
-        (instrs :+ Call(ident.ident), Return)
+        (instrs :+ Call(ident.ident), Return())
     }
 
   /** Generates the code for a literal value.
@@ -503,9 +504,9 @@ object codegen {
       if (all) Jne(label) else Je(label),
       Cmp(op2, Imm(1)),
       label,
-      Sete(op1)
+      Sete(op1.forceSize(BYTE))
     )
-    (instrs1 ++ instrs2 ++ is, op1)
+    (instrs1 ++ instrs2 ++ is, op1.forceSize(BYTE))
   }
 
   /** Generates the code for comparing two expressions.
@@ -622,14 +623,14 @@ object codegen {
     val reg = Generic(rids.head)
     (
       i1 ++ i2 ++ List(
-        Push(Return),
-        Push(Remainder),
-        Mov(Return, d1),
-        Mov(Remainder, MemoryBase(d1.asInstanceOf[Reg[GenericReg]], Imm(4))),
+        Push(Return()),
+        Push(Remainder()),
+        Mov(Return(), d1),
+        Mov(Remainder(), MemoryBase(d1.asInstanceOf[Reg[GenericReg]], Imm(4))),
         Div(d2),
-        Mov(reg, if (div) Return else Remainder),
-        Pop(Remainder),
-        Pop(Return)
+        Mov(reg, if (div) Return() else Remainder()),
+        Pop(Remainder()),
+        Pop(Return())
       ),
       reg
     )
