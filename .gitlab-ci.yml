@@ -27,5 +27,8 @@ test:
   script:
     - scala test . --server=false --require-tests --test-only *$TEST*
   needs:
-    - compile
-    - normalise
+    needs:
+      - job: compile
+        artiefacts: true # Why recompile? :)
+      - job: normalise
+        artifacts: true
