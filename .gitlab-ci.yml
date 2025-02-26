@@ -29,3 +29,6 @@ test:
   dependencies:
     - compile
     - normalise
+  needs:
+    - compile
+    - normalise
