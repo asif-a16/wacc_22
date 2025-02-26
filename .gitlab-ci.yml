@@ -9,6 +9,11 @@ compile:
   stage: compile
   script:
     - scala compile . --server=false
+
+normalise:
+  stage: test
+  script:
+    - ./scripts/normalise_test_line_endings.sh
   
 test:
   stage: test
@@ -20,7 +25,7 @@ test:
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
-    - ./scripts/normalise_test_line_endings.sh
     - scala test . --server=false --require-tests --test-only *$TEST*
   needs:
     - compile
+    - normalise
