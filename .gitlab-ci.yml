@@ -26,9 +26,6 @@ test:
       - TEST: SemanticError
   script:
     - scala test . --server=false --require-tests --test-only *$TEST*
-  needs:
-    needs:
-      - job: compile
-        artiefacts: true # Why recompile? :)
-      - job: normalise
-        artifacts: true
+  dependencies:
+    - compile
+    - normalise
