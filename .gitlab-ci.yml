@@ -23,6 +23,7 @@ compile:
       - $CLASS_PATH
       - "test_golden/*"
       - "test_integration/*"
+  resource_group: build
   
 frontend:
   stage: test
@@ -36,10 +37,8 @@ frontend:
     - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
   dependencies:
     - compile
-    - normalise
   needs:
     - compile
-    - normalise
 
 backend:
   stage: test
@@ -51,7 +50,5 @@ backend:
     - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH 
   dependencies:
     - compile
-    - normalise
   needs:
     - compile
-    - normalise
