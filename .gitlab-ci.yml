@@ -19,7 +19,7 @@ normalise:
       - "test_golden/*"
       - "test_integration/*"
   
-test:
+frontend:
   stage: test
   parallel:
     matrix:
@@ -29,7 +29,21 @@ test:
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
-    - (cd test_integration && git ls-files --eol) && scala test . --server=false --require-tests --test-only *$TEST*
+    - scala test . --server=false --require-tests --test-only *$TEST*
+  dependencies:
+    - compile
+    - normalise
+  needs:
+    - compile
+    - normalise
+
+backend:
+  stage: test
+  parallel:
+    matrix:
+      - TEST: Expr*Codegen
+  script:
+    - scala test . --server=false --require-tests --test-only *$TEST*
   dependencies:
     - compile
     - normalise
