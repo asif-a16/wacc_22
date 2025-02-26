@@ -14,6 +14,9 @@ normalise:
   stage: test
   script:
     - ./scripts/normalise_test_line_endings.sh
+  artifacts:
+    paths:
+      - "test_golden/*"
   
 test:
   stage: test
