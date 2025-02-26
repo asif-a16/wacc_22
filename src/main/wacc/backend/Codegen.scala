@@ -15,6 +15,11 @@ import wacc.frontend.ast.SymbolTable
 
 import scala.math.max
 import wacc.backend.RealReg.RAX
+import wacc.frontend.ast.Type.TArray
+import wacc.frontend.ast.Type.TBool
+import wacc.frontend.ast.Type.TChar
+import wacc.frontend.ast.Type.TInt
+import wacc.frontend.ast.Type.TUnknown
 
 object codegen {
 
@@ -184,6 +189,19 @@ object codegen {
       case Stmt.Skip :: stmts => codegenStmts(stmts, st, rids)
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
+        // TODO: eliminate magic numbers
+        ctx.arrayElemSize = t match {
+          case TArray(t2) => t2 match {
+            case TInt(_) => 4
+            case TBool(_) => 1
+            case TChar(_) => 1
+            case TString(_) => 8 // treating strings like a list 
+            case TArray(_) => 8
+            case TPair(_) => 8
+            case _ => ???
+          }
+          case _ => 0
+        }
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = Mov(loc, reg)
@@ -406,21 +424,7 @@ object codegen {
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
       
-      case Expr.ArrayElem(i, es) =>
-        // TODO: could Identifier potentially repeat? or is it checked in semantic check
-        val loc = Generic(rids.head)
-        ctx.arrSize += (i -> es.size)
-        var instrs: Seq[Instr[GenericReg]] = Seq(
-          Mov(DestinationIndex(), Imm(es.size * ctx.arrElemSize)),
-          Call("_malloc"),
-          Mov(loc, Return())
-        )
-        ctx.arrLocations += (i -> loc)
-        for ((e, index) <- es.zipWithIndex) {
-          val (instr, reg) = codegenExpr(e, rids.tail)
-          instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(i * ctx.arrElemSize)), reg)
-        }
-        (instrs, loc)
+      case Expr.ArrayElem(i, es) => ???
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
@@ -449,7 +453,7 @@ object codegen {
 
       case Expr.Fst(e)          => ???
       case Expr.Snd(e)          => ???
-      case Expr.ArrayLiter(es)  => ???
+      case Expr.ArrayLiter(es)  => codegenArrayLiter(es)
       case Expr.NewPair(e1, e2) => ???
 
       // NOTE: result is pushed immediately
@@ -704,6 +708,32 @@ object codegen {
       ),
       reg
     )
+  }
+
+    /** Generates the code for declaring an arrayLiter.
+    * @param es
+    *   List of array elements.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenArrayLiter(
+    es: List[Expr]
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    // TODO: could Identifier potentially repeat? or is it checked in semantic check
+    val loc = Generic(rids.head)
+    ctx.arrElemSizeMap += (i -> ctx.arrElemSize)
+    var instrs: Seq[Instr[GenericReg]] = Seq(
+      Mov(DestinationIndex(), Imm(es.size * ctx.arrElemSizeMap(i))),
+      Call("_malloc"),
+      Mov(loc, Return())
+    )
+    ctx.arrLocations += (i -> loc)
+    for ((e, index) <- es.zipWithIndex) {
+      val (instr, reg) = codegenExpr(e, rids.tail)
+      instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(i * ctx.arrElemSizeMap(i))), reg)
+    }
+    (instrs :+ Mov(), loc)
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions

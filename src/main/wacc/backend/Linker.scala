@@ -27,10 +27,9 @@ class CodegenCtx() {
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
 
-  
-  var arrSize: mutable.Map[Ident, Int] = mutable.Map()
   var arrLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   // stores the size of an element of an array
+  var arrElemSizeMap: mutable.Map[Ident, Int] = mutable.Map()
   var arrElemSize: Int = 0
 
   /** Retrieves a set of all the generic registers used in the variable
