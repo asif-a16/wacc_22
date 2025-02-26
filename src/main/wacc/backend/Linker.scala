@@ -1,0 +1,476 @@
+package wacc.backend
+
+import wacc.backend.Directive._
+import wacc.backend.Instr._
+import wacc.backend.RealReg._
+import wacc.backend.Operand._
+import wacc.backend.Size._
+
+import scala.collection.mutable
+import wacc.frontend.ast.Ident
+
+/** Context for code generation, maintaining state such as label counts and
+  * required functions.
+  */
+class CodegenCtx() {
+  private var labelCount = 0
+
+  /** Generates a new unique label.
+    * @return
+    *   A new label with a unique identifier.
+    */
+  def generateLabel(): Label[GenericReg] = {
+    val label = Label[GenericReg](s".L$labelCount")
+    labelCount += 1
+    label
+  }
+
+  var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
+
+  /** Retrieves a set of all the generic registers used in the variable
+    * locations.
+    *
+    * @return
+    *   A set of GenericReg instances representing the used registers.
+    */
+  def getUsedRegs: Seq[GenericReg] = {
+    varLocations.values.flatMap {
+      case x: GenericReg => Some(x)
+      case _             => None
+    }.toSeq
+  }
+
+  private var mustPrinti = false
+  private var mustPrintb = false
+  private var mustPrintc = false
+  private var mustPrints = false
+  private var mustPrintln = false
+  private var mustReadi = false
+  private var mustReadc = false
+
+  private var mustMalloc = false
+  private var mustErrOverflow = false
+  private var mustExit = false
+
+  /** Sets the flag indicating that the print integer function is required.
+    */
+  def setPrinti(): Unit = mustPrinti = true
+
+  /** Sets the flag indicating that the print string function is required.
+    */
+  def setPrints(): Unit = mustPrints = true
+
+  /** Sets the flag indicating that the print boolean function is required.
+    */
+  def setPrintb(): Unit = mustPrintb = true
+
+  /** Sets the flag indicating that the print character function is required.
+    */
+  def setPrintc(): Unit = mustPrintc = true
+
+  /** Sets the flag indicating that the print line function is required.
+    */
+  def setPrintln(): Unit = mustPrintln = true
+
+  /** Sets the flag indicating that the read integer function is required.
+    */
+  def setReadi(): Unit = mustReadi = true
+
+  /** Sets the flag indicating that the read character function is required.
+    */
+  def setReadc(): Unit = mustReadc = true
+
+  /** Sets the flag indicating that the malloc function is required.
+    */
+  def setMalloc(): Unit = mustMalloc = true
+
+  /** Sets the flag indicating that the error overflow function is required.
+    */
+  def setErrOverflow(): Unit = mustErrOverflow = true
+
+  /** Sets the flag indicating that the exit function is required.
+    */
+  def setExit(): Unit = mustExit = true
+
+  /** Checks if the print integer function is required.
+    * @return
+    *   True if the print integer function is required, false otherwise.
+    */
+  def getPrinti(): Boolean = mustPrinti
+
+  /** Checks if the print string function is required.
+    * @return
+    *   True if the print string function is required, false otherwise.
+    */
+  def getPrints(): Boolean = mustPrints
+
+  /** Checks if the print boolean function is required.
+    * @return
+    *   True if the print boolean function is required, false otherwise.
+    */
+  def getPrintb(): Boolean = mustPrintb
+
+  /** Checks if the print character function is required.
+    * @return
+    *   True if the print character function is required, false otherwise.
+    */
+  def getPrintc(): Boolean = mustPrintc
+
+  /** Checks if the print line function is required.
+    * @return
+    *   True if the print line function is required, false otherwise.
+    */
+  def getPrintln(): Boolean = mustPrintln
+
+  /** Checks if the read integer function is required.
+    * @return
+    *   True if the read integer function is required, false otherwise.
+    */
+  def getReadi(): Boolean = mustReadi
+
+  /** Checks if the read character function is required.
+    * @return
+    *   True if the read character function is required, false otherwise.
+    */
+  def getReadc(): Boolean = mustReadc
+
+  /** Checks if the malloc function is required.
+    * @return
+    *   True if the malloc function is required, false otherwise.
+    */
+  def getMalloc(): Boolean = mustMalloc
+
+  /** Checks if the error overflow function is required.
+    * @return
+    *   True if the error overflow function is required, false otherwise.
+    */
+  def getErrOverflow(): Boolean = mustErrOverflow
+
+  /** Checks if the exit function is required.
+    * @return
+    *   True if the exit function is required, false otherwise.
+    */
+  def getExit(): Boolean = mustExit
+
+  private var stringPool = Map[String, Label[GenericReg]]()
+
+  /** Adds a string to the string pool if it is not already present.
+    * @param str
+    *   The string to add.
+    * @return
+    *   The label associated with the string.
+    */
+  def addStringToPool(str: String): Label[GenericReg] = {
+    if (!stringPool.contains(str)) {
+      val label = generateLabel()
+      stringPool += (str -> label)
+    }
+    stringPool(str)
+  }
+
+  /** Generates the string pool as a sequence of instructions.
+    * @return
+    *   A sequence of instructions representing the string pool.
+    */
+  def generateStringPool(): Seq[Instr[RealReg]] =
+    stringPool.flatMap { case (str, label) =>
+      Seq(
+        IntDir[RealReg](str.size),
+        label.asInstanceOf[Label[RealReg]],
+        Asciz[RealReg](str)
+      )
+    }.toSeq
+}
+
+/** Object containing methods to generate the preamble and epilogue of the
+  * assembly code.
+  */
+object Linker {
+
+  /** Generates the preamble of the assembly code.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the preamble.
+    */
+  def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] =
+    Seq(
+      IntelSyntax[RealReg]("noprefix"),
+      Global[RealReg]("main"),
+      Section[RealReg](".rodata")
+    ) ++
+      ctx.generateStringPool() ++
+      Seq(Text(), Label("main"))
+
+  /** Generates the epilogue of the assembly code.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A sequence of instructions representing the epilogue.
+    */
+  def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
+    var instrs = Seq.empty[Instr[RealReg]]
+    if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
+    if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
+    if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
+    if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
+    if (ctx.getReadi()) instrs = instrs ++ generateReadi()
+    if (ctx.getReadc()) instrs = instrs ++ generateReadc()
+    if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
+    if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
+    if (ctx.getExit()) instrs = instrs ++ generateExit()
+    instrs
+  }
+
+  /** Generates the print integer function.
+    * @return
+    *   A sequence of instructions for the print integer function.
+    */
+  def generatePrinti(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._printi_str0"),
+    Asciz("%d"),
+    Text(),
+    Label("_printi"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Mov(RSI(DWORD), RDI(DWORD)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printi_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the print character function.
+    * @return
+    *   A sequence of instructions for the print character function.
+    */
+  def generatePrintc(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._printc_str0"),
+    Asciz("%c"),
+    Text(),
+    Label("_printc"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Mov(RSI(BYTE), RDI(BYTE)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printc_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the print boolean function.
+    * @return
+    *   A sequence of instructions for the print boolean function.
+    */
+  def generatePrintb(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(5),
+    Label(".L._printb_str0"),
+    Asciz("false"),
+    IntDir(4),
+    Label(".L._printb_str1"),
+    Asciz("true"),
+    IntDir(4),
+    Label(".L._printb_str2"),
+    Asciz("%.*s"),
+    Text(),
+    Label("_printb"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Cmp(RDI(BYTE), Imm(0)),
+    Jne(Label(".L._printb0")),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str0"))),
+    Jmp(Label(".L._printb1")),
+    Label(".L._printb0"),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str1"))),
+    Label(".L._printb1"),
+    Mov(RSI(DWORD), MType(MemoryBase(RDX(QWORD), Imm(-4)))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str2"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the print string function.
+    * @return
+    *   A sequence of instructions for the print string function.
+    */
+  def generatePrints(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(4),
+    Label(".L._prints_str0"),
+    Asciz("%.*s"),
+    Text(),
+    Label("_prints"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Mov(RDX(QWORD), RDI(QWORD)),
+    Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._prints_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the print line function.
+    * @return
+    *   A sequence of instructions for the print line function.
+    */
+  def generatePrintln(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    Label(".L._println_str0"),
+    Asciz(""),
+    Text(),
+    Label("_println"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._println_str0"))),
+    Call("puts@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the read integer function.
+    * @return
+    *   A sequence of instructions for the read integer function.
+    */
+  def generateReadi(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._readi_str0"),
+    Asciz("%d"),
+    Text(),
+    Label("_readi"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Sub(RSP(QWORD), Imm(16)),
+    Mov(MType(MemoryBase(RSP(QWORD))), RDI(DWORD)),
+    Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readi_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("scanf@plt"),
+    Mov(RAX(DWORD), MType(MemoryBase(RSP(QWORD)))),
+    Add(RSP(QWORD), Imm(16)),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the read character function.
+    * @return
+    *   A sequence of instructions for the read character function.
+    */
+  def generateReadc(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(3),
+    Label(".L._readc_str0"),
+    Asciz(" %c"),
+    Text(),
+    Label("_readc"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Sub(RSP(QWORD), Imm(16)),
+    Mov(MType(MemoryBase(RSP(QWORD))), RDI(BYTE)),
+    Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readc_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("scanf@plt"),
+    Mov(RAX(BYTE), MType(MemoryBase(RSP(QWORD)))),
+    Add(RSP(QWORD), Imm(16)),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the malloc function.
+    * @return
+    *   A sequence of instructions for the malloc function.
+    */
+  def generateMalloc(): Seq[Instr[RealReg]] = Seq(
+    Label("_malloc"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Call("malloc@plt"),
+    Cmp(RAX(QWORD), Imm(0)),
+    Je(Label("_errOutOfMemory")),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret(),
+    Section(".rodata"),
+    IntDir(27),
+    Label(".L._errOutOfMemory_str0"),
+    Asciz("fatal error: out of memory\\n"),
+    Text(),
+    Label("_errOutOfMemory"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfMemory_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
+  )
+
+  /** Generates the error overflow function.
+    * @return
+    *   A sequence of instructions for the error overflow function.
+    */
+  def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(52),
+    Label(".L._errOverflow_str0"),
+    Asciz("fatal error: integer overflow or underflow occured\\n"),
+    Text(),
+    Label("_errOverflow"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOverflow_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
+  )
+
+  /** Generates the exit function.
+    * @return
+    *   A sequence of instructions for the exit function.
+    */
+  def generateExit(): Seq[Instr[RealReg]] = Seq(
+    Label("_exit"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Call("exit@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+}

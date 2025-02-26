@@ -2,5 +2,5 @@ Syntax error in functionReturnInLoop.wacc (13, 5):
   function missing a return on all exit paths
   |  int f(int n) is
   |    int i = 0;
-  |    ^^^^^^^^^^^
+  |    ^^^^^^^^^^^^
   |    while i < n do

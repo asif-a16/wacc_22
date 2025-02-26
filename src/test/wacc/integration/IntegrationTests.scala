@@ -1,11 +1,9 @@
 package test.wacc.integration
 
-import org.scalatest.matchers.should.Matchers
-import org.scalatest.flatspec.AnyFlatSpec
-
 import test.wacc.TestParser
 
 import parsley.{Success, Failure}
+import test.wacc.util.IgnorerFlatSpec
 
 /** Integration tests for syntax analysis.
   */
@@ -24,18 +22,21 @@ class CodegenIntegrationTests extends IntegrationTests("codegen")
   *   The name of the test suite.
   */
 abstract class IntegrationTests(private val name: String)
-    extends AnyFlatSpec
-    with Matchers {
+    extends IgnorerFlatSpec {
 
-  TestParser.foreach(name) { (scope, test) =>
-    it should s"${scope.should} for ${test}" in {
-      (wacc.compile(s"test_integration/$test") match {
-        case Success(x) => 0
-        case Failure(x) =>
-          if (scope.expected == 0)
-            println(x.map(_.asStr).mkString("\n\n"))
-          x(0).code
-      }) shouldEqual scope.expected
-    }
+  TestParser.foreach(name) { (scope, test, ignored) =>
+    itOrIgnore(
+      ignored,
+      s"${scope.should} for ${test}", {
+        assume(!ignored, "Test is ignored")
+        (wacc.compile(s"test_integration/$test") match {
+          case Success(x) => 0
+          case Failure(x) =>
+            if (scope.expected == 0)
+              println(x.map(_.asStr).mkString("\n\n"))
+            x(0).code
+        }) shouldEqual scope.expected
+      }
+    )
   }
 }

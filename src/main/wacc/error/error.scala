@@ -189,7 +189,7 @@ object error {
         extends SemanticError("Illegal return", src, pos, error)
   }
 
-  implicit val errorBuilder: ErrorBuilder[List[WaccError.SyntaxError]] =
+  given ErrorBuilder[List[WaccError.SyntaxError]] =
     SyntaxErrorBuilder()
 
   /*  Common error builders for Type errors. */
@@ -210,13 +210,13 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def basic(pos: (Int, Int), ex: String, un: String)(implicit
+    def basic(pos: (Int, Int), ex: String, un: String)(using
         ctx: ErrorContext
     ) = b.vanilla(
       Some(s"unexpected $un"),
       Some(s"expected $ex"),
       Seq()
-    )(pos)
+    )(using pos)
 
     /** Creates a basic type error, with a position, expected and unexpected
       * value.
@@ -231,10 +231,10 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def basic(pos: (Int, Int), ex: Type, un: Type)(implicit
+    def basic(pos: (Int, Int), ex: Type, un: Type)(using
         ctx: ErrorContext
     ): List[WaccError.TypeError] =
-      basic(pos, ex.prettyPrint(0), un.prettyPrint(0))
+      basic(pos, ex.prettyPrint(using 0), un.prettyPrint(using 0))
 
     /** Creates a basic type error, with a position, expected and unexpected
       * value.
@@ -249,9 +249,9 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def basic(pos: (Int, Int), ex: Type, un: String)(implicit
+    def basic(pos: (Int, Int), ex: Type, un: String)(using
         ctx: ErrorContext
-    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(0), un)
+    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(using 0), un)
 
     /** Creates a basic type error, with a position, expected and unexpected
       * value.
@@ -266,9 +266,9 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def basic(pos: (Int, Int), ex: String, un: Type)(implicit
+    def basic(pos: (Int, Int), ex: String, un: Type)(using
         ctx: ErrorContext
-    ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(0))
+    ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(using 0))
 
     /** Creates a special type error, only using a position, and a sequence of
       * strings describing the reasons for the error.
@@ -281,8 +281,8 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def special(pos: (Int, Int), reasons: String*)(implicit ctx: ErrorContext) =
-      b.vanilla(None, None, reasons)(pos)
+    def special(pos: (Int, Int), reasons: String*)(using ctx: ErrorContext) =
+      b.vanilla(None, None, reasons)(using pos)
 
     /** Creates a special type error, only using a position, an expected type,
       * and a sequence of strings describing the reasons for the error.
@@ -297,10 +297,10 @@ object error {
       * @return
       *   A list of type errors.
       */
-    def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(implicit
+    def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(using
         ctx: ErrorContext
     ) =
-      b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(pos)
+      b.vanilla(None, Some(s"expected ${ex.prettyPrint(using 0)}"), reasons)(using pos)
   }
 
   /*  Common error builders for Scope errors. */
@@ -317,13 +317,13 @@ object error {
       * @return
       *   A list of scope errors.
       */
-    def basic(pos: (Int, Int), ident: String)(implicit
+    def basic(pos: (Int, Int), ident: String)(using
         ctx: ErrorContext
     ) = b.vanilla(
       None,
       None,
       Seq(s"variable $ident has not been declared in this scope")
-    )(pos)
+    )(using pos)
 
     /** Creates a basic scope error, with a position and an identifier inferred
       * from the Ident object.
@@ -334,9 +334,9 @@ object error {
       * @return
       *   A list of scope errors.
       */
-    def basic(ident: Ident)(implicit
+    def basic(ident: Ident)(using
         ctx: ErrorContext
-    ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(0))
+    ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(using 0))
 
     /** Creates a function scope error, with a position and an identifier.
       * @param pos
@@ -348,13 +348,13 @@ object error {
       * @return
       *   A list of scope errors.
       */
-    def func(pos: (Int, Int), ident: String)(implicit
+    def func(pos: (Int, Int), ident: String)(using
         ctx: ErrorContext
     ) = b.vanilla(
       None,
       None,
       Seq(s"function $ident has not been declared in this scope")
-    )(pos)
+    )(using pos)
 
     /** Creates a function scope error, with a position and an identifier
       * inferred from the Ident object.
@@ -365,9 +365,9 @@ object error {
       * @return
       *   A list of scope errors.
       */
-    def func(ident: Ident)(implicit
+    def func(ident: Ident)(using
         ctx: ErrorContext
-    ): List[WaccError.ScopeError] = func(ident.pos, ident.prettyPrint(0))
+    ): List[WaccError.ScopeError] = func(ident.pos, ident.prettyPrint(using 0))
 
     /** Creates an advanced scope error, providing a list of in-scope variables.
       * @param ident
@@ -379,12 +379,12 @@ object error {
       * @return
       *   A list of scope errors.
       */
-    def advanced(ident: Ident, table: SymbolTable)(implicit ctx: ErrorContext) =
+    def advanced(ident: Ident, table: SymbolTable)(using ctx: ErrorContext) =
       b.vanilla(
         None,
         None,
         Seq(
-          s"variable ${ident.prettyPrint(0)} has not been declared in this scope"
+          s"variable ${ident.prettyPrint(using 0)} has not been declared in this scope"
         ) ++
           (if (table._1.size > 0) Seq("relevant in-scope variables include:")
            else Seq()) ++
@@ -392,11 +392,11 @@ object error {
             case (i, s)
                 // We implement a lexicographical ordering of the positions of the identifiers
                 if (i.pos._1 < ident.pos._1 || (i.pos._1 == ident.pos._2 && i.pos._2 < ident.pos._2)) =>
-              s"\t${s.ty.prettyPrint(0)} ${i
-                  .prettyPrint(0)} (declared on line ${i.pos._1})"
+              s"\t${s.ty.prettyPrint(using 0)} ${i
+                  .prettyPrint(using 0)} (declared on line ${i.pos._1})"
             case _ => ""
           }).filter(!_.isEmpty).toSeq
-      )(ident.pos)
+      )(using ident.pos)
   }
 
   /*  Common error builders for Redefinition errors. */
@@ -416,17 +416,17 @@ object error {
       * @return
       *   A list of redefinition errors.
       */
-    def basic(x: Ident, old: Ident, scoped: Boolean)(implicit
+    def basic(x: Ident, old: Ident, scoped: Boolean)(using
         ctx: ErrorContext
     ): List[WaccError.RedefinitionError] = b.vanilla(
       None,
       None,
       Seq(
-        s"illegal redefinition of variable ${x.prettyPrint(0)}",
+        s"illegal redefinition of variable ${x.prettyPrint(using 0)}",
         "previously declared " + (if scoped then "(in this scope) "
                                   else "") + s"on line ${old.pos._1}"
       )
-    )(x.pos)
+    )(using x.pos)
   }
 
   /*  Common error builders for FunctionCall errors. */
@@ -449,17 +449,17 @@ object error {
       * @return
       *   A list of function call errors.
       */
-    def argCount(pos: Pos, name: Ident, got: Int, want: Int)(implicit
+    def argCount(pos: Pos, name: Ident, got: Int, want: Int)(using
         ctx: ErrorContext
     ): List[WaccError.FunctionCallError] = b.vanilla(
       None,
       None,
       Seq(
-        s"wrong number of arguments provided to function ${name.prettyPrint(0)}",
+        s"wrong number of arguments provided to function ${name.prettyPrint(using 0)}",
         s"unexpected $got arguments",
         s"expected $want arguments"
       )
-    )(pos)
+    )(using pos)
   }
 
   /*  Common error builders for IllegalReturn errors. */
@@ -475,10 +475,10 @@ object error {
       * @return
       *   A list of illegal return errors.
       */
-    def basic(pos: Pos)(implicit ctx: ErrorContext) = b.vanilla(
+    def basic(pos: Pos)(using ctx: ErrorContext) = b.vanilla(
       None,
       None,
       Seq("return outside of function is not allowed")
-    )(pos)
+    )(using pos)
   }
 }

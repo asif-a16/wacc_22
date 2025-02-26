@@ -24,6 +24,7 @@ frontend:
   parallel:
     matrix:
       - TEST: Expr*Codegen
+      # - TEST: CodegenIntegration
       - TEST: SyntaxIntegration
       - TEST: SemanticIntegration
       - TEST: SyntaxError

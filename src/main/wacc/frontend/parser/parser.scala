@@ -1,5 +1,6 @@
 package wacc.frontend.parser
 
+import scala.language.implicitConversions
 import java.io.File
 
 import parsley.quick.{atomic, many, some, eof, sepBy, notFollowedBy}

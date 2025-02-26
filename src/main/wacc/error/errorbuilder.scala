@@ -76,7 +76,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
       unexpected: Option[String],
       expected: Option[String],
       reasons: Seq[String]
-  )(implicit pos: (Int, Int), ctx: ErrorContext): List[T] = {
+  )(using pos: (Int, Int), ctx: ErrorContext): List[T] = {
     build(
       pos,
       ctx.source,
@@ -95,7 +95,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
     * @return
     *   The line information.
     */
-  def createLineInfo(implicit pos: (Int, Int), ctx: ErrorContext): LineInfo =
+  def createLineInfo(using pos: (Int, Int), ctx: ErrorContext): LineInfo =
     pos match {
       case (0, 0) => throw Exception("missing position information")
       case (line, col) =>
