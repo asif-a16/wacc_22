@@ -14,12 +14,7 @@ import wacc.frontend.ast.Type
 import wacc.frontend.ast.SymbolTable
 
 import scala.math.max
-import wacc.backend.RealReg.RAX
-import wacc.frontend.ast.Type.TArray
-import wacc.frontend.ast.Type.TBool
-import wacc.frontend.ast.Type.TChar
-import wacc.frontend.ast.Type.TInt
-import wacc.frontend.ast.Type.TUnknown
+import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Ident
 
 object codegen {
@@ -198,12 +193,12 @@ object codegen {
             case TChar(_) => 1
             case TString(_) => 8 // treating strings like a list 
             case TArray(_) => 8
-            case TPair(_) => 8
+            case TPair(_,_) => 8
             case _ => ???
           }
           case _ => 0
         }
-        ctx.arrElemSizes += (ident -> ctx.arrayElemSize)
+        ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = Mov(loc, reg)
@@ -722,7 +717,7 @@ object codegen {
     *   register.
     */
   private def codegenArrayLiter(
-    es: List[Expr],
+    es: List[Expr.Expr],
     rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
@@ -737,7 +732,7 @@ object codegen {
       val (instr, reg) = codegenExpr(e, rids.tail)
       instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
     }
-    (instrs :+ Mov(), loc)
+    (instrs, loc)
   }
 
   /** Generates the code for declaring an arrayLiter.
@@ -755,7 +750,7 @@ object codegen {
     */
   private def codegenArrayElem(
     i: Ident,
-    es: List[Expr],
+    es: List[Expr.Expr],
     rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = Generic(rids.head)
@@ -763,7 +758,7 @@ object codegen {
     var arr = ctx.varLocations(i)
     for (e <- es) {
       val (instr, reg) = codegenExpr(e, rids.tail)
-      instrs += instrs ++ instr :+ Mov(loc, MemoryBaseIndex(arr, reg, Imm(ctx.arrElemSizes(i))))
+      instrs = instrs ++ instr :+ Mov(loc, MemoryBaseIndex(arr.asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg], Imm(ctx.arrElemSizes(i))))
       arr = loc
     }
     (instrs, loc)
