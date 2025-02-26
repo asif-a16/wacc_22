@@ -1,5 +1,6 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
+  CLASS_PATH: ./build
 
 stages:
   - compile
@@ -8,7 +9,9 @@ stages:
 compile:
   stage: compile
   script:
-    - scala compile . --server=false
+    - scala compile . --server=false -d $CLASS_PATH
+  artifacts:
+    - ./build
 
 normalise:
   stage: test
@@ -23,14 +26,12 @@ frontend:
   stage: test
   parallel:
     matrix:
-      - TEST: Expr*Codegen
-      # - TEST: CodegenIntegration
       - TEST: SyntaxIntegration
       - TEST: SemanticIntegration
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
-    - scala test . --server=false --require-tests --test-only *$TEST*
+    - scala test . --server=false --require-tests --test-only --class-path $CLASS_PATH *$TEST*
   dependencies:
     - compile
     - normalise
@@ -43,8 +44,9 @@ backend:
   parallel:
     matrix:
       - TEST: Expr*Codegen
+      - TEST: CodegenIntegration
   script:
-    - scala test . --server=false --require-tests --test-only *$TEST*
+    - scala test . --server=false --require-tests --test-only --class-path $CLASS_PATH *$TEST*
   dependencies:
     - compile
     - normalise
