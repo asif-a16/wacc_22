@@ -17,6 +17,7 @@ normalise:
   artifacts:
     paths:
       - "test_golden/*"
+      - "test_integration/*"
   
 test:
   stage: test
@@ -28,7 +29,7 @@ test:
       - TEST: SyntaxError
       # - TEST: SemanticError
   script:
-    - git ls-files --eol && scala test . --server=false --require-tests --test-only *$TEST*
+    - (cd test_integration && git ls-files --eol) && scala test . --server=false --require-tests --test-only *$TEST*
   dependencies:
     - compile
     - normalise
