@@ -9,8 +9,17 @@ compile:
   stage: compile
   script:
     - scala compile . --server=false
+
+normalise:
+  stage: test
+  script:
+    - ./scripts/normalise_test_line_endings.sh
+  artifacts:
+    paths:
+      - "test_golden/*"
+      - "test_integration/*"
   
-test:
+frontend:
   stage: test
   parallel:
     matrix:
@@ -22,5 +31,23 @@ test:
       - TEST: SemanticError
   script:
     - scala test . --server=false --require-tests --test-only *$TEST*
+  dependencies:
+    - compile
+    - normalise
   needs:
     - compile
+    - normalise
+
+backend:
+  stage: test
+  parallel:
+    matrix:
+      - TEST: Expr*Codegen
+  script:
+    - scala test . --server=false --require-tests --test-only *$TEST*
+  dependencies:
+    - compile
+    - normalise
+  needs:
+    - compile
+    - normalise
