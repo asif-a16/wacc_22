@@ -6,20 +6,21 @@ stages:
   - compile
   - test
 
+cache:
+  paths:
+    - .scala-build/
+    - .bsp/
+    - .metals/
+  key: ${CI_COMMIT_REF_SLUG}
+
 compile:
   stage: compile
   script:
     - scala compile . --server=false -d $CLASS_PATH
-  artifacts:
-    paths:
-      - ./build
-
-normalise:
-  stage: test
-  script:
     - ./scripts/normalise_test_line_endings.sh
   artifacts:
     paths:
+      - $CLASS_PATH
       - "test_golden/*"
       - "test_integration/*"
   
