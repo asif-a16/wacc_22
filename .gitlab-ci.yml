@@ -20,6 +20,7 @@ test:
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
+    - ./scripts/normalise_test_line_endings.sh
     - scala test . --server=false --require-tests --test-only *$TEST*
   needs:
     - compile
