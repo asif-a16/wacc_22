@@ -32,7 +32,7 @@ frontend:
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
-    - scala test . --server=false --require-tests --test-only --class-path $CLASS_PATH *$TEST*
+    - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
   dependencies:
     - compile
     - normalise
@@ -47,7 +47,7 @@ backend:
       - TEST: Expr*Codegen
       - TEST: CodegenIntegration
   script:
-    - scala test . --server=false --require-tests --test-only --class-path $CLASS_PATH *$TEST*
+    - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH 
   dependencies:
     - compile
     - normalise
