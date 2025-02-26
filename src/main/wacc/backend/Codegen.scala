@@ -20,6 +20,7 @@ import wacc.frontend.ast.Type.TBool
 import wacc.frontend.ast.Type.TChar
 import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TUnknown
+import wacc.frontend.ast.Ident
 
 object codegen {
 
@@ -202,6 +203,7 @@ object codegen {
           }
           case _ => 0
         }
+        ctx.arrElemSizes += (i -> ctx.arrayElemSize)
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = Mov(loc, reg)
@@ -424,7 +426,7 @@ object codegen {
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
       
-      case Expr.ArrayElem(i, es) => ???
+      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es)
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
@@ -713,27 +715,60 @@ object codegen {
     /** Generates the code for declaring an arrayLiter.
     * @param es
     *   List of array elements.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
     * @return
     *   A tuple containing a sequence of instructions and the destination
     *   register.
     */
   private def codegenArrayLiter(
-    es: List[Expr]
+    es: List[Expr],
+    rids: LazyList[Int]
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = Generic(rids.head)
-    ctx.arrElemSizeMap += (i -> ctx.arrElemSize)
+    val elemSize = ctx.arrElemSize
     var instrs: Seq[Instr[GenericReg]] = Seq(
-      Mov(DestinationIndex(), Imm(es.size * ctx.arrElemSizeMap(i))),
+      Mov(DestinationIndex(), Imm(es.size * elemSize)),
       Call("_malloc"),
       Mov(loc, Return())
     )
-    ctx.arrLocations += (i -> loc)
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
-      instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(i * ctx.arrElemSizeMap(i))), reg)
+      instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
     }
     (instrs :+ Mov(), loc)
+  }
+
+  /** Generates the code for declaring an arrayLiter.
+    * @param i
+    *   Identifier of the array
+    * @param es
+    *   List of indices.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenArrayElem(
+    i: Ident,
+    es: List[Expr],
+    rids: LazyList[Int]
+  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val loc = Generic(rids.head)
+    var instrs: Seq[Instr[GenericReg]] = Seq()
+    var arr = ctx.varLocations(i)
+    for (e <- es) {
+      val (instr, reg) = codegenExpr(e, rids.tail)
+      instrs += instrs ++ instr :+ Mov(loc, MemoryBaseIndex(arr, reg, Imm(ctx.arrElemSizes(i))))
+      arr = loc
+    }
+    (instrs, loc)
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
@@ -745,45 +780,40 @@ object codegen {
     *   The weight of the expression.
     */
   private def weight(expr: Expr.Expr): Int = expr match {
-    case Expr.IntLiteral(_)       => 1
-    case Expr.BoolLiteral(_)      => 1
-    case Expr.CharLiteral(_)      => 1
-    case Expr.StrLiteral(e)       => 0
-    case Expr.Len(e)              => ???
-    case Expr.Ord(e)              => weight(e)
-    case Expr.Chr(e)              => weight(e)
-    case Expr.Identifier(e)       => 0
-    case Expr.PairLiteral(pos)    => ???
-    case Expr.ArrayElem(ident, e) => ???
-    case Expr.Fst(e)              => ???
-    case Expr.Snd(e)              => ???
-    case Expr.ArrayLiter(es)      => ???
-    case Expr.NewPair(e1, e2)     => ???
-    case Expr.Not(e)              => weight(e)
-    case Expr.Neg(e)              => weight(e)
-    case Expr.Add(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Sub(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Mul(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Div(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Mod(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Greater(e1, e2)     => binaryWeight(e1, e2)
-    case Expr.GreaterEq(e1, e2)   => binaryWeight(e1, e2)
-    case Expr.Less(e1, e2)        => binaryWeight(e1, e2)
-    case Expr.LessEq(e1, e2)      => binaryWeight(e1, e2)
-    case Expr.Eq(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Neq(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.And(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Or(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.IntLiteral(_)        => 1
+    case Expr.BoolLiteral(_)       => 1
+    case Expr.CharLiteral(_)       => 1
+    case Expr.StrLiteral(e)        => 0
+    case Expr.Len(e)               => ???
+    case Expr.Ord(e)               => weight(e)
+    case Expr.Chr(e)               => weight(e)
+    case Expr.Identifier(e)        => 0
+    case Expr.PairLiteral(_)       => ???
+    case Expr.ArrayElem(_, es)     => listWeight(es)
+    case Expr.Fst(e)               => ???
+    case Expr.Snd(e)               => ???
+    case Expr.ArrayLiter(es)       => listWeight(es)
+    case Expr.NewPair(e1, e2)      => ???
+    case Expr.Not(e)               => weight(e)
+    case Expr.Neg(e)               => weight(e)
+    case Expr.Add(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Sub(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Mul(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Div(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Mod(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Greater(e1, e2)      => binaryWeight(e1, e2)
+    case Expr.GreaterEq(e1, e2)    => binaryWeight(e1, e2)
+    case Expr.Less(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.LessEq(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Eq(e1, e2)           => binaryWeight(e1, e2)
+    case Expr.Neq(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.And(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Or(e1, e2)           => binaryWeight(e1, e2)
 
     /** for now, has to be from e1 -> en, since thats the order we push the
       * params
       */
-    case Expr.Call(_, es) =>
-      var ret = 0
-      for (e <- es) {
-        ret = max(ret, weight(e))
-      }
-      ret
+    case Expr.Call(_, es) => listWeight(es)
   }
 
   /** Calculates the weight of a binary expression.
@@ -798,4 +828,18 @@ object codegen {
     val w1 = weight(e1);
     val w2 = weight(e2);
     max(w1, w2) + (if (w1 == w2) 1 else 0)
+  
+  /** Calculates the weight of list of expression.
+    * @param es
+    *   The list of expressions
+    * @return
+    *   The weight of the binary expression.
+    */
+  private def listWeight(es: List[Expr.Expr]): Int =
+    var ret = 0
+    for (e <- es) {
+      ret = max(ret, weight(e))
+    }
+    // TODO: check that the ret does not need a +1
+    ret
 }
