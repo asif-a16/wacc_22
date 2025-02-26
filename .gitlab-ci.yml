@@ -28,7 +28,7 @@ test:
       - TEST: SyntaxError
       - TEST: SemanticError
   script:
-    - scala test . --server=false --require-tests --test-only *$TEST*
+    - git ls-files --eol && scala test . --server=false --require-tests --test-only *$TEST*
   dependencies:
     - compile
     - normalise
