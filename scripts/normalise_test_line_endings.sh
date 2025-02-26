@@ -1,0 +1,1 @@
+sed -i 's/\r$//' test_golden/invalid/* # Change from CRLF to LF
