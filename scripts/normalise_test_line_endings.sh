@@ -1,1 +1,1 @@
-find golden_tests -type f -exec sed -i 's/\r$//' {} \; # Change from CRLF to LF
+find test_golden -type f -exec sed -i 's/\r$//' {} \; # Change from CRLF to LF
