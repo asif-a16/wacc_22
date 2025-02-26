@@ -1,0 +1,7 @@
+Type error in badCharExit.wacc (12, 8):
+  unexpected char
+  expected int
+  |begin
+  |  exit 'a'
+  |       ^
+  |end

@@ -1,0 +1,8 @@
+Type error in mixingTypesInArrays.wacc (18, 14):
+  expected int[]
+  array literal mismatch
+  literal contains mix of int and char
+  |  char f = call five();
+  |  int[] a = [1, f]
+  |             ^
+  |end

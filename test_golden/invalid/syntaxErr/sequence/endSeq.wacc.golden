@@ -1,0 +1,9 @@
+Syntax error in endSeq.wacc (11, 15):
+  unexpected ";
+"
+  expected end of input
+  the program must end with `end`, with nothing following it
+  |
+  |begin skip end;
+  |              ^^
+  |

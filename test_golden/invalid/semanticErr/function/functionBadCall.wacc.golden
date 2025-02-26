@@ -1,0 +1,7 @@
+Type error in functionBadCall.wacc (15, 19):
+  unexpected int
+  expected bool
+  |	end
+  |	bool b = call f() ;
+  |                  ^
+  |	println b 

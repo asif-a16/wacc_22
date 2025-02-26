@@ -1,0 +1,7 @@
+Redefiniton error in functionRedefine.wacc (15, 7):
+  illegal redefinition of variable f
+  previously declared on line 12
+  |	end
+  |  int f() is
+  |      ^
+  |    return 1

@@ -1,0 +1,6 @@
+Scope error in undeclaredScopeVar.wacc (15, 3):
+  variable x has not been declared in this scope
+  |  end ;
+  |  x = 10
+  |  ^
+  |end

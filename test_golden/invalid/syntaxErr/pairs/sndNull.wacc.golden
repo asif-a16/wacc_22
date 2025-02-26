@@ -1,0 +1,7 @@
+Syntax error in sndNull.wacc (12, 15):
+  unexpected keyword null
+  expected identifier or pair element
+  |begin
+  |  int i = snd null;
+  |              ^^^^
+  |  println i
