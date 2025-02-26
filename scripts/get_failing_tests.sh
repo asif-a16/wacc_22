@@ -1,0 +1,1 @@
+grep -o "for [^ ]*\.wacc" | sed 's/^for //'
