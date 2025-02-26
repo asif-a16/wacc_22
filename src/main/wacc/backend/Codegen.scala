@@ -14,6 +14,7 @@ import wacc.frontend.ast.Type
 import wacc.frontend.ast.SymbolTable
 
 import scala.math.max
+import wacc.backend.RealReg.RAX
 
 object codegen {
 
@@ -404,7 +405,22 @@ object codegen {
 
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
-      case Expr.ArrayElem(i, es) => ???
+      
+      case Expr.ArrayElem(i, es) =>
+        // TODO: could Identifier potentially repeat? or is it checked in semantic check
+        val loc = Generic(rids.head)
+        ctx.arrSize += (i -> es.size)
+        var instrs: Seq[Instr[GenericReg]] = Seq(
+          Mov(DestinationIndex(), Imm(es.size * ctx.arrElemSize)),
+          Call("_malloc"),
+          Mov(loc, Return())
+        )
+        ctx.arrLocations += (i -> loc)
+        for ((e, index) <- es.zipWithIndex) {
+          val (instr, reg) = codegenExpr(e, rids.tail)
+          instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(i * ctx.arrElemSize)), reg)
+        }
+        (instrs, loc)
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
