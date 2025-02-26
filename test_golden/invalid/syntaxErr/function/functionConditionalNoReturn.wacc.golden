@@ -2,5 +2,5 @@ Syntax error in functionConditionalNoReturn.wacc (12, 5):
   function missing a return on all exit paths
   |  bool f ( bool b ) is
   |    if ( b ) then
-  |    ^^^^^^^^^^^^^^^
-  |      return b
+  |    ^^^^^^^^^^^^^^
+  |      return b

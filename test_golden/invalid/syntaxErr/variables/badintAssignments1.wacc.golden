@@ -4,4 +4,4 @@ Syntax error in badintAssignments1.wacc (12, 14):
   |begin
   |  int x = 22 0
   |             ^
-  |end 
+  |end 

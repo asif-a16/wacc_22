@@ -5,4 +5,4 @@ Syntax error in functionMissingParam.wacc (12, 22):
   |begin
   |  int f(int x, int y,) is
   |                     ^
-  |    return 0 
+  |    return 0 

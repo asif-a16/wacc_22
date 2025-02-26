@@ -4,5 +4,5 @@ Syntax error in doubleSeq.wacc (12, 8):
   multiple consecutive `;` are not allowed
   |begin 
   |  skip;;
-  |       ^^^
-  |  skip 
+  |       ^^
+  |  skip 

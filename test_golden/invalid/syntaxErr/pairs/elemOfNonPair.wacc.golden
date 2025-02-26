@@ -4,4 +4,4 @@ Syntax error in elemOfNonPair.wacc (15, 15):
   |  int b = fst a;
   |  int c = snd (5 + 'a')
   |              ^
-  |end
+  |end

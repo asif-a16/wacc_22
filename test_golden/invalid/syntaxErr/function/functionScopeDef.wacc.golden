@@ -5,4 +5,4 @@ Syntax error in functionScopeDef.wacc (13, 5):
   |  begin
   |    int f() is
   |    ^^^^^^^^
-  |      return 0 
+  |      return 0 
