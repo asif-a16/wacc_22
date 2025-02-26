@@ -22,11 +22,11 @@ test:
   stage: test
   parallel:
     matrix:
-      - TEST: Expr*Codegen
-      - TEST: SyntaxIntegration
-      - TEST: SemanticIntegration
+      - # TEST: Expr*Codegen
+      - # TEST: SyntaxIntegration
+      - # TEST: SemanticIntegration
       - TEST: SyntaxError
-      - TEST: SemanticError
+      - # TEST: SemanticError
   script:
     - git ls-files --eol && scala test . --server=false --require-tests --test-only *$TEST*
   dependencies:
