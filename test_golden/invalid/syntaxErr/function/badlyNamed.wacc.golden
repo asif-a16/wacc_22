@@ -1,7 +1,0 @@
-Syntax error in badlyNamed.wacc (12, 3):
-  unexpected identifier intf
-  function definition missing type
-  |begin
-  |  intf() is
-  |  ^^^^
-  |    return 42

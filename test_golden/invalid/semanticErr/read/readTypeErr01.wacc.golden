@@ -1,7 +1,0 @@
-Type error in readTypeErr01.wacc (13, 8):
-  unexpected pair(int, int)
-  expected int or char
-  |  pair(int, int) p = newpair(1,2);
-  |  read p
-  |       ^
-  |end

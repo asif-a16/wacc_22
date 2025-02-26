@@ -1,7 +1,0 @@
-Type error in badParentScope.wacc (16, 12):
-  unexpected int
-  expected pair or array
-  |    begin
-  |      free x
-  |           ^
-  |    end;

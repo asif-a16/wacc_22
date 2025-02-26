@@ -1,7 +1,0 @@
-Type error in noPairCovariance.wacc (14, 30):
-  unexpected pair(char[], char[])
-  expected pair(string, string)
-  |  pair(char[], char[]) pcs = null ;
-  |  pair(string, string) bad = pcs
-  |                             ^
-  |end

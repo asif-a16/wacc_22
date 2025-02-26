@@ -1,7 +1,0 @@
-Syntax error in functionMissingType.wacc (12, 3):
-  unexpected identifier f
-  function definition missing type
-  |begin
-  |  f() is
-  |  ^
-  |    return 0 

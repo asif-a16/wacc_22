@@ -1,7 +1,0 @@
-Type error in functionBadReturn.wacc (13, 16):
-  unexpected char
-  expected int
-  |	int f() is
-  |		return 'c'
-  |               ^
-  |	end

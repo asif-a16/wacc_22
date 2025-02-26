@@ -1,8 +1,0 @@
-Syntax error in functionMissingPType.wacc (12, 9):
-  unexpected identifier x
-  expected ")"
-  parameter is missing type
-  |begin
-  |  int f(x) is
-  |        ^
-  |    return 0 

@@ -1,8 +1,0 @@
-Syntax error in functionScopeDef.wacc (13, 5):
-  unexpected function declaration
-  expected assignment, builtin call, declaration, if, new scope, read, return, skip, or while
-  all functions must be declared at the top of the main block
-  |  begin
-  |    int f() is
-  |    ^^^^^^^^
-  |      return 0 

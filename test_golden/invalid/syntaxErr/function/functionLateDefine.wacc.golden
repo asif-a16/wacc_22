@@ -1,8 +1,0 @@
-Syntax error in functionLateDefine.wacc (17, 3):
-  unexpected function declaration
-  expected assignment, builtin call, declaration, if, new scope, read, return, skip, or while
-  all functions must be declared at the top of the main block
-  |  println x ;
-  |  int g() is
-  |  ^^^^^^^^
-  |    return 1

@@ -1,7 +1,0 @@
-Redefiniton error in doubleArgDef.wacc (12, 22):
-  illegal redefinition of variable x
-  previously declared (in this scope) on line 12
-  |begin
-  |  int foo(int x, int x) is
-  |                     ^
-  |	return x
