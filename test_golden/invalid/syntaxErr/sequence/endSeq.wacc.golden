@@ -5,5 +5,5 @@ Syntax error in endSeq.wacc (11, 15):
   the program must end with `end`, with nothing following it
   |
   |begin skip end;
-  |              ^^^
+  |              ^^
   |

@@ -1,0 +1,1 @@
+scala test . | grep "FAILED" | grep -o "for [^ ]*\.wacc" | sed 's/^for //'
