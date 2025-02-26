@@ -191,7 +191,7 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
-        ctx.arrayElemSize = t match {
+        ctx.arrElemSize = t match {
           case TArray(t2) => t2 match {
             case TInt(_) => 4
             case TBool(_) => 1
@@ -203,7 +203,7 @@ object codegen {
           }
           case _ => 0
         }
-        ctx.arrElemSizes += (i -> ctx.arrayElemSize)
+        ctx.arrElemSizes += (ident -> ctx.arrayElemSize)
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = Mov(loc, reg)
@@ -395,10 +395,8 @@ object codegen {
 
   // TODO: Len
   // TODO: Pair Literal
-  // TODO: Array Element
   // TODO: Fst
   // TODO: Snd
-  // TODO: ArrayLiteral
   // TODO: Newpair
   /** Generates the code for the given expression.
     * @param expr
@@ -426,7 +424,7 @@ object codegen {
       case Expr.PairLiteral(p)   => ???
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
       
-      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es)
+      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, rids)
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
@@ -455,7 +453,7 @@ object codegen {
 
       case Expr.Fst(e)          => ???
       case Expr.Snd(e)          => ???
-      case Expr.ArrayLiter(es)  => codegenArrayLiter(es)
+      case Expr.ArrayLiter(es)  => codegenArrayLiter(es, rids)
       case Expr.NewPair(e1, e2) => ???
 
       // NOTE: result is pushed immediately
@@ -726,7 +724,7 @@ object codegen {
   private def codegenArrayLiter(
     es: List[Expr],
     rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = Generic(rids.head)
     val elemSize = ctx.arrElemSize
@@ -759,7 +757,7 @@ object codegen {
     i: Ident,
     es: List[Expr],
     rids: LazyList[Int]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = Generic(rids.head)
     var instrs: Seq[Instr[GenericReg]] = Seq()
     var arr = ctx.varLocations(i)
