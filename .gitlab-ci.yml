@@ -11,7 +11,8 @@ compile:
   script:
     - scala compile . --server=false -d $CLASS_PATH
   artifacts:
-    - ./build
+    paths:
+      - ./build
 
 normalise:
   stage: test
