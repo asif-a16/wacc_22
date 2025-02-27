@@ -199,6 +199,7 @@ object codegen {
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+        ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = Mov(loc, reg)
@@ -414,7 +415,7 @@ object codegen {
       case Expr.IntLiteral(i)  => codegenLiteral(i, rids)
       case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
-      case Expr.StrLiteral(s) =>
+      case Expr.StrLiteral(s)  =>
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer(), label))
 
@@ -463,6 +464,8 @@ object codegen {
           instrs = instrs ++ instr :+ Push(dst)
         }
         (instrs :+ Call(ident.ident), Return())
+      
+      case _ => throw new Exception("invalid expression for codegen")
     }
 
   /** Generates the code for a literal value.
@@ -728,8 +731,11 @@ object codegen {
     var instrs: Seq[Instr[GenericReg]] = Seq(
       Mov(DestinationIndex(), Imm(es.size * elemSize)),
       Call("_malloc"),
-      Mov(loc, Return())
+      Mov(loc, Return()),
+      Mov(DestinationIndex(), Imm(8)),
+      Call("_malloc")
     )
+    ctx.arrSizeLocations += (ctx.ident -> MemoryBase(Return()))
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
       instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
@@ -809,6 +815,8 @@ object codegen {
       * params
       */
     case Expr.Call(_, es) => listWeight(es)
+
+    case _ => throw new Exception("invalid Expression for weight calculation")
   }
 
   /** Calculates the weight of a binary expression.
