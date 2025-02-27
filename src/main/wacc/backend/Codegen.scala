@@ -187,24 +187,25 @@ object codegen {
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
         ctx.arrElemSize = t match {
-          case TArray(t2) =>
-            t2 match {
-              case TInt(_)     => 4
-              case TBool(_)    => 1
-              case TChar(_)    => 1
-              case TString(_)  => 8 // treating strings like a list
-              case TArray(_)   => 8
-              case TPair(_, _) => 8
-              case _           => throw new Exception("invalid type in array")
-            }
+          case TArray(t2) => t2 match {
+            case TInt(_) => 4
+            case TBool(_) => 1
+            case TChar(_) => 1
+            case TString(_) => 8 // treating strings like a list 
+            case TArray(_) => 8
+            case TPair(_,_) => 8
+            case _ => throw new Exception("invalid type in array")
+          }
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
-        ctx.varLocations += (ident -> reg)
+        val loc = Generic(rids.head)
+        val allocInstr = codegenLoadToReg(loc, reg)
+        ctx.varLocations += (ident -> loc)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
-        (instrs ++ restInstrs, restReg)
+        (instrs ++ List(allocInstr) ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r, rids)
