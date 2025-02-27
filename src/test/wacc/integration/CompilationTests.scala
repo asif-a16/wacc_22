@@ -3,7 +3,6 @@ package test.wacc.integration
 import test.wacc.util.IgnorerFlatSpec
 import test.wacc.TestParser
 import scala.io.Source
-import scala.util.matching.Regex
 import parsley.Success
 import parsley.Failure
 
@@ -17,19 +16,22 @@ class CompilationTests extends IgnorerFlatSpec {
   def extract(filename: String): CompilationData = {
     val fileContents = Source.fromFile(filename).getLines().toList
 
-    val inputPattern: Regex = "# Input:(.*)".r
-    val outputPattern: Regex = "# Output:(.*)".r
-    val exitPattern: Regex = "# Exit:(.*)".r
+    // Split files by empty lines
+    val split = fileContents
+      .foldRight(List(List[String]()))((line, acc) =>
+        if (line.isEmpty) {
+          List() :: acc
+        } else {
+          (line :: acc.head) :: acc.tail
+        }
+      )
 
-    val input = fileContents
-      .collectFirst { case inputPattern(value) => Some(value.trim) }
-      .getOrElse(None)
-    val output = fileContents
-      .collectFirst { case outputPattern(value) => Some(value.trim) }
-      .getOrElse(None)
-    val exitCode = fileContents
-      .collectFirst { case exitPattern(value) => Some(value.trim) }
-      .getOrElse(None)
+      // Remove lines without a #
+      .map(_.filter(_.startsWith("# ")).map(_.substring(2)).mkString("\n"))
+
+    val input = split.find(_.startsWith("Input:")).map(_.substring(6).trim)
+    val output = split.find(_.startsWith("Output:")).map(_.substring(7).trim)
+    val exitCode = split.find(_.startsWith("Exit:")).map(_.substring(5).trim)
 
     CompilationData(input, output, exitCode)
   }
@@ -88,7 +90,7 @@ class CompilationTests extends IgnorerFlatSpec {
 
           data.exitCode.foreach { code =>
             it should s"give correct exit code for ${test}" in {
-              exec.result shouldEqual code
+              exec.exitCode shouldEqual code.toInt
             }
           }
         }

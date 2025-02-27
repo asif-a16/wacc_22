@@ -75,7 +75,7 @@ def waccExec(path: String, input: String, data: CompilationData): RunResult = {
           process ! (processLogger)
         }
 
-        try {
+        val exitCode = try {
           Await.result(futureExitCode, 1.second)
         } catch {
           case _: java.util.concurrent.TimeoutException =>
