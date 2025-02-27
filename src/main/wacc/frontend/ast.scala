@@ -98,7 +98,8 @@ object ast {
   }
 
   object Raw extends ParserBridgePos1[List[Stmt.Stmt[Raw]], Raw] {
-    given convertRawToList: Conversion[Raw, List[Stmt.Stmt[Raw]]] = raw => raw.stmts
+    given convertRawToList: Conversion[Raw, List[Stmt.Stmt[Raw]]] = raw =>
+      raw.stmts
   }
 
   /** Represents an AST node with a symbol table.
@@ -600,6 +601,11 @@ object ast {
       }
     }
 
+    def isPrimitive(t: Type): Boolean = t match {
+      case TInt(_) | TBool(_) | TChar(_) => true
+      case _                             => false
+    }
+
     /** Represents an integer type in the AST.
       * @param pos
       *   The position of the type.
@@ -874,7 +880,13 @@ object ast {
       *   The position of the begin statement.
       */
     case class Begin[T <: SymbolTableable](stmt: T)(override val pos: Pos)
-        extends Stmt[T]
+        extends Stmt[T] {
+
+      /** A field to say whether this Begin statement was inserted by the symbol
+        * tabler, for which symbol.
+        */
+      var redefiner: Option[Ident] = None 
+    }
 
     object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]
     object Asgn extends ParserBridgePos2[Expr, Expr, Stmt[Raw]]
