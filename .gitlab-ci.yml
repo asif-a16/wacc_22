@@ -46,6 +46,7 @@ backend:
     matrix:
       - TEST: Expr*Codegen
       - TEST: CodegenIntegration
+      - TEST: Compliation*
   script:
     - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH 
   dependencies:
