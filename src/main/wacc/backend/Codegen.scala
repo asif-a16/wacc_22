@@ -187,15 +187,16 @@ object codegen {
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
         ctx.arrElemSize = t match {
-          case TArray(t2) => t2 match {
-            case TInt(_) => 4
-            case TBool(_) => 1
-            case TChar(_) => 1
-            case TString(_) => 8 // treating strings like a list 
-            case TArray(_) => 8
-            case TPair(_,_) => 8
-            case _ => throw new Exception("invalid type in array")
-          }
+          case TArray(t2) =>
+            t2 match {
+              case TInt(_)     => 4
+              case TBool(_)    => 1
+              case TChar(_)    => 1
+              case TString(_)  => 8 // treating strings like a list
+              case TArray(_)   => 8
+              case TPair(_, _) => 8
+              case _           => throw new Exception("invalid type in array")
+            }
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
@@ -212,7 +213,7 @@ object codegen {
         val lInstr = l match {
           case Expr.Identifier(ident) =>
             Mov(ctx.varLocations(ident), rReg)
-          case Expr.ArrayElem(ident, es) => 
+          case Expr.ArrayElem(ident, es) =>
             val (instr, reg) = codegenExpr(l, rids.tail)
             Mov(MemoryBase(reg.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
@@ -300,7 +301,6 @@ object codegen {
               zrid
             )
         }
-        
 
       /* structure for while:
             expression
@@ -325,10 +325,34 @@ object codegen {
           zrid
         )
 
-      case Stmt.Begin(stmt) :: stmts =>
-        val (instrs, xrid) = codegenStmts(stmt.stmts, st, rids)
+      case (x @ Stmt.Begin(stmt)) :: stmts =>
+        val (saveInstrs, restoreInstrs) = if (x.redefiner) {
+          val currentVars = st._1.keySet
+          val beginVars = stmt.table._1.keySet
+          val commonVars = currentVars.intersect(beginVars).toSeq
+
+          val saveInstrs = commonVars.flatMap { ident =>
+            val loc = ctx.varLocations(ident)
+            List(Push(loc))
+          }
+
+          val restoreInstrs = commonVars.reverse.flatMap { ident =>
+            val loc = ctx.varLocations(ident)
+            List(Pop(loc))
+          }
+
+          (saveInstrs, restoreInstrs)
+        } else {
+          (Seq.empty[Instr[GenericReg]], Seq.empty[Instr[GenericReg]])
+        }
+
+        // Save varLocations before entering the block
+        val oldVarLocations = ctx.varLocations.clone()
+        val (instrs, xrid) = codegenStmts(stmt.stmts, stmt.table, rids)
+        ctx.varLocations = oldVarLocations
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
-        (instrs ++ zinstrs, zrid)
+
+        (saveInstrs ++ instrs ++ restoreInstrs ++ zinstrs, zrid)
 
       case Nil => (List(Mov(Return(), Imm(0))), None)
     }
@@ -429,13 +453,14 @@ object codegen {
       case Expr.IntLiteral(i)  => codegenLiteral(i, rids)
       case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
-      case Expr.StrLiteral(s)  =>
+      case Expr.StrLiteral(s) =>
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer(), label))
 
-      case Expr.PairLiteral(p)   => throw new Exception("pairLiteral unimplemented")
-      case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
-      
+      case Expr.PairLiteral(p) =>
+        throw new Exception("pairLiteral unimplemented")
+      case Expr.Identifier(i) =>(Nil, ctx.varLocations(i))
+
       case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, rids)
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
@@ -478,7 +503,7 @@ object codegen {
           instrs = instrs ++ instr :+ Push(dst)
         }
         (instrs :+ Call(ident.ident), Return())
-      
+
       case _ => throw new Exception("invalid expression for codegen")
     }
 
@@ -709,7 +734,7 @@ object codegen {
     )
   }
 
-    /** Generates the code for declaring an arrayLiter.
+  /** Generates the code for declaring an arrayLiter.
     * @param es
     *   List of array elements.
     * @param rids
@@ -721,8 +746,8 @@ object codegen {
     *   register.
     */
   private def codegenArrayLiter(
-    es: List[Expr.Expr],
-    rids: LazyList[Int]
+      es: List[Expr.Expr],
+      rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = Generic(rids.head)
@@ -737,7 +762,8 @@ object codegen {
     ctx.arrSizeLocations += (ctx.ident -> MemoryBase(Return()))
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
-      instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
+      instrs =
+        instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
     }
     (instrs, loc)
   }
@@ -756,16 +782,23 @@ object codegen {
     *   register.
     */
   private def codegenArrayElem(
-    i: Ident,
-    es: List[Expr.Expr],
-    rids: LazyList[Int]
+      i: Ident,
+      es: List[Expr.Expr],
+      rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = Generic(rids.head)
     var instrs: Seq[Instr[GenericReg]] = Seq()
     var arr = ctx.varLocations(i)
     for (e <- es) {
       val (instr, reg) = codegenExpr(e, rids.tail)
-      instrs = instrs ++ instr :+ Mov(loc, MemoryBaseIndex(arr.asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg], Imm(ctx.arrElemSizes(i))))
+      instrs = instrs ++ instr :+ Mov(
+        loc,
+        MemoryBaseIndex(
+          arr.asInstanceOf[GenericReg],
+          reg.asInstanceOf[GenericReg],
+          Imm(ctx.arrElemSizes(i))
+        )
+      )
       arr = loc
     }
     (instrs, loc)
@@ -780,35 +813,37 @@ object codegen {
     *   The weight of the expression.
     */
   private def weight(expr: Expr.Expr): Int = expr match {
-    case Expr.IntLiteral(_)        => 1
-    case Expr.BoolLiteral(_)       => 1
-    case Expr.CharLiteral(_)       => 1
-    case Expr.StrLiteral(e)        => 0
-    case Expr.Len(e)               => throw new Exception("len weight unimplemented")
-    case Expr.Ord(e)               => weight(e)
-    case Expr.Chr(e)               => weight(e)
-    case Expr.Identifier(e)        => 0
-    case Expr.PairLiteral(_)       => throw new Exception("pairLiteral weight unimplemented")
-    case Expr.ArrayElem(_, es)     => listWeight(es)
-    case Expr.Fst(e)               => throw new Exception("fst weight unimplemented")
-    case Expr.Snd(e)               => throw new Exception("snd weight unimplemented")
-    case Expr.ArrayLiter(es)       => listWeight(es)
-    case Expr.NewPair(e1, e2)      => throw new Exception("newPair weight unimplemented")
-    case Expr.Not(e)               => weight(e)
-    case Expr.Neg(e)               => weight(e)
-    case Expr.Add(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Sub(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Mul(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Div(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Mod(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Greater(e1, e2)      => binaryWeight(e1, e2)
-    case Expr.GreaterEq(e1, e2)    => binaryWeight(e1, e2)
-    case Expr.Less(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.LessEq(e1, e2)       => binaryWeight(e1, e2)
-    case Expr.Eq(e1, e2)           => binaryWeight(e1, e2)
-    case Expr.Neq(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.And(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Or(e1, e2)           => binaryWeight(e1, e2)
+    case Expr.IntLiteral(_)  => 1
+    case Expr.BoolLiteral(_) => 1
+    case Expr.CharLiteral(_) => 1
+    case Expr.StrLiteral(e)  => 0
+    case Expr.Len(e)         => throw new Exception("len weight unimplemented")
+    case Expr.Ord(e)         => weight(e)
+    case Expr.Chr(e)         => weight(e)
+    case Expr.Identifier(e)  => 0
+    case Expr.PairLiteral(_) =>
+      throw new Exception("pairLiteral weight unimplemented")
+    case Expr.ArrayElem(_, es) => listWeight(es)
+    case Expr.Fst(e)         => throw new Exception("fst weight unimplemented")
+    case Expr.Snd(e)         => throw new Exception("snd weight unimplemented")
+    case Expr.ArrayLiter(es) => listWeight(es)
+    case Expr.NewPair(e1, e2) =>
+      throw new Exception("newPair weight unimplemented")
+    case Expr.Not(e)            => weight(e)
+    case Expr.Neg(e)            => weight(e)
+    case Expr.Add(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Sub(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Mul(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Div(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Mod(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Greater(e1, e2)   => binaryWeight(e1, e2)
+    case Expr.GreaterEq(e1, e2) => binaryWeight(e1, e2)
+    case Expr.Less(e1, e2)      => binaryWeight(e1, e2)
+    case Expr.LessEq(e1, e2)    => binaryWeight(e1, e2)
+    case Expr.Eq(e1, e2)        => binaryWeight(e1, e2)
+    case Expr.Neq(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.And(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Or(e1, e2)        => binaryWeight(e1, e2)
 
     /** for now, has to be from e1 -> en, since thats the order we push the
       * params
@@ -830,7 +865,7 @@ object codegen {
     val w1 = weight(e1);
     val w2 = weight(e2);
     max(w1, w2) + (if (w1 == w2) 1 else 0)
-  
+
   /** Calculates the weight of list of expression.
     * @param es
     *   The list of expressions

@@ -98,7 +98,8 @@ object ast {
   }
 
   object Raw extends ParserBridgePos1[List[Stmt.Stmt[Raw]], Raw] {
-    given convertRawToList: Conversion[Raw, List[Stmt.Stmt[Raw]]] = raw => raw.stmts
+    given convertRawToList: Conversion[Raw, List[Stmt.Stmt[Raw]]] = raw =>
+      raw.stmts
   }
 
   /** Represents an AST node with a symbol table.
@@ -874,7 +875,13 @@ object ast {
       *   The position of the begin statement.
       */
     case class Begin[T <: SymbolTableable](stmt: T)(override val pos: Pos)
-        extends Stmt[T]
+        extends Stmt[T] {
+
+      /** A flag to say whether this Begin statement was inserted by the symbol
+        * tabler.
+        */
+      var redefiner = false
+    }
 
     object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]
     object Asgn extends ParserBridgePos2[Expr, Expr, Stmt[Raw]]
