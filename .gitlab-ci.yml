@@ -18,10 +18,9 @@ test:
       - TEST: integration
       - TEST: golden
       - TEST: unit
+  before_script:
+    - ./scripts/normalise_test_line_endings.sh
   script:
-    before_script:
-      - ./scripts/normalise_test_line_endings.sh
-    script:
-      - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
+    - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
   needs:
     - compile
