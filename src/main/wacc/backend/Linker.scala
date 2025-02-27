@@ -38,8 +38,10 @@ class CodegenCtx() {
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
+  var arrSizeLocations: mutable.Map[Ident, MemoryBase[GenericReg]] = mutable.Map()
   // stores the size of an element of an array
   var arrElemSize: Int = 0
+  var ident: Ident = Ident("")
 
   /** Retrieves a set of all the generic registers used in the variable
     * locations.
@@ -360,6 +362,7 @@ object Linker {
     */
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
+    IntDir(0),
     Label(".L._println_str0"),
     Asciz(""),
     Text(),
