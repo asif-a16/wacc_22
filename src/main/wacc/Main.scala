@@ -118,23 +118,27 @@ def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
   *   the name of the file to write to
   * @param content
   *   the content to write to the file
+  * @return
+  *   the filename of the file that was written to
   */
-def writeToFile(filename: String, content: String): Unit = {
+def writeToFile(filename: String, content: String): String = {
   val file = new File(filename)
   val bw = new BufferedWriter(new FileWriter(file))
   bw.write(content)
   bw.close()
+  filename
 }
 
-/**
- * Generates the destination file name based on the input file path.
- *
- * This function takes an input file path, extracts the file name, removes the file extension,
- * and appends ".s" to the resulting name.
- *
- * @param input The input file path as a string.
- * @return The destination file name with ".s" extension.
- */
+/** Generates the destination file name based on the input file path.
+  *
+  * This function takes an input file path, extracts the file name, removes the
+  * file extension, and appends ".s" to the resulting name.
+  *
+  * @param input
+  *   The input file path as a string.
+  * @return
+  *   The destination file name with ".s" extension.
+  */
 def destinationFile(input: String): String = {
   val filename = input.split("/").last
   val name = filename.split('.').head
