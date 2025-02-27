@@ -335,10 +335,13 @@ object typechecking {
         }
         indices.foreach(idx => { assertType(idx, TInt()) })
 
+        val innerType = reduceArrayType(arrayType, indices.length)
+
         val array = (1 to indices.size).foldLeft(t) { case (a, _) =>
           TArray(a)
-        } // TODO: Fix this
-        if (mustBe(e, array, arrayType)) Some(array) else None
+        }
+
+        if (mustBe(e, array, arrayType)) Some(innerType) else None
       }
 
       // Array literal: check that the type of the array literal matches the expected type
@@ -499,7 +502,10 @@ object typechecking {
     t match {
       case TArray(newT) => reduceArrayType(newT, i - 1)
       case TString(pos) => reduceArrayType(TChar(pos), i - 1)
-      case x            => TUnknown(t.pos)
+      case _            => {
+        TypeError.special(t.pos, "Illegal array indexing")
+        TUnknown(t.pos)
+      }
     }
   }
 
