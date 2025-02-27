@@ -98,7 +98,7 @@ object CustomMatchers {
       }
 
       val matched = left.zip(expected).forall {
-        case (Mov(x1, y1), Mov(x2, y2)) =>
+        case (Mov(x1, y1, _), Mov(x2, y2, _)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Not(x1), Not(x2)) => matchRegs(x1, x2)
         case (Neg(x1), Neg(x2)) => matchRegs(x1, x2)
