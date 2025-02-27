@@ -834,35 +834,37 @@ object codegen {
     *   The weight of the expression.
     */
   private def weight(expr: Expr.Expr): Int = expr match {
-    case Expr.IntLiteral(_)        => 1
-    case Expr.BoolLiteral(_)       => 1
-    case Expr.CharLiteral(_)       => 1
-    case Expr.StrLiteral(e)        => 0
-    case Expr.Len(e)               => 1
-    case Expr.Ord(e)               => weight(e)
-    case Expr.Chr(e)               => weight(e)
-    case Expr.Identifier(e)        => 0
-    case Expr.PairLiteral(_)       => throw new Exception("pairLiteral weight unimplemented")
-    case Expr.ArrayElem(_, es)     => listWeight(es)
-    case Expr.Fst(e)               => throw new Exception("fst weight unimplemented")
-    case Expr.Snd(e)               => throw new Exception("snd weight unimplemented")
-    case Expr.ArrayLiter(es)       => listWeight(es)
-    case Expr.NewPair(e1, e2)      => throw new Exception("newPair weight unimplemented")
-    case Expr.Not(e)               => weight(e)
-    case Expr.Neg(e)               => weight(e)
-    case Expr.Add(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Sub(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Mul(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Div(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Mod(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Greater(e1, e2)      => binaryWeight(e1, e2)
-    case Expr.GreaterEq(e1, e2)    => binaryWeight(e1, e2)
-    case Expr.Less(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.LessEq(e1, e2)       => binaryWeight(e1, e2)
-    case Expr.Eq(e1, e2)           => binaryWeight(e1, e2)
-    case Expr.Neq(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.And(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Or(e1, e2)           => binaryWeight(e1, e2)
+    case Expr.IntLiteral(_)  => 1
+    case Expr.BoolLiteral(_) => 1
+    case Expr.CharLiteral(_) => 1
+    case Expr.StrLiteral(e)  => 0
+    case Expr.Len(e)         => throw new Exception("len weight unimplemented")
+    case Expr.Ord(e)         => weight(e)
+    case Expr.Chr(e)         => weight(e)
+    case Expr.Identifier(e)  => 0
+    case Expr.PairLiteral(_) =>
+      throw new Exception("pairLiteral weight unimplemented")
+    case Expr.ArrayElem(_, es) => listWeight(es)
+    case Expr.Fst(e)         => throw new Exception("fst weight unimplemented")
+    case Expr.Snd(e)         => throw new Exception("snd weight unimplemented")
+    case Expr.ArrayLiter(es) => listWeight(es)
+    case Expr.NewPair(e1, e2) =>
+      throw new Exception("newPair weight unimplemented")
+    case Expr.Not(e)            => weight(e)
+    case Expr.Neg(e)            => weight(e)
+    case Expr.Add(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Sub(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Mul(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Div(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Mod(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Greater(e1, e2)   => binaryWeight(e1, e2)
+    case Expr.GreaterEq(e1, e2) => binaryWeight(e1, e2)
+    case Expr.Less(e1, e2)      => binaryWeight(e1, e2)
+    case Expr.LessEq(e1, e2)    => binaryWeight(e1, e2)
+    case Expr.Eq(e1, e2)        => binaryWeight(e1, e2)
+    case Expr.Neq(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.And(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Or(e1, e2)        => binaryWeight(e1, e2)
 
     /** for now, has to be from e1 -> en, since thats the order we push the
       * params
