@@ -270,8 +270,8 @@ object codegen {
         val (instrs, rid) = codegenExpr(e, rids)
 
         // xrid and _ should refer to the same register
-        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, rids)
-        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, rids)
+        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, rids.tail)
+        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, rids.tail)
 
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
 
@@ -279,15 +279,15 @@ object codegen {
         val elseBranch: Label[GenericReg] = ctx.generateLabel()
 
         e match {
-          case Expr.Eq(Expr.Identifier(i1), Expr.Identifier(i2)) =>
-            val loc1 = ctx.varLocations(i1)
-            val loc2 = ctx.varLocations(i2)
-            (
-              (instrs :+ Cmp(loc1, loc2) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
-                thenBranch
-              ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
-              zrid
-            )
+          // case Expr.Eq(Expr.Identifier(i1), Expr.Identifier(i2)) =>
+          //   val loc1 = ctx.varLocations(i1)
+          //   val loc2 = ctx.varLocations(i2)
+          //   (
+          //     (instrs :+ Cmp(loc1, loc2) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+          //       thenBranch
+          //     ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+          //     zrid
+          //   )
           case _ =>
             // TODO: what should it actually return???
             // those who know
@@ -638,7 +638,11 @@ object codegen {
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    val (instrs, op) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    // TODO: check that the findla return register should be op
+    // op is usually used to store the final result, but Cmp does not store anything
+    // so I just reused it to store the compare results
+    val (instrs, _) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    val op = Generic(rids.head)
 
     val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()
@@ -652,22 +656,12 @@ object codegen {
           op
         )
       case None =>
-        instr(success) match {
-          case Je(_) =>
-            (
-              instrs :+ instr(success) :+ Jmp(
-                end
-              ) :+ success :+ Mov(op, Imm(1)) :+ end,
-              op
-            )
-          case _ =>
-            (
-              instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-                end
-              ) :+ success :+ Mov(op, Imm(1)) :+ end,
-              op
-            )
-        }
+        (
+          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
+            end
+          ) :+ success :+ Mov(op, Imm(1)) :+ end,
+          op
+        )
     }
 
   /** Generates the code for a division or modulus operation.
