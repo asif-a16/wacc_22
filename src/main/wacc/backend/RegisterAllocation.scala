@@ -2,15 +2,17 @@ package wacc.backend
 
 import wacc.backend.RealReg._
 import wacc.backend.Size._
-import wacc.util.min
 
-type Edge = (GenericReg, Size)
+import scala.collection.mutable
+import wacc.backend.Instr.{Mov, Add, Cmp, Sub}
+import wacc.util.min
+import wacc.backend.Instr.Cmp
 
 /** Represents an interference graph used for register allocation.
   * @param edges
   *   A map from each register to the set of registers it interferes with.
   */
-case class InterferenceGraph(edges: Map[Edge, Set[Edge]]) {
+case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
 
   /** Adds an edge between two registers in the interference graph.
     * @param a
@@ -20,7 +22,7 @@ case class InterferenceGraph(edges: Map[Edge, Set[Edge]]) {
     * @return
     *   A new interference graph with the added edge.
     */
-  def addEdge(a: Edge, b: Edge): InterferenceGraph = {
+  def addEdge(a: GenericReg, b: GenericReg): InterferenceGraph = {
     val updatedEdges = edges
       .updated(a, edges.getOrElse(a, Set()) + b)
       .updated(b, edges.getOrElse(b, Set()) + a)
@@ -56,11 +58,11 @@ object RegisterAllocator {
     */
   def computeLiveness(
       instrs: Seq[Instr[GenericReg]]
-  ): Seq[(Set[Edge], Instr[GenericReg], Set[Edge])] = {
-    var liveOut = Set[Edge]()
+  ): Seq[(Set[GenericReg], Instr[GenericReg], Set[GenericReg])] = {
+    var liveOut = Set[GenericReg]()
     val result = instrs.reverse.map { instr =>
       val liveIn =
-        (liveOut -- instr.dstRegs.map(_.asEdge)) ++ instr.srcRegs.map(_.asEdge)
+        (liveOut -- instr.dstRegs) ++ instr.srcRegs
       val liveTuple = (liveIn, instr, liveOut)
       liveOut = liveIn
       liveTuple
@@ -82,14 +84,14 @@ object RegisterAllocator {
 
     for ((liveIn, instr, liveOut) <- livenessInfo) {
       // Ensure all registers are in the graph with their sizes.
-      (instr.srcRegs.map(_.asEdge) ++ instr.dstRegs.map(_.asEdge) ++ liveOut)
+      (instr.srcRegs ++ instr.dstRegs ++ liveOut)
         .foreach { reg =>
           if (!graph.edges.contains(reg))
             graph = graph.copy(edges = graph.edges + (reg -> Set()))
         }
 
       // Add edges between each destination register and all registers live out.
-      for (d <- instr.dstRegs.map(_.asEdge); l <- liveOut if d != l) {
+      for (d <- instr.dstRegs; l <- liveOut if d != l) {
         graph = graph.addEdge(d, l)
       }
     }
@@ -109,11 +111,11 @@ object RegisterAllocator {
   def colourGraph(
       graph: InterferenceGraph,
       availableRegs: Seq[RealReg]
-  ): Map[(GenericReg, Size), RealReg] = {
-    var colouring: Map[(GenericReg, Size), RealReg] = Map.empty
+  ): Map[GenericReg, RealReg] = {
+    var colouring: Map[GenericReg, RealReg] = Map.empty
 
     val nodesOrdered = graph.edges.keys
-      .filterNot(_._1.isInstanceOf[MappedGenericReg])
+      .filterNot(_.isInstanceOf[MappedGenericReg])
       .toList
       .sortBy(reg => -graph.edges(reg).size)
 
@@ -132,49 +134,85 @@ object RegisterAllocator {
     colouring
   }
 
-  /** Applies the register colouring to a sequence of instructions.
-    * @param instrs
-    *   The sequence of instructions.
-    * @param colouring
-    *   The register colouring.
-    * @return
-    *   A sequence of instructions with real registers.
-    */
-  def applyColouring(
-      instrs: Seq[Instr[GenericReg]],
-      colouring: Map[(GenericReg, Size), RealReg]
-  ): Seq[Instr[RealReg]] = {
-    var updatedColouring = colouring
 
-    // Propagate sizes backwards through the instructions
-    for (instr <- instrs.reverse) {
-      for (reg <- instr.dstRegs) {
-        for (src <- instr.srcRegs) {
-          if (updatedColouring.contains(src.asEdge)) {
-            val realReg = updatedColouring(src.asEdge)
-            updatedColouring = updatedColouring.updated(
-              src.asEdge,
-              realReg.forceSize(min(realReg.size, reg.size))
-            )
+  def createSizeMap(instrs: Seq[Instr[GenericReg]]): Map[GenericReg, Size] = {
+    val sizeMap = mutable.Map[GenericReg, Size]()
+    var changed = true
+
+    while (changed) {
+      changed = false
+      instrs.foreach {
+        case Mov(dst, src: GenericReg, _) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDstSize = dst match {
+            case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
+            case _ => dst.getSize
           }
-        }
+          val newSize = min(currentSrcSize, currentDstSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+        case Cmp(src1: GenericReg, src2: GenericReg) =>
+          val currentSrc1Size = sizeMap.getOrElse(src1, QWORD)
+          val currentSrc2Size = sizeMap.getOrElse(src2, QWORD)
+          val newSize = min(currentSrc1Size, currentSrc2Size)
+          if (sizeMap.getOrElse(src1, QWORD) != newSize) {
+            sizeMap(src1) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(src2, QWORD) != newSize) {
+            sizeMap(src2) = newSize
+            changed = true
+          }
+        case Add(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case Sub(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case _ => ()
       }
     }
 
-    val finalColoring = updatedColouring.map {
-      case ((r, size), realR) => (r, realR)
-    }
+    sizeMap.toMap
+  }
+
+
+  def applyColouring(
+      instrs: Seq[Instr[GenericReg]],
+      colouring: Map[GenericReg, RealReg],
+      sizeMap: Map[GenericReg, Size]
+  ): Seq[Instr[RealReg]] = {
 
     // Apply the updated colouring to the instructions
     instrs.map { instr =>
       instr.mapToRealReg {
         case x: MappedGenericReg => x.reg
         case reg =>
-          val res = finalColoring.getOrElse(
+          val res = colouring.getOrElse(
             reg,
             throw new Exception(s"Register $reg not found in colouring")
           )
-          res.forceSize(instr.forcedSize.getOrElse(res.size))
+          res.forceSize(instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size)))
       }
     }
   }
@@ -187,8 +225,10 @@ object RegisterAllocator {
     *   A sequence of instructions with allocated registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
+    // println(prettyPrint(instrs))
     val graph = buildInterferenceGraph(instrs)
     val colouring = colourGraph(graph, available)
-    applyColouring(instrs, colouring)
+    val sizeMap = createSizeMap(instrs)
+    applyColouring(instrs, colouring, sizeMap)
   }
 }

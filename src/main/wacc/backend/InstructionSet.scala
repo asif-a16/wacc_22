@@ -39,8 +39,8 @@ sealed trait Reg[T <: Reg[T]] extends Dst[T]
 /** Represents a generic register.
   */
 abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
-  override def toAsm: String = ""
   def asEdge: (GenericReg, Size) = (this, size)
+  override def getSize: Size = size
 }
 
 /** An abstract class representing a mapped generic register.
@@ -71,6 +71,7 @@ object GenericReg {
     */
   case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
     override def forceSize(size: Size): Generic = Generic(id, size)
+    override def toAsm: String = s"R$id-$s"
   }
 
   /** Represents the `rax` return register with a specified size.
@@ -742,7 +743,7 @@ object Instr {
   case class Add[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a SUB instruction.
@@ -754,7 +755,7 @@ object Instr {
   case class Sub[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a MUL instruction.
@@ -829,7 +830,7 @@ object Instr {
   case class And[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents an OR instruction.
@@ -841,7 +842,7 @@ object Instr {
   case class Or[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents an XOR instruction.
@@ -853,7 +854,7 @@ object Instr {
   case class Xor[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a NOT instruction.
@@ -886,7 +887,7 @@ object Instr {
       extends Instr[T] {
     override def asAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    override val srcs = Seq(count, dest)
   }
 
   /** Represents a SHR instruction.
@@ -899,7 +900,7 @@ object Instr {
       extends Instr[T] {
     override def asAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    override val srcs = Seq(count, dest)
   }
 
   // Comparison & Test
@@ -1007,6 +1008,8 @@ object Instr {
   case class Sete[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"sete ${dest.toAsm}"
     override val dsts = Seq(dest)
+
+    override val forcedSize = Some(Size.BYTE)
   }
 
   /** Represents a SETZ instruction.
@@ -1016,6 +1019,8 @@ object Instr {
   case class Setz[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"setz ${dest.toAsm}"
     override val dsts = Seq(dest)
+    
+    override val forcedSize = Some(Size.BYTE)
   }
 
   /** Represents a CALL instruction.
