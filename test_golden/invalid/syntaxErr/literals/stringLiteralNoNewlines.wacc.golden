@@ -1,5 +1,5 @@
 Syntax error in stringLiteralNoNewlines.wacc (12, 22):
-  unexpected carriage return
+  unexpected newline
   expected end of string literal
   |begin
   |    string s = "hello
