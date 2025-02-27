@@ -33,7 +33,7 @@ test:
       - TEST: golden
       - TEST: unit
   script:
-    - scala test . --server=false --require-tests --test-only test.$TEST.* --class-path $CLASS_PATH
+    - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
   dependencies:
     - compile
   needs:
