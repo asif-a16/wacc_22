@@ -325,8 +325,10 @@ object codegen {
 
       case (x @ Stmt.Begin(stmt)) :: stmts =>
         val (saveInstrs, restoreInstrs) = x.redefiner match {
-          case Some(v) => (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
-          case None => (Seq.empty[Instr[GenericReg]], Seq.empty[Instr[GenericReg]])
+          case Some(v) =>
+            (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
+          case None =>
+            (Seq.empty[Instr[GenericReg]], Seq.empty[Instr[GenericReg]])
         }
 
         // Save varLocations before entering the block
@@ -442,7 +444,7 @@ object codegen {
 
       case Expr.PairLiteral(p) =>
         throw new Exception("pairLiteral unimplemented")
-      case Expr.Identifier(i) =>(Nil, ctx.varLocations(i))
+      case Expr.Identifier(i) => (Nil, ctx.varLocations(i))
 
       case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, rids)
 
@@ -459,14 +461,14 @@ object codegen {
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
-      case Expr.Greater(e1, e2) => codegenCompare(e2, e1, Jg(_), None, rids)
+      case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e2, e1) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
         codegenCompare(e2, e1, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
-      case Expr.Neq(e1, e2) => codegenCompare(e2, e1, Jnz(_), None, rids)
+      case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
 
       case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
       case Expr.Or(e1, e2)  => codegenBoolean(e1, e2, false, rids)
@@ -659,22 +661,24 @@ object codegen {
     val (instr3, op3) = codegenExpr(e2, rids.tail.tail)
     val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
-    val success: Label[GenericReg] = ctx.generateLabel()
     val end: Label[GenericReg] = ctx.generateLabel()
-
-    val comparisonInstrs = List(
-      Mov(op, Imm(0)), 
-      Jmp(end),
-      success,
-      Mov(op, Imm(1)),
-      end
-    )
+    val success: Label[GenericReg] = ctx.generateLabel()
 
     instr2 match {
       case Some(i) =>
-      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success) :+ i(success)) ++ comparisonInstrs, op)
+        (
+          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
+            end
+          ) :+ success :+ Mov(op, Imm(1)) :+ end,
+          op
+        )
       case None =>
-      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success)) ++ comparisonInstrs, op) 
+        (
+          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
+            end
+          ) :+ success :+ Mov(op, Imm(1)) :+ end,
+          op
+        )
     }
 
   /** Generates the code for a division or modulus operation.
