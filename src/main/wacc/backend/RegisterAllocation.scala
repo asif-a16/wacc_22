@@ -4,7 +4,7 @@ import wacc.backend.RealReg._
 import wacc.backend.Size._
 
 import scala.collection.mutable
-import wacc.backend.Instr.Mov
+import wacc.backend.Instr.{Mov, Add, Cmp, Sub}
 import wacc.util.min
 import wacc.backend.Instr.Cmp
 
@@ -165,7 +165,31 @@ object RegisterAllocator {
             sizeMap(src2) = newSize
             changed = true
           }
-        case _ => Seq()
+        case Add(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case Sub(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case _ => ()
       }
     }
 
@@ -201,6 +225,7 @@ object RegisterAllocator {
     *   A sequence of instructions with allocated registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
+    // println(prettyPrint(instrs))
     val graph = buildInterferenceGraph(instrs)
     val colouring = colourGraph(graph, available)
     val sizeMap = createSizeMap(instrs)

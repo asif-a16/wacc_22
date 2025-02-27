@@ -202,11 +202,9 @@ object codegen {
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
-        val loc = Generic(rids.head)
-        val allocInstr = codegenLoadToReg(loc, reg)
-        ctx.varLocations += (ident -> loc)
+        ctx.varLocations += (ident -> reg)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
-        (instrs ++ List(allocInstr) ++ restInstrs, restReg)
+        (instrs ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r, rids)
@@ -219,7 +217,7 @@ object codegen {
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
-        val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
         (rInstrs ++ List(lInstr) ++ restInstrs, restReg)
 
       case (p: Stmt.Print) :: stmts =>
@@ -311,7 +309,7 @@ object codegen {
        */
       case Stmt.While(e, stmt) :: stmts =>
         val (instrs, rid) = codegenExpr(e, rids)
-        val (xinstrs, xrid) = codegenStmts(stmt.stmts, st, rids)
+        val (xinstrs, xrid) = codegenStmts(stmt.stmts, st, rids.tail)
 
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
 
@@ -464,7 +462,7 @@ object codegen {
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e1, e2) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
-      case Expr.Less(e1, e2) => codegenCompare(e2, e1, Jl(_), None, rids)
+      case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
         codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
@@ -554,12 +552,12 @@ object codegen {
     if (weight(e1) > weight(e2)) {
       val (instrs1, op1) = codegenExpr(e1, rids)
       val (instrs2, op2) = codegenExpr(e2, rids.tail)
-      (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
+      (instrs1 ++ instrs2 :+ instr(op2, op1), op2)
     } else {
       val (instrs1, op1) =
         codegenExpr(e2, rids.tail.head #:: rids.head #:: rids.tail.tail)
       val (instrs2, op2) = codegenExpr(e1, rids.head #:: rids.tail)
-      (instrs1 ++ instrs2 :+ instr(op1, op2), op1)
+      (instrs1 ++ instrs2 :+ instr(op2, op1), op2)
     }
 
     /** Generates code for boolean expressions.
@@ -655,8 +653,11 @@ object codegen {
     // TODO: check that the findla return register should be op
     // op is usually used to store the final result, but Cmp does not store anything
     // so I just reused it to store the compare results
-    val (instrs, _) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    // val (instrs, op) = codegenBinary(e2, e1, Cmp(_, _), rids)
     val op = Generic(rids.head)
+    val (instr1, op1) = codegenExpr(e1, rids.tail)
+    val (instr3, op3) = codegenExpr(e2, rids.tail.tail)
+    val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
     val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()

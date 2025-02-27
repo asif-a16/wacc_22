@@ -154,7 +154,8 @@ object symbol_table {
                   .Variable(t))
               val newtabled = createSymbolTable(rest, newTable, errors) <+> stmt
               val newstmt = Stmt.Begin[SymbolTabled](newtabled)(newtabled.pos)
-              newstmt.redefiner = Some(ident)
+              if (isPrimitive(t))
+                newstmt.redefiner = Some(ident)
               SymbolTabled(newstmt :: Nil, currentSymbolTable)
             } else {
               process(

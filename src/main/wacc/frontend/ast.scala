@@ -601,6 +601,11 @@ object ast {
       }
     }
 
+    def isPrimitive(t: Type): Boolean = t match {
+      case TInt(_) | TBool(_) | TChar(_) => true
+      case _                             => false
+    }
+
     /** Represents an integer type in the AST.
       * @param pos
       *   The position of the type.

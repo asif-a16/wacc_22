@@ -743,7 +743,7 @@ object Instr {
   case class Add[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"add ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a SUB instruction.
@@ -755,7 +755,7 @@ object Instr {
   case class Sub[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"sub ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a MUL instruction.
@@ -830,7 +830,7 @@ object Instr {
   case class And[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"and ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents an OR instruction.
@@ -842,7 +842,7 @@ object Instr {
   case class Or[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"or ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents an XOR instruction.
@@ -854,7 +854,7 @@ object Instr {
   case class Xor[T <: Reg[T]](dest: Dst[T], src: Operand[T]) extends Instr[T] {
     override def asAsm: String = s"xor ${dest.toAsm}, ${src.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(src)
+    override val srcs = Seq(src, dest)
   }
 
   /** Represents a NOT instruction.
@@ -887,7 +887,7 @@ object Instr {
       extends Instr[T] {
     override def asAsm: String = s"shl ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    override val srcs = Seq(count, dest)
   }
 
   /** Represents a SHR instruction.
@@ -900,7 +900,7 @@ object Instr {
       extends Instr[T] {
     override def asAsm: String = s"shr ${dest.toAsm}, ${count.toAsm}"
     override val dsts = Seq(dest)
-    override val srcs = Seq(count)
+    override val srcs = Seq(count, dest)
   }
 
   // Comparison & Test
