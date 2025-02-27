@@ -1010,6 +1010,8 @@ object Instr {
     override val dsts = Seq(dest)
 
     override val forcedSize = Some(Size.BYTE)
+
+    override val forcedSize = Some(Size.BYTE)
   }
 
   /** Represents a SETZ instruction.
@@ -1019,6 +1021,7 @@ object Instr {
   case class Setz[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"setz ${dest.toAsm}"
     override val dsts = Seq(dest)
+    
     override val forcedSize = Some(Size.BYTE)
   }
 
