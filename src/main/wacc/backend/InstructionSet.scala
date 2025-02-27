@@ -1010,8 +1010,6 @@ object Instr {
     override val dsts = Seq(dest)
 
     override val forcedSize = Some(Size.BYTE)
-
-    override val forcedSize = Some(Size.BYTE)
   }
 
   /** Represents a SETZ instruction.
