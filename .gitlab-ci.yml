@@ -24,31 +24,16 @@ compile:
       - "test_golden/*"
       - "test_integration/*"
   resource_group: build
-  
-frontend:
-  stage: test
-  parallel:
-    matrix:
-      - TEST: SyntaxIntegration
-      - TEST: SemanticIntegration
-      - TEST: SyntaxError
-      - TEST: SemanticError
-  script:
-    - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
-  dependencies:
-    - compile
-  needs:
-    - compile
 
-backend:
+test:
   stage: test
   parallel:
     matrix:
-      - TEST: Expr*Codegen
-      - TEST: CodegenIntegration
-      - TEST: Compliation*
+      - TEST: integration
+      - TEST: golden
+      - TEST: unit
   script:
-    - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH 
+    - scala test . --server=false --require-tests --test-only wacc.$TEST --class-path $CLASS_PATH
   dependencies:
     - compile
   needs:
