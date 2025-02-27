@@ -11,6 +11,8 @@ cache:
     - .scala-build/
     - .bsp/
     - .metals/
+    - $HOME/.cache/scalacli/
+    - $HOME/.cache/coursier
   key: ${CI_COMMIT_REF_SLUG}
 
 compile:
