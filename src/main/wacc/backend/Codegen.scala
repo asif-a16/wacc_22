@@ -281,7 +281,7 @@ object codegen {
         // TODO: find a way to make a label generator
         // TODO: what should it actually return???
         (
-          (instrs :+ Cmp(rid, Imm(0)) :+ Jz(elseBranch)) ++ (xinstrs :+ Jmp(
+          (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
             thenBranch
           ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
           zrid
@@ -304,7 +304,7 @@ object codegen {
         val end: Label[GenericReg] = ctx.generateLabel()
 
         (
-          Seq(start) ++ (instrs :+ Cmp(rid, Imm(0)) :+ Jz(
+          Seq(start) ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(
             end
           )) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs,
           zrid
@@ -438,11 +438,11 @@ object codegen {
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e1, e2) =>
-        codegenCompare(e1, e2, Jg(_), Some(Jz(_)), rids)
+        codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e1, e2, Jl(_), Some(Jz(_)), rids)
-      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Jz(_), None, rids)
+        codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
+      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
       case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
 
       case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
