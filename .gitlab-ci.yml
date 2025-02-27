@@ -6,26 +6,10 @@ stages:
   - compile
   - test
 
-cache:
-  paths:
-    - .scala-build/
-    - .bsp/
-    - .metals/
-    - $HOME/.cache/scalacli/
-    - $HOME/.cache/coursier
-  key: ${CI_COMMIT_REF_SLUG}
-
 compile:
   stage: compile
   script:
     - scala compile . --server=false -d $CLASS_PATH
-    - ./scripts/normalise_test_line_endings.sh
-  artifacts:
-    paths:
-      - $CLASS_PATH
-      - "test_golden/*"
-      - "test_integration/*"
-  resource_group: build
 
 test:
   stage: test
@@ -35,8 +19,9 @@ test:
       - TEST: golden
       - TEST: unit
   script:
-    - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
-  dependencies:
-    - compile
+    before_script:
+      - ./scripts/normalise_test_line_endings.sh
+    script:
+      - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
   needs:
     - compile
