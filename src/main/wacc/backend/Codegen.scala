@@ -461,14 +461,14 @@ object codegen {
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
-      case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
-      case Expr.GreaterEq(e1, e2) =>
+      case Expr.Greater(e1, e2) => codegenCompare(e2, e1, Jg(_), None, rids)
+      case Expr.GreaterEq(e2, e1) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e2, e1, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
+        codegenCompare(e2, e1, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
-      case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
+      case Expr.Neq(e1, e2) => codegenCompare(e2, e1, Jnz(_), None, rids)
 
       case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
       case Expr.Or(e1, e2)  => codegenBoolean(e1, e2, false, rids)
@@ -652,30 +652,26 @@ object codegen {
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    // TODO: check that the findla return register should be op
-    // op is usually used to store the final result, but Cmp does not store anything
-    // so I just reused it to store the compare results
-    val (instrs, _) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    val (instrs1, op1) = codegenExpr(e1, rids)
+    val (instrs2, op2) = codegenExpr(e2, rids.tail)
     val op = Generic(rids.head)
 
-    val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()
+    val end: Label[GenericReg] = ctx.generateLabel()
+
+    val comparisonInstrs = List(
+      Mov(op, Imm(0)), 
+      Jmp(end),
+      success,
+      Mov(op, Imm(1)),
+      end
+    )
 
     instr2 match {
       case Some(i) =>
-        (
-          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success) :+ i(success)) ++ comparisonInstrs, op)
       case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success)) ++ comparisonInstrs, op) 
     }
 
   /** Generates the code for a division or modulus operation.
