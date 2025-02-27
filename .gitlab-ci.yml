@@ -4,14 +4,8 @@ variables:
   SCALA_CLI_OPTS: "--server=false -d $CLASS_PATH --power --offline"
 
 stages:
-  - setup
   - compile
   - test
-
-setup:
-  stage: setup
-  script:
-    - scala dependency-download .
 
 compile:
   stage: compile
