@@ -57,6 +57,7 @@ class CodegenCtx() {
   private var mustPrinti = false
   private var mustPrintb = false
   private var mustPrintc = false
+  private var mustPrintp = false
   private var mustPrints = false
   private var mustPrintln = false
   private var mustReadi = false
@@ -94,6 +95,10 @@ class CodegenCtx() {
     */
   def setReadc(): Unit = mustReadc = true
 
+  /** Sets the flag indicating that the read character function is required.
+    */
+  def setReadp(): Unit = mustReadp = true
+
   /** Sets the flag indicating that the malloc function is required.
     */
   def setMalloc(): Unit = mustMalloc = true
@@ -129,6 +134,12 @@ class CodegenCtx() {
     *   True if the print character function is required, false otherwise.
     */
   def getPrintc(): Boolean = mustPrintc
+
+  /** Checks if the print pointer function is required.
+    * @return
+    *   True if the print pointer function is required, false otherwise.
+    */
+  def getPrintp(): Boolean = mustPrintp
 
   /** Checks if the print line function is required.
     * @return
@@ -231,6 +242,7 @@ object Linker {
     if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
+    if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
     if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
     if (ctx.getReadi()) instrs = instrs ++ generateReadi()
     if (ctx.getReadc()) instrs = instrs ++ generateReadc()
@@ -346,6 +358,31 @@ object Linker {
     Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._prints_str0"))),
     Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  /** Generates the print pointer function.
+  * @return
+  *   A sequence of instructions for the print pointer function.
+  */
+  def generatePrintp(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(2),
+    Label(".L._printp_str0"),
+    Asciz("%p"),
+    Text(),
+    Label("_printp"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Mov(RDX(QWORD), RDI(QWORD)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printp_str0"))),
+    Mov(RAX(BYTE),Imm(0)),
     Call("printf@plt"),
     Mov(RDI(QWORD), Imm(0)),
     Call("fflush@plt"),
