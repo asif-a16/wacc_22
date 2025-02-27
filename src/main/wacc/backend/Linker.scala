@@ -528,4 +528,16 @@ object Linker {
     Pop(RBP(QWORD)),
     Ret()
   )
+
+  def generateArrLoad64(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad64"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    Cmovl(RSI(QWORD),R10(QWORD)),
+    Jl("_errOutOfBounds"),
+    Mov(RBX(DWORD),),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    Cmovge(RSI(QWORD),R10(QWORD)),
+    Jg
+  )
 }

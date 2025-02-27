@@ -762,7 +762,7 @@ object codegen {
     (instrs, loc)
   }
 
-  /** Generates the code for declaring an arrayLiter.
+  /** Generates the code for declaring an arrayElem.
     * @param i
     *   Identifier of the array
     * @param es
@@ -780,6 +780,7 @@ object codegen {
       es: List[Expr.Expr],
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    // TODO: do index boundary checking
     val loc = Generic(rids.head)
     var instrs: Seq[Instr[GenericReg]] = Seq()
     var arr = ctx.varLocations(i)
