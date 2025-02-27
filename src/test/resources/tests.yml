@@ -297,19 +297,19 @@ scopes:
     - valid/if/if4.wacc
   - name: scope
     tests:
-    - ;valid/scope/scopeIfRedefine.wacc
+    - valid/scope/scopeIfRedefine.wacc
     - valid/scope/intsAndKeywords.wacc
-    - ;valid/scope/scopeWhileNested.wacc
+    - valid/scope/scopeWhileNested.wacc
     - valid/scope/scopeBasic.wacc
-    - ;valid/scope/scopeVars.wacc
+    - valid/scope/scopeVars.wacc
     - valid/scope/scopeWhileRedefine.wacc
     - valid/scope/indentationNotImportant.wacc
     - valid/scope/scopeSimpleRedefine.wacc
     - valid/scope/scopeRedefine.wacc
-    - ;valid/scope/ifNested1.wacc
+    - valid/scope/ifNested1.wacc
     - valid/scope/scope.wacc
     - valid/scope/splitScope.wacc
-    - ;valid/scope/ifNested2.wacc
+    - valid/scope/ifNested2.wacc
     - ;valid/scope/printAllTypes.wacc
   - name: array
     tests:
