@@ -5,4 +5,4 @@ Syntax error in ifNothen.wacc (13, 3):
   |  if true 
   |  else
   |  ^^^^
-  |    skip
+  |    skip

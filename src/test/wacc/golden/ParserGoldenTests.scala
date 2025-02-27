@@ -1,11 +1,10 @@
 package test.wacc.golden
 
-import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.golden.GoldenMatchers
-import org.scalatest.matchers.should.Matchers._
 
 import test.wacc.TestParser
 import parsley.Failure
+import test.wacc.util.IgnorerFlatSpec
 
 /** Golden tests for syntax errors.
   */
@@ -20,18 +19,26 @@ class SemanticErrorTests extends ParserGoldenTests("semantic")
   *   The name of the test suite.
   */
 abstract class ParserGoldenTests(private val name: String)
-    extends AnyFlatSpec
+    extends IgnorerFlatSpec
     with GoldenMatchers {
 
-  TestParser.foreach(name) { (scope, test) =>
-    it should s"error well for ${test}" in {
-      wacc.compile(s"test_integration/$test") match {
-        case Failure(x) =>
-          x.map(_.asStr).mkString("\n\n") should matchGolden(
-            s"test_golden/${test}.golden"
-          )
-        case _ => fail("No error message provided.")
+  // Utility function to normalize both line endings and trailing newlines.
+  private def normalize(s: String): String =
+    s.replaceAll("\\r\\n?", "\n").stripSuffix("\n")
+
+  TestParser.foreach(name) { (scope, test, ignored) =>
+    itOrIgnore(
+      ignored,
+      s"error well for ${test}", {
+        wacc.compile(s"test_integration/$test") match {
+          case Failure(x) =>
+            val normalizedOutput = normalize(x.map(_.asStr).mkString("\n\n"))
+            normalizedOutput should matchGolden(
+              s"test_golden/${test}.golden"
+            )
+          case _ => fail("No error message provided.")
+        }
       }
-    }
+    )
   }
 }

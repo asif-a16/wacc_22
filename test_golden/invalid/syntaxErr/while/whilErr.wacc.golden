@@ -4,4 +4,4 @@ Syntax error in whilErr.wacc (12, 8):
   |begin
   |  whil false do
   |       ^^^^^
-  |    skip
+  |    skip

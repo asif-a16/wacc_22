@@ -1,4 +1,4 @@
-package test.wacc.unit
+package test.wacc.util
 
 import org.scalatest.matchers.{MatchResult, Matcher}
 import wacc.backend.Instr
@@ -33,7 +33,7 @@ object CustomMatchers {
         */
       def matchRegs(leftReg: Operand[?], rightReg: Operand[?]): Boolean =
         (leftReg, rightReg) match {
-          case (Generic(id1), Generic(id2)) => {
+          case (Generic(id1, _), Generic(id2, _)) => {
             (regMap.get(id1), regMap.get(id2)) match {
               case (Some(l), Some(r)) => l == id2 && r == id1
               case (None, None) =>
@@ -115,7 +115,11 @@ object CustomMatchers {
         case (Jz(l1), Jz(l2))   => matchLabels(l1, l2)
         case (Jl(l1), Jl(l2))   => matchLabels(l1, l2)
         case (Jnz(l1), Jnz(l2)) => matchLabels(l1, l2)
+        case (Je(l1), Je(l2))   => matchLabels(l1, l2)
+        case (Jne(l1), Jne(l2)) => matchLabels(l1, l2)
         case (Jmp(l1), Jmp(l2)) => matchLabels(l1, l2)
+        case (Sete(x1), Sete(x2)) => matchRegs(x1, x2)
+        case (Setz(x1), Setz(x2)) => matchRegs(x1, x2)
         case (And(x1, y1), And(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Or(x1, y1), Or(x2, y2)) =>

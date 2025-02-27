@@ -3,4 +3,4 @@ Syntax error in functionEndingNotReturn.wacc (12, 5):
   |  int f() is
   |    return 2;
   |    ^^^^^^^^^^^
-  |    println "How on Earth did we get here?" 
+  |    println "How on Earth did we get here?" 

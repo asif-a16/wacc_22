@@ -1,11 +1,26 @@
 package wacc.backend
 
-import wacc.backend.GenericReg.Return
 import wacc.backend.RealReg._
-import wacc.backend.GenericReg.Remainder
+import wacc.backend.Size._
+import wacc.util.min
 
-case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
-  def addEdge(a: GenericReg, b: GenericReg): InterferenceGraph = {
+type Edge = (GenericReg, Size)
+
+/** Represents an interference graph used for register allocation.
+  * @param edges
+  *   A map from each register to the set of registers it interferes with.
+  */
+case class InterferenceGraph(edges: Map[Edge, Set[Edge]]) {
+
+  /** Adds an edge between two registers in the interference graph.
+    * @param a
+    *   The first register.
+    * @param b
+    *   The second register.
+    * @return
+    *   A new interference graph with the added edge.
+    */
+  def addEdge(a: Edge, b: Edge): InterferenceGraph = {
     val updatedEdges = edges
       .updated(a, edges.getOrElse(a, Set()) + b)
       .updated(b, edges.getOrElse(b, Set()) + a)
@@ -15,14 +30,37 @@ case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
 
 object RegisterAllocator {
 
+  /** The list of available registers for allocation.
+    */
   val available = Seq(
-    RBX, RCX, RSI, RDI, R8, R9, R10, R11, R12, R13, R14, R15
+    R15(QWORD),
+    R14(QWORD),
+    R13(QWORD),
+    R12(QWORD),
+    R11(QWORD),
+    R10(QWORD),
+    R9(QWORD),
+    R8(QWORD),
+    RDI(QWORD),
+    RSI(QWORD),
+    RCX(QWORD),
+    RBX(QWORD),
   )
 
-  def computeLiveness(instrs: Seq[Instr[GenericReg]]): Seq[(Set[GenericReg], Instr[GenericReg], Set[GenericReg])] = {
-    var liveOut = Set[GenericReg]()
+  /** Computes the liveness information for a sequence of instructions.
+    * @param instrs
+    *   The sequence of instructions.
+    * @return
+    *   A sequence of tuples containing the live-in set, the instruction, and
+    *   the live-out set.
+    */
+  def computeLiveness(
+      instrs: Seq[Instr[GenericReg]]
+  ): Seq[(Set[Edge], Instr[GenericReg], Set[Edge])] = {
+    var liveOut = Set[Edge]()
     val result = instrs.reverse.map { instr =>
-      val liveIn = (liveOut -- instr.dstRegs) ++ instr.srcRegs
+      val liveIn =
+        (liveOut -- instr.dstRegs.map(_.asEdge)) ++ instr.srcRegs.map(_.asEdge)
       val liveTuple = (liveIn, instr, liveOut)
       liveOut = liveIn
       liveTuple
@@ -30,56 +68,63 @@ object RegisterAllocator {
     result
   }
 
-  def buildInterferenceGraph(instrs: Seq[Instr[GenericReg]]): InterferenceGraph = {
+  /** Builds the interference graph for a sequence of instructions.
+    * @param instrs
+    *   The sequence of instructions.
+    * @return
+    *   The interference graph.
+    */
+  def buildInterferenceGraph(
+      instrs: Seq[Instr[GenericReg]]
+  ): InterferenceGraph = {
     val livenessInfo = computeLiveness(instrs)
     var graph = InterferenceGraph(Map.empty)
 
     for ((liveIn, instr, liveOut) <- livenessInfo) {
-      // Ensure all registers are in the graph.
-      (instr.srcRegs ++ instr.dstRegs ++ liveOut).foreach { reg =>
-        if (!graph.edges.contains(reg))
-          graph = graph.copy(edges = graph.edges + (reg -> Set()))
-      }
+      // Ensure all registers are in the graph with their sizes.
+      (instr.srcRegs.map(_.asEdge) ++ instr.dstRegs.map(_.asEdge) ++ liveOut)
+        .foreach { reg =>
+          if (!graph.edges.contains(reg))
+            graph = graph.copy(edges = graph.edges + (reg -> Set()))
+        }
 
       // Add edges between each destination register and all registers live out.
-      for (d <- instr.dstRegs; l <- liveOut if d != l) {
+      for (d <- instr.dstRegs.map(_.asEdge); l <- liveOut if d != l) {
         graph = graph.addEdge(d, l)
       }
     }
     graph
   }
 
-  /**
-    * Greedy graph colouring with pre-coloring for Return registers.
-    *
-    * @param graph The interference graph.
-    * @param availableRegs List of registers available for allocation (the colours).
-    * @return A mapping from each temporary (node) to a physical register.
-    * @throws Exception if spilling is needed.
+  /** Greedy graph colouring with pre-coloring for Return registers.
+    * @param graph
+    *   The interference graph.
+    * @param availableRegs
+    *   List of registers available for allocation (the colours).
+    * @return
+    *   A mapping from each temporary (node) to a physical register.
+    * @throws Exception
+    *   if spilling is needed.
     */
-  def colourGraph(graph: InterferenceGraph, availableRegs: Seq[RealReg]): Map[GenericReg, RealReg] = {
-    // Pre-color nodes that are of type Return to RAX.
-    val precoloured: Map[GenericReg, RealReg] = graph.edges.keys.collect {
-      case Return => (Return -> RAX)
-      case Remainder => (Remainder -> RDX)
-    }.toMap
+  def colourGraph(
+      graph: InterferenceGraph,
+      availableRegs: Seq[RealReg]
+  ): Map[(GenericReg, Size), RealReg] = {
+    var colouring: Map[(GenericReg, Size), RealReg] = Map.empty
 
-    // Start with the precolored mapping.
-    var colouring: Map[GenericReg, RealReg] = precoloured
-
-    // Order the remaining nodes (those not already precolored) by descending degree.
-    val nodesOrdered = graph.edges.keys.filterNot(colouring.contains).toList.sortBy(reg => -graph.edges(reg).size)
+    val nodesOrdered = graph.edges.keys
+      .filterNot(_._1.isInstanceOf[MappedGenericReg])
+      .toList
+      .sortBy(reg => -graph.edges(reg).size)
 
     for (node <- nodesOrdered) {
-      // Determine which registers have already been used by neighbors.
-      val neighbourColors = graph.edges(node).flatMap(neighbour => colouring.get(neighbour))
-      // Filter available registers to those not used by neighbors.
+      val neighbourColors =
+        graph.edges(node).flatMap(neighbour => colouring.get(neighbour))
       val available = availableRegs.filterNot(neighbourColors.contains)
       available.headOption match {
         case Some(color) =>
           colouring += (node -> color)
         case None =>
-          // If no register is available, a spill is required.
           throw new Exception(s"Spilling required for node: $node")
       }
     }
@@ -87,17 +132,59 @@ object RegisterAllocator {
     colouring
   }
 
-  def applyColouring(instrs: Seq[Instr[GenericReg]], colouring: Map[GenericReg, RealReg]): Seq[Instr[RealReg]] = {
+  /** Applies the register colouring to a sequence of instructions.
+    * @param instrs
+    *   The sequence of instructions.
+    * @param colouring
+    *   The register colouring.
+    * @return
+    *   A sequence of instructions with real registers.
+    */
+  def applyColouring(
+      instrs: Seq[Instr[GenericReg]],
+      colouring: Map[(GenericReg, Size), RealReg]
+  ): Seq[Instr[RealReg]] = {
+    var updatedColouring = colouring
+
+    // Propagate sizes backwards through the instructions
+    for (instr <- instrs.reverse) {
+      for (reg <- instr.dstRegs) {
+        for (src <- instr.srcRegs) {
+          if (updatedColouring.contains(src.asEdge)) {
+            val realReg = updatedColouring(src.asEdge)
+            updatedColouring = updatedColouring.updated(
+              src.asEdge,
+              realReg.forceSize(min(realReg.size, reg.size))
+            )
+          }
+        }
+      }
+    }
+
+    val finalColoring = updatedColouring.map {
+      case ((r, size), realR) => (r, realR)
+    }
+
+    // Apply the updated colouring to the instructions
     instrs.map { instr =>
-      instr.mapToRealReg { reg =>
-        colouring.getOrElse(reg, throw new Exception(s"Register $reg not found in colouring"))
+      instr.mapToRealReg {
+        case x: MappedGenericReg => x.reg
+        case reg =>
+          val res = finalColoring.getOrElse(
+            reg,
+            throw new Exception(s"Register $reg not found in colouring")
+          )
+          res.forceSize(instr.forcedSize.getOrElse(res.size))
       }
     }
   }
 
-  /**
-    * High-level function: given instructions and available registers,
-    * compute the interference graph and perform register allocation.
+  /** High-level function: given instructions and available registers, compute
+    * the interference graph and perform register allocation.
+    * @param instrs
+    *   The sequence of instructions.
+    * @return
+    *   A sequence of instructions with allocated registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     val graph = buildInterferenceGraph(instrs)

@@ -3,4 +3,4 @@ Syntax error in functionNoReturn.wacc (12, 5):
   |  int f() is
   |    bool b = true 
   |    ^^^^^^^^^^^^^^^^
-  |  end
+  |  end

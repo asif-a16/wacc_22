@@ -6,3 +6,5 @@ cs
 wacc-compiler*
 PowerShell*
 .idea
+
+*.s
