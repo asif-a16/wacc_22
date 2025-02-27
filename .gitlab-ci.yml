@@ -1,7 +1,7 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   CLASS_PATH: ./build
-  SCALA_CLI_OPTS: "--server=false -d $CLASS_PATH --power --offline"
+  SCALA_CLI_OPTS: "--server=false -d $CLASS_PATH"
 
 stages:
   - compile
