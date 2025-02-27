@@ -211,7 +211,9 @@ object codegen {
         val lInstr = l match {
           case Expr.Identifier(ident) =>
             Mov(ctx.varLocations(ident), rReg)
-          // case Expr.ArrayElem(ident, indices) => ??? // Handle array element assignment
+          case Expr.ArrayElem(ident, es) => 
+            val (instr, reg) = codegenExpr(l, rids.tail)
+            Mov(MemoryBase(reg.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
