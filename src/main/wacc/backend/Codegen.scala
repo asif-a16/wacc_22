@@ -326,24 +326,9 @@ object codegen {
         )
 
       case (x @ Stmt.Begin(stmt)) :: stmts =>
-        val (saveInstrs, restoreInstrs) = if (x.redefiner) {
-          val currentVars = st._1.keySet
-          val beginVars = stmt.table._1.keySet
-          val commonVars = currentVars.intersect(beginVars).toSeq
-
-          val saveInstrs = commonVars.flatMap { ident =>
-            val loc = ctx.varLocations(ident)
-            List(Push(loc))
-          }
-
-          val restoreInstrs = commonVars.reverse.flatMap { ident =>
-            val loc = ctx.varLocations(ident)
-            List(Pop(loc))
-          }
-
-          (saveInstrs, restoreInstrs)
-        } else {
-          (Seq.empty[Instr[GenericReg]], Seq.empty[Instr[GenericReg]])
+        val (saveInstrs, restoreInstrs) = x.redefiner match {
+          case Some(v) => (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
+          case None => (Seq.empty[Instr[GenericReg]], Seq.empty[Instr[GenericReg]])
         }
 
         // Save varLocations before entering the block

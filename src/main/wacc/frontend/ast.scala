@@ -877,10 +877,10 @@ object ast {
     case class Begin[T <: SymbolTableable](stmt: T)(override val pos: Pos)
         extends Stmt[T] {
 
-      /** A flag to say whether this Begin statement was inserted by the symbol
-        * tabler.
+      /** A field to say whether this Begin statement was inserted by the symbol
+        * tabler, for which symbol.
         */
-      var redefiner = false
+      var redefiner: Option[Ident] = None 
     }
 
     object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]
