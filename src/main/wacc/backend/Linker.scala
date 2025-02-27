@@ -83,6 +83,10 @@ class CodegenCtx() {
     */
   def setPrintc(): Unit = mustPrintc = true
 
+  /** Sets the flag indicating that the print pointer function is required.
+    */
+  def setPrintp(): Unit = mustPrintp = true
+
   /** Sets the flag indicating that the print line function is required.
     */
   def setPrintln(): Unit = mustPrintln = true
@@ -94,10 +98,6 @@ class CodegenCtx() {
   /** Sets the flag indicating that the read character function is required.
     */
   def setReadc(): Unit = mustReadc = true
-
-  /** Sets the flag indicating that the read character function is required.
-    */
-  def setReadp(): Unit = mustReadp = true
 
   /** Sets the flag indicating that the malloc function is required.
     */

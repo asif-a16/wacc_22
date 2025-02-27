@@ -211,7 +211,7 @@ object codegen {
         val lInstr = l match {
           case Expr.Identifier(ident) =>
             Mov(ctx.varLocations(ident), rReg)
-          case Expr.ArrayElem(ident, es) => 
+          case Expr.ArrayElem(_, _) => 
             val (instr, reg) = codegenExpr(l, rids.tail)
             Mov(MemoryBase(reg.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
@@ -360,6 +360,9 @@ object codegen {
       case Type.TString(_) =>
         ctx.setPrints()
         codegenBuiltin(e, rids, "_prints", QWORD)
+      case Type.TArray(_) =>
+        ctx.setPrintp()
+        codegenBuiltin(e, rids, "_printp", QWORD)
       case _ => throw new Exception("Invalid print type")
     }
   }
@@ -725,14 +728,17 @@ object codegen {
     rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
-    val loc = Generic(rids.head)
+    val loc  = Generic(rids.head)
+    val sreg = Generic(rids.tail.head)
     val elemSize = ctx.arrElemSize
+    ctx.setMalloc()
     var instrs: Seq[Instr[GenericReg]] = Seq(
       Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
       Call("_malloc"),
       Mov(loc, Return()),
       Add(loc, Imm(4)),
-      Mov(MemoryBase(loc, Imm(-4)), Imm(es.size)) //used to store the size of array
+      Mov(sreg,Imm(es.size)),
+      Mov(MemoryBase(loc, Imm(-4)), sreg) //used to store the size of array
     )
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
