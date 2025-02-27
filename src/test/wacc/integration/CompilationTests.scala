@@ -35,9 +35,6 @@ class CompilationTests extends IgnorerFlatSpec {
   }
 
   TestParser.foreach("codegen") { (scope, test, ignored) =>
-
-    val data = extract(s"test_integration/$test")
-
     if (ignored) {
       ignore should s"compile for ${test}" in {
         assume(!ignored, "Test is ignored")
@@ -49,6 +46,8 @@ class CompilationTests extends IgnorerFlatSpec {
         assume(!ignored, "Test is ignored")
       }
     } else {
+
+      val data = extract(s"test_integration/$test")
 
       val compiled =
         try {
