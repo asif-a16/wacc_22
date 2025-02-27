@@ -651,21 +651,19 @@ object codegen {
     val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()
 
+    val comparisonInstrs = List(
+      Mov(op, Imm(0)), 
+      Jmp(end),
+      success,
+      Mov(op, Imm(1)),
+      end
+    )
+
     instr2 match {
       case Some(i) =>
-        (
-          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      (instrs ++ List(instr(success), i(success)) ++ comparisonInstrs, op)
       case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      ((instrs :+ instr(success)) ++ comparisonInstrs, op) 
     }
 
   /** Generates the code for a division or modulus operation.
