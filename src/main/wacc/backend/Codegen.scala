@@ -454,7 +454,7 @@ object codegen {
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e1, e2) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
-      case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
+      case Expr.Less(e1, e2) => codegenCompare(e2, e1, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
         codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
