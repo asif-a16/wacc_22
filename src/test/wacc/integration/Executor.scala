@@ -21,7 +21,12 @@ case class RunResult(
 def waccExec(path: String, input: String, data: CompilationData): RunResult = {
   val saved = writeToFile(destinationFile(path), input)
   val asm = saved.replace(".s", "")
-  val compileCmd = Process(s"gcc -o $asm -z noexecstack $saved")
+  val osName = System.getProperty("os.name").toLowerCase
+  val compileCmd = if (osName.contains("win")) {
+    Process(s"gcc -o $asm $saved")
+  } else {
+    Process(s"gcc -o $asm -z noexecstack $saved")
+  }
   val exitCode = compileCmd.!
 
   if (exitCode != 0) {
