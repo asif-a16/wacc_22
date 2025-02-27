@@ -14,6 +14,7 @@ import wacc.frontend.ast.Ident
   */
 class CodegenCtx() {
   private var labelCount = 0
+  private var strLabelCount = 0
 
   /** Generates a new unique label.
     * @return
@@ -25,7 +26,22 @@ class CodegenCtx() {
     label
   }
 
+  /** Generates a new unique string label.
+    * @return
+    *   A new label with a unique identifier for strings.
+    */
+  def generateStringLabel(): Label[GenericReg] = {
+    val label = Label[GenericReg](s".L.str$strLabelCount")
+    strLabelCount += 1
+    label
+  }
+
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
+  var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
+  var arrSizeLocations: mutable.Map[Ident, MemoryBase[GenericReg]] = mutable.Map()
+  // stores the size of an element of an array
+  var arrElemSize: Int = 0
+  var ident: Ident = Ident("")
 
   /** Retrieves a set of all the generic registers used in the variable
     * locations.
@@ -153,6 +169,7 @@ class CodegenCtx() {
   def getExit(): Boolean = mustExit
 
   private var stringPool = Map[String, Label[GenericReg]]()
+  private val stringStack = mutable.Stack[String]()
 
   /** Adds a string to the string pool if it is not already present.
     * @param str
@@ -162,8 +179,9 @@ class CodegenCtx() {
     */
   def addStringToPool(str: String): Label[GenericReg] = {
     if (!stringPool.contains(str)) {
-      val label = generateLabel()
+      val label = generateStringLabel()
       stringPool += (str -> label)
+      stringStack.push(str)
     }
     stringPool(str)
   }
@@ -173,7 +191,8 @@ class CodegenCtx() {
     *   A sequence of instructions representing the string pool.
     */
   def generateStringPool(): Seq[Instr[RealReg]] =
-    stringPool.flatMap { case (str, label) =>
+    stringStack.reverse.flatMap { str =>
+      val label = stringPool(str)
       Seq(
         IntDir[RealReg](str.size),
         label.asInstanceOf[Label[RealReg]],
@@ -343,6 +362,7 @@ object Linker {
     */
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
+    IntDir(0),
     Label(".L._println_str0"),
     Asciz(""),
     Text(),

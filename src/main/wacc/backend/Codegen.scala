@@ -14,6 +14,8 @@ import wacc.frontend.ast.Type
 import wacc.frontend.ast.SymbolTable
 
 import scala.math.max
+import wacc.frontend.ast.Type._
+import wacc.frontend.ast.Ident
 
 object codegen {
 
@@ -183,9 +185,24 @@ object codegen {
       case Stmt.Skip :: stmts => codegenStmts(stmts, st, rids)
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
+        // TODO: eliminate magic numbers
+        ctx.arrElemSize = t match {
+          case TArray(t2) => t2 match {
+            case TInt(_) => 4
+            case TBool(_) => 1
+            case TChar(_) => 1
+            case TString(_) => 8 // treating strings like a list 
+            case TArray(_) => 8
+            case TPair(_,_) => 8
+            case _ => throw new Exception("invalid type in array")
+          }
+          case _ => 0
+        }
+        ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+        ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
-        val allocInstr = Mov(loc, reg)
+        val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ List(allocInstr) ++ restInstrs, restReg)
@@ -195,7 +212,9 @@ object codegen {
         val lInstr = l match {
           case Expr.Identifier(ident) =>
             Mov(ctx.varLocations(ident), rReg)
-          // case Expr.ArrayElem(ident, indices) => ??? // Handle array element assignment
+          case Expr.ArrayElem(ident, es) => 
+            val (instr, reg) = codegenExpr(l, rids.tail)
+            Mov(MemoryBase(reg.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
@@ -230,7 +249,8 @@ object codegen {
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids)
         (Seq(load, instr, save) ++ restInstrs, restReg)
-      case Stmt.Free(e) :: stmts => ???
+      // TODO: implement freeing
+      case Stmt.Free(e) :: stmts => throw new Exception("freeing unimplemented")
 
       case Stmt.Return(e) :: _ =>
         val (instrs, rid) = codegenExpr(e, rids)
@@ -252,22 +272,35 @@ object codegen {
         val (instrs, rid) = codegenExpr(e, rids)
 
         // xrid and _ should refer to the same register
-        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, rids)
-        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, rids)
+        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, rids.tail)
+        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, rids.tail)
 
         val (zinstrs, zrid) = codegenStmts(stmts, st, rids.tail)
 
         val thenBranch: Label[GenericReg] = ctx.generateLabel()
         val elseBranch: Label[GenericReg] = ctx.generateLabel()
 
-        // TODO: find a way to make a label generator
-        // TODO: what should it actually return???
-        (
-          (instrs :+ Cmp(rid, Imm(0)) :+ Jz(elseBranch)) ++ (xinstrs :+ Jmp(
-            thenBranch
-          ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
-          zrid
-        )
+        e match {
+          // case Expr.Eq(Expr.Identifier(i1), Expr.Identifier(i2)) =>
+          //   val loc1 = ctx.varLocations(i1)
+          //   val loc2 = ctx.varLocations(i2)
+          //   (
+          //     (instrs :+ Cmp(loc1, loc2) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+          //       thenBranch
+          //     ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+          //     zrid
+          //   )
+          case _ =>
+            // TODO: what should it actually return???
+            // those who know
+            (
+              (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+                thenBranch
+              ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+              zrid
+            )
+        }
+        
 
       /* structure for while:
             expression
@@ -286,7 +319,7 @@ object codegen {
         val end: Label[GenericReg] = ctx.generateLabel()
 
         (
-          Seq(start) ++ (instrs :+ Cmp(rid, Imm(0)) :+ Jz(
+          Seq(start) ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(
             end
           )) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs,
           zrid
@@ -374,10 +407,8 @@ object codegen {
 
   // TODO: Len
   // TODO: Pair Literal
-  // TODO: Array Element
   // TODO: Fst
   // TODO: Snd
-  // TODO: ArrayLiteral
   // TODO: Newpair
   /** Generates the code for the given expression.
     * @param expr
@@ -398,17 +429,18 @@ object codegen {
       case Expr.IntLiteral(i)  => codegenLiteral(i, rids)
       case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0, rids)
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt, rids)
-      case Expr.StrLiteral(s) =>
+      case Expr.StrLiteral(s)  =>
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer(), label))
 
-      case Expr.PairLiteral(p)   => ???
+      case Expr.PairLiteral(p)   => throw new Exception("pairLiteral unimplemented")
       case Expr.Identifier(i)    => (Nil, ctx.varLocations(i))
-      case Expr.ArrayElem(i, es) => ???
+      
+      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, rids)
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
-      case Expr.Len(e) => ???
+      case Expr.Len(e) => throw new Exception("len unimplemented")
       case Expr.Ord(e) => codegenExpr(e, rids)
       case Expr.Chr(e) => codegenExpr(e, rids)
 
@@ -421,20 +453,20 @@ object codegen {
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
       case Expr.GreaterEq(e1, e2) =>
-        codegenCompare(e1, e2, Jg(_), Some(Jz(_)), rids)
+        codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e1, e2, Jl(_), Some(Jz(_)), rids)
-      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Jz(_), None, rids)
+        codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
+      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
       case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
 
       case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
       case Expr.Or(e1, e2)  => codegenBoolean(e1, e2, false, rids)
 
-      case Expr.Fst(e)          => ???
-      case Expr.Snd(e)          => ???
-      case Expr.ArrayLiter(es)  => ???
-      case Expr.NewPair(e1, e2) => ???
+      case Expr.Fst(e)          => throw new Exception("fst unimplemented")
+      case Expr.Snd(e)          => throw new Exception("snd unimplemented")
+      case Expr.ArrayLiter(es)  => codegenArrayLiter(es, rids)
+      case Expr.NewPair(e1, e2) => throw new Exception("newpair unimplemented")
 
       // NOTE: result is pushed immediately
       // so we dont need to keep any registers
@@ -446,6 +478,8 @@ object codegen {
           instrs = instrs ++ instr :+ Push(dst)
         }
         (instrs :+ Call(ident.ident), Return())
+      
+      case _ => throw new Exception("invalid expression for codegen")
     }
 
   /** Generates the code for a literal value.
@@ -611,27 +645,12 @@ object codegen {
     // TODO: check that the findla return register should be op
     // op is usually used to store the final result, but Cmp does not store anything
     // so I just reused it to store the compare results
-    val (instrs, op) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    val (instrs, _) = codegenBinary(e1, e2, Cmp(_, _), rids)
+    val op = Generic(rids.head)
 
     val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()
 
-    instr2 match {
-      case Some(i) =>
-        (
-          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
-      case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
-    }
     instr2 match {
       case Some(i) =>
         (
@@ -690,6 +709,68 @@ object codegen {
     )
   }
 
+    /** Generates the code for declaring an arrayLiter.
+    * @param es
+    *   List of array elements.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenArrayLiter(
+    es: List[Expr.Expr],
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    // TODO: could Identifier potentially repeat? or is it checked in semantic check
+    val loc = Generic(rids.head)
+    val elemSize = ctx.arrElemSize
+    var instrs: Seq[Instr[GenericReg]] = Seq(
+      Mov(DestinationIndex(), Imm(es.size * elemSize)),
+      Call("_malloc"),
+      Mov(loc, Return()),
+      Mov(DestinationIndex(), Imm(8)),
+      Call("_malloc")
+    )
+    ctx.arrSizeLocations += (ctx.ident -> MemoryBase(Return()))
+    for ((e, index) <- es.zipWithIndex) {
+      val (instr, reg) = codegenExpr(e, rids.tail)
+      instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
+    }
+    (instrs, loc)
+  }
+
+  /** Generates the code for declaring an arrayLiter.
+    * @param i
+    *   Identifier of the array
+    * @param es
+    *   List of indices.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenArrayElem(
+    i: Ident,
+    es: List[Expr.Expr],
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val loc = Generic(rids.head)
+    var instrs: Seq[Instr[GenericReg]] = Seq()
+    var arr = ctx.varLocations(i)
+    for (e <- es) {
+      val (instr, reg) = codegenExpr(e, rids.tail)
+      instrs = instrs ++ instr :+ Mov(loc, MemoryBaseIndex(arr.asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg], Imm(ctx.arrElemSizes(i))))
+      arr = loc
+    }
+    (instrs, loc)
+  }
+
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.
   /** Calculates the weight of the given expression.
@@ -699,45 +780,42 @@ object codegen {
     *   The weight of the expression.
     */
   private def weight(expr: Expr.Expr): Int = expr match {
-    case Expr.IntLiteral(_)       => 1
-    case Expr.BoolLiteral(_)      => 1
-    case Expr.CharLiteral(_)      => 1
-    case Expr.StrLiteral(e)       => 0
-    case Expr.Len(e)              => ???
-    case Expr.Ord(e)              => weight(e)
-    case Expr.Chr(e)              => weight(e)
-    case Expr.Identifier(e)       => 0
-    case Expr.PairLiteral(pos)    => ???
-    case Expr.ArrayElem(ident, e) => ???
-    case Expr.Fst(e)              => ???
-    case Expr.Snd(e)              => ???
-    case Expr.ArrayLiter(es)      => ???
-    case Expr.NewPair(e1, e2)     => ???
-    case Expr.Not(e)              => weight(e)
-    case Expr.Neg(e)              => weight(e)
-    case Expr.Add(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Sub(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Mul(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Div(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Mod(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Greater(e1, e2)     => binaryWeight(e1, e2)
-    case Expr.GreaterEq(e1, e2)   => binaryWeight(e1, e2)
-    case Expr.Less(e1, e2)        => binaryWeight(e1, e2)
-    case Expr.LessEq(e1, e2)      => binaryWeight(e1, e2)
-    case Expr.Eq(e1, e2)          => binaryWeight(e1, e2)
-    case Expr.Neq(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.And(e1, e2)         => binaryWeight(e1, e2)
-    case Expr.Or(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.IntLiteral(_)        => 1
+    case Expr.BoolLiteral(_)       => 1
+    case Expr.CharLiteral(_)       => 1
+    case Expr.StrLiteral(e)        => 0
+    case Expr.Len(e)               => throw new Exception("len weight unimplemented")
+    case Expr.Ord(e)               => weight(e)
+    case Expr.Chr(e)               => weight(e)
+    case Expr.Identifier(e)        => 0
+    case Expr.PairLiteral(_)       => throw new Exception("pairLiteral weight unimplemented")
+    case Expr.ArrayElem(_, es)     => listWeight(es)
+    case Expr.Fst(e)               => throw new Exception("fst weight unimplemented")
+    case Expr.Snd(e)               => throw new Exception("snd weight unimplemented")
+    case Expr.ArrayLiter(es)       => listWeight(es)
+    case Expr.NewPair(e1, e2)      => throw new Exception("newPair weight unimplemented")
+    case Expr.Not(e)               => weight(e)
+    case Expr.Neg(e)               => weight(e)
+    case Expr.Add(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Sub(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Mul(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Div(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Mod(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Greater(e1, e2)      => binaryWeight(e1, e2)
+    case Expr.GreaterEq(e1, e2)    => binaryWeight(e1, e2)
+    case Expr.Less(e1, e2)         => binaryWeight(e1, e2)
+    case Expr.LessEq(e1, e2)       => binaryWeight(e1, e2)
+    case Expr.Eq(e1, e2)           => binaryWeight(e1, e2)
+    case Expr.Neq(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.And(e1, e2)          => binaryWeight(e1, e2)
+    case Expr.Or(e1, e2)           => binaryWeight(e1, e2)
 
     /** for now, has to be from e1 -> en, since thats the order we push the
       * params
       */
-    case Expr.Call(_, es) =>
-      var ret = 0
-      for (e <- es) {
-        ret = max(ret, weight(e))
-      }
-      ret
+    case Expr.Call(_, es) => listWeight(es)
+
+    case _ => throw new Exception("invalid Expression for weight calculation")
   }
 
   /** Calculates the weight of a binary expression.
@@ -752,4 +830,18 @@ object codegen {
     val w1 = weight(e1);
     val w2 = weight(e2);
     max(w1, w2) + (if (w1 == w2) 1 else 0)
+  
+  /** Calculates the weight of list of expression.
+    * @param es
+    *   The list of expressions
+    * @return
+    *   The weight of the binary expression.
+    */
+  private def listWeight(es: List[Expr.Expr]): Int =
+    var ret = 0
+    for (e <- es) {
+      ret = max(ret, weight(e))
+    }
+    // TODO: check that the ret does not need a +1
+    ret
 }
