@@ -199,7 +199,6 @@ object codegen {
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
-        ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = codegenLoadToReg(loc, reg)
@@ -371,6 +370,9 @@ object codegen {
       case Type.TString(_) =>
         ctx.setPrints()
         codegenBuiltin(e, rids, "_prints", QWORD)
+      case Type.TArray(_) =>
+        ctx.setPrintp()
+        codegenBuiltin(e, rids, "_printp", QWORD)
       case _ => throw new Exception("Invalid print type")
     }
   }
@@ -451,10 +453,11 @@ object codegen {
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
-      case Expr.Len(e) => throw new Exception("len unimplemented")
+      case Expr.Len(e) => codegenLen(e, rids)
       case Expr.Ord(e) => codegenExpr(e, rids)
       case Expr.Chr(e) => codegenExpr(e, rids)
 
+      // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
       case Expr.Mul(e1, e2) =>
@@ -739,16 +742,18 @@ object codegen {
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
-    val loc = Generic(rids.head)
+    val loc  = Generic(rids.head)
+    val sreg = Generic(rids.tail.head)
     val elemSize = ctx.arrElemSize
+    ctx.setMalloc()
     var instrs: Seq[Instr[GenericReg]] = Seq(
-      Mov(DestinationIndex(), Imm(es.size * elemSize)),
+      Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
       Call("_malloc"),
       Mov(loc, Return()),
-      Mov(DestinationIndex(), Imm(8)),
-      Call("_malloc")
+      Add(loc, Imm(4)),
+      Mov(sreg,Imm(es.size)),
+      Mov(MemoryBase(loc, Imm(-4)), sreg) //used to store the size of array
     )
-    ctx.arrSizeLocations += (ctx.ident -> MemoryBase(Return()))
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
       instrs =
@@ -791,6 +796,32 @@ object codegen {
       arr = loc
     }
     (instrs, loc)
+  }
+
+  /** Generates the code for usage of len
+    * @param e
+    *   The array identifier.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenLen(
+    e: Expr.Expr,
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    e match {
+      case Expr.Identifier(ident) => 
+        val arr = ctx.varLocations(ident)
+        val loc = Generic(rids.head)
+        (Seq(
+          Mov(loc, MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)), Some(DWORD))
+          ), loc)
+      case _          => throw new Exception("expression after Len should be Identifier")
+    }
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
