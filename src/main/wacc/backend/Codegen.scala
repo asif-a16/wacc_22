@@ -459,14 +459,14 @@ object codegen {
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
-      case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
-      case Expr.GreaterEq(e1, e2) =>
+      case Expr.Greater(e1, e2) => codegenCompare(e2, e1, Jg(_), None, rids)
+      case Expr.GreaterEq(e2, e1) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
+        codegenCompare(e2, e1, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
-      case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
+      case Expr.Neq(e1, e2) => codegenCompare(e2, e1, Jnz(_), None, rids)
 
       case Expr.And(e1, e2) => codegenBoolean(e1, e2, true, rids)
       case Expr.Or(e1, e2)  => codegenBoolean(e1, e2, false, rids)
@@ -659,24 +659,22 @@ object codegen {
     val (instr3, op3) = codegenExpr(e2, rids.tail.tail)
     val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
-    val end: Label[GenericReg] = ctx.generateLabel()
     val success: Label[GenericReg] = ctx.generateLabel()
+    val end: Label[GenericReg] = ctx.generateLabel()
+
+    val comparisonInstrs = List(
+      Mov(op, Imm(0)), 
+      Jmp(end),
+      success,
+      Mov(op, Imm(1)),
+      end
+    )
 
     instr2 match {
       case Some(i) =>
-        (
-          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success) :+ i(success)) ++ comparisonInstrs, op)
       case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+      ((instrs1 ++ instrs2 :+ Cmp(op1, op2) :+ instr(success)) ++ comparisonInstrs, op) 
     }
 
   /** Generates the code for a division or modulus operation.
