@@ -203,7 +203,7 @@ scopes:
     tests:
     - ;valid/while/min.wacc
     - ;valid/while/whileFalse.wacc
-    - ;valid/while/whileBasic.wacc
+    - valid/while/whileBasic.wacc
     - ;valid/while/whileCount.wacc
     - ;valid/while/max.wacc
     - ;valid/while/fibonacciIterative.wacc

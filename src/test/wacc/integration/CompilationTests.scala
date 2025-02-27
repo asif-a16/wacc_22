@@ -25,6 +25,7 @@ class CompilationTests extends IgnorerFlatSpec {
           (line :: acc.head) :: acc.tail
         }
       )
+      .map(_.map(_.replace("#Input", "# Input")))
 
       // Remove lines without a #
       .map(_.filter(_.startsWith("# ")).map(_.substring(2)).mkString("\n"))
