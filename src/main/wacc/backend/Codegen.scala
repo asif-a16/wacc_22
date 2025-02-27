@@ -442,7 +442,7 @@ object codegen {
 
       case Expr.Not(e) => codegenUnary(e, Not(_), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
-      case Expr.Len(e) => throw new Exception("len unimplemented")
+      case Expr.Len(e) => codegenLen(e, rids)
       case Expr.Ord(e) => codegenExpr(e, rids)
       case Expr.Chr(e) => codegenExpr(e, rids)
 
@@ -776,6 +776,32 @@ object codegen {
     (instrs, loc)
   }
 
+  /** Generates the code for usage of len
+    * @param e
+    *   The array identifier.
+    * @param rids
+    *   A lazy list of register IDs.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def codegenLen(
+    e: Expr.Expr,
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    e match {
+      case Expr.Identifier(ident) => 
+        val arr = ctx.varLocations(ident)
+        val loc = Generic(rids.head)
+        (Seq(
+          Mov(loc, MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)), Some(DWORD))
+          ), loc)
+      case _          => throw new Exception("expression after Len should be Identifier")
+    }
+  }
+
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.
   /** Calculates the weight of the given expression.
@@ -789,7 +815,7 @@ object codegen {
     case Expr.BoolLiteral(_)       => 1
     case Expr.CharLiteral(_)       => 1
     case Expr.StrLiteral(e)        => 0
-    case Expr.Len(e)               => throw new Exception("len weight unimplemented")
+    case Expr.Len(e)               => 1
     case Expr.Ord(e)               => weight(e)
     case Expr.Chr(e)               => weight(e)
     case Expr.Identifier(e)        => 0
