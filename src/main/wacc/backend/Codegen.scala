@@ -199,7 +199,6 @@ object codegen {
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
-        ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
         val allocInstr = codegenLoadToReg(loc, reg)
@@ -444,6 +443,7 @@ object codegen {
       case Expr.Ord(e) => codegenExpr(e, rids)
       case Expr.Chr(e) => codegenExpr(e, rids)
 
+      // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
       case Expr.Mul(e1, e2) =>
@@ -728,13 +728,12 @@ object codegen {
     val loc = Generic(rids.head)
     val elemSize = ctx.arrElemSize
     var instrs: Seq[Instr[GenericReg]] = Seq(
-      Mov(DestinationIndex(), Imm(es.size * elemSize)),
+      Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
       Call("_malloc"),
       Mov(loc, Return()),
-      Mov(DestinationIndex(), Imm(8)),
-      Call("_malloc")
+      Add(loc, Imm(4)),
+      Mov(MemoryBase(loc, Imm(-4)), Imm(es.size)) //used to store the size of array
     )
-    ctx.arrSizeLocations += (ctx.ident -> MemoryBase(Return()))
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
       instrs = instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
