@@ -201,7 +201,7 @@ object codegen {
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
-        val allocInstr = Mov(loc, reg)
+        val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
         val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
         (instrs ++ List(allocInstr) ++ restInstrs, restReg)
