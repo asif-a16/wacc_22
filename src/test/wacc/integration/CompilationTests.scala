@@ -50,7 +50,12 @@ class CompilationTests extends IgnorerFlatSpec {
       }
     } else {
 
-      val compiled = wacc.compile(s"test_integration/$test")
+      val compiled =
+        try {
+          wacc.compile(s"test_integration/$test")
+        } catch {
+          case _ => Failure(List())
+        }
 
       it should s"compile for ${test}" in {
         compiled match {
@@ -72,7 +77,13 @@ class CompilationTests extends IgnorerFlatSpec {
 
           data.output.foreach { output =>
             it should s"give correct output for ${test}" in {
-              exec.output shouldEqual output
+              if (
+                exec.output.count(_ == '\n') > 50 && !exec.output.equals(output)
+              ) {
+                fail("Output too long")
+              } else {
+                exec.output shouldEqual output
+              }
             }
           }
 
