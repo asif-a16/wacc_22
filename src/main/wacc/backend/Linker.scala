@@ -167,6 +167,7 @@ class CodegenCtx() {
   def getExit(): Boolean = mustExit
 
   private var stringPool = Map[String, Label[GenericReg]]()
+  private val stringStack = mutable.Stack[String]()
 
   /** Adds a string to the string pool if it is not already present.
     * @param str
@@ -178,6 +179,7 @@ class CodegenCtx() {
     if (!stringPool.contains(str)) {
       val label = generateStringLabel()
       stringPool += (str -> label)
+      stringStack.push(str)
     }
     stringPool(str)
   }
@@ -187,7 +189,8 @@ class CodegenCtx() {
     *   A sequence of instructions representing the string pool.
     */
   def generateStringPool(): Seq[Instr[RealReg]] =
-    stringPool.flatMap { case (str, label) =>
+    stringStack.reverse.flatMap { str =>
+      val label = stringPool(str)
       Seq(
         IntDir[RealReg](str.size),
         label.asInstanceOf[Label[RealReg]],
