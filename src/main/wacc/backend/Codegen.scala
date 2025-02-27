@@ -16,6 +16,7 @@ import wacc.frontend.ast.SymbolTable
 import scala.math.max
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Ident
+import wacc.frontend.ast.Type.TArray
 
 object codegen {
 
@@ -186,19 +187,16 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
-        ctx.arrElemSize = t match {
-          case TArray(t2) => t2 match {
-            case TInt(_) => 4
-            case TBool(_) => 1
-            case TChar(_) => 1
-            case TString(_) => 8 // treating strings like a list 
-            case TArray(_) => 8
-            case TPair(_,_) => 8
-            case _ => throw new Exception("invalid type in array")
-          }
-          case _ => 0
+        t match {
+          case TArray(t2) => 
+            ctx.arrElemSize = typeSize(t2)
+            ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+          case TPair(tx,ty) =>
+            ctx.pairFstSize = typeSize(tx)
+            ctx.pairSndSize = typeSize(ty)
+            ctx.pairElemSizes += (ident -> (ctx.pairFstSize,ctx.pairSndSize))
+          case _ => // does nothing
         }
-        ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         ctx.ident = ident
         val (instrs, reg) = codegenExpr(rvalue, rids)
         val loc = Generic(rids.head)
@@ -405,6 +403,25 @@ object codegen {
       case _                            => Mov(dst, src)
     }
 
+  /** Returns the element size of of elem of type t
+    * @param t
+    *   The type of the elem
+    * @return
+    *   Size in Byte of the elem
+    */
+  def typeSize(
+    t: Type
+  ): Int = t match {
+    case TInt(_) => 4
+    case TBool(_) => 1
+    case TChar(_) => 1
+    case TString(_) => 8 // treating strings like a list 
+    case TArray(_) => 8  // 8 as that is the size of the pointers
+    case TPair(_,_) => 8
+    case TErasedPair => 8
+    case _ => throw new Exception("invalid type in array or pair")
+  }
+
   // TODO: Len
   // TODO: Pair Literal
   // TODO: Fst
@@ -466,7 +483,7 @@ object codegen {
       case Expr.Fst(e)          => throw new Exception("fst unimplemented")
       case Expr.Snd(e)          => throw new Exception("snd unimplemented")
       case Expr.ArrayLiter(es)  => codegenArrayLiter(es, rids)
-      case Expr.NewPair(e1, e2) => throw new Exception("newpair unimplemented")
+      case Expr.NewPair(e1, e2) => codegenNewPair(e1, e2, rids)
 
       // NOTE: result is pushed immediately
       // so we dont need to keep any registers
@@ -689,6 +706,7 @@ object codegen {
       div: Boolean,
       rids: LazyList[Int]
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    // TODO: do we need to think about the order in which e1 and e2 are evaluated for max register effeciency?
     val (i1, d1) = codegenExpr(e1, rids)
     if (!d1.isInstanceOf[Reg[GenericReg]])
       throw new Exception("Cannot divide by memory")
@@ -769,6 +787,50 @@ object codegen {
       arr = loc
     }
     (instrs, loc)
+  }
+
+  /** Generates the code for declaring a newPair
+   * @param e1
+   *  Fst expression of the pair.
+   * @param e2
+   *  Snd expression of the pair.
+   * @param rids
+   *  A lazy list of register IDs.
+   * @param ctx
+   *  The code generation context.
+   * @return
+   *  A tuple containing a sequence of instructions and the destination
+   *  register.
+   */
+  private def codegenNewPair(
+    e1: Expr.Expr,
+    e2: Expr.Expr,
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val fstSize = ctx.pairFstSize
+    val sndSize = ctx.pairSndSize
+    val loc = Generic(rids.head)
+    val instrs: Seq[Instr[GenericReg]] = Seq(
+      Mov(DestinationIndex(), Imm(fstSize + sndSize)),      
+      Call("_malloc"),
+      Mov(loc, Return())
+    )
+
+    // TODO: does the order in which e1 and e2 are evaluated important for efficient register use?
+    val (instr1, op1) = codegenExpr(e1, rids.tail)
+    val (instr2, op2) = codegenExpr(e2, rids.tail.tail)
+
+    (instrs ++ 
+    (instr1 :+ Mov(MemoryBase(loc), op1.asInstanceOf[GenericReg], Some(typeSize(fstSize)))) ++
+    (instr2 :+ Mov(MemoryBase(loc, Imm(fstSize)), op2.asInstanceOf[GenericReg], Some(typeSize(sndSize)))), loc)
+  }
+
+  private def typeSize(s: Int): Size = s match {
+    case 8 => QWORD
+    case 4 => DWORD
+    case 2 => WORD
+    case 1 => BYTE
+    case _ => throw new Exception("undefined byte size")
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions

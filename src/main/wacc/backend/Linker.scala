@@ -43,6 +43,10 @@ class CodegenCtx() {
   var arrElemSize: Int = 0
   var ident: Ident = Ident("")
 
+  var pairElemSizes: mutable.Map[Ident, (Int,Int)] = mutable.Map()
+  var pairFstSize:Int = 0
+  var pairSndSize:Int = 0
+
   /** Retrieves a set of all the generic registers used in the variable
     * locations.
     *
