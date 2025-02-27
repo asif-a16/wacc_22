@@ -14,6 +14,7 @@ import wacc.frontend.ast.Ident
   */
 class CodegenCtx() {
   private var labelCount = 0
+  private var strLabelCount = 0
 
   /** Generates a new unique label.
     * @return
@@ -22,6 +23,16 @@ class CodegenCtx() {
   def generateLabel(): Label[GenericReg] = {
     val label = Label[GenericReg](s".L$labelCount")
     labelCount += 1
+    label
+  }
+
+  /** Generates a new unique string label.
+    * @return
+    *   A new label with a unique identifier for strings.
+    */
+  def generateStringLabel(): Label[GenericReg] = {
+    val label = Label[GenericReg](s".L.str$strLabelCount")
+    strLabelCount += 1
     label
   }
 
@@ -165,7 +176,7 @@ class CodegenCtx() {
     */
   def addStringToPool(str: String): Label[GenericReg] = {
     if (!stringPool.contains(str)) {
-      val label = generateLabel()
+      val label = generateStringLabel()
       stringPool += (str -> label)
     }
     stringPool(str)
