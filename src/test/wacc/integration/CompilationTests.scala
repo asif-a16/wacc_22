@@ -5,6 +5,7 @@ import test.wacc.TestParser
 import scala.io.Source
 import parsley.Success
 import parsley.Failure
+import org.scalatest.AppendedClues
 
 case class CompilationData(
     input: Option[String],
@@ -12,7 +13,7 @@ case class CompilationData(
     exitCode: Option[String]
 )
 
-class CompilationTests extends IgnorerFlatSpec {
+class CompilationTests extends IgnorerFlatSpec with AppendedClues {
   def extract(filename: String): CompilationData = {
     val fileContents = Source.fromFile(filename).getLines().toList
 
@@ -83,7 +84,7 @@ class CompilationTests extends IgnorerFlatSpec {
               ) {
                 fail("Output too long")
               } else {
-                exec.output shouldEqual output
+                exec.output shouldEqual output withClue x
               }
             }
           }

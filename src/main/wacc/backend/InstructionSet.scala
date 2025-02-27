@@ -1,5 +1,8 @@
 package wacc.backend
 
+import wacc.backend.Operand.MemoryBase
+import wacc.backend.Operand.MemoryBaseIndex
+
 /** Represents an assembly language instruction or operand.
   */
 sealed trait ASM[T <: Reg[T]] {
@@ -10,6 +13,7 @@ sealed trait ASM[T <: Reg[T]] {
   */
 sealed trait Operand[T <: Reg[T]] extends ASM[T] {
   def getSize = Size.QWORD
+  def getRegs: Seq[T]
 }
 
 /** A sealed trait representing a destination operand in the instruction set.
@@ -40,6 +44,7 @@ sealed trait Reg[T <: Reg[T]] extends Dst[T]
   */
 abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
   override def toAsm: String = ""
+  override def forceSize(size: Size): GenericReg = this
   def asEdge: (GenericReg, Size) = (this, size)
 }
 
@@ -70,7 +75,16 @@ object GenericReg {
     *   The identifier of the generic register.
     */
   case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
+    override def toAsm: String = s"r$id=>(${s.toAsm})"
     override def forceSize(size: Size): Generic = Generic(id, size)
+    override def getRegs: Seq[GenericReg] = Seq(this)
+  }
+
+  class MappedGeneric(s: Size = QWORD, realReg: Size => RealReg)
+      extends MappedGenericReg(s, realReg) {
+    override def forceSize(size: Size): MappedGeneric =
+      MappedGeneric(size, realReg)
+    override def getRegs: Seq[GenericReg] = Seq(this)
   }
 
   /** Represents the `rax` return register with a specified size.
@@ -78,7 +92,7 @@ object GenericReg {
     *   The size of the register, default is `QWORD`.
     */
   case class Return(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RAX(_))
+      extends MappedGeneric(size, RAX(_))
 
   /** Represents the `rdx` register used in division operations with a specified
     * size.
@@ -86,35 +100,35 @@ object GenericReg {
     *   The size of the register, default is `QWORD`.
     */
   case class Remainder(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RDX(_))
+      extends MappedGeneric(size, RDX(_))
 
   /** Represents the `rbp` base pointer register with a specified size.
     * @param size
     *   The size of the register, default is `QWORD`.
     */
   case class BasePointer(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RBP(_))
+      extends MappedGeneric(size, RBP(_))
 
   /** Represents the `rsp` stack pointer register with a specified size.
     * @param size
     *   The size of the register, default is `QWORD`.
     */
   case class StackPointer(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RSP(_))
+      extends MappedGeneric(size, RSP(_))
 
   /** Represents the `rdi` destination index register with a specified size.
     * @param size
     *   The size of the register, default is `QWORD`.
     */
   case class DestinationIndex(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RDI(_))
+      extends MappedGeneric(size, RDI(_))
 
   /** Represents the `rip` instruction pointer register with a specified size.
     * @param size
     *   The size of the register, default is `QWORD`.
     */
   case class InstructionPointer(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RIP(_))
+      extends MappedGeneric(size, RIP(_))
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -221,6 +235,7 @@ class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   override def toAsm: String = regs(size.ordinal)
   override def forceSize(s: Size): RealReg = RealReg(s, regs*)
   override def getSize = size
+  override def getRegs: Seq[RealReg] = Seq(this)
 }
 
 object RealReg {
@@ -359,6 +374,7 @@ object Operand {
     */
   case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
     override def toAsm: String = value.toString()
+    override def getRegs: Seq[T] = Seq()
   }
 
   /** Represents a memory type with a specific type string and an inner memory
@@ -373,6 +389,7 @@ object Operand {
       extends MemoryOperand[T]
       with Dst[T] {
     override def toAsm: String = s"${inner.toAsm}"
+    override def getRegs: Seq[T] = inner.getRegs
   }
 
   /** Object MType contains methods for generating assembly code for operations
@@ -409,6 +426,7 @@ object Operand {
       extends MemoryOperand[T]
       with Dst[T] {
     override def toAsm: String = s"[0x${address.toHexString}]"
+    override def getRegs: Seq[T] = Seq()
   }
 
   /** Represents a memory address operand with a label.
@@ -419,6 +437,7 @@ object Operand {
       extends MemoryOperand[T]
       with Dst[T] {
     override def toAsm: String = s"[${label.name}]"
+    override def getRegs: Seq[T] = Seq()
   }
 
   // Memory Addressing Modes
@@ -439,6 +458,9 @@ object Operand {
       case Some(Right(l)) => s"[${base.toAsm} + ${l.name}]"
       case None           => s"[${base.toAsm}]"
     }
+    override def getRegs: Seq[T] = Seq(base match {
+      case r: T @unchecked => r
+    })
   }
 
   /** The `MemoryBase` object provides factory methods to create instances of
@@ -508,6 +530,10 @@ object Operand {
         case None           => basePart
       }
     }
+
+    override def getRegs: Seq[T] = Seq(base match {
+      case r: T @unchecked => r
+    }) :+ index
   }
 }
 
@@ -519,8 +545,8 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def asAsm: String
   val dsts: Seq[Dst[T]] = Nil
   val srcs: Seq[Operand[T]] = Nil
-  def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
-  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
+  def srcRegs: Seq[T] = srcs.flatMap(_.getRegs)
+  def dstRegs: Seq[T] = dsts.flatMap(_.getRegs)
 
   val forcedSize: Option[Size] = None
 }
