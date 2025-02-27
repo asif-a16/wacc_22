@@ -451,7 +451,7 @@ object codegen {
 
       case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, rids)
 
-      case Expr.Not(e) => codegenUnary(e, Not(_), rids)
+      case Expr.Not(e) => codegenUnary(e, Xor(_, Imm(1)), rids)
       case Expr.Neg(e) => codegenUnary(e, Neg(_), rids)
       case Expr.Len(e) => codegenLen(e, rids)
       case Expr.Ord(e) => codegenExpr(e, rids)
@@ -466,11 +466,11 @@ object codegen {
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
       case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, rids)
-      case Expr.GreaterEq(e2, e1) =>
+      case Expr.GreaterEq(e1, e2) =>
         codegenCompare(e1, e2, Jg(_), Some(Je(_)), rids)
       case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, rids)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e2, e1, Jl(_), Some(Je(_)), rids)
+        codegenCompare(e1, e2, Jl(_), Some(Je(_)), rids)
       case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, rids)
       case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, rids)
 
