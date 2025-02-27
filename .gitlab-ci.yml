@@ -1,6 +1,7 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   CLASS_PATH: ./build
+  SCALA_CLI_OPTS: "--server=false -d $CLASS_PATH --offline"
 
 stages:
   - compile
@@ -9,7 +10,7 @@ stages:
 compile:
   stage: compile
   script:
-    - scala compile . --server=false -d $CLASS_PATH
+    - scala compile . $SCALA_CLI_OPTS
 
 test:
   stage: test
@@ -21,6 +22,6 @@ test:
   before_script:
     - ./scripts/normalise_test_line_endings.sh
   script:
-    - scala test . --server=false --require-tests --test-only test.wacc.$TEST.* --class-path $CLASS_PATH
+    - scala test . --require-tests --test-only test.wacc.$TEST.* $SCALA_CLI_OPTS
   needs:
     - compile
