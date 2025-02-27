@@ -789,7 +789,7 @@ object codegen {
     (instrs, loc)
   }
 
-  /** Generates the code for declaring a newPair
+  /** Generates the code for declaring a newPair.
    * @param e1
    *  Fst expression of the pair.
    * @param e2
@@ -825,6 +825,12 @@ object codegen {
     (instr2 :+ Mov(MemoryBase(loc, Imm(fstSize)), op2.asInstanceOf[GenericReg], Some(typeSize(sndSize)))), loc)
   }
 
+  /** Given the number of byte, returns the ocrresponding Size.
+   * @param s
+   *  Number of bytes.
+   * @return
+   *  corresponding Size.
+   */
   private def typeSize(s: Int): Size = s match {
     case 8 => QWORD
     case 4 => DWORD
@@ -832,6 +838,26 @@ object codegen {
     case 1 => BYTE
     case _ => throw new Exception("undefined byte size")
   }
+
+  // /** Generates code for Expr.Fst
+  //   * @param e
+  //   *  expression
+  //   * @param rids
+  //   *  A lazy list of register IDs.
+  //   * @param ctx
+  //   *  The code generation context.
+  //   * @return
+  //   *  A tuple containing a sequence of instructions and the destination
+  //   *  register.
+  //   */
+  // private def codegenFst(
+  //   e: Expr.Expr,
+  //   rids: LazyList[Generic]
+  // )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  //   val loc = Generic(rids.head)
+  //   val (instr, op) = codegenExpr(e, rids.tail)
+
+  // }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.
