@@ -100,11 +100,24 @@ object RegisterAllocator {
 
   def createSizeMap(instrs: Seq[Instr[GenericReg]]): Map[GenericReg, Size] = {
     val sizeMap = mutable.Map[GenericReg, Size]()
-    instrs.foreach {
-      case x@Mov(dst, src: GenericReg, _) =>
-        val currentSize = sizeMap.getOrElse(src, QWORD)
-        sizeMap(src) = min(currentSize, dst.getSize)
-      case _=> Seq()
+    var changed = true
+
+    while (changed) {
+      changed = false
+      instrs.foreach {
+        case x@Mov(dst, src: GenericReg, _) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDstSize = dst match {
+            case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
+            case _ => dst.getSize
+          }
+          val newSize = min(currentSrcSize, currentDstSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+        case _ => Seq()
+      }
     }
 
     sizeMap.toMap
@@ -129,7 +142,8 @@ object RegisterAllocator {
 
   def applyColouring(
       instrs: Seq[Instr[GenericReg]],
-      colouring: Map[GenericReg, RealReg]
+      colouring: Map[GenericReg, RealReg],
+      sizeMap: Map[GenericReg, Size]
   ): Seq[Instr[RealReg]] = {
 
     // Apply the updated colouring to the instructions
@@ -141,7 +155,7 @@ object RegisterAllocator {
             reg,
             throw new Exception(s"Register $reg not found in colouring")
           )
-          res.forceSize(instr.forcedSize.getOrElse(res.size))
+          res.forceSize(instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size)))
       }
     }
   }
@@ -156,11 +170,9 @@ object RegisterAllocator {
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     println(prettyPrint(instrs))
     val graph = InterferenceGraphBuilder.buildInterferenceGraph(instrs)
-    println(graph)
     val colouring = InterferenceGraphBuilder.assignRegisters(graph, available)
-    val sizeMap = createSizeMap(instrs)
-    println(sizeMap)
     println(colouring)
-    applyColouring(instrs, colouring)
+    val sizeMap = createSizeMap(instrs)
+    applyColouring(instrs, colouring, sizeMap)
   }
 }
