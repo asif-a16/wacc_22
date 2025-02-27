@@ -928,77 +928,88 @@ object Instr {
     override val srcs = Seq(operand1, operand2)
   }
 
+  /**
+   * Abstract class representing a jump instruction in the instruction set.
+   *
+   * @tparam T The type of register used in the instruction set.
+   * @param label The label to jump to.
+   */
+  abstract class Jump[T <: Reg[T]](val label: Label[T]) extends Instr[T] {
+    override def asAsm: String = s"${jump} ${label.name}"
+    val jump: String
+  } 
+
   // Control Flow with Labels
   /** Represents a JMP instruction.
     * @param label
     *   The label to jump to.
     */
-  case class Jmp[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jmp ${label.name}"
+  case class Jmp[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jmp"
   }
 
   /** Represents a JZ instruction.
     * @param label
     *   The label to jump to if zero.
     */
-  case class Jz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jz ${label.name}"
+  case class Jz[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jz"
   }
 
   /** Represents a JNZ instruction.
     * @param label
     *   The label to jump to if not zero.
     */
-  case class Jnz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jnz ${label.name}"
+  case class Jnz[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jnz"
   }
 
   /** Represents a JG instruction.
     * @param label
     *   The label to jump to if greater than, signed.
     */
-  case class Jg[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jg ${label.name}"
+  case class Jg[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jg"
   }
 
   /** Represents a JL instruction.
     * @param label
     *   The label to jump to if less than, signed.
     */
-  case class Jl[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jl ${label.name}"
+  case class Jl[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jl"
   }
 
   /** Represents a JA instruction.
     * @param label
     *   The label to jump to if above/greater than, signed.
     */
-  case class Ja[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"ja ${label.name}"
+  case class Ja[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "ja"
   }
 
   /** Represents a JB instruction.
     * @param label
     *   The label to jump to if below/greater than, signed.
     */
-  case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jb ${label.name}"
+  case class Jb[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jb"
   }
 
   /** Represents a JNE instruction.
     * @param label
     *   The label to jump to if not equal.
     */
-  case class Jne[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jne ${label.name}"
+  case class Jne[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jne"
   }
 
   /** Represents a JE instruction.
     * @param label
     *   The label to jump to if equal.
     */
-  case class Je[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"je ${label.name}"
+  case class Je[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "je"
   }
 
   /** Represents a SETE instruction.
