@@ -362,6 +362,7 @@ object Linker {
     */
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
+    IntDir(0),
     Label(".L._println_str0"),
     Asciz(""),
     Text(),
