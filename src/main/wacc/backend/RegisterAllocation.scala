@@ -4,6 +4,8 @@ import wacc.backend.RealReg._
 import wacc.backend.Size._
 
 import scala.collection.mutable
+import wacc.backend.Instr.Mov
+import wacc.util.min
 
 class InterferenceGraph {
   // Each node represents a register
@@ -96,6 +98,18 @@ object InterferenceGraphBuilder {
 
 object RegisterAllocator {
 
+  def createSizeMap(instrs: Seq[Instr[GenericReg]]): Map[GenericReg, Size] = {
+    val sizeMap = mutable.Map[GenericReg, Size]()
+    instrs.foreach {
+      case x@Mov(dst, src: GenericReg, _) =>
+        val currentSize = sizeMap.getOrElse(src, QWORD)
+        sizeMap(src) = min(currentSize, dst.getSize)
+      case _=> Seq()
+    }
+
+    sizeMap.toMap
+  }
+
   /** The list of available registers for allocation.
     */
   val available = Seq(
@@ -144,6 +158,8 @@ object RegisterAllocator {
     val graph = InterferenceGraphBuilder.buildInterferenceGraph(instrs)
     println(graph)
     val colouring = InterferenceGraphBuilder.assignRegisters(graph, available)
+    val sizeMap = createSizeMap(instrs)
+    println(sizeMap)
     println(colouring)
     applyColouring(instrs, colouring)
   }
