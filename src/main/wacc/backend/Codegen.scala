@@ -278,14 +278,27 @@ object codegen {
         val thenBranch: Label[GenericReg] = ctx.generateLabel()
         val elseBranch: Label[GenericReg] = ctx.generateLabel()
 
-        // TODO: find a way to make a label generator
-        // TODO: what should it actually return???
-        (
-          (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
-            thenBranch
-          ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
-          zrid
-        )
+        e match {
+          case Expr.Eq(Expr.Identifier(i1), Expr.Identifier(i2)) =>
+            val loc1 = ctx.varLocations(i1)
+            val loc2 = ctx.varLocations(i2)
+            (
+              (instrs :+ Cmp(loc1, loc2) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+                thenBranch
+              ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+              zrid
+            )
+          case _ =>
+            // TODO: what should it actually return???
+            // those who know
+            (
+              (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+                thenBranch
+              ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+              zrid
+            )
+        }
+        
 
       /* structure for while:
             expression
@@ -625,9 +638,6 @@ object codegen {
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    // TODO: check that the findla return register should be op
-    // op is usually used to store the final result, but Cmp does not store anything
-    // so I just reused it to store the compare results
     val (instrs, op) = codegenBinary(e1, e2, Cmp(_, _), rids)
 
     val end: Label[GenericReg] = ctx.generateLabel()
@@ -642,28 +652,22 @@ object codegen {
           op
         )
       case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
-    }
-    instr2 match {
-      case Some(i) =>
-        (
-          instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
-      case None =>
-        (
-          instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-            end
-          ) :+ success :+ Mov(op, Imm(1)) :+ end,
-          op
-        )
+        instr(success) match {
+          case Je(_) =>
+            (
+              instrs :+ instr(success) :+ Jmp(
+                end
+              ) :+ success :+ Mov(op, Imm(1)) :+ end,
+              op
+            )
+          case _ =>
+            (
+              instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
+                end
+              ) :+ success :+ Mov(op, Imm(1)) :+ end,
+              op
+            )
+        }
     }
 
   /** Generates the code for a division or modulus operation.
