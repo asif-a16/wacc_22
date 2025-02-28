@@ -17,6 +17,7 @@ import scala.math.max
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Ident
 import wacc.frontend.ast.Expr.PairLiteral
+import wacc.frontend.ast.Expr.Identifier
 
 object codegen {
 
@@ -265,14 +266,35 @@ object codegen {
             (Call[GenericReg]("_readc"), Return(BYTE))
           case _ => throw new Exception("Invalid read type")
         }
-        val (load, save) = r.l match {
+        val (loads: Seq[Instr[GenericReg]], save) = r.l match {
           case Expr.Identifier(ident) =>
             val o = ctx.varLocations(ident)
-            (codegenLoadToReg(DestinationIndex(reg.size), o), Mov(o, reg))
+            (Seq(codegenLoadToReg(DestinationIndex(reg.size), o)), Mov(o, reg))
+
+          case Expr.Fst(e @ Expr.Identifier(p)) =>
+            st._1(p).ty match {
+              case Type.TPair(_, _) =>
+                val (instr, op) = codegenFstAddr(e, st)
+                (
+                  instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  Mov(op, reg)
+                )
+              case _ => throw new Exception("Invalid read location")
+            }
+          case Expr.Snd(e @ Expr.Identifier(p)) =>
+            st._1(p).ty match {
+              case Type.TPair(_, _) =>
+                val (instr, op) = codegenSndAddr(e, st)
+                (
+                  instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  Mov(op, reg)
+                )
+              case _ => throw new Exception("Invalid read location")
+            }
           case _ => throw new Exception("Invalid read location")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        (Seq(load, instr, save) ++ restInstrs, restReg)
+        (loads ++ Seq(instr, save) ++ restInstrs, restReg)
       // TODO: implement freeing
       case Stmt.Free(e) :: stmts =>
         val (instrs, reg) = codegenFree(e, st)
@@ -949,36 +971,70 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setErrNull()
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
-    (instr :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))), loc)
+    (
+      instr ++ Seq[Instr[GenericReg]](
+        Cmp(reg, Imm(0)),
+        Je(Label("_errNull"))
+      ) :+ Mov(
+        loc,
+        MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))
+      ),
+      loc
+    )
   }
 
   private def codegenFstAddr(
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setErrNull()
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
-    (instr :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))), loc)
+    (
+      instr ++ Seq[Instr[GenericReg]](
+        Cmp(reg, Imm(0)),
+        Je(Label("_errNull"))
+      ) :+ Lea(
+        loc,
+        MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))
+      ),
+      loc
+    )
   }
 
   private def codegenSnd(
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setErrNull()
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
-    (instr :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))), loc)
+    (
+      instr ++ Seq[Instr[GenericReg]](
+        Cmp(reg, Imm(0)),
+        Je(Label("_errNull"))
+      ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      loc
+    )
   }
 
   private def codegenSndAddr(
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setErrNull()
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
-    (instr :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))), loc)
+    (
+      instr ++ Seq[Instr[GenericReg]](
+        Cmp(reg, Imm(0)),
+        Je(Label("_errNull"))
+      ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      loc
+    )
   }
 
   private def codegenFree(
