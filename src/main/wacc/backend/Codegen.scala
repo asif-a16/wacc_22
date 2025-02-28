@@ -798,8 +798,7 @@ object codegen {
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
       val tmp = ctx.generateReg()
-      instrs =
-        instrs ++ instr :+ Mov(tmp, reg) :+ Mov(MemoryBase(loc, Imm(index * elemSize)), tmp)
+      instr :+ Mov(tmp, reg) :+ Mov(MemoryBase(loc, Imm(index * elemSize)), tmp)
     }
     (instrs, loc)
   }
