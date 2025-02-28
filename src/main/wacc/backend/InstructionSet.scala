@@ -954,6 +954,10 @@ object Instr {
     override val jump = "jnz"
   }
 
+  case class Jo[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jo"
+  }
+
   /** Represents a JG instruction.
     * @param label
     *   The label to jump to if greater than, signed.
