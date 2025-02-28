@@ -120,13 +120,29 @@ object GenericReg {
   case class InstructionPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RIP(_))
 
-  /**
-   * Represents a source pointer in the instruction set.
-   *
-   * @param size The size of the source pointer, defaulting to QWORD.
-   */
+  /** Represents a source pointer in the instruction set.
+    *
+    * @param size
+    *   The size of the source pointer, defaulting to QWORD.
+    */
   case class SourcePointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSI(_))
+
+  /** Represents a temporary register Temp9 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp9(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R9(_))
+
+  /** Represents a temporary register Temp10 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp10(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R10(_))
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -533,19 +549,20 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   val srcs: Seq[Operand[T]] = Nil
 
   def srcRegs: Seq[T] = srcs.flatMap {
-    case r: T @unchecked => Seq(r)
+    case r: T @unchecked  => Seq(r)
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
-    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] =>
+      Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
   } ++ dsts.flatMap {
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
-    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] =>
+      Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
   }
 
-  
-  def dstRegs: Seq[T] = dsts.collect {
-    case r: T @unchecked => r
+  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked =>
+    r
   }
 
   val forcedSize: Option[Size] = None
@@ -711,9 +728,12 @@ object Instr {
     ) "movzx"
     else "mov"
     override def asAsm: String = {
-      if (dest.isInstanceOf[MemoryOperand[T]] && src.isInstanceOf[MemoryOperand[T]]) {
+      if (
+        dest.isInstanceOf[MemoryOperand[T]] && src
+          .isInstanceOf[MemoryOperand[T]]
+      ) {
         // Can't have mem->mem
-        //throw Exception("Can't have mem->mem")
+        // throw Exception("Can't have mem->mem")
       }
       s"$instr ${MType.opersAsm(dest, src)}"
     }
@@ -721,11 +741,64 @@ object Instr {
     override val srcs = Seq(src)
   }
 
+  /** Represents a conditional move instruction that moves the source operand to
+    * the destination if the condition "not equal" (NE) is met.
+    *
+    * @param dest
+    *   The destination register.
+    * @param src
+    *   The source operand.
+    * @tparam T
+    *   The type of the register.
+    */
   case class CMovNe[T <: Reg[T]](
       dest: Dst[T],
       src: Operand[T]
   ) extends Instr[T] {
     override def asAsm: String = s"cmovne ${MType.opersAsm(dest, src)}"
+    override val dsts = Seq(dest)
+    override val srcs = Seq(src)
+  }
+
+  /** Represents a conditional move instruction (CMOVL) in the assembly
+    * language. This instruction moves the value from the source operand to the
+    * destination register if the condition is met (less than in this case).
+    *
+    * @param dest
+    *   The destination register where the value will be moved if the condition
+    *   is met.
+    * @param src
+    *   The source operand from which the value will be moved.
+    * @tparam T
+    *   The type of the register, which must be a subtype of Reg[T].
+    */
+  case class CMovl[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T]
+  ) extends Instr[T] {
+    override def asAsm: String = s"cmovl ${MType.opersAsm(dest, src)}"
+    override val dsts = Seq(dest)
+    override val srcs = Seq(src)
+  }
+
+  /** Represents a conditional move instruction that moves the value from the
+    * source operand to the destination if the condition "greater than or equal"
+    * (GE) is met.
+    *
+    * @param dest
+    *   The destination register where the value will be moved if the condition
+    *   is met.
+    * @param src
+    *   The source operand from which the value will be moved.
+    * @tparam T
+    *   A type that extends the Reg trait, representing the type of the
+    *   registers.
+    */
+  case class CMovGe[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T]
+  ) extends Instr[T] {
+    override def asAsm: String = s"cmovge ${MType.opersAsm(dest, src)}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
@@ -821,10 +894,11 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T]) extends Instr[T] {
-    override def asAsm: String = src match  {
-      case x : RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
-      case _ => s"idiv ${src.toAsm}"
+  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T])
+      extends Instr[T] {
+    override def asAsm: String = src match {
+      case x: RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
+      case _          => s"idiv ${src.toAsm}"
     }
 
     override val dsts = Seq(
@@ -1032,6 +1106,29 @@ object Instr {
     override val jump = "je"
   }
 
+  /** Represents a jump if greater than or equal to instruction.
+    *
+    * @param l
+    *   the label to jump to if the condition is met
+    * @tparam T
+    *   the type of the register
+    */
+
+  case class Jge[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jge"
+  }
+
+  /** Represents a jump if less than or equal to instruction.
+    *
+    * @param l
+    *   the label to jump to if the condition is met
+    * @tparam T
+    *   the type of the register
+    */
+  case class Jle[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jle"
+  }
+
   /** Represents a SETE instruction.
     * @param dest
     *   The destination operand.
@@ -1053,12 +1150,14 @@ object Instr {
 
     override val forcedSize = Some(Size.BYTE)
   }
-  /**
-   * Represents a conversion instruction in the assembly language.
-   *
-   * @param dest The destination register for the conversion.
-   * @tparam T The type of the register, which must be a subtype of `Reg[T]`.
-   */
+
+  /** Represents a conversion instruction in the assembly language.
+    *
+    * @param dest
+    *   The destination register for the conversion.
+    * @tparam T
+    *   The type of the register, which must be a subtype of `Reg[T]`.
+    */
   case class Conv[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = dest.getSize match {
       case Size.BYTE  => s"cbw"
@@ -1106,7 +1205,6 @@ object Instr {
       GenericReg.Return(Size.QWORD).asInstanceOf[Operand[T]]
     )
   }
-
 
   // System & Misc
   /** Represents a NOP instruction.
@@ -1190,7 +1288,8 @@ object Directive {
     *   The ASCII string.
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .ascii \"${str.replace("\"", "\\\"")}\""
+    override def asAsm: String =
+      s"  .ascii \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents an asciz directive.
@@ -1198,7 +1297,8 @@ object Directive {
     *   The null-terminated ASCII string.
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .asciz \"${str.replace("\"", "\\\"")}\""
+    override def asAsm: String =
+      s"  .asciz \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends

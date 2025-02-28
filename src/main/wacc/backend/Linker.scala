@@ -81,6 +81,12 @@ class CodegenCtx() {
   private var mustErrOutOfBounds = false
   private var mustFreePair = false
   private var mustErrNull = false
+  private var mustArrLoad1 = false
+  private var mustArrLoad4 = false
+  private var mustArrLoad8 = false
+  private var mustArrStore1 = false
+  private var mustArrStore4 = false
+  private var mustArrStore8 = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -130,29 +136,38 @@ class CodegenCtx() {
     */
   def setErrOverflow(): Unit = mustErrOverflow = true
 
-  /**
-   * Sets the flag indicating that a division by zero error must be handled.
-   */
+  /** Sets the flag indicating that a division by zero error must be handled.
+    */
   def setErrDivZero(): Unit = mustErrDivZero = true
 
-  /**
-   * Sets the `mustErrBadChar` flag to true, indicating that a bad character error has occurred.
-   */
+  /** Sets the `mustErrBadChar` flag to true, indicating that a bad character
+    * error has occurred.
+    */
   def setErrBadChar(): Unit = mustErrBadChar = true
 
-  /**
-   * Sets the error flag for out-of-bounds errors.
-   */
+  /** Sets the error flag for out-of-bounds errors.
+    */
   def setErrOutOfBounds(): Unit = mustErrOutOfBounds = true
 
-  /**
-   * Sets the `mustErrNull` flag to true.
-   */
+  /** Sets the `mustErrNull` flag to true.
+    */
   def setErrNull(): Unit = mustErrNull = true
 
   /** Sets the flag indicating that the exit function is required.
     */
   def setExit(): Unit = mustExit = true
+
+  def setArrLoad1(): Unit = mustArrLoad1 = true
+
+  def setArrLoad4(): Unit = mustArrLoad4 = true
+
+  def setArrLoad8(): Unit = mustArrLoad8 = true
+
+  def setArrStore1(): Unit = mustArrStore1 = true
+
+  def setArrStore4(): Unit = mustArrStore4 = true
+
+  def setArrStore8(): Unit = mustArrStore8 = true
 
   /** Checks if the print integer function is required.
     * @return
@@ -214,11 +229,11 @@ class CodegenCtx() {
     */
   def getFree(): Boolean = mustFree
 
-  /**
-   * Determines if a pair must be freed.
-   *
-   * @return true if the pair must be freed, false otherwise.
-   */
+  /** Determines if a pair must be freed.
+    *
+    * @return
+    *   true if the pair must be freed, false otherwise.
+    */
   def getFreePair(): Boolean = mustFreePair
 
   /** Checks if the error overflow function is required.
@@ -227,32 +242,32 @@ class CodegenCtx() {
     */
   def getErrOverflow(): Boolean = mustErrOverflow
 
-  /**
-   * Retrieves the status of the division by zero error flag.
-   *
-   * @return true if a division by zero error must be handled, false otherwise.
-   */
+  /** Retrieves the status of the division by zero error flag.
+    *
+    * @return
+    *   true if a division by zero error must be handled, false otherwise.
+    */
   def getErrDivZero(): Boolean = mustErrDivZero
 
-  /**
-   * Checks if there is an error due to a bad character.
-   *
-   * @return true if there is an error due to a bad character, false otherwise.
-   */
+  /** Checks if there is an error due to a bad character.
+    *
+    * @return
+    *   true if there is an error due to a bad character, false otherwise.
+    */
   def getErrBadChar(): Boolean = mustErrBadChar
 
-  /**
-   * Checks if an out-of-bounds error must be reported.
-   *
-   * @return true if an out-of-bounds error must be reported, false otherwise.
-   */
+  /** Checks if an out-of-bounds error must be reported.
+    *
+    * @return
+    *   true if an out-of-bounds error must be reported, false otherwise.
+    */
   def getErrOutOfBounds(): Boolean = mustErrOutOfBounds
 
-  /**
-   * Retrieves the status of the mustErrNull flag.
-   *
-   * @return true if the mustErrNull flag is set, false otherwise.
-   */
+  /** Retrieves the status of the mustErrNull flag.
+    *
+    * @return
+    *   true if the mustErrNull flag is set, false otherwise.
+    */
   def getErrNull(): Boolean = mustErrNull
 
   /** Checks if the exit function is required.
@@ -260,6 +275,18 @@ class CodegenCtx() {
     *   True if the exit function is required, false otherwise.
     */
   def getExit(): Boolean = mustExit
+
+  def getArrLoad1(): Boolean = mustArrLoad1
+
+  def getArrLoad4(): Boolean = mustArrLoad4
+
+  def getArrLoad8(): Boolean = mustArrLoad8
+
+  def getArrStore1(): Boolean = mustArrStore1
+
+  def getArrStore4(): Boolean = mustArrStore4
+
+  def getArrStore8(): Boolean = mustArrStore8
 
   private var stringPool = Map[String, Label[GenericReg]]()
   private val stringStack = mutable.Stack[String]()
@@ -328,8 +355,8 @@ object Linker {
       ctx.getPrints() ||
       ctx.getMalloc() ||
       ctx.getErrDivZero() ||
-      ctx.getErrOverflow() || 
-      ctx.getErrBadChar() || 
+      ctx.getErrOverflow() ||
+      ctx.getErrBadChar() ||
       ctx.getErrOutOfBounds() ||
       ctx.getErrNull()
     ) instrs = instrs ++ generatePrints()
@@ -346,9 +373,19 @@ object Linker {
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
-    if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
+    if (
+      ctx.getErrOutOfBounds() ||
+      ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8() ||
+      ctx.getArrStore1() || ctx.getArrStore4() || ctx.getArrStore8()
+    ) instrs = instrs ++ generateErrOutOfBounds()
     if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
     if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
+    if (ctx.getArrLoad1()) instrs = instrs ++ generateArrLoad1()
+    if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
+    if (ctx.getArrLoad8()) instrs = instrs ++ generateArrLoad8()
+    if (ctx.getArrStore1()) instrs = instrs ++ generateArrStore1()
+    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
+    if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
     instrs
   }
 
@@ -596,7 +633,6 @@ object Linker {
     Call("exit@plt")
   )
 
-  // TODO: perhaps add a check for validity of the freed address?
   /** Generates the free function.
     * @return
     *   A sequence of instructions for the free function.
@@ -612,6 +648,23 @@ object Linker {
     Ret()
   )
 
+  /**
+   * Generates a sequence of assembly instructions to free a pair.
+   *
+   * This method creates a sequence of instructions that:
+   * 1. Labels the start of the free pair routine.
+   * 2. Pushes the base pointer onto the stack.
+   * 3. Moves the stack pointer to the base pointer.
+   * 4. Aligns the stack pointer to a 16-byte boundary.
+   * 5. Compares the value in the RDI register to 0.
+   * 6. Jumps to an error label if the value in RDI is 0.
+   * 7. Calls the `free` function from the PLT (Procedure Linkage Table).
+   * 8. Restores the stack pointer from the base pointer.
+   * 9. Pops the base pointer from the stack.
+   * 10. Returns from the routine.
+   *
+   * @return A sequence of `Instr[RealReg]` representing the free pair routine.
+   */
   def generateFreePair(): Seq[Instr[RealReg]] = Seq(
     Label("_freepair"),
     Push(RBP(QWORD)),
@@ -625,6 +678,19 @@ object Linker {
     Ret()
   )
 
+  /**
+   * Generates a sequence of assembly instructions to handle a null pointer dereference or free error.
+   *
+   * This method creates a sequence of instructions that:
+   * 1. Defines a read-only data section containing an error message string.
+   * 2. Aligns the stack pointer to a 16-byte boundary.
+   * 3. Loads the address of the error message string into the RDI register.
+   * 4. Calls a function to print the error message.
+   * 5. Sets the exit code to -1.
+   * 6. Calls the exit function to terminate the program.
+   *
+   * @return A sequence of assembly instructions to handle the null pointer error.
+   */
   def generateErrNull(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(45),
@@ -690,6 +756,21 @@ object Linker {
     Call("exit@plt")
   )
 
+  /**
+   * Generates a sequence of assembly instructions to handle the error case
+   * where an integer is not an ASCII character (0-127).
+   *
+   * @return A sequence of `Instr[RealReg]` representing the assembly instructions.
+   *
+   * The generated instructions include:
+   * - Defining a read-only data section with an error message string.
+   * - Defining a text section with the error handling code.
+   * - Aligning the stack pointer.
+   * - Loading the error message address into the RDI register.
+   * - Calling the `_prints` function to print the error message.
+   * - Setting the RDI register to -1.
+   * - Calling the `exit` function to terminate the program.
+   */
   def generateErrBadChar(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(50),
@@ -704,6 +785,19 @@ object Linker {
     Call("exit@plt")
   )
 
+  /**
+   * Generates a sequence of assembly instructions to handle an "array index out of bounds" error.
+   *
+   * This method creates a sequence of instructions that:
+   * 1. Defines a read-only data section containing the error message.
+   * 2. Aligns the stack pointer to a 16-byte boundary.
+   * 3. Loads the address of the error message into the RDI register.
+   * 4. Calls a function to print the error message.
+   * 5. Sets the exit code to -1.
+   * 6. Calls the exit function to terminate the program.
+   *
+   * @return A sequence of assembly instructions to handle the error.
+   */
   def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(42),
@@ -716,5 +810,190 @@ object Linker {
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
+  )
+
+  /**
+   * Generates a sequence of assembly instructions for loading an element from an array.
+   *
+   * The generated instructions perform the following steps:
+   * 1. Label the start of the array load sequence.
+   * 2. Push the value of the RBX register onto the stack.
+   * 3. Test if the value in R10 (DWORD) is zero.
+   * 4. Conditionally move the value in R10 (QWORD) to RSI if the previous test was less than zero.
+   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
+   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
+   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
+   * 8. Conditionally move the value in R10 (QWORD) to RSI if the previous comparison was greater than or equal.
+   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
+   * 10. Move the byte at the memory address (R9 + R10) to R9 (BYTE).
+   * 11. Pop the value from the stack into RBX (QWORD).
+   * 12. Return from the function.
+   *
+   * @return A sequence of assembly instructions for loading an element from an array.
+   */
+  def generateArrLoad1(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad1"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(BYTE), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  /**
+   * Generates a sequence of assembly instructions for loading a 4-byte element from an array.
+   *
+   * The generated instructions perform the following operations:
+   * - Define a label `_arrLoad4`.
+   * - Push the value of the RBX register onto the stack.
+   * - Test the value in the R10 register.
+   * - Conditionally move the value in R10 to RSI if the sign flag is set.
+   * - Jump to the `_errOutOfBounds` label if the value in R10 is less than zero.
+   * - Move the value at the memory address (R9 - 4) into RBX.
+   * - Compare the value in R10 with the value in RBX.
+   * - Conditionally move the value in R10 to RSI if the comparison is greater than or equal.
+   * - Jump to the `_errOutOfBounds` label if the value in R10 is greater than or equal to the value in RBX.
+   * - Move the value at the memory address (R9 + R10 * 4) into R9.
+   * - Pop the value from the stack into RBX.
+   * - Return from the function.
+   *
+   * @return A sequence of assembly instructions for loading a 4-byte element from an array.
+   */
+  def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(DWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  /**
+   * Generates a sequence of assembly instructions for loading an 8-byte element from an array.
+   *
+   * The generated instructions perform the following steps:
+   * 1. Label the start of the function as `_arrLoad8`.
+   * 2. Push the value of the RBX register onto the stack.
+   * 3. Test if the value in R10 (DWORD) is zero.
+   * 4. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the result of the test is less than zero.
+   * 5. Jump to the `_errOutOfBounds` label if the result of the test is less than zero.
+   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
+   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
+   * 8. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the comparison result is greater than or equal.
+   * 9. Jump to the `_errOutOfBounds` label if the comparison result is greater than or equal.
+   * 10. Move the value at the memory address (R9 + R10 * 8) to R9 (QWORD).
+   * 11. Pop the value from the stack into the RBX register.
+   * 12. Return from the function.
+   *
+   * @return A sequence of assembly instructions for loading an 8-byte element from an array.
+   */
+  def generateArrLoad8(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad8"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(QWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  /**
+   * Generates a sequence of assembly instructions for storing a value in an array.
+   * 
+   * The generated instructions perform the following steps:
+   * 1. Label the start of the function as "_arrStore1".
+   * 2. Push the value of the RBX register onto the stack.
+   * 3. Test the value in the R10 register.
+   * 4. Conditionally move the value from RSI to R10 if the value in R10 is less than zero.
+   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
+   * 6. Move the value from the memory address (R9 - 4) to RBX.
+   * 7. Compare the value in R10 with the value in RBX.
+   * 8. Conditionally move the value from RSI to R10 if the value in R10 is greater than or equal to the value in RBX.
+   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
+   * 10. Move the value in RAX to the memory address (R9 + R10).
+   * 11. Pop the value from the stack into the RBX register.
+   * 12. Return from the function.
+   * 
+   * @return A sequence of assembly instructions for storing a value in an array.
+   */
+  def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore1"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1)), RAX(BYTE)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  /**
+   * Generates a sequence of assembly instructions for storing a 4-byte value in an array.
+   *
+   * The generated instructions perform the following steps:
+   * 1. Label the start of the function as "_arrStore4".
+   * 2. Push the value of the RBX register onto the stack.
+   * 3. Test if the value in R10 (DWORD) is zero.
+   * 4. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the result of the test is less than zero.
+   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
+   * 6. Move the value at the memory address (R9 - 4) into RBX (DWORD).
+   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
+   * 8. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the comparison result is greater than or equal.
+   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
+   * 10. Move the value in RAX (DWORD) to the memory address calculated by R9 + (R10 * 4).
+   * 11. Pop the value from the stack into RBX (QWORD).
+   * 12. Return from the function.
+   *
+   * @return A sequence of assembly instructions for storing a 4-byte value in an array.
+   */
+  def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore8"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8)), RAX(QWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
   )
 }

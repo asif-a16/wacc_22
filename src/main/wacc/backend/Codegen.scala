@@ -19,6 +19,8 @@ import wacc.frontend.ast.Ident
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
 
+val paramSize = 8
+
 object codegen {
 
   /** Generates the code for the given AST.
@@ -104,7 +106,7 @@ object codegen {
       val loc = ctx.generateReg()
       ctx.varLocations += (p.ident -> loc)
       val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
-      offset += 8
+      offset += paramSize
       res
     }
 
@@ -210,7 +212,6 @@ object codegen {
       case Stmt.Skip :: stmts => codegenStmts(stmts, st, last, stack)
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
-        // TODO: eliminate magic numbers
         if (t.isInstanceOf[TArray]) {
           ctx.arrElemSize = arrElemSize(t).size
           ctx.arrElemSizes += (ident -> ctx.arrElemSize)
@@ -295,7 +296,6 @@ object codegen {
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (loads ++ Seq(instr, save) ++ restInstrs, restReg)
-      // TODO: implement freeing
       case Stmt.Free(e) :: stmts =>
         val (instrs, reg) = codegenFree(e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
@@ -471,21 +471,17 @@ object codegen {
   def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
     val (instrs, reg) = codegenExpr(e, st)
     ctx.setErrBadChar()
-
+    val minCharValue = -128
+    
     (
       instrs ++ List(
-        Test(reg, Imm(-128)),
+        Test(reg, Imm(minCharValue)),
         CMovNe(SourcePointer(), Return()),
         Jne(Label("_errBadChar"))
       ),
       reg
     )
 
-  // TODO: Len
-  // TODO: Pair Literal
-  // TODO: Fst
-  // TODO: Snd
-  // TODO: Newpair
   /** Generates the code for the given expression.
     * @param expr
     *   The expression to generate code for.
@@ -526,7 +522,6 @@ object codegen {
       case Expr.Ord(e) => codegenExpr(e, st)
       case Expr.Chr(e) => codegenChr(e, st)
 
-      // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), st)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), st)
       case Expr.Mul(e1, e2) =>
@@ -689,10 +684,6 @@ object codegen {
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    // TODO: check that the findla return register should be op
-    // op is usually used to store the final result, but Cmp does not store anything
-    // so I just reused it to store the compare results
-    // val (instrs, op) = codegenBinary(e2, e1, Cmp(_, _))
     val op = ctx.generateReg()
     val (instr1, op1) = codegenExpr(e1, st)
     val (instr3, op3) = codegenExpr(e2, st)
@@ -782,7 +773,6 @@ object codegen {
       es: List[Expr.Expr],
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = ctx.generateReg()
     val sreg = ctx.generateReg()
     val elemSize = ctx.arrElemSize
@@ -846,8 +836,7 @@ object codegen {
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
           Imm(arrElemSize(t).size)
-        ),
-        Some(arrElemSize(t))
+        )
       )
       arr = loc
       t = t match {
@@ -970,13 +959,13 @@ object codegen {
       Call("_malloc"),
       Mov(loc, Return())
     )
-    // TODO: check that the order of e1 and e2 is efficient for registers
+
     val (instr1, reg1) = codegenExpr(e1, st)
     val (instr2, reg2) = codegenExpr(e2, st)
     (
       instrs ++
         (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
-        (instr2 :+ Mov(MemoryBase(loc, Imm(8)), reg2)),
+        (instr2 :+ Mov(MemoryBase(loc, Imm(paramSize)), reg2)),
       loc
     )
   }
@@ -1030,7 +1019,7 @@ object codegen {
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
         Je(Label("_errNull"))
-      ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
   }
@@ -1046,7 +1035,7 @@ object codegen {
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
         Je(Label("_errNull"))
-      ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
   }
@@ -1080,8 +1069,6 @@ object codegen {
     }
   }
 
-  // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
-  // under different order.
   /** Calculates the weight of the given expression.
     * @param expr
     *   The expression to calculate the weight for.
@@ -1153,6 +1140,5 @@ object codegen {
     for (e <- es) {
       ret = max(ret, weight(e))
     }
-    // TODO: check that the ret does not need a +1
     ret
 }
