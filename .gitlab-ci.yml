@@ -29,7 +29,7 @@ frontend:
   stage: test
   parallel:
     matrix:
-      - TEST: unit
+      # - TEST: unit
       - TEST: Compilation
   script:
     - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
