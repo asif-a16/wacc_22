@@ -449,10 +449,7 @@ object codegen {
       // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _))
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _))
-      case Expr.Mul(e1, e2) =>
-        val x = codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)))
-        println(x)
-        x
+      case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)))
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false)
@@ -540,8 +537,8 @@ object codegen {
       instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg]
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     if (weight(e1) > weight(e2)) {
-      val (instrs1, op1) = codegenExpr(e1)
-      val (instrs2, op2) = codegenExpr(e2)
+      val (instrs1, op2) = codegenExpr(e1)
+      val (instrs2, op1) = codegenExpr(e2)
       (instrs1 ++ instrs2 :+ instr(op2, op1), op2)
     } else {
       val (instrs1, op1) =

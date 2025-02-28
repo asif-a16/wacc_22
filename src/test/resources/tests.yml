@@ -366,8 +366,8 @@ scopes:
     - valid/expressions/minusMinusExpr.wacc
     - valid/expressions/greaterExpr.wacc
     - valid/expressions/orExpr.wacc
-    - ;valid/expressions/longExpr3.wacc
-    - ;valid/expressions/longExpr2.wacc
+    - valid/expressions/longExpr3.wacc
+    - valid/expressions/longExpr2.wacc
     - valid/expressions/negDividendMod.wacc
     - valid/expressions/lessEqExpr.wacc
     - valid/expressions/minusExpr.wacc
@@ -385,7 +385,7 @@ scopes:
     - valid/expressions/plusExpr.wacc
     - valid/expressions/negDividendDiv.wacc
     - valid/expressions/modExpr.wacc
-    - ;valid/expressions/longExpr.wacc
+    - valid/expressions/longExpr.wacc
     - valid/expressions/lessCharExpr.wacc
     - valid/expressions/negBothDiv.wacc
     - valid/expressions/greaterEqExpr.wacc
@@ -394,14 +394,14 @@ scopes:
     - valid/expressions/andOverOrExpr.wacc
     - valid/expressions/notExpr.wacc
     - valid/expressions/plusNoWhitespaceExpr.wacc
-    - ;valid/expressions/longSplitExpr2.wacc
+    - valid/expressions/longSplitExpr2.wacc
     - valid/expressions/negDivisorDiv.wacc
     - valid/expressions/intCalc.wacc
     - valid/expressions/plusMinusExpr.wacc
     - valid/expressions/divExpr.wacc
-    - ;valid/expressions/intExpr1.wacc
+    - valid/expressions/intExpr1.wacc
     - valid/expressions/equalsOverOr.wacc
-    - ;valid/expressions/equalsOverAnd.wacc
+    - valid/expressions/equalsOverAnd.wacc
   - name: advanced
     tests:
     - ;valid/advanced/hashTable.wacc
