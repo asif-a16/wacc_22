@@ -71,7 +71,7 @@ class CompilationTests extends IgnorerFlatSpec {
           case Failure(x) =>
             if (scope.expected == 0)
               println(x.map(_.asStr).mkString("\n\n"))
-            x(0).code
+            -1
         } shouldEqual scope.expected
       }
 
