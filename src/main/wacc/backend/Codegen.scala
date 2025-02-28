@@ -947,10 +947,11 @@ object codegen {
     var t = st._1(i).ty
     for (e <- es) {
       val (instr, reg) = codegenExpr(e, st)
-      instrs = instrs ++ instr :+ Lea(
+      val temp = ctx.generateReg()
+      instrs = instrs ++ instr :+ Mov(temp, arr) :+ Mov(
         loc,
         MemoryBaseIndex(
-          arr.asInstanceOf[GenericReg],
+          temp.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
           Imm(arrElemSize(t).size)
         )
