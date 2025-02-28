@@ -793,7 +793,7 @@ object codegen {
       Mov(loc, Return()),
       Add(loc, Imm(4)),
       Mov(sreg, Imm(es.size)),
-      Mov(MemoryBase(loc, Imm(-4)), sreg) // used to store the size of array
+      Mov(MemoryBase(loc, Imm(-4)), sreg, Some(DWORD)) // used to store the size of array
     )
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
