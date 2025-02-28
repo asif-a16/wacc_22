@@ -714,16 +714,18 @@ object codegen {
     val (i2, d2) = codegenExpr(e2, rids.tail)
     val reg = Generic(rids.head)
 
+    val dst = if (div) Return() else Remainder()
+
     (
       i1 ++ i2 ++ List(
         Push(Return()), // Save RAX
         Push(Remainder()), // Save RDX
         Mov(Return(), d1), // Move low half of dividend into RAX
-        Cqo(), // Sign-extend RAX into RDX for 64-bit division (CQO: RDX:RAX <- sign-extended RAX)
-        IDiv(d2), // Perform the division
+        Conv(d1),
+        IDiv(d2, reg), // Perform the division
         Mov(
           reg,
-          if (div) Return() else Remainder()
+          dst
         ), // Store quotient or remainder
         Pop(Remainder()), // Restore RDX
         Pop(Return()) // Restore RAX

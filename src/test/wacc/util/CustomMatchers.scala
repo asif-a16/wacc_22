@@ -108,7 +108,7 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (IMul(x1, Some(y1)), IMul(x2, Some(y2))) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (Div(x1), Div(x2)) => matchRegs(x1, x2)
+        case (IDiv(x1, _), IDiv(x2, _)) => matchRegs(x1, x2)
         case (Cmp(x1, y1), Cmp(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Jg(l1), Jg(l2))   => matchLabels(l1, l2)

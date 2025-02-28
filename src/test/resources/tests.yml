@@ -361,9 +361,9 @@ scopes:
     - valid/expressions/negBothMod.wacc
     - valid/expressions/charComparisonExpr.wacc
     - valid/expressions/multExpr.wacc
-    - ;valid/expressions/stringEqualsExpr.wacc
-    - ;valid/expressions/lessExpr.wacc
-    - ;valid/expressions/minusMinusExpr.wacc
+    - valid/expressions/stringEqualsExpr.wacc
+    - valid/expressions/lessExpr.wacc
+    - valid/expressions/minusMinusExpr.wacc
     - ;valid/expressions/greaterExpr.wacc
     - ;valid/expressions/orExpr.wacc
     - ;valid/expressions/longExpr3.wacc
@@ -387,7 +387,7 @@ scopes:
     - ;valid/expressions/modExpr.wacc
     - ;valid/expressions/longExpr.wacc
     - ;valid/expressions/lessCharExpr.wacc
-    - ;valid/expressions/negBothDiv.wacc
+    - valid/expressions/negBothDiv.wacc
     - ;valid/expressions/greaterEqExpr.wacc
     - ;valid/expressions/equalsOverBool.wacc
     - ;valid/expressions/negDivisorMod.wacc

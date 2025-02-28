@@ -626,14 +626,12 @@ extension (instr: Instr[GenericReg]) {
         Instr.Add(mapDst(dest), mapOperand(src))
       case Instr.Sub(dest, src) =>
         Instr.Sub(mapDst(dest), mapOperand(src))
-      case Instr.Mul(src) => Instr.Mul(mapOperand(src))
       case Instr.IMul(src, optDest) =>
         Instr.IMul(
           mapOperand(src),
           optDest.map(mapDst)
         )
-      case Instr.Div(src)  => Instr.Div(mapOperand(src))
-      case Instr.IDiv(src) => Instr.IDiv(mapOperand(src))
+      case Instr.IDiv(src, dst) => Instr.IDiv(mapOperand(src), mapDst(dst))
       case Instr.And(dest, src) =>
         Instr.And(mapDst(dest), mapOperand(src))
       case Instr.Or(dest, src) =>
@@ -758,20 +756,6 @@ object Instr {
     override val srcs = Seq(src, dest)
   }
 
-  /** Represents a MUL instruction.
-    * @param src
-    *   The source operand.
-    */
-  case class Mul[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"mul ${src.toAsm}"
-    override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
-    )
-    override val srcs =
-      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
-  }
-
   /** Represents an IMUL instruction.
     * @param src
     *   The source operand.
@@ -792,29 +776,19 @@ object Instr {
       Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
-  /** Represents a DIV instruction.
-    * @param src
-    *   The source operand.
-    */
-  case class Div[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"div ${src.toAsm}"
-    override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
-    )
-    override val srcs =
-      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
-  }
-
   /** Represents an IDIV instruction.
     * @param src
     *   The source operand.
     */
-  case class IDiv[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"idiv ${src.toAsm}"
+  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T]) extends Instr[T] {
+    override def asAsm: String = src match  {
+      case x : RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
+      case _ => s"idiv ${src.toAsm}"
+    }
+
     override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.QWORD).asInstanceOf[Dst[T]]
     )
     override val srcs =
       Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
@@ -928,16 +902,17 @@ object Instr {
     override val srcs = Seq(operand1, operand2)
   }
 
-  /**
-   * Abstract class representing a jump instruction in the instruction set.
-   *
-   * @tparam T The type of register used in the instruction set.
-   * @param label The label to jump to.
-   */
+  /** Abstract class representing a jump instruction in the instruction set.
+    *
+    * @tparam T
+    *   The type of register used in the instruction set.
+    * @param label
+    *   The label to jump to.
+    */
   abstract class Jump[T <: Reg[T]](val label: Label[T]) extends Instr[T] {
     override def asAsm: String = s"${jump} ${label.name}"
     val jump: String
-  } 
+  }
 
   // Control Flow with Labels
   /** Represents a JMP instruction.
@@ -1030,18 +1005,22 @@ object Instr {
   case class Setz[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"setz ${dest.toAsm}"
     override val dsts = Seq(dest)
-    
+
     override val forcedSize = Some(Size.BYTE)
   }
-
   /**
-   * Represents the CQO (Convert Quadword to Octoword) instruction in x86-64 assembly.
-   * This instruction sign-extends the value in the RAX register into the RDX:RAX register pair.
+   * Represents a conversion instruction in the assembly language.
    *
-   * @tparam T the type of the register, which must be a subtype of Reg[T]
+   * @param dest The destination register for the conversion.
+   * @tparam T The type of the register, which must be a subtype of `Reg[T]`.
    */
-  case class Cqo[T <: Reg[T]]() extends Instr[T] {
-    override def asAsm: String = "cqo"
+  case class Conv[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
+    override def asAsm: String = dest.getSize match {
+      case Size.BYTE  => s"cbw"
+      case Size.WORD  => s"cqw"
+      case Size.DWORD => s"cwd"
+      case Size.QWORD => s"cdq"
+    }
   }
 
   /** Represents a CALL instruction.

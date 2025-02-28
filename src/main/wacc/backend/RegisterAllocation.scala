@@ -324,7 +324,10 @@ object RegisterAllocator {
   ): Seq[Instr[RealReg]] = {
     instrs.map { instr =>
       instr.mapToRealReg {
-        case x: MappedGenericReg => x.reg.forceSize(instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size)))
+        case x: MappedGenericReg =>
+          x.reg.forceSize(
+            instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
+          )
         case reg =>
           val res = colouring.getOrElse(
             reg,
