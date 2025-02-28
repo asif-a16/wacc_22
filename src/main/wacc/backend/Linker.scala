@@ -429,7 +429,7 @@ object Linker {
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Mov(RDX(QWORD), RDI(QWORD)),
+    Mov(RSI(QWORD), RDI(QWORD)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printp_str0"))),
     Mov(RAX(BYTE), Imm(0)),
     Call("printf@plt"),

@@ -224,15 +224,7 @@ object typechecking {
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
-        // TODO: Fix this
-        if (t !~> TPair(TUnknown(), TUnknown())) {
-          ctx.errors ++= TypeError.basic(e.pos, t, "pair")
-          None
-        } else {
-          Some(
-            t
-          ) // If this is TPair(TUnknown(), TUnknown()) then we won't infer the actual type?
-        }
+        if (mustBe(e, t, TPair(TUnknown(), TUnknown()))) Some(TPair(TUnknown(), TUnknown())) else None
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
@@ -431,6 +423,8 @@ object typechecking {
 
       // String literal: return TString()
       case _: Expr.StrLiteral => TString()
+
+      case _: Expr.PairLiteral => TPair(TUnknown(), TUnknown())
 
       case Expr.ArrayLiter(es) =>
         es match {

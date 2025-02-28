@@ -274,7 +274,7 @@ object codegen {
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (Seq(load, instr, save) ++ restInstrs, restReg)
       // TODO: implement freeing
-      case Stmt.Free(e) :: stmts => 
+      case Stmt.Free(e) :: stmts =>
         val (instrs, reg) = codegenFree(e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (instrs ++ restInstrs, restReg)
@@ -387,11 +387,16 @@ object codegen {
             codegenBuiltin(e, "_printp", QWORD, st)
         }
       case Type.TPair(_, _) =>
-        ctx.setPrintp()
-        codegenBuiltin(e, "_printp", QWORD, st)
-      
-      case Type.TErasedPair =>
-        codegenBuiltin(Expr.StrLiteral("(nil)"), "_prints", QWORD, st)
+        e match {
+          case PairLiteral(_) =>
+            ctx.setPrints()
+            codegenBuiltin(Expr.StrLiteral("(nil)"), "_prints", QWORD, st)
+          case _ =>
+            ctx.setPrintp()
+            codegenBuiltin(e, "_printp", QWORD, st)
+        }
+
+      // case Type.TErasedPair =>
 
       case x => throw new Exception(s"Invalid print type $x")
     }
@@ -416,7 +421,7 @@ object codegen {
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
     e match {
-      case Expr.PairLiteral(_) => 
+      case Expr.PairLiteral(_) =>
         codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
       case _ => {
         val (instrs, reg) = codegenExpr(e, st)
@@ -481,8 +486,8 @@ object codegen {
         (Nil, MemoryBase(InstructionPointer(), label))
 
       case Expr.PairLiteral(_) =>
-        val loc = ctx.generateReg()
-        (Nil, loc)
+        val reg = ctx.generateReg()
+        (Seq(Mov(reg, Imm(0))), reg)
       case Expr.Identifier(i) =>
         ctx.varLocations(i) match {
           case x: Generic =>
@@ -608,7 +613,7 @@ object codegen {
     val (instrs2, op2) = codegenExpr(e2, st)
 
     val instrs =
-          if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
+      if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
 
     instr(op1, op2) match
       case Add(_, _) | Sub(_, _) | IMul(_, _) => {
@@ -918,9 +923,9 @@ object codegen {
   }
 
   private def codegenNewPair(
-    e1: Expr.Expr,
-    e2: Expr.Expr,
-    st: SymbolTable
+      e1: Expr.Expr,
+      e2: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     ctx.setMalloc()
     val loc = ctx.generateReg()
@@ -928,18 +933,21 @@ object codegen {
       Mov(DestinationIndex(), Imm(16)),
       Call("_malloc"),
       Mov(loc, Return())
-    ) 
+    )
     // TODO: check that the order of e1 and e2 is efficient for registers
     val (instr1, reg1) = codegenExpr(e1, st)
     val (instr2, reg2) = codegenExpr(e2, st)
-    (instrs ++ 
-    (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
-    (instr2 :+ Mov(MemoryBase(loc, Imm(8)), reg2)), loc)
+    (
+      instrs ++
+        (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
+        (instr2 :+ Mov(MemoryBase(loc, Imm(8)), reg2)),
+      loc
+    )
   }
 
   private def codegenFst(
-    e: Expr.Expr,
-    st: SymbolTable
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
@@ -947,8 +955,8 @@ object codegen {
   }
 
   private def codegenFstAddr(
-    e: Expr.Expr,
-    st: SymbolTable
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
@@ -956,8 +964,8 @@ object codegen {
   }
 
   private def codegenSnd(
-    e: Expr.Expr,
-    st: SymbolTable
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
@@ -965,8 +973,8 @@ object codegen {
   }
 
   private def codegenSndAddr(
-    e: Expr.Expr,
-    st: SymbolTable
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
@@ -974,8 +982,8 @@ object codegen {
   }
 
   private def codegenFree(
-    e: Expr.Expr,
-    st: SymbolTable
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     ctx.setFree()
     e match {
@@ -986,11 +994,14 @@ object codegen {
             (Seq(Mov(DestinationIndex(), loc), Call("_free")), loc)
           case TArray(_) =>
             val size = ctx.generateReg()
-            (Seq(
-              Mov(size, MemoryBase(loc.asInstanceOf[GenericReg], Imm(-4))),
-              Mov(DestinationIndex(), size),
-              Call("_free")
-            ), loc)
+            (
+              Seq(
+                Mov(size, MemoryBase(loc.asInstanceOf[GenericReg], Imm(-4))),
+                Mov(DestinationIndex(), size),
+                Call("_free")
+              ),
+              loc
+            )
           case _ => throw new Exception("Invalid free expression")
         }
       case _ => throw new Exception("Invalid free expression")
