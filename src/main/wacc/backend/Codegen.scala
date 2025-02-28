@@ -430,13 +430,13 @@ object codegen {
 
       case Expr.PairLiteral(p) =>
         throw new Exception("pairLiteral unimplemented")
-      case Expr.Identifier(i) => ctx.varLocations(i) match {
-        case x: Generic =>
-          val loc = ctx.generateReg()
-          (Seq(Mov(loc, x)), loc)
-        case x => (Nil, x)
-      }
-        
+      case Expr.Identifier(i) =>
+        ctx.varLocations(i) match {
+          case x: Generic =>
+            val loc = ctx.generateReg()
+            (Seq(Mov(loc, x)), loc)
+          case x => (Nil, x)
+        }
 
       case Expr.ArrayElem(i, es) => codegenArrayElem(i, es)
 
@@ -536,16 +536,11 @@ object codegen {
       e2: Expr.Expr,
       instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg]
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    if (weight(e1) > weight(e2)) {
-      val (instrs1, op2) = codegenExpr(e1)
-      val (instrs2, op1) = codegenExpr(e2)
-      (instrs1 ++ instrs2 :+ instr(op2, op1), op2)
-    } else {
-      val (instrs1, op1) =
-        codegenExpr(e2)
-      val (instrs2, op2) = codegenExpr(e1)
-      (instrs1 ++ instrs2 :+ instr(op2, op1), op2)
-    }
+    val (instrs1, op1) = codegenExpr(e1)
+    val (instrs2, op2) = codegenExpr(e2)
+    val instrs =
+      if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
+    (instrs :+ instr(op1, op2), op1)
 
   /** Generates the code for comparing two expressions.
     *
