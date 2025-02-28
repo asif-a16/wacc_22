@@ -948,6 +948,21 @@ object Linker {
     Ret()
   )
 
+  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    CMovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    CMovGe(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
   /**
    * Generates a sequence of assembly instructions for storing a 4-byte value in an array.
    *
