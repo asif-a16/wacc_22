@@ -652,30 +652,35 @@ object codegen {
       div: Boolean
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val (i1, d1) = codegenExpr(e1)
-    if (!d1.isInstanceOf[Reg[GenericReg]])
+    if (!d1.isInstanceOf[Reg[GenericReg]]) {
       throw new Exception("Cannot divide by memory")
-
+    }
+    
     val (i2, d2) = codegenExpr(e2)
     val reg = ctx.generateReg()
 
     val dst = if (div) Return() else Remainder()
 
-    (
-      i1 ++ i2 ++ List(
-        Push(Return()), // Save RAX
-        Push(Remainder()), // Save RDX
-        Mov(Return(), d1), // Move low half of dividend into RAX
-        Conv(d1),
-        IDiv(d2, reg), // Perform the division
-        Mov(
-          reg,
-          dst
-        ), // Store quotient or remainder
-        Pop(Remainder()), // Restore RDX
-        Pop(Return()) // Restore RAX
-      ),
-      reg
-    )
+    ctx.setErrDivZero()
+    
+      (
+        i1 ++ i2 ++ List(
+          Push(Return()), // Save RAX
+          Push(Remainder()), // Save RDX
+          Cmp(d2, Imm(0)), // Check for division by zero
+          Je(Label("_errDivZero")),
+          Mov(Return(), d1), // Move low half of dividend into RAX
+          Conv(d1),
+          IDiv(d2, reg), // Perform the division
+          Mov(
+            reg,
+            dst
+          ), // Store quotient or remainder
+          Pop(Remainder()), // Restore RDX
+          Pop(Return()) // Restore RAX
+        ),
+        reg
+      )
   }
 
   /** Generates the code for declaring an arrayLiter.
