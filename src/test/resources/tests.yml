@@ -242,24 +242,24 @@ scopes:
     tests:
     - ;valid/pairs/null.wacc
     - ;valid/pairs/checkRefPair.wacc
-    - ;valid/pairs/readPair.wacc
-    - ;valid/pairs/createPair02.wacc
-    - ;valid/pairs/createRefPair.wacc
-    - ;valid/pairs/printPair.wacc
+    - valid/pairs/readPair.wacc
+    - valid/pairs/createPair02.wacc
+    - valid/pairs/createRefPair.wacc
+    - valid/pairs/printPair.wacc
     - ;valid/pairs/printNull.wacc
-    - ;valid/pairs/createPair.wacc
-    - ;valid/pairs/createPair03.wacc
-    - ;valid/pairs/nestedPairLeftAssign.wacc
-    - ;valid/pairs/nestedPairRightExtract.wacc
-    - ;valid/pairs/nestedPair.wacc
+    - valid/pairs/createPair.wacc
+    - valid/pairs/createPair03.wacc
+    - valid/pairs/nestedPairLeftAssign.wacc
+    - valid/pairs/nestedPairRightExtract.wacc
+    - valid/pairs/nestedPair.wacc
     - ;valid/pairs/printNullPair.wacc
-    - ;valid/pairs/pairarray.wacc
-    - ;valid/pairs/free.wacc
-    - ;valid/pairs/writeSnd.wacc
-    - ;valid/pairs/linkedList.wacc
-    - ;valid/pairs/pairExchangeArrayOk.wacc
+    - valid/pairs/pairarray.wacc
+    - valid/pairs/free.wacc
+    - valid/pairs/writeSnd.wacc
+    - valid/pairs/linkedList.wacc
+    - valid/pairs/pairExchangeArrayOk.wacc
     - ;valid/pairs/printPairOfNulls.wacc
-    - ;valid/pairs/writeFst.wacc
+    - valid/pairs/writeFst.wacc
   - name: IO
     tests:
     - valid/IO/IOSequence.wacc
@@ -325,7 +325,7 @@ scopes:
     - ;valid/array/charArrayInStringArray.wacc
     - valid/array/arrayLookup.wacc
     - valid/array/emptyArrayAloneIsFine.wacc
-    - ;valid/array/free.wacc
+    - valid/array/free.wacc
     - valid/array/modifyString.wacc
     - valid/array/array.wacc
     - valid/array/arrayPrint.wacc

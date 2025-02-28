@@ -16,6 +16,7 @@ import wacc.frontend.ast.SymbolTable
 import scala.math.max
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Ident
+import wacc.frontend.ast.Expr.PairLiteral
 
 object codegen {
 
@@ -233,7 +234,12 @@ object codegen {
               rReg,
               Some(arrElemSize(st._1(ident).ty))
             )
-          // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
+          case Expr.Fst(e) =>
+            val (instr, op) = codegenFstAddr(e, st)
+            instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
+          case Expr.Snd(e) =>
+            val (instr, op) = codegenSndAddr(e, st)
+            instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
           case _ => throw new Exception("Invalid assignment")
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
@@ -268,7 +274,10 @@ object codegen {
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (Seq(load, instr, save) ++ restInstrs, restReg)
       // TODO: implement freeing
-      case Stmt.Free(e) :: stmts => throw new Exception("freeing unimplemented")
+      case Stmt.Free(e) :: stmts => 
+        val (instrs, reg) = codegenFree(e, st)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
+        (instrs ++ restInstrs, restReg)
 
       case Stmt.Return(e) :: _ =>
         val (instrs, rid) = codegenExpr(e, st)
@@ -377,8 +386,14 @@ object codegen {
             ctx.setPrintp()
             codegenBuiltin(e, "_printp", QWORD, st)
         }
+      case Type.TPair(_, _) =>
+        ctx.setPrintp()
+        codegenBuiltin(e, "_printp", QWORD, st)
+      
+      case Type.TErasedPair =>
+        codegenBuiltin(Expr.StrLiteral("(nil)"), "_prints", QWORD, st)
 
-      case _ => throw new Exception("Invalid print type")
+      case x => throw new Exception(s"Invalid print type $x")
     }
   }
 
@@ -400,8 +415,14 @@ object codegen {
   )(using
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
-    val (instrs, reg) = codegenExpr(e, st)
-    instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+    e match {
+      case Expr.PairLiteral(_) => 
+        codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
+      case _ => {
+        val (instrs, reg) = codegenExpr(e, st)
+        instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+      }
+    }
 
   /** Generates the code to load a value into a register.
     * @param dst
@@ -446,8 +467,9 @@ object codegen {
         val label = ctx.addStringToPool(s)
         (Nil, MemoryBase(InstructionPointer(), label))
 
-      case Expr.PairLiteral(p) =>
-        throw new Exception("pairLiteral unimplemented")
+      case Expr.PairLiteral(_) =>
+        val loc = ctx.generateReg()
+        (Nil, loc)
       case Expr.Identifier(i) =>
         ctx.varLocations(i) match {
           case x: Generic =>
@@ -484,10 +506,10 @@ object codegen {
       case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
       case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
 
-      case Expr.Fst(e)          => throw new Exception("fst unimplemented")
-      case Expr.Snd(e)          => throw new Exception("snd unimplemented")
+      case Expr.Fst(e)          => codegenFst(e, st)
+      case Expr.Snd(e)          => codegenSnd(e, st)
       case Expr.ArrayLiter(es)  => codegenArrayLiter(es, st)
-      case Expr.NewPair(e1, e2) => throw new Exception("newpair unimplemented")
+      case Expr.NewPair(e1, e2) => codegenNewPair(e1, e2, st)
 
       case Expr.Call(ident, es) =>
         // Push all params onto the heap, using Mov
@@ -880,6 +902,86 @@ object codegen {
         case _                => throw new Exception("invalid type")
       }
     case _ => throw new Exception("should be type array")
+  }
+
+  private def codegenNewPair(
+    e1: Expr.Expr,
+    e2: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setMalloc()
+    val loc = ctx.generateReg()
+    val instrs: Seq[Instr[GenericReg]] = Seq(
+      Mov(DestinationIndex(), Imm(16)),
+      Call("_malloc"),
+      Mov(loc, Return())
+    ) 
+    // TODO: check that the order of e1 and e2 is efficient for registers
+    val (instr1, reg1) = codegenExpr(e1, st)
+    val (instr2, reg2) = codegenExpr(e2, st)
+    (instrs ++ 
+    (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
+    (instr2 :+ Mov(MemoryBase(loc, Imm(8)), reg2)), loc)
+  }
+
+  private def codegenFst(
+    e: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val (instr, reg) = codegenExpr(e, st)
+    val loc = ctx.generateReg()
+    (instr :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))), loc)
+  }
+
+  private def codegenFstAddr(
+    e: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val (instr, reg) = codegenExpr(e, st)
+    val loc = ctx.generateReg()
+    (instr :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))), loc)
+  }
+
+  private def codegenSnd(
+    e: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val (instr, reg) = codegenExpr(e, st)
+    val loc = ctx.generateReg()
+    (instr :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))), loc)
+  }
+
+  private def codegenSndAddr(
+    e: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val (instr, reg) = codegenExpr(e, st)
+    val loc = ctx.generateReg()
+    (instr :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))), loc)
+  }
+
+  private def codegenFree(
+    e: Expr.Expr,
+    st: SymbolTable
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    ctx.setFree()
+    e match {
+      case Expr.Identifier(ident) =>
+        val loc = ctx.varLocations(ident)
+        st._1(ident).ty match {
+          case TPair(_, _) =>
+            (Seq(Mov(DestinationIndex(), loc), Call("_free")), loc)
+          case TArray(_) =>
+            val size = ctx.generateReg()
+            (Seq(
+              Mov(size, MemoryBase(loc.asInstanceOf[GenericReg], Imm(-4))),
+              Mov(DestinationIndex(), size),
+              Call("_free")
+            ), loc)
+          case _ => throw new Exception("Invalid free expression")
+        }
+      case _ => throw new Exception("Invalid free expression")
+    }
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
