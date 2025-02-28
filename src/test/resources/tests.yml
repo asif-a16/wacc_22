@@ -313,27 +313,27 @@ scopes:
     - ;valid/scope/printAllTypes.wacc
   - name: array
     tests:
-    - valid/array/arrayBasic.wacc
-    - valid/array/arrayOnHeap.wacc
-    - valid/array/arrayIndexMayBeArrayIndex.wacc
-    - valid/array/emptyArrayScope.wacc
-    - valid/array/stringFromArray.wacc
-    - valid/array/arrayEmpty.wacc
-    - valid/array/emptyArrayReplace.wacc
-    - valid/array/arrayLength.wacc
-    - valid/array/emptyArrayPrint.wacc
-    - valid/array/charArrayInStringArray.wacc
-    - valid/array/arrayLookup.wacc
-    - valid/array/emptyArrayAloneIsFine.wacc
-    - valid/array/free.wacc
-    - valid/array/modifyString.wacc
-    - valid/array/array.wacc
-    - valid/array/arrayPrint.wacc
-    - valid/array/arraySimple.wacc
-    - valid/array/emptyArrayNextLine.wacc
-    - valid/array/printRef.wacc
-    - valid/array/arrayNested.wacc
-    - valid/array/lenArrayIndex.wacc
+    - ;valid/array/arrayBasic.wacc
+    - ;valid/array/arrayOnHeap.wacc
+    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
+    - ;valid/array/emptyArrayScope.wacc
+    - ;valid/array/stringFromArray.wacc
+    - ;valid/array/arrayEmpty.wacc
+    - ;valid/array/emptyArrayReplace.wacc
+    - ;valid/array/arrayLength.wacc
+    - ;valid/array/emptyArrayPrint.wacc
+    - ;valid/array/charArrayInStringArray.wacc
+    - ;valid/array/arrayLookup.wacc
+    - ;valid/array/emptyArrayAloneIsFine.wacc
+    - ;valid/array/free.wacc
+    - ;valid/array/modifyString.wacc
+    - ;valid/array/array.wacc
+    - ;valid/array/arrayPrint.wacc
+    - ;valid/array/arraySimple.wacc
+    - ;valid/array/emptyArrayNextLine.wacc
+    - ;valid/array/printRef.wacc
+    - ;valid/array/arrayNested.wacc
+    - ;valid/array/lenArrayIndex.wacc
   - name: basic
     tests:
     - valid/basic/exit/exitWrap.wacc

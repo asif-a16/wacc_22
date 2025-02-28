@@ -8,6 +8,7 @@ import wacc.backend.Size._
 
 import scala.collection.mutable
 import wacc.frontend.ast.Ident
+import wacc.backend.GenericReg.Generic
 
 /** Context for code generation, maintaining state such as label counts and
   * required functions.
@@ -15,6 +16,7 @@ import wacc.frontend.ast.Ident
 class CodegenCtx() {
   private var labelCount = 0
   private var strLabelCount = 0
+  private var regCount = 0
 
   /** Generates a new unique label.
     * @return
@@ -34,6 +36,12 @@ class CodegenCtx() {
     val label = Label[GenericReg](s".L.str$strLabelCount")
     strLabelCount += 1
     label
+  }
+
+  def generateReg(): GenericReg = {
+    val reg = Generic(regCount)
+    regCount += 1
+    reg
   }
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()

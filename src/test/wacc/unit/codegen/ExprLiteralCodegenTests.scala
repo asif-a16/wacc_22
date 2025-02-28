@@ -19,7 +19,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   "integer literals" should "be generated correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.IntLiteral(5), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.IntLiteral(5))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(5))))
   }
 
@@ -27,7 +27,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "handle zero correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.IntLiteral(0), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.IntLiteral(0))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(0))))
   }
 
@@ -35,7 +35,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "handle negative numbers correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.IntLiteral(-10), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.IntLiteral(-10))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(-10))))
   }
 
@@ -43,9 +43,8 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "use different registers for multiple" in {
     given CodegenCtx()
-    val rids = LazyList.from(0)
-    val (instrs1, _) = codegenExpr(Expr.IntLiteral(5), rids)
-    val (instrs2, _) = codegenExpr(Expr.IntLiteral(10), rids.tail)
+    val (instrs1, _) = codegenExpr(Expr.IntLiteral(5))
+    val (instrs2, _) = codegenExpr(Expr.IntLiteral(10))
     instrs1 should matchInstrSeq(List(Mov(Generic(0), Imm(5))))
     instrs2 should matchInstrSeq(List(Mov(Generic(1), Imm(10))))
   }
@@ -54,7 +53,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   "char literals" should "be generated correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.CharLiteral('a'), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.CharLiteral('a'))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm('a'.toInt))))
   }
 
@@ -62,7 +61,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "handle special characters correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.CharLiteral('\n'), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.CharLiteral('\n'))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm('\n'.toInt))))
   }
 
@@ -70,9 +69,8 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "use different registers for multiple" in {
     given CodegenCtx()
-    val rids = LazyList.from(0)
-    val (instrs1, _) = codegenExpr(Expr.CharLiteral('a'), rids)
-    val (instrs2, _) = codegenExpr(Expr.CharLiteral('b'), rids.tail)
+    val (instrs1, _) = codegenExpr(Expr.CharLiteral('a'))
+    val (instrs2, _) = codegenExpr(Expr.CharLiteral('b'))
     instrs1 should matchInstrSeq(List(Mov(Generic(0), Imm('a'.toInt))))
     instrs2 should matchInstrSeq(List(Mov(Generic(1), Imm('b'.toInt))))
   }
@@ -81,7 +79,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   "boolean literals" should "handle true correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.BoolLiteral(true), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.BoolLiteral(true))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(1))))
   }
 
@@ -89,7 +87,7 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "handle false correctly" in {
     given CodegenCtx()
-    val (instrs, _) = codegenExpr(Expr.BoolLiteral(false), LazyList.from(0))
+    val (instrs, _) = codegenExpr(Expr.BoolLiteral(false))
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(0))))
   }
 
@@ -97,9 +95,8 @@ class ExprLiteralCodegenTests extends AnyFlatSpec with Matchers {
     */
   it should "use different registers for multiple" in {
     given CodegenCtx()
-    val rids = LazyList.from(0)
-    val (instrs1, _) = codegenExpr(Expr.BoolLiteral(true), rids)
-    val (instrs2, _) = codegenExpr(Expr.BoolLiteral(false), rids.tail)
+    val (instrs1, _) = codegenExpr(Expr.BoolLiteral(true))
+    val (instrs2, _) = codegenExpr(Expr.BoolLiteral(false))
     instrs1 should matchInstrSeq(List(Mov(Generic(0), Imm(1))))
     instrs2 should matchInstrSeq(List(Mov(Generic(1), Imm(0))))
   }

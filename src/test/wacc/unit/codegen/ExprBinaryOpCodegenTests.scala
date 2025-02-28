@@ -20,8 +20,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Add operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Add(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Add(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -37,8 +36,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Sub operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Sub(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Sub(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -54,8 +52,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Mul operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Mul(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Mul(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -71,8 +68,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Div operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Div(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Div(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -95,8 +91,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Mod operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Mod(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(4): Expr.Expr),
-      LazyList.from(0)
+      Expr.Mod(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(4): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -120,8 +115,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
       Expr
-        .Greater(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+        .Greater(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -146,8 +140,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.GreaterEq(
         Expr.IntLiteral(5): Expr.Expr,
         Expr.IntLiteral(3): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
@@ -170,8 +163,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Less operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Less(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.Less(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -193,8 +185,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "LessEq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.LessEq(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.LessEq(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -217,8 +208,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Eq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Eq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.Eq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -232,7 +222,6 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(0), Imm(1), None),
         Label(".L0")
       )
-
     )
   }
 
@@ -241,8 +230,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Neq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Neq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Neq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -256,7 +244,6 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(0), Imm(1), None),
         Label(".L0")
       )
-
     )
   }
 
@@ -268,8 +255,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.And(
         Expr.BoolLiteral(true): Expr.Expr,
         Expr.BoolLiteral(false): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
@@ -279,7 +265,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Jne(Label(".L0")),
         Cmp(Generic(1), Imm(1)),
         Label(".L0"),
-        Sete(Generic(0)),
+        Sete(Generic(0))
       )
     )
   }
@@ -292,8 +278,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.Or(
         Expr.BoolLiteral(true): Expr.Expr,
         Expr.BoolLiteral(false): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
@@ -303,7 +288,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Je(Label(".L0")),
         Cmp(Generic(1), Imm(1)),
         Label(".L0"),
-        Sete(Generic(0)),
+        Sete(Generic(0))
       )
     )
   }

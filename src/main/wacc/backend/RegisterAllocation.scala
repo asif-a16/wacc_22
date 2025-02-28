@@ -273,6 +273,30 @@ object RegisterAllocator {
             sizeMap(dest) = newSize
             changed = true
           }
+        case Or(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case And(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
         case Sub(dest: GenericReg, src: GenericReg) =>
           val currentSrcSize = sizeMap.getOrElse(src, QWORD)
           val currentDestSize = sizeMap.getOrElse(dest, QWORD)
@@ -348,7 +372,7 @@ object RegisterAllocator {
     *   A sequence of instructions with real registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
-    print(prettyPrint(instrs))
+    // print(prettyPrint(instrs))
     val cfg = CFG.buildCFG(instrs)
     val graph = buildInterferenceGraph(cfg)
     val colouring = colourGraph(graph, available)
