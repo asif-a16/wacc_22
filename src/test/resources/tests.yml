@@ -358,7 +358,7 @@ scopes:
     tests:
     - valid/expressions/minusNoWhitespaceExpr.wacc
     - valid/expressions/ordAndchrExpr.wacc
-    - ;valid/expressions/negBothMod.wacc
+    - valid/expressions/negBothMod.wacc
     - ;valid/expressions/charComparisonExpr.wacc
     - ;valid/expressions/multExpr.wacc
     - ;valid/expressions/stringEqualsExpr.wacc

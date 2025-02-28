@@ -50,7 +50,7 @@ abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
   * @param realReg
   *   The real register associated with this mapped generic register.
   */
-abstract class MappedGenericReg(size: Size, val realReg: Size => RealReg)
+class MappedGenericReg(size: Size, val realReg: Size => RealReg)
     extends GenericReg(size) {
   def reg = realReg(size)
   override def toAsm: String = reg.toAsm
@@ -1032,6 +1032,16 @@ object Instr {
     override val dsts = Seq(dest)
     
     override val forcedSize = Some(Size.BYTE)
+  }
+
+  /**
+   * Represents the CQO (Convert Quadword to Octoword) instruction in x86-64 assembly.
+   * This instruction sign-extends the value in the RAX register into the RDX:RAX register pair.
+   *
+   * @tparam T the type of the register, which must be a subtype of Reg[T]
+   */
+  case class Cqo[T <: Reg[T]]() extends Instr[T] {
+    override def asAsm: String = "cqo"
   }
 
   /** Represents a CALL instruction.
