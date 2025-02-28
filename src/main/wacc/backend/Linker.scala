@@ -84,6 +84,9 @@ class CodegenCtx() {
   private var mustArrLoad1 = false
   private var mustArrLoad4 = false
   private var mustArrLoad8 = false
+  private var mustArrStore1 = false
+  private var mustArrStore4 = false
+  private var mustArrStore8 = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -162,6 +165,12 @@ class CodegenCtx() {
   def setArrLoad4(): Unit = mustArrLoad4 = true
 
   def setArrLoad8(): Unit = mustArrLoad8 = true
+
+  def setArrStore1(): Unit = mustArrStore1 = true
+
+  def setArrStore4(): Unit = mustArrStore4 = true
+
+  def setArrStore8(): Unit = mustArrStore8 = true
 
   /** Checks if the print integer function is required.
     * @return
@@ -276,6 +285,12 @@ class CodegenCtx() {
 
   def getArrLoad8(): Boolean = mustArrLoad8
 
+  def getArrStore1(): Boolean = mustArrStore1
+
+  def getArrStore4(): Boolean = mustArrStore4
+
+  def getArrStore8(): Boolean = mustArrStore8
+
   private var stringPool = Map[String, Label[GenericReg]]()
   private val stringStack = mutable.Stack[String]()
 
@@ -361,12 +376,17 @@ object Linker {
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
-    if (ctx.getErrOutOfBounds() || ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8()) instrs = instrs ++ generateErrOutOfBounds()
+    if (ctx.getErrOutOfBounds() ||
+     ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8() ||
+     ctx.getArrStore1() || ctx.getArrStore4() || ctx.getArrStore8()) instrs = instrs ++ generateErrOutOfBounds()
     if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
     if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
     if (ctx.getArrLoad1()) instrs = instrs ++ generateArrLoad1()
     if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
     if (ctx.getArrLoad8()) instrs = instrs ++ generateArrLoad8()
+    if (ctx.getArrStore1()) instrs = instrs ++ generateArrStore1()
+    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
+    if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
     instrs
   }
 
@@ -746,7 +766,7 @@ object Linker {
     Cmp(R10(DWORD),RBX(DWORD)),
     CMovGe(RSI(QWORD),R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
-    Mov(R9(DWORD),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(1))),
+    Mov(R9(BYTE),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(1))),
     Pop(RBX(QWORD)),
     Ret()
   )
@@ -776,7 +796,52 @@ object Linker {
     Cmp(R10(DWORD),RBX(DWORD)),
     CMovGe(RSI(QWORD),R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
-    Mov(R9(DWORD),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(8))),
+    Mov(R9(QWORD),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(8))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore1"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(1)),RAX(BYTE)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(4)),RAX(DWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore8"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(8)),RAX(QWORD)),
     Pop(RBX(QWORD)),
     Ret()
   )
