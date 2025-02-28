@@ -228,7 +228,7 @@ scopes:
     - ;valid/runtimeErr/nullDereference/setNull2.wacc
     - ;valid/runtimeErr/nullDereference/useNull1.wacc
     - ;valid/runtimeErr/nullDereference/setNull1.wacc
-    - ;valid/runtimeErr/nullDereference/freeNull.wacc
+    - valid/runtimeErr/nullDereference/freeNull.wacc
     - ;valid/runtimeErr/nullDereference/useNull2.wacc
     - ;valid/runtimeErr/nullDereference/readNull1.wacc
     - ;valid/runtimeErr/nullDereference/readNull2.wacc

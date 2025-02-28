@@ -985,14 +985,16 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.setFree()
     e match {
       case Expr.Identifier(ident) =>
         val loc = ctx.varLocations(ident)
         st._1(ident).ty match {
           case TPair(_, _) =>
-            (Seq(Mov(DestinationIndex(), loc), Call("_free")), loc)
+            ctx.setFreePair()
+            ctx.setErrNull()
+            (Seq(Mov(DestinationIndex(), loc), Call("_freepair")), loc)
           case TArray(_) =>
+            ctx.setFree()
             val size = ctx.generateReg()
             (
               Seq(
