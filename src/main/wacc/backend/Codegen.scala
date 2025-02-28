@@ -211,15 +211,15 @@ object codegen {
         val (rInstrs, rReg) = codegenExpr(r, rids)
         val lInstr = l match {
           case Expr.Identifier(ident) =>
-            Mov(ctx.varLocations(ident), rReg)
+            Seq(Mov(ctx.varLocations(ident), rReg))
           case Expr.ArrayElem(ident, es) =>
-            val (instr, reg) = codegenExpr(l, rids.tail)
-            Mov(MemoryBase(reg.asInstanceOf[GenericReg]), rReg)
+            val (instr, op) = codegenArrayElemAddr(ident, es, rids.tail)
+            instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
-        val (restInstrs, restReg) = codegenStmts(stmts, st, rids.tail)
-        (rInstrs ++ List(lInstr) ++ restInstrs, restReg)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, rids.head #:: rids.tail.tail)
+        (rInstrs ++ lInstr ++ restInstrs, restReg)
 
       case (p: Stmt.Print) :: stmts =>
         val instrs = codegenPrint(p.t, p.e, rids)
@@ -839,6 +839,29 @@ object codegen {
         )
       case _ => throw new Exception("expression after Len should be Identifier")
     }
+  }
+
+  private def codegenArrayElemAddr(
+    i: Ident, 
+    es: List[Expr.Expr], 
+    rids: LazyList[Int]
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+    val loc = Generic(rids.head)
+    var instrs: Seq[Instr[GenericReg]] = Seq()
+    var arr = ctx.varLocations(i)
+    for (e <- es) {
+      val (instr, reg) = codegenExpr(e, rids)
+      instrs = instrs ++ instr :+ Lea(
+        loc,
+        MemoryBaseIndex(
+          arr.asInstanceOf[GenericReg],
+          reg.asInstanceOf[GenericReg],
+          Imm(ctx.arrElemSizes(i))
+        )
+      )
+      arr = loc
+    }
+    (instrs, loc)
   }
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
