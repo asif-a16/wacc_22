@@ -37,7 +37,7 @@ object RegisterAllocator {
 
   /** A sequence of available real registers for allocation.
     */
-  val available = Seq(
+  val usable = Seq(
     R15(QWORD),
     R14(QWORD),
     R13(QWORD),
@@ -51,6 +51,7 @@ object RegisterAllocator {
     RCX(QWORD),
     RBX(QWORD)
   )
+  val available = usable
 
   /** Computes the liveness information for each block in the control flow
     * graph.
@@ -375,6 +376,16 @@ object RegisterAllocator {
     // print(prettyPrint(instrs))
     val cfg = CFG.buildCFG(instrs)
     val graph = buildInterferenceGraph(cfg)
+    val additionalRegsRequired = graph.edges.size - available.size
+    val initInstrs: Seq[Instr[RealReg]] = Seq()
+    val endInstrs: Seq[Instr[RealReg]] = Seq()
+    if (additionalRegsRequired > 0) {
+      // Spill these regs
+      val (_initInstrs, _endInstrs, newAvailable) = spillRegisters(additionalRegsRequired, available)
+      initInstrs :+ _initInstrs
+      endInstrs :+ _endInstrs
+      available :+ newAvailable
+    }
     val colouring = colourGraph(graph, available)
     val sizeMap = createSizeMap(instrs)
 
@@ -382,7 +393,7 @@ object RegisterAllocator {
       applyColouring(block.instructions, colouring, sizeMap)
     }
 
-    coloured.flatMap {
+    initInstrs ++ coloured.flatMap {
       case IMul(dest : RealReg, Some(src : RealReg)) =>
         var extras = Seq[Instr[RealReg]]()
         val d = dest.getSize match {
@@ -399,6 +410,16 @@ object RegisterAllocator {
         }
         extras :+ IMul(d, Some(s))
       case x => Seq(x)
-    }
+    } ++ endInstrs
+  }
+
+  def spillRegisters(n: Int, availableRegs: Seq[RealReg]):
+    (Seq[Instr[RealReg]], Seq[Instr[RealReg]], Seq[RealReg]) = {
+      // Find which ones currently aren't available
+    val newUsable: Seq[RealReg] = usable.intersect(availableRegs)
+    val newAvailable = newUsable.take(n)
+    val initInstrs = newAvailable.map(Push(_))
+    val endInstrs = newAvailable.map(Pop(_)).reverse
+    (initInstrs, endInstrs, newAvailable ++ availableRegs)
   }
 }
