@@ -485,7 +485,8 @@ object codegen {
       case Expr.CharLiteral(c) => codegenLiteral(c.toInt)
       case Expr.StrLiteral(s) =>
         val label = ctx.addStringToPool(s)
-        (Nil, MemoryBase(InstructionPointer(), label))
+        val reg = ctx.generateReg()
+        (Seq(Lea(reg, MemoryBase(InstructionPointer(), label))), reg)
 
       case Expr.PairLiteral(_) =>
         val reg = ctx.generateReg()
