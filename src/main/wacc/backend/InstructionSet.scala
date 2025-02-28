@@ -2,6 +2,7 @@ package wacc.backend
 
 import wacc.backend.Operand.MemoryBase
 import wacc.backend.Operand.MemoryBaseIndex
+import wacc.backend.RegisterAllocator.available
 
 /** Represents an assembly language instruction or operand.
   */
@@ -710,7 +711,13 @@ object Instr {
       && dest.getSize > src.getSize
     ) "movzx"
     else "mov"
-    override def asAsm: String = s"$instr ${MType.opersAsm(dest, src)}"
+    override def asAsm: String = {
+      if (dest.isInstanceOf[MemoryOperand[T]] && src.isInstanceOf[MemoryOperand[T]]) {
+        // Can't have mem->mem
+        //throw Exception("Can't have mem->mem")
+      }
+      s"$instr ${MType.opersAsm(dest, src)}"
+    }
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
