@@ -127,6 +127,22 @@ object GenericReg {
     */
   case class SourcePointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSI(_))
+
+  /** Represents a temporary register Temp9 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp9(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R9(_))
+
+  /** Represents a temporary register Temp10 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp10(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R10(_))
 }
 
 /** Enumeration representing different sizes with their corresponding integer

@@ -230,10 +230,11 @@ object codegen {
             Seq(Mov(ctx.varLocations(ident), rReg))
           case Expr.ArrayElem(ident, es) =>
             val (instr, op) = codegenArrayElemAddr(ident, es, st)
-            instr :+ Mov(
-              MemoryBase(op.asInstanceOf[GenericReg]),
-              rReg,
-              Some(arrElemSize(st._1(ident).ty))
+            instr ++ Seq(
+              Mov(Temp9(QWORD), op.asInstanceOf[GenericReg]),
+              Mov(Temp10(DWORD), Imm(0)),
+              Mov(Return(QWORD), rReg.asInstanceOf[GenericReg]),
+              chooseArrStore(st._1(ident).ty)
             )
           case Expr.Fst(e) =>
             val (instr, op) = codegenFstAddr(e, st)
