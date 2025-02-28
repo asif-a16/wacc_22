@@ -1,69 +1,4 @@
-package wacc.backend
-
-import wacc.backend.Directive._
-import wacc.backend.Instr._
-import wacc.backend.RealReg._
-import wacc.backend.Operand._
-import wacc.backend.Size._
-
-import scala.collection.mutable
-import wacc.frontend.ast.Ident
-import wacc.backend.GenericReg.Generic
-
-/** Context for code generation, maintaining state such as label counts and
-  * required functions.
-  */
-class CodegenCtx() {
-  private var labelCount = 0
-  private var strLabelCount = 0
-  private var regCount = 0
-
-  /** Generates a new unique label.
-    * @return
-    *   A new label with a unique identifier.
-    */
-  def generateLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L$labelCount")
-    labelCount += 1
-    label
-  }
-
-  /** Generates a new unique string label.
-    * @return
-    *   A new label with a unique identifier for strings.
-    */
-  def generateStringLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L.str$strLabelCount")
-    strLabelCount += 1
-    label
-  }
-
-  def generateReg(): GenericReg = {
-    val reg = Generic(regCount)
-    regCount += 1
-    reg
-  }
-
-  var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
-  var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
-  var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()
-  // stores the size of an element of an array
-  var arrElemSize: Int = 0
-
-  /** Retrieves a set of all the generic registers used in the variable
-    * locations.
-    *
-    * @return
-    *   A set of GenericReg instances representing the used registers.
-    */
-  def getUsedRegs: Seq[GenericReg] = {
-    varLocations.values.flatMap {
-      case x: GenericReg => Some(x)
-      case _             => None
-    }.toSeq
-  }
-
-  private var mustPrinti = false
+private var mustPrinti = false
   private var mustPrintb = false
   private var mustPrintc = false
   private var mustPrintp = false
@@ -81,6 +16,12 @@ class CodegenCtx() {
   private var mustErrOutOfBounds = false
   private var mustFreePair = false
   private var mustErrNull = false
+  private var mustArrLoad1 = false
+  private var mustArrLoad4 = false
+  private var mustArrLoad8 = false
+  private var mustArrStore1 = false
+  private var mustArrStore4 = false
+  private var mustArrStore8 = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -153,6 +94,18 @@ class CodegenCtx() {
   /** Sets the flag indicating that the exit function is required.
     */
   def setExit(): Unit = mustExit = true
+
+  def setArrLoad1(): Unit = mustArrLoad1 = true
+
+  def setArrLoad4(): Unit = mustArrLoad4 = true
+
+  def setArrLoad8(): Unit = mustArrLoad8 = true
+
+  def setArrStore1(): Unit = mustArrStore1 = true
+
+  def setArrStore4(): Unit = mustArrStore4 = true
+
+  def setArrStore8(): Unit = mustArrStore8 = true
 
   /** Checks if the print integer function is required.
     * @return
@@ -261,6 +214,18 @@ class CodegenCtx() {
     */
   def getExit(): Boolean = mustExit
 
+  def getArrLoad1(): Boolean = mustArrLoad1
+
+  def getArrLoad4(): Boolean = mustArrLoad4
+
+  def getArrLoad8(): Boolean = mustArrLoad8
+
+  def getArrStore1(): Boolean = mustArrStore1
+
+  def getArrStore4(): Boolean = mustArrStore4
+
+  def getArrStore8(): Boolean = mustArrStore8
+
   private var stringPool = Map[String, Label[GenericReg]]()
   private val stringStack = mutable.Stack[String]()
 
@@ -346,9 +311,17 @@ object Linker {
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
-    if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
+    if (ctx.getErrOutOfBounds() ||
+     ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8() ||
+     ctx.getArrStore1() || ctx.getArrStore4() || ctx.getArrStore8()) instrs = instrs ++ generateErrOutOfBounds()
     if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
     if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
+    if (ctx.getArrLoad1()) instrs = instrs ++ generateArrLoad1()
+    if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
+    if (ctx.getArrLoad8()) instrs = instrs ++ generateArrLoad8()
+    if (ctx.getArrStore1()) instrs = instrs ++ generateArrStore1()
+    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
+    if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
     instrs
   }
 
@@ -716,5 +689,95 @@ object Linker {
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
+  )
+
+  def generateArrLoad1(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad1"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(BYTE),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(1))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(DWORD),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(4))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrLoad8(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad8"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(QWORD),MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(8))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore1"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(1)),RAX(BYTE)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(4)),RAX(DWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore8"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD),R10(DWORD)),
+    CMovl(RSI(QWORD),R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD),RBX(DWORD)),
+    CMovGe(RSI(QWORD),R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD),R10(QWORD),Imm(8)),RAX(QWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
   )
 }
