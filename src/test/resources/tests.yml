@@ -356,8 +356,8 @@ scopes:
     - valid/sequence/stringAssignment.wacc
   - name: expressions
     tests:
-    - ;valid/expressions/minusNoWhitespaceExpr.wacc
-    - ;valid/expressions/ordAndchrExpr.wacc
+    - valid/expressions/minusNoWhitespaceExpr.wacc
+    - valid/expressions/ordAndchrExpr.wacc
     - ;valid/expressions/negBothMod.wacc
     - ;valid/expressions/charComparisonExpr.wacc
     - ;valid/expressions/multExpr.wacc
