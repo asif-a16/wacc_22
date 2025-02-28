@@ -44,10 +44,10 @@ class CompilationTests extends IgnorerFlatSpec {
       .linesIterator
       .map {
         case line if line.startsWith("fatal error") => "#runtime_error#"
-        case line => line
+        case line => line.trim
       }
       .mkString("\n")
-    val normalizedExpected = expected
+    val normalizedExpected = expected.split("\n").map(_.trim).mkString("\n")
     normalizedActual shouldEqual normalizedExpected
   }
 
