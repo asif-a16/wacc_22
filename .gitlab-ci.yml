@@ -22,6 +22,6 @@ test:
   before_script:
     - ./scripts/normalise_test_line_endings.sh
   script:
-    - scala test . --require-tests --test-only test.wacc.$TEST.* $SCALA_CLI_OPTS
+    - scala test . --test-only test.wacc.$TEST* $SCALA_CLI_OPTS
   needs:
     - compile
