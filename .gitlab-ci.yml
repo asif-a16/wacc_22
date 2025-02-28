@@ -29,9 +29,9 @@ frontend:
   stage: test
   parallel:
     matrix:
-      - TEST: codegen
+      - TEST: golden
       - TEST: unit
-      - TEST: integration
+      - TEST: Compilation
   script:
     - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
   dependencies:
