@@ -62,7 +62,7 @@ object codegen {
     val e = ctx.generateLabel()
     val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
     funcs ++ Seq(Label("main")) ++ codegenSaves(
-      ctx.getUsedRegs,
+      ast.stmts.table,
       main,
       e
     ) :+ Ret()
@@ -121,7 +121,7 @@ object codegen {
     ctx.varLocations = oldVarLocations
 
     Seq(label) ++ codegenSaves(
-      ctx.getUsedRegs,
+      func.stmts.table,
       popParams ++ stmts,
       last
     ) :+ Ret()
@@ -149,44 +149,16 @@ object codegen {
     *   instructions, and restoring the registers.
     */
   private def codegenSaves(
-      regs: Seq[GenericReg],
+      st: SymbolTable,
       inner: Seq[Instr[GenericReg]],
       last: Label[GenericReg]
   ): Seq[Instr[GenericReg]] = {
     val instrs = List.newBuilder[Instr[GenericReg]]
     instrs += Push(BasePointer())
     instrs += Mov(BasePointer(), StackPointer())
-    if (regs.size == 1) {
-      instrs += Push(regs.head)
-    } else if (regs.size > 1) {
-      // Total size
-      val size = regs.foldLeft(0)((x, r) => x + r.size.size)
-      instrs += Sub(StackPointer(), Imm(size))
-      var curr = 0
-      for (r <- regs) {
-        instrs += Mov(
-          MType(MemoryBase(StackPointer(), Imm(curr))),
-          r
-        )
-        curr += r.size.size
-      }
-      instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
-    }
+    instrs += Sub(StackPointer(), Imm(st._1.size * 8))
     instrs ++= inner :+ last
-    if (regs.size == 1) {
-      instrs += Pop(regs.head)
-    } else if (regs.size > 1) {
-      var curr = 0
-      for (r <- regs) {
-        instrs += Mov(
-          r,
-          MType(MemoryBase(StackPointer(), Imm(curr))),
-          Some(Size.QWORD)
-        )
-        curr += r.size.size
-      }
-      instrs += Add(StackPointer(), Imm(curr))
-    }
+    instrs += Mov(StackPointer(), BasePointer())
     instrs += Pop(BasePointer())
     instrs.result
   }
@@ -222,12 +194,13 @@ object codegen {
           ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         }
         val (instrs, reg) = codegenExpr(rvalue, st)
-        val loc = ctx.generateReg()
+        val loc =
+          MemoryBase(BasePointer(), Imm(st._1.keySet.toList.indexOf(ident) * 8))
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
-        ctx.arrLocIdent += (MemoryBase(loc) -> ident)
+        // ctx.arrLocIdent += (MemoryBase(loc) -> ident)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        (instrs ++ Seq(allocInstr) ++ restInstrs, restReg)
+        (instrs ++ allocInstr ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r, st)
@@ -258,7 +231,7 @@ object codegen {
         (instrs ++ restInstrs, restReg)
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
-        
+
         val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
@@ -276,14 +249,14 @@ object codegen {
         val (loads: Seq[Instr[GenericReg]], save) = r.l match {
           case Expr.Identifier(ident) =>
             val o = ctx.varLocations(ident)
-            (Seq(codegenLoadToReg(DestinationIndex(reg.size), o)), Mov(o, reg))
+            (codegenLoadToReg(DestinationIndex(reg.size), o) :+ Mov(o, reg))
 
           case Expr.Fst(e @ Expr.Identifier(p)) =>
             st._1(p).ty match {
               case Type.TPair(_, _) =>
                 val (instr, op) = codegenFstAddr(e, st)
                 (
-                  instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op),
                   Mov(op, reg)
                 )
               case _ => throw new Exception("Invalid read location")
@@ -293,7 +266,7 @@ object codegen {
               case Type.TPair(_, _) =>
                 val (instr, op) = codegenSndAddr(e, st)
                 (
-                  instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op),
                   Mov(op, reg)
                 )
               case _ => throw new Exception("Invalid read location")
@@ -448,7 +421,9 @@ object codegen {
       case _ => {
         // Save all caller saved
         val (instrs, reg) = codegenExpr(e, st)
-        (instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin))
+        (instrs ++ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(
+          builtin
+        ))
       }
     }
 
@@ -463,10 +438,12 @@ object codegen {
   def codegenLoadToReg(
       dst: Dst[GenericReg],
       src: Dst[GenericReg]
-  ): Instr[GenericReg] =
+  )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] =
     src match {
-      case x: MemoryOperand[GenericReg] => Lea(dst, x)
-      case _                            => Mov(dst, src)
+      case x: MemoryOperand[GenericReg] =>
+        val tmp = ctx.generateReg()
+        Seq(Mov(tmp, x), Mov(dst, tmp))
+      case _ => Seq(Mov(dst, src))
     }
 
   def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
