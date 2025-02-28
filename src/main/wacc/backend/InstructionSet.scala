@@ -119,6 +119,14 @@ object GenericReg {
     */
   case class InstructionPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RIP(_))
+
+  /**
+   * Represents a source pointer in the instruction set.
+   *
+   * @param size The size of the source pointer, defaulting to QWORD.
+   */
+  case class SourcePointer(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RSI(_))
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -703,6 +711,15 @@ object Instr {
     ) "movzx"
     else "mov"
     override def asAsm: String = s"$instr ${MType.opersAsm(dest, src)}"
+    override val dsts = Seq(dest)
+    override val srcs = Seq(src)
+  }
+
+  case class CMovNe[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T]
+  ) extends Instr[T] {
+    override def asAsm: String = s"cmovne ${MType.opersAsm(dest, src)}"
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }

@@ -420,6 +420,19 @@ object codegen {
       case _                            => Mov(dst, src)
     }
 
+  def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
+    val (instrs, reg) = codegenExpr(e, st)
+    ctx.setErrBadChar()
+
+    (
+      instrs ++ List(
+        Test(reg, Imm(-128)),
+        CMovNe(SourcePointer(), Return()),
+        Jne(Label("_errBadChar"))
+      ),
+      reg
+    )
+
   // TODO: Len
   // TODO: Pair Literal
   // TODO: Fst
@@ -462,7 +475,7 @@ object codegen {
       case Expr.Neg(e) => codegenUnary(e, Neg(_), st)
       case Expr.Len(e) => codegenLen(e, st)
       case Expr.Ord(e) => codegenExpr(e, st)
-      case Expr.Chr(e) => codegenExpr(e, st)
+      case Expr.Chr(e) => codegenChr(e, st)
 
       // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), st)
