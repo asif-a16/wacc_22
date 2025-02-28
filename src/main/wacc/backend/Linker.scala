@@ -252,7 +252,7 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
@@ -543,11 +543,15 @@ object Linker {
     Ret()
   )
 
+  /** Generates the error division by zero function.
+    * @return
+    *   A sequence of instructions for the error division by zero function.
+    */
   def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(40),
     Label(".L._errDivZero_str0"),
-    Asciz("fatal error: division or modulo by zero\n"),
+    Asciz("fatal error: division or modulo by zero\\n"),
     Text(),
     Label("_errDivZero"),
     And(RSP(QWORD), Imm(-16)),

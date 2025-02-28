@@ -122,20 +122,17 @@ object CFG {
     for ((id, block) <- blocks) {
       block.instructions.lastOption match {
         case Some(jump: Jump[?]) =>
-          val targetBlockId = blocks
+          val targetBlockIdOpt = blocks
             .find(_._2.instructions.exists {
               case label: Label[?] => label.name == jump.label.name
               case _               => false
             })
             .map(_._1)
-            .getOrElse(
-              throw new Exception(s"Target label ${jump.label.name} not found")
-            )
 
           val successors = jump match {
-            case _: Jmp[?] => Seq(targetBlockId)
+            case _: Jmp[?] => targetBlockIdOpt.toSeq
             case _: Jump[?] =>
-              Seq(targetBlockId, id + 1)
+              targetBlockIdOpt.toSeq :+ (id + 1)
           }
 
           blocks(id) = block.copy(successors = successors)
