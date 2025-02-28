@@ -827,15 +827,11 @@ object codegen {
     for (e <- es) {
       loc = ctx.generateReg()
       val (instr, reg) = codegenExpr(e, st)
-      instrs = instrs ++ instr :+ Mov(
-        loc,
-        MemoryBaseIndex(
-          arr.asInstanceOf[GenericReg],
-          reg.asInstanceOf[GenericReg],
-          Imm(arrElemSize(t).size)
-        ),
-        Some(arrElemSize(t))
-      )
+      instrs = instrs ++ instr :+
+        Mov(Temp9(QWORD), arr) :+
+        Mov(Temp10(DWORD), reg) :+
+        chooseArrLoad(t) :+
+        Mov(loc, Temp9(DWORD))
       arr = loc
       t = t match {
         case TArray(t2) => t2
@@ -843,6 +839,58 @@ object codegen {
       }
     }
     (instrs :+ Mov(ret, loc), ret)
+  }
+
+  /** Chooses the appropriate array load instruction based on the element type.
+    *
+    * @param t
+    *   The type of the array elements.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   The instruction to load an array element.
+    * @throws Exception
+    *   if the type is invalid.
+    */
+  private def chooseArrLoad(
+      t: Type.Type
+  )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
+    case BYTE =>
+      ctx.setArrLoad1()
+      Call("_arrLoad1")
+    case DWORD =>
+      ctx.setArrLoad4()
+      Call("_arrLoad4")
+    case QWORD =>
+      ctx.setArrLoad8()
+      Call("_arrLoad8")
+    case _ => throw new Exception("invalid type")
+  }
+
+  /** Chooses the appropriate array store instruction based on the element type.
+    *
+    * @param t
+    *   The type of the array elements.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   The instruction to store an array element.
+    * @throws Exception
+    *   if the type is invalid.
+    */
+  private def chooseArrStore(
+      t: Type.Type
+  )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
+    case BYTE =>
+      ctx.setArrStore1()
+      Call("_arrStore1")
+    case DWORD =>
+      ctx.setArrStore4()
+      Call("_arrStore4")
+    case QWORD =>
+      ctx.setArrStore8()
+      Call("_arrStore8")
+    case _ => throw new Exception("invalid type")
   }
 
   /** Generates the code for usage of len
