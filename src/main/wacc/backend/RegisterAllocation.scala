@@ -348,6 +348,7 @@ object RegisterAllocator {
     *   A sequence of instructions with real registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
+    // print(prettyPrint(instrs))
     val cfg = CFG.buildCFG(instrs)
     val graph = buildInterferenceGraph(cfg)
     val colouring = colourGraph(graph, available)

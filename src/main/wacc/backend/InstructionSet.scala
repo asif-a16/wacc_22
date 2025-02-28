@@ -1,5 +1,8 @@
 package wacc.backend
 
+import wacc.backend.Operand.MemoryBase
+import wacc.backend.Operand.MemoryBaseIndex
+
 /** Represents an assembly language instruction or operand.
   */
 sealed trait ASM[T <: Reg[T]] {
@@ -520,8 +523,18 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def asAsm: String
   val dsts: Seq[Dst[T]] = Nil
   val srcs: Seq[Operand[T]] = Nil
-  def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
-  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
+  def srcRegs: Seq[T] = srcs.flatMap {
+    case r: T @unchecked => Seq(r)
+    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case _ => Seq()
+  }
+  def dstRegs: Seq[T] = dsts.flatMap {
+    case r: T @unchecked => Seq(r)
+    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case _ => Seq()
+  }
 
   val forcedSize: Option[Size] = None
 }
