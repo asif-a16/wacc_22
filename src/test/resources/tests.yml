@@ -216,7 +216,7 @@ scopes:
   - name: runtimeErr
     tests:
     - valid/runtimeErr/badChar/tooBigChr.wacc
-    - ;valid/runtimeErr/badChar/negativeChr.wacc
+    - valid/runtimeErr/badChar/negativeChr.wacc
     - valid/runtimeErr/integerOverflow/intWayOverflow.wacc
     - valid/runtimeErr/integerOverflow/intnegateOverflow4.wacc
     - valid/runtimeErr/integerOverflow/intmultOverflow.wacc
@@ -225,13 +225,13 @@ scopes:
     - valid/runtimeErr/integerOverflow/intJustOverflow.wacc
     - valid/runtimeErr/integerOverflow/intnegateOverflow3.wacc
     - valid/runtimeErr/integerOverflow/intUnderflow.wacc
-    - ;valid/runtimeErr/nullDereference/setNull2.wacc
-    - ;valid/runtimeErr/nullDereference/useNull1.wacc
-    - ;valid/runtimeErr/nullDereference/setNull1.wacc
-    - ;valid/runtimeErr/nullDereference/freeNull.wacc
-    - ;valid/runtimeErr/nullDereference/useNull2.wacc
-    - ;valid/runtimeErr/nullDereference/readNull1.wacc
-    - ;valid/runtimeErr/nullDereference/readNull2.wacc
+    - valid/runtimeErr/nullDereference/setNull2.wacc
+    - valid/runtimeErr/nullDereference/useNull1.wacc
+    - valid/runtimeErr/nullDereference/setNull1.wacc
+    - valid/runtimeErr/nullDereference/freeNull.wacc
+    - valid/runtimeErr/nullDereference/useNull2.wacc
+    - valid/runtimeErr/nullDereference/readNull1.wacc
+    - valid/runtimeErr/nullDereference/readNull2.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc

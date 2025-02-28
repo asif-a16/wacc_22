@@ -78,6 +78,9 @@ class CodegenCtx() {
   private var mustExit = false
   private var mustErrDivZero = false
   private var mustErrBadChar = false
+  private var mustErrOutOfBounds = false
+  private var mustFreePair = false
+  private var mustErrNull = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -119,6 +122,10 @@ class CodegenCtx() {
     */
   def setFree(): Unit = mustFree = true
 
+  /** Sets the flag indicating that the free pair function is required.
+    */
+  def setFreePair(): Unit = mustFreePair = true
+
   /** Sets the flag indicating that the error overflow function is required.
     */
   def setErrOverflow(): Unit = mustErrOverflow = true
@@ -132,6 +139,16 @@ class CodegenCtx() {
    * Sets the `mustErrBadChar` flag to true, indicating that a bad character error has occurred.
    */
   def setErrBadChar(): Unit = mustErrBadChar = true
+
+  /**
+   * Sets the error flag for out-of-bounds errors.
+   */
+  def setErrOutOfBounds(): Unit = mustErrOutOfBounds = true
+
+  /**
+   * Sets the `mustErrNull` flag to true.
+   */
+  def setErrNull(): Unit = mustErrNull = true
 
   /** Sets the flag indicating that the exit function is required.
     */
@@ -197,6 +214,13 @@ class CodegenCtx() {
     */
   def getFree(): Boolean = mustFree
 
+  /**
+   * Determines if a pair must be freed.
+   *
+   * @return true if the pair must be freed, false otherwise.
+   */
+  def getFreePair(): Boolean = mustFreePair
+
   /** Checks if the error overflow function is required.
     * @return
     *   True if the error overflow function is required, false otherwise.
@@ -216,6 +240,20 @@ class CodegenCtx() {
    * @return true if there is an error due to a bad character, false otherwise.
    */
   def getErrBadChar(): Boolean = mustErrBadChar
+
+  /**
+   * Checks if an out-of-bounds error must be reported.
+   *
+   * @return true if an out-of-bounds error must be reported, false otherwise.
+   */
+  def getErrOutOfBounds(): Boolean = mustErrOutOfBounds
+
+  /**
+   * Retrieves the status of the mustErrNull flag.
+   *
+   * @return true if the mustErrNull flag is set, false otherwise.
+   */
+  def getErrNull(): Boolean = mustErrNull
 
   /** Checks if the exit function is required.
     * @return
@@ -285,7 +323,17 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero() || ctx.getErrOverflow() || ctx.getErrBadChar()) instrs = instrs ++ generatePrints()
+
+    if (
+      ctx.getPrints() ||
+      ctx.getMalloc() ||
+      ctx.getErrDivZero() ||
+      ctx.getErrOverflow() || 
+      ctx.getErrBadChar() || 
+      ctx.getErrOutOfBounds() ||
+      ctx.getErrNull()
+    ) instrs = instrs ++ generatePrints()
+
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
@@ -298,6 +346,9 @@ object Linker {
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
+    if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
+    if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
+    if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
     instrs
   }
 
@@ -561,6 +612,33 @@ object Linker {
     Ret()
   )
 
+  def generateFreePair(): Seq[Instr[RealReg]] = Seq(
+    Label("_freepair"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Cmp(RDI(QWORD), Imm(0)),
+    Je(Label("_errNull")),
+    Call("free@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  def generateErrNull(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(45),
+    Label(".L._errNull_str0"),
+    Asciz("fatal error: null pair dereferenced or freed\\n"),
+    Text(),
+    Label("_errNull"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
+  )
+
   /** Generates the error overflow function.
     * @return
     *   A sequence of instructions for the error overflow function.
@@ -621,6 +699,20 @@ object Linker {
     Label("_errBadChar"),
     And(RSP(QWORD), Imm(-16)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
+  )
+
+  def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(42),
+    Label(".L._errOutOfBounds_str0"),
+    Asciz("fatal error: array index %d out of bounds\\n"),
+    Text(),
+    Label("_errOutOfBounds"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
