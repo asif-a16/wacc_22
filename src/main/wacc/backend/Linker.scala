@@ -77,6 +77,7 @@ class CodegenCtx() {
   private var mustErrOverflow = false
   private var mustExit = false
   private var mustErrDivZero = false
+  private var mustErrBadChar = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -122,7 +123,15 @@ class CodegenCtx() {
     */
   def setErrOverflow(): Unit = mustErrOverflow = true
 
+  /**
+   * Sets the flag indicating that a division by zero error must be handled.
+   */
   def setErrDivZero(): Unit = mustErrDivZero = true
+
+  /**
+   * Sets the `mustErrBadChar` flag to true, indicating that a bad character error has occurred.
+   */
+  def setErrBadChar(): Unit = mustErrBadChar = true
 
   /** Sets the flag indicating that the exit function is required.
     */
@@ -194,7 +203,19 @@ class CodegenCtx() {
     */
   def getErrOverflow(): Boolean = mustErrOverflow
 
+  /**
+   * Retrieves the status of the division by zero error flag.
+   *
+   * @return true if a division by zero error must be handled, false otherwise.
+   */
   def getErrDivZero(): Boolean = mustErrDivZero
+
+  /**
+   * Checks if there is an error due to a bad character.
+   *
+   * @return true if there is an error due to a bad character, false otherwise.
+   */
+  def getErrBadChar(): Boolean = mustErrBadChar
 
   /** Checks if the exit function is required.
     * @return
@@ -264,7 +285,7 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero() || ctx.getErrOverflow()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero() || ctx.getErrOverflow() || ctx.getErrBadChar()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
@@ -276,6 +297,7 @@ object Linker {
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
+    if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
     instrs
   }
 
@@ -585,6 +607,20 @@ object Linker {
     Label("_errDivZero"),
     And(RSP(QWORD), Imm(-16)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
+  )
+
+  def generateErrBadChar(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(50),
+    Label(".L._errBadChar_str0"),
+    Asciz("fatal error: int %d is not ascii character 0-127\\n"),
+    Text(),
+    Label("_errBadChar"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
