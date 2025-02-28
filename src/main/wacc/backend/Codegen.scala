@@ -534,9 +534,14 @@ object codegen {
   private def codegenUnary(
       e: Expr.Expr,
       instr: Dst[GenericReg] => Instr[GenericReg]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     val (instrs, op) = codegenExpr(e)
-    (instrs :+ instr(op), op)
+    instr(op) match
+      case Neg(_) => {
+        ctx.setErrOverflow()
+        (instrs :+ instr(op) :+ Jo(Label("_errOverflow")), op)
+      }
+      case _ => (instrs :+ instr(op), op)
 
   /** Generates the code for a binary expression.
     * @param e1
@@ -555,12 +560,21 @@ object codegen {
       e1: Expr.Expr,
       e2: Expr.Expr,
       instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg]
-  )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     val (instrs1, op1) = codegenExpr(e1)
     val (instrs2, op2) = codegenExpr(e2)
+
     val instrs =
-      if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
-    (instrs :+ instr(op1, op2), op1)
+          if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
+
+    instr(op1, op2) match
+      case Add(_, _) | Sub(_, _) | IMul(_, _) => {
+        ctx.setErrOverflow()
+        (instrs :+ instr(op1, op2) :+ Jo(Label("_errOverflow")), op1)
+      }
+      case _ => {
+        (instrs :+ instr(op1, op2), op1)
+      }
 
   /** Generates the code for comparing two expressions.
     *
@@ -662,7 +676,7 @@ object codegen {
     val dst = if (div) Return() else Remainder()
 
     ctx.setErrDivZero()
-    
+
       (
         i1 ++ i2 ++ List(
           Push(Return()), // Save RAX

@@ -957,6 +957,10 @@ object Instr {
     override val jump = "jnz"
   }
 
+  case class Jo[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jo"
+  }
+
   /** Represents a JG instruction.
     * @param label
     *   The label to jump to if greater than, signed.
@@ -1080,6 +1084,7 @@ object Instr {
     )
   }
 
+
   // System & Misc
   /** Represents a NOP instruction.
     */
@@ -1193,4 +1198,4 @@ object Directive {
   *   instructions, with each instruction separated by a newline character.
   */
 def prettyPrint(instrs: Seq[Instr[?]]): String =
-  instrs.map(_.toAsm).mkString("\n")
+  instrs.map(_.toAsm).mkString("\n") ++ "\n"

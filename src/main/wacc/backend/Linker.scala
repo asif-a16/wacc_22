@@ -263,7 +263,7 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero() || ctx.getErrOverflow()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
@@ -545,7 +545,7 @@ object Linker {
     Section(".rodata"),
     IntDir(52),
     Label(".L._errOverflow_str0"),
-    Asciz("fatal error: integer overflow or underflow occured\\n"),
+    Asciz("fatal error: integer overflow or underflow occurred\\n"),
     Text(),
     Label("_errOverflow"),
     And(RSP(QWORD), Imm(-16)),
