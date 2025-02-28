@@ -259,11 +259,9 @@ object codegen {
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
         
-        val save = callerSaved.map(Push(_))
-        val load = callerSaved.reverse.map(Pop(_))
         val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        ((instrs ++ save :+ Call("_println")) ++ load ++ restInstrs, restReg)
+        ((instrs :+ Call("_println")) ++ restInstrs, restReg)
 
       case (r: Stmt.Read) :: stmts =>
         val (instr, reg) = r.t match {
@@ -449,10 +447,8 @@ object codegen {
         codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
       case _ => {
         // Save all caller saved
-        val save = callerSaved.map(Push(_))
-        val load = callerSaved.reverse.map(Pop(_))
         val (instrs, reg) = codegenExpr(e, st)
-        (save ++ instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)) ++ load
+        (instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin))
       }
     }
 
