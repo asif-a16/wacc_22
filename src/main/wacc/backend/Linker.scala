@@ -79,6 +79,7 @@ class CodegenCtx() {
   private var mustErrDivZero = false
   private var mustErrBadChar = false
   private var mustErrOutOfBounds = false
+  private var mustFreePair = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -119,6 +120,10 @@ class CodegenCtx() {
   /** Sets the flag indicating that the free function is required.
     */
   def setFree(): Unit = mustFree = true
+
+  /** Sets the flag indicating that the free pair function is required.
+    */
+  def setFreePair(): Unit = mustFreePair = true
 
   /** Sets the flag indicating that the error overflow function is required.
     */
@@ -202,6 +207,13 @@ class CodegenCtx() {
     *   True if the free function is required, false otherwise.
     */
   def getFree(): Boolean = mustFree
+
+  /**
+   * Determines if a pair must be freed.
+   *
+   * @return true if the pair must be freed, false otherwise.
+   */
+  def getFreePair(): Boolean = mustFreePair
 
   /** Checks if the error overflow function is required.
     * @return
@@ -321,6 +333,7 @@ object Linker {
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
     if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
+    if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
     instrs
   }
 
@@ -578,6 +591,19 @@ object Linker {
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
+    Call("free@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
+  )
+
+  def generateFreePair(): Seq[Instr[RealReg]] = Seq(
+    Label("_freepair"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Cmp(RDI(QWORD), Imm(0)),
+    Je(Label("_errNull")),
     Call("free@plt"),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
