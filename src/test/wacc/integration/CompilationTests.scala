@@ -37,6 +37,12 @@ class CompilationTests extends IgnorerFlatSpec {
     CompilationData(input, output, exitCode)
   }
 
+  def shouldCodeMatch(actual: String, expected: String): Unit = {
+    val hexPattern = "0x[0-9a-fA-F]+\\s".r
+    val normalizedActual = hexPattern.replaceAllIn(actual, "#addrs# ")
+    normalizedActual shouldEqual expected
+  }
+
   TestParser.foreach("codegen") { (scope, test, ignored) =>
     if (ignored) {
       ignore should s"compile for ${test}" in {
@@ -84,7 +90,7 @@ class CompilationTests extends IgnorerFlatSpec {
               ) {
                 fail("Output too long")
               } else {
-                exec.output shouldEqual output
+                shouldCodeMatch(exec.output, output)
               }
             }
           }
