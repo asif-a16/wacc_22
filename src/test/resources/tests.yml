@@ -364,7 +364,7 @@ scopes:
     - valid/expressions/stringEqualsExpr.wacc
     - valid/expressions/lessExpr.wacc
     - valid/expressions/minusMinusExpr.wacc
-1    - valid/expressions/greaterExpr.wacc
+    - valid/expressions/greaterExpr.wacc
     - valid/expressions/orExpr.wacc
     - ;valid/expressions/longExpr3.wacc
     - ;valid/expressions/longExpr2.wacc
@@ -400,7 +400,7 @@ scopes:
     - valid/expressions/plusMinusExpr.wacc
     - valid/expressions/divExpr.wacc
     - ;valid/expressions/intExpr1.wacc
-    - ;valid/expressions/equalsOverOr.wacc
+    - valid/expressions/equalsOverOr.wacc
     - ;valid/expressions/equalsOverAnd.wacc
   - name: advanced
     tests:
