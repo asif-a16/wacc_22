@@ -76,6 +76,7 @@ class CodegenCtx() {
   private var mustFree = false
   private var mustErrOverflow = false
   private var mustExit = false
+  private var mustErrDivZero = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -120,6 +121,8 @@ class CodegenCtx() {
   /** Sets the flag indicating that the error overflow function is required.
     */
   def setErrOverflow(): Unit = mustErrOverflow = true
+
+  def setErrDivZero(): Unit = mustErrDivZero = true
 
   /** Sets the flag indicating that the exit function is required.
     */
@@ -191,6 +194,8 @@ class CodegenCtx() {
     */
   def getErrOverflow(): Boolean = mustErrOverflow
 
+  def getErrDivZero(): Boolean = mustErrDivZero
+
   /** Checks if the exit function is required.
     * @return
     *   True if the exit function is required, false otherwise.
@@ -247,8 +252,8 @@ object Linker {
       Global[RealReg]("main"),
       Section[RealReg](".rodata")
     ) ++
-      ctx.generateStringPool() ++
-      Seq(Text(), Label("main"))
+      ctx.generateStringPool() :+
+      Text()
 
   /** Generates the epilogue of the assembly code.
     * @param ctx
@@ -259,7 +264,7 @@ object Linker {
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
     if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
-    if (ctx.getPrints() || ctx.getMalloc()) instrs = instrs ++ generatePrints()
+    if (ctx.getPrints() || ctx.getMalloc() || ctx.getErrDivZero()) instrs = instrs ++ generatePrints()
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
     if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
     if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
@@ -269,6 +274,7 @@ object Linker {
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getFree()) instrs = instrs ++ generateFree()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
+    if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     instrs
   }
@@ -563,5 +569,23 @@ object Linker {
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
+  )
+
+  /** Generates the error division by zero function.
+    * @return
+    *   A sequence of instructions for the error division by zero function.
+    */
+  def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(40),
+    Label(".L._errDivZero_str0"),
+    Asciz("fatal error: division or modulo by zero\\n"),
+    Text(),
+    Label("_errDivZero"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
   )
 }

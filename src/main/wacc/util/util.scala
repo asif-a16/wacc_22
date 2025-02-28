@@ -42,3 +42,8 @@ implicit class ErrorableComposition[A](val a: Errorable[A]) extends AnyVal {
   */
 def min[T: Ordering](x: T, y: T): T =
   if summon[Ordering[T]].lt(x, y) then x else y
+
+/** Returns the maximum of two values of type T.
+  */
+def max[T: Ordering](x: T, y: T): T =
+  if summon[Ordering[T]].gt(x, y) then x else y

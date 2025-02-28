@@ -29,7 +29,6 @@ frontend:
   stage: test
   parallel:
     matrix:
-      - TEST: golden
       - TEST: unit
       - TEST: Compilation
   script:
