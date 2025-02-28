@@ -39,8 +39,16 @@ class CompilationTests extends IgnorerFlatSpec {
 
   def shouldCodeMatch(actual: String, expected: String): Unit = {
     val hexPattern = "0x[0-9a-fA-F]+\\s".r
-    val normalizedActual = hexPattern.replaceAllIn(actual, "#addrs# ")
-    normalizedActual shouldEqual expected
+    val normalizedActual = hexPattern
+      .replaceAllIn(actual, "#addrs# ")
+      .linesIterator
+      .map {
+        case line if line.startsWith("fatal error") => "#runtime_error#"
+        case line => line
+      }
+      .mkString("\n")
+    val normalizedExpected = expected
+    normalizedActual shouldEqual normalizedExpected
   }
 
   TestParser.foreach("codegen") { (scope, test, ignored) =>
