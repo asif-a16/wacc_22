@@ -61,6 +61,11 @@ object CFG {
       val finished = mutable.Set[Int]()
       val backEdges = mutable.Set[(Int, Int)]()
 
+      /** Depth-first search to find back edges.
+        *
+        * @param node
+        *   The current node being visited.
+        */
       def dfs(node: Int): Unit = {
         visited += node
         for (succ <- blocks(node).successors) {
@@ -93,6 +98,7 @@ object CFG {
     var currentBlock = Seq[Instr[GenericReg]]()
     var leaders = Set(0)
 
+    // Identify leaders in the instruction sequence
     for (i <- instrs.indices) {
       instrs(i) match {
         case jump: Jump[?] =>
@@ -113,6 +119,7 @@ object CFG {
       }
     }
 
+    // Create basic blocks based on leaders
     for (i <- instrs.indices) {
       if (leaders.contains(i) && currentBlock.nonEmpty) {
         blocks(blockId) = BasicBlock(blockId, currentBlock)
@@ -126,6 +133,7 @@ object CFG {
       blocks(blockId) = BasicBlock(blockId, currentBlock)
     }
 
+    // Set successors and predecessors for each block
     for ((id, block) <- blocks) {
       block.instructions.lastOption match {
         case Some(jump: Jump[?]) =>
