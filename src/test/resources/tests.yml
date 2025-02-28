@@ -235,7 +235,7 @@ scopes:
     - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
-    - ;valid/runtimeErr/divideByZero/divZero.wacc
+    - valid/runtimeErr/divideByZero/divZero.wacc
     - valid/runtimeErr/divideByZero/divideByZero.wacc
     - valid/runtimeErr/divideByZero/modByZero.wacc
   - name: pairs
