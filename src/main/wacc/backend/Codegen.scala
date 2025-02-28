@@ -298,7 +298,6 @@ object codegen {
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (loads ++ Seq(instr, save) ++ restInstrs, restReg)
-      // TODO: implement freeing
       case Stmt.Free(e) :: stmts =>
         val (instrs, reg) = codegenFree(e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
@@ -485,11 +484,6 @@ object codegen {
       reg
     )
 
-  // TODO: Len
-  // TODO: Pair Literal
-  // TODO: Fst
-  // TODO: Snd
-  // TODO: Newpair
   /** Generates the code for the given expression.
     * @param expr
     *   The expression to generate code for.
@@ -530,7 +524,6 @@ object codegen {
       case Expr.Ord(e) => codegenExpr(e, st)
       case Expr.Chr(e) => codegenChr(e, st)
 
-      // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), st)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), st)
       case Expr.Mul(e1, e2) =>
@@ -693,10 +686,6 @@ object codegen {
       instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    // TODO: check that the findla return register should be op
-    // op is usually used to store the final result, but Cmp does not store anything
-    // so I just reused it to store the compare results
-    // val (instrs, op) = codegenBinary(e2, e1, Cmp(_, _))
     val op = ctx.generateReg()
     val (instr1, op1) = codegenExpr(e1, st)
     val (instr3, op3) = codegenExpr(e2, st)
@@ -786,7 +775,6 @@ object codegen {
       es: List[Expr.Expr],
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = ctx.generateReg()
     val sreg = ctx.generateReg()
     val elemSize = ctx.arrElemSize
@@ -1009,7 +997,6 @@ object codegen {
       Call("_malloc"),
       Mov(loc, Return())
     )
-    // TODO: check that the order of e1 and e2 is efficient for registers
     val (instr1, reg1) = codegenExpr(e1, st)
     val (instr2, reg2) = codegenExpr(e2, st)
     (
@@ -1119,8 +1106,6 @@ object codegen {
     }
   }
 
-  // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
-  // under different order.
   /** Calculates the weight of the given expression.
     * @param expr
     *   The expression to calculate the weight for.
@@ -1192,6 +1177,5 @@ object codegen {
     for (e <- es) {
       ret = max(ret, weight(e))
     }
-    // TODO: check that the ret does not need a +1
     ret
 }
