@@ -2,25 +2,28 @@ package wacc.backend
 
 import wacc.backend.RealReg._
 import wacc.backend.Size._
+import wacc.backend.CFG._
+import wacc.backend.Instr._
+import wacc.util.min
 
 import scala.collection.mutable
-import wacc.backend.Instr.{Mov, Add, Cmp, Sub}
-import wacc.util.min
-import wacc.backend.Instr.Cmp
 
 /** Represents an interference graph used for register allocation.
+  *
   * @param edges
-  *   A map from each register to the set of registers it interferes with.
+  *   A map where each key is a generic register and the value is a set of
+  *   generic registers that interfere with the key register.
   */
 case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
 
   /** Adds an edge between two registers in the interference graph.
+    *
     * @param a
     *   The first register.
     * @param b
     *   The second register.
     * @return
-    *   A new interference graph with the added edge.
+    *   A new InterferenceGraph with the added edge between registers a and b.
     */
   def addEdge(a: GenericReg, b: GenericReg): InterferenceGraph = {
     val updatedEdges = edges
@@ -32,7 +35,7 @@ case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
 
 object RegisterAllocator {
 
-  /** The list of available registers for allocation.
+  /** A sequence of available real registers for allocation.
     */
   val available = Seq(
     R15(QWORD),
@@ -46,23 +49,109 @@ object RegisterAllocator {
     RDI(QWORD),
     RSI(QWORD),
     RCX(QWORD),
-    RBX(QWORD),
+    RBX(QWORD)
   )
 
-  /** Computes the liveness information for a sequence of instructions.
-    * @param instrs
-    *   The sequence of instructions.
+  /** Computes the liveness information for each block in the control flow
+    * graph.
+    *
+    * @param cfg
+    *   The control flow graph.
     * @return
-    *   A sequence of tuples containing the live-in set, the instruction, and
-    *   the live-out set.
+    *   A map where each key is a block ID and the value is a tuple containing:
+    *   - The set of live-in registers for the block.
+    *   - A sequence of tuples for each instruction in the block, where each
+    *     tuple contains:
+    *     - The set of live-in registers before the instruction.
+    *     - The instruction itself.
+    *     - The set of live-out registers after the instruction.
+    *   - The set of live-out registers for the block.
     */
-  def computeLiveness(
-      instrs: Seq[Instr[GenericReg]]
+  def computeLiveness(cfg: ControlFlowGraph): Map[
+    Int,
+    (
+        Set[GenericReg],
+        Seq[(Set[GenericReg], Instr[GenericReg], Set[GenericReg])],
+        Set[GenericReg]
+    )
+  ] = {
+    var liveOut = cfg.blocks.keys.map(id => id -> Set[GenericReg]()).toMap
+    var changed = true
+
+    while (changed) {
+      changed = false
+
+      for (id <- cfg.blocks.keys.toSeq.sorted.reverse) {
+        val block = cfg.blocks(id)
+        val newOut = block.successors
+          .flatMap(succId =>
+            computeBlockLiveIn(cfg.blocks(succId), liveOut(succId))
+          )
+          .toSet
+
+        if (newOut != liveOut(id)) {
+          liveOut = liveOut.updated(id, newOut)
+          changed = true
+        }
+      }
+    }
+
+    cfg.blocks.map { case (id, block) =>
+      val blockLiveOut = liveOut(id)
+      val blockLivenessInfo =
+        computeBlockLiveness(block.instructions, blockLiveOut)
+      val blockLiveIn =
+        if (blockLivenessInfo.nonEmpty) blockLivenessInfo.head._1
+        else Set[GenericReg]()
+
+      id -> (blockLiveIn, blockLivenessInfo, blockLiveOut)
+    }
+  }
+
+  /** Computes the live-in registers for a basic block given its live-out
+    * registers.
+    *
+    * @param block
+    *   The basic block.
+    * @param blockLiveOut
+    *   The set of live-out registers for the block.
+    * @return
+    *   The set of live-in registers for the block.
+    */
+  def computeBlockLiveIn(
+      block: BasicBlock,
+      blockLiveOut: Set[GenericReg]
+  ): Set[GenericReg] = {
+    var liveOut = blockLiveOut
+    var liveIn = Set[GenericReg]()
+
+    for (instr <- block.instructions.reverse) {
+      liveIn = (liveOut -- instr.dstRegs) ++ instr.srcRegs
+      liveOut = liveIn
+    }
+
+    liveIn
+  }
+
+  /** Computes the liveness information for each instruction in a block.
+    *
+    * @param instrs
+    *   The sequence of instructions in the block.
+    * @param initialLiveOut
+    *   The initial set of live-out registers for the block.
+    * @return
+    *   A sequence of tuples for each instruction, where each tuple contains:
+    *   - The set of live-in registers before the instruction.
+    *   - The instruction itself.
+    *   - The set of live-out registers after the instruction.
+    */
+  def computeBlockLiveness(
+      instrs: Seq[Instr[GenericReg]],
+      initialLiveOut: Set[GenericReg]
   ): Seq[(Set[GenericReg], Instr[GenericReg], Set[GenericReg])] = {
-    var liveOut = Set[GenericReg]()
+    var liveOut = initialLiveOut
     val result = instrs.reverse.map { instr =>
-      val liveIn =
-        (liveOut -- instr.dstRegs) ++ instr.srcRegs
+      val liveIn = (liveOut -- instr.dstRegs) ++ instr.srcRegs
       val liveTuple = (liveIn, instr, liveOut)
       liveOut = liveIn
       liveTuple
@@ -70,43 +159,44 @@ object RegisterAllocator {
     result
   }
 
-  /** Builds the interference graph for a sequence of instructions.
-    * @param instrs
-    *   The sequence of instructions.
+  /** Builds an interference graph from the control flow graph.
+    *
+    * @param cfg
+    *   The control flow graph.
     * @return
-    *   The interference graph.
+    *   The constructed interference graph.
     */
-  def buildInterferenceGraph(
-      instrs: Seq[Instr[GenericReg]]
-  ): InterferenceGraph = {
-    val livenessInfo = computeLiveness(instrs)
+  def buildInterferenceGraph(cfg: ControlFlowGraph): InterferenceGraph = {
+    val livenessInfo = computeLiveness(cfg)
     var graph = InterferenceGraph(Map.empty)
 
-    for ((liveIn, instr, liveOut) <- livenessInfo) {
-      // Ensure all registers are in the graph with their sizes.
-      (instr.srcRegs ++ instr.dstRegs ++ liveOut)
-        .foreach { reg =>
-          if (!graph.edges.contains(reg))
-            graph = graph.copy(edges = graph.edges + (reg -> Set()))
-        }
+    for ((_, (_, blockLiveness, _)) <- livenessInfo) {
+      for ((liveIn, instr, liveOut) <- blockLiveness) {
+        (instr.srcRegs ++ instr.dstRegs ++ liveOut)
+          .foreach { reg =>
+            if (!graph.edges.contains(reg))
+              graph = graph.copy(edges = graph.edges + (reg -> Set()))
+          }
 
-      // Add edges between each destination register and all registers live out.
-      for (d <- instr.dstRegs; l <- liveOut if d != l) {
-        graph = graph.addEdge(d, l)
+        for (d <- instr.dstRegs; l <- liveOut if d != l) {
+          graph = graph.addEdge(d, l)
+        }
       }
     }
     graph
   }
 
-  /** Greedy graph colouring with pre-coloring for Return registers.
+  /** Colours the interference graph using the available registers.
+    *
     * @param graph
     *   The interference graph.
     * @param availableRegs
-    *   List of registers available for allocation (the colours).
+    *   The sequence of available real registers.
     * @return
-    *   A mapping from each temporary (node) to a physical register.
+    *   A map where each key is a generic register and the value is the assigned
+    *   real register.
     * @throws Exception
-    *   if spilling is needed.
+    *   if spilling is required for any node.
     */
   def colourGraph(
       graph: InterferenceGraph,
@@ -134,7 +224,13 @@ object RegisterAllocator {
     colouring
   }
 
-
+  /** Creates a size map for the registers based on the instructions.
+    *
+    * @param instrs
+    *   The sequence of instructions.
+    * @return
+    *   A map where each key is a generic register and the value is its size.
+    */
   def createSizeMap(instrs: Seq[Instr[GenericReg]]): Map[GenericReg, Size] = {
     val sizeMap = mutable.Map[GenericReg, Size]()
     var changed = true
@@ -146,7 +242,7 @@ object RegisterAllocator {
           val currentSrcSize = sizeMap.getOrElse(src, QWORD)
           val currentDstSize = dst match {
             case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
-            case _ => dst.getSize
+            case _             => dst.getSize
           }
           val newSize = min(currentSrcSize, currentDstSize)
           if (sizeMap.getOrElse(src, QWORD) != newSize) {
@@ -177,7 +273,43 @@ object RegisterAllocator {
             sizeMap(dest) = newSize
             changed = true
           }
+        case Or(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case And(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
         case Sub(dest: GenericReg, src: GenericReg) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
+        case IMul(dest: GenericReg, Some(src: GenericReg)) =>
           val currentSrcSize = sizeMap.getOrElse(src, QWORD)
           val currentDestSize = sizeMap.getOrElse(dest, QWORD)
           val newSize = min(currentSrcSize, currentDestSize)
@@ -196,39 +328,58 @@ object RegisterAllocator {
     sizeMap.toMap
   }
 
-
+  /** Applies the register colouring to the instructions.
+    *
+    * @param instrs
+    *   The sequence of instructions.
+    * @param colouring
+    *   The map of generic registers to real registers.
+    * @param sizeMap
+    *   The map of generic registers to their sizes.
+    * @return
+    *   A sequence of instructions with real registers.
+    * @throws Exception
+    *   if a register is not found in the colouring map.
+    */
   def applyColouring(
       instrs: Seq[Instr[GenericReg]],
       colouring: Map[GenericReg, RealReg],
       sizeMap: Map[GenericReg, Size]
   ): Seq[Instr[RealReg]] = {
-
-    // Apply the updated colouring to the instructions
     instrs.map { instr =>
       instr.mapToRealReg {
-        case x: MappedGenericReg => x.reg
+        case x: MappedGenericReg =>
+          x.reg.forceSize(
+            instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
+          )
         case reg =>
           val res = colouring.getOrElse(
             reg,
             throw new Exception(s"Register $reg not found in colouring")
           )
-          res.forceSize(instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size)))
+          res.forceSize(
+            instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size))
+          )
       }
     }
   }
 
-  /** High-level function: given instructions and available registers, compute
-    * the interference graph and perform register allocation.
+  /** Allocates registers for the given sequence of instructions.
+    *
     * @param instrs
-    *   The sequence of instructions.
+    *   The sequence of instructions with generic registers.
     * @return
-    *   A sequence of instructions with allocated registers.
+    *   A sequence of instructions with real registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
-    // println(prettyPrint(instrs))
-    val graph = buildInterferenceGraph(instrs)
+    // print(prettyPrint(instrs))
+    val cfg = CFG.buildCFG(instrs)
+    val graph = buildInterferenceGraph(cfg)
     val colouring = colourGraph(graph, available)
     val sizeMap = createSizeMap(instrs)
-    applyColouring(instrs, colouring, sizeMap)
+
+    cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
+      applyColouring(block.instructions, colouring, sizeMap)
+    }
   }
 }

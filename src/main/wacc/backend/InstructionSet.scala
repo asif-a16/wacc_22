@@ -1,5 +1,8 @@
 package wacc.backend
 
+import wacc.backend.Operand.MemoryBase
+import wacc.backend.Operand.MemoryBaseIndex
+
 /** Represents an assembly language instruction or operand.
   */
 sealed trait ASM[T <: Reg[T]] {
@@ -50,7 +53,7 @@ abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
   * @param realReg
   *   The real register associated with this mapped generic register.
   */
-abstract class MappedGenericReg(size: Size, val realReg: Size => RealReg)
+class MappedGenericReg(size: Size, val realReg: Size => RealReg)
     extends GenericReg(size) {
   def reg = realReg(size)
   override def toAsm: String = reg.toAsm
@@ -497,7 +500,7 @@ object Operand {
   case class MemoryBaseIndex[T <: Reg[T]](
       base: T,
       index: T,
-      scale: Imm[T] = Imm(1),
+      scale: Imm[T] = Imm[T](1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
   ) extends MemoryOperand[T]
       with Dst[T] {
@@ -520,8 +523,20 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def asAsm: String
   val dsts: Seq[Dst[T]] = Nil
   val srcs: Seq[Operand[T]] = Nil
-  def srcRegs: Seq[T] = srcs.collect { case r: T @unchecked => r }
-  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked => r }
+
+  def srcRegs: Seq[T] = srcs.flatMap {
+    case r: T @unchecked => Seq(r)
+    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case _ => Seq()
+  }
+  
+  def dstRegs: Seq[T] = dsts.flatMap {
+    case r: T @unchecked => Seq(r)
+    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case _ => Seq()
+  }
 
   val forcedSize: Option[Size] = None
 }
@@ -585,7 +600,7 @@ extension (instr: Instr[GenericReg]) {
         Operand.MemoryLabel(label.asInstanceOf[Instr.Label[RealReg]])
       case Operand.MemoryBase(base, offset) =>
         Operand.MemoryBase(
-          f(base.asInstanceOf[GenericReg]),
+          f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
           offset.map {
             case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
             case Right(label) => Right(label.asInstanceOf[Instr.Label[RealReg]])
@@ -593,8 +608,8 @@ extension (instr: Instr[GenericReg]) {
         )
       case Operand.MemoryBaseIndex(base, index, scale, offset) =>
         Operand.MemoryBaseIndex(
-          f(base.asInstanceOf[GenericReg]),
-          f(index.asInstanceOf[GenericReg]),
+          f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
+          f(index.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
           Operand.Imm[RealReg](scale.value),
           offset.map {
             case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
@@ -626,14 +641,12 @@ extension (instr: Instr[GenericReg]) {
         Instr.Add(mapDst(dest), mapOperand(src))
       case Instr.Sub(dest, src) =>
         Instr.Sub(mapDst(dest), mapOperand(src))
-      case Instr.Mul(src) => Instr.Mul(mapOperand(src))
       case Instr.IMul(src, optDest) =>
         Instr.IMul(
           mapOperand(src),
           optDest.map(mapDst)
         )
-      case Instr.Div(src)  => Instr.Div(mapOperand(src))
-      case Instr.IDiv(src) => Instr.IDiv(mapOperand(src))
+      case Instr.IDiv(src, dst) => Instr.IDiv(mapOperand(src), mapDst(dst))
       case Instr.And(dest, src) =>
         Instr.And(mapDst(dest), mapOperand(src))
       case Instr.Or(dest, src) =>
@@ -758,20 +771,6 @@ object Instr {
     override val srcs = Seq(src, dest)
   }
 
-  /** Represents a MUL instruction.
-    * @param src
-    *   The source operand.
-    */
-  case class Mul[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"mul ${src.toAsm}"
-    override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
-    )
-    override val srcs =
-      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
-  }
-
   /** Represents an IMUL instruction.
     * @param src
     *   The source operand.
@@ -792,29 +791,19 @@ object Instr {
       Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
   }
 
-  /** Represents a DIV instruction.
-    * @param src
-    *   The source operand.
-    */
-  case class Div[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"div ${src.toAsm}"
-    override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
-    )
-    override val srcs =
-      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
-  }
-
   /** Represents an IDIV instruction.
     * @param src
     *   The source operand.
     */
-  case class IDiv[T <: Reg[T]](src: Operand[T]) extends Instr[T] {
-    override def asAsm: String = s"idiv ${src.toAsm}"
+  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T]) extends Instr[T] {
+    override def asAsm: String = src match  {
+      case x : RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
+      case _ => s"idiv ${src.toAsm}"
+    }
+
     override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
+      GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]],
+      GenericReg.Remainder(Size.QWORD).asInstanceOf[Dst[T]]
     )
     override val srcs =
       Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
@@ -928,77 +917,89 @@ object Instr {
     override val srcs = Seq(operand1, operand2)
   }
 
+  /** Abstract class representing a jump instruction in the instruction set.
+    *
+    * @tparam T
+    *   The type of register used in the instruction set.
+    * @param label
+    *   The label to jump to.
+    */
+  abstract class Jump[T <: Reg[T]](val label: Label[T]) extends Instr[T] {
+    override def asAsm: String = s"${jump} ${label.name}"
+    val jump: String
+  }
+
   // Control Flow with Labels
   /** Represents a JMP instruction.
     * @param label
     *   The label to jump to.
     */
-  case class Jmp[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jmp ${label.name}"
+  case class Jmp[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jmp"
   }
 
   /** Represents a JZ instruction.
     * @param label
     *   The label to jump to if zero.
     */
-  case class Jz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jz ${label.name}"
+  case class Jz[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jz"
   }
 
   /** Represents a JNZ instruction.
     * @param label
     *   The label to jump to if not zero.
     */
-  case class Jnz[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jnz ${label.name}"
+  case class Jnz[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jnz"
   }
 
   /** Represents a JG instruction.
     * @param label
     *   The label to jump to if greater than, signed.
     */
-  case class Jg[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jg ${label.name}"
+  case class Jg[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jg"
   }
 
   /** Represents a JL instruction.
     * @param label
     *   The label to jump to if less than, signed.
     */
-  case class Jl[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jl ${label.name}"
+  case class Jl[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jl"
   }
 
   /** Represents a JA instruction.
     * @param label
     *   The label to jump to if above/greater than, signed.
     */
-  case class Ja[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"ja ${label.name}"
+  case class Ja[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "ja"
   }
 
   /** Represents a JB instruction.
     * @param label
     *   The label to jump to if below/greater than, signed.
     */
-  case class Jb[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jb ${label.name}"
+  case class Jb[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jb"
   }
 
   /** Represents a JNE instruction.
     * @param label
     *   The label to jump to if not equal.
     */
-  case class Jne[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"jne ${label.name}"
+  case class Jne[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jne"
   }
 
   /** Represents a JE instruction.
     * @param label
     *   The label to jump to if equal.
     */
-  case class Je[T <: Reg[T]](label: Label[T]) extends Instr[T] {
-    override def asAsm: String = s"je ${label.name}"
+  case class Je[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "je"
   }
 
   /** Represents a SETE instruction.
@@ -1019,8 +1020,22 @@ object Instr {
   case class Setz[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = s"setz ${dest.toAsm}"
     override val dsts = Seq(dest)
-    
+
     override val forcedSize = Some(Size.BYTE)
+  }
+  /**
+   * Represents a conversion instruction in the assembly language.
+   *
+   * @param dest The destination register for the conversion.
+   * @tparam T The type of the register, which must be a subtype of `Reg[T]`.
+   */
+  case class Conv[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
+    override def asAsm: String = dest.getSize match {
+      case Size.BYTE  => s"cbw"
+      case Size.WORD  => s"cqw"
+      case Size.DWORD => s"cwd"
+      case Size.QWORD => s"cdq"
+    }
   }
 
   /** Represents a CALL instruction.
@@ -1144,7 +1159,7 @@ object Directive {
     *   The ASCII string.
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .ascii \"$str\""
+    override def asAsm: String = s"  .ascii \"${str.replace("\"", "\\\"")}\""
   }
 
   /** Represents an asciz directive.
@@ -1152,7 +1167,7 @@ object Directive {
     *   The null-terminated ASCII string.
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .asciz \"$str\""
+    override def asAsm: String = s"  .asciz \"${str.replace("\"", "\\\"")}\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends

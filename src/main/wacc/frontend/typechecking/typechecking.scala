@@ -299,7 +299,7 @@ object typechecking {
       // Unary operation: check that the operand has the expected input type, and that the result has the expected output type
       case op: UnaryOp => {
         assertType(op.e, op.input)
-        if (mustBe(e, t, op.output)) Some(op.input) else None
+        if (mustBe(e, t, op.output)) Some(op.output) else None
       }
 
       // Literal: check that the type of the literal matches the expected type

@@ -20,13 +20,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Add operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Add(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Add(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(3)),
-        Mov(Generic(1), Imm(5)),
+        Mov(Generic(1), Imm(3)),
+        Mov(Generic(0), Imm(5)),
         Add(Generic(0), Generic(1))
       )
     )
@@ -37,13 +36,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Sub operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Sub(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Sub(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(3)),
-        Mov(Generic(1), Imm(5)),
+        Mov(Generic(1), Imm(3)),
+        Mov(Generic(0), Imm(5)),
         Sub(Generic(0), Generic(1))
       )
     )
@@ -54,8 +52,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Mul operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Mul(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Mul(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -71,8 +68,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Div operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Div(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Div(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -81,9 +77,9 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Push(Return()),
         Push(Remainder()),
         Mov(Return(), Generic(0)),
-        Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
-        Div(Generic(1)),
-        Mov(Generic(0), Return()),
+        Conv(Generic(0)),
+        IDiv(Generic(1), Generic(2)),
+        Mov(Generic(2), Return()),
         Pop(Remainder()),
         Pop(Return())
       )
@@ -95,8 +91,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Mod operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Mod(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(4): Expr.Expr),
-      LazyList.from(0)
+      Expr.Mod(Expr.IntLiteral(6): Expr.Expr, Expr.IntLiteral(4): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
@@ -105,9 +100,9 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Push(Return()),
         Push(Remainder()),
         Mov(Return(), Generic(0)),
-        Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
-        Div(Generic(1)),
-        Mov(Generic(0), Remainder()),
+        Conv(Generic(0)),
+        IDiv(Generic(1), Generic(2)),
+        Mov(Generic(2), Remainder()),
         Pop(Remainder()),
         Pop(Return())
       )
@@ -120,20 +115,19 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
       Expr
-        .Greater(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+        .Greater(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(3)),
-        Mov(Generic(1), Imm(5)),
-        Cmp(Generic(0), Generic(1)),
-        Jg(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(5), None),
+        Mov(Generic(2), Imm(3), None),
+        Cmp(Generic(1), Generic(2)),
+        Jg(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -146,21 +140,20 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.GreaterEq(
         Expr.IntLiteral(5): Expr.Expr,
         Expr.IntLiteral(3): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(3)),
-        Mov(Generic(1), Imm(5)),
-        Cmp(Generic(0), Generic(1)),
-        Jg(Label(".L0")),
-        Je(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(5), None),
+        Mov(Generic(2), Imm(3), None),
+        Cmp(Generic(1), Generic(2)),
+        Jg(Label(".L1")),
+        Je(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -170,20 +163,19 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Less operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Less(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.Less(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(5)),
-        Mov(Generic(1), Imm(3)),
-        Cmp(Generic(0), Generic(1)),
-        Jl(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(3), None),
+        Mov(Generic(2), Imm(5), None),
+        Cmp(Generic(1), Generic(2)),
+        Jl(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -193,21 +185,20 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "LessEq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.LessEq(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.LessEq(Expr.IntLiteral(3): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(5)),
-        Mov(Generic(1), Imm(3)),
-        Cmp(Generic(0), Generic(1)),
-        Jl(Label(".L0")),
-        Je(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(3), None),
+        Mov(Generic(2), Imm(5), None),
+        Cmp(Generic(1), Generic(2)),
+        Jl(Label(".L1")),
+        Je(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -217,20 +208,19 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Eq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Eq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(5): Expr.Expr),
-      LazyList.from(0)
+      Expr.Eq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(5): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(5)),
-        Mov(Generic(1), Imm(5)),
-        Cmp(Generic(0), Generic(1)),
-        Je(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(5), None),
+        Mov(Generic(2), Imm(5), None),
+        Cmp(Generic(1), Generic(2)),
+        Je(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -240,20 +230,19 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Neq operation" should "generate correct code for two integers" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Neq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr),
-      LazyList.from(0)
+      Expr.Neq(Expr.IntLiteral(5): Expr.Expr, Expr.IntLiteral(3): Expr.Expr)
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(3)),
-        Mov(Generic(1), Imm(5)),
-        Cmp(Generic(0), Generic(1)),
-        Jnz(Label(".L0")),
-        Mov(Generic(0), Imm(0)),
-        Jmp(Label(".L1")),
-        Label(".L0"),
-        Mov(Generic(0), Imm(1)),
-        Label(".L1")
+        Mov(Generic(1), Imm(5), None),
+        Mov(Generic(2), Imm(3), None),
+        Cmp(Generic(1), Generic(2)),
+        Jnz(Label(".L1")),
+        Mov(Generic(0), Imm(0), None),
+        Jmp(Label(".L0")),
+        Label(".L1"),
+        Mov(Generic(0), Imm(1), None),
+        Label(".L0")
       )
     )
   }
@@ -266,18 +255,13 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.And(
         Expr.BoolLiteral(true): Expr.Expr,
         Expr.BoolLiteral(false): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(0)),
-        Mov(Generic(1), Imm(1)),
-        Cmp(Generic(0), Imm(1)),
-        Jne(Label(".L0")),
-        Cmp(Generic(1), Imm(1)),
-        Label(".L0"),
-        Sete(Generic(0)),
+        Mov(Generic(1), Imm(0)),
+        Mov(Generic(0), Imm(1)),
+        And(Generic(0), Generic(1))
       )
     )
   }
@@ -290,18 +274,13 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.Or(
         Expr.BoolLiteral(true): Expr.Expr,
         Expr.BoolLiteral(false): Expr.Expr
-      ),
-      LazyList.from(0)
+      )
     )
     instrs should matchInstrSeq(
       List(
-        Mov(Generic(0), Imm(0)),
-        Mov(Generic(1), Imm(1)),
-        Cmp(Generic(0), Imm(1)),
-        Je(Label(".L0")),
-        Cmp(Generic(1), Imm(1)),
-        Label(".L0"),
-        Sete(Generic(0)),
+        Mov(Generic(1), Imm(0)),
+        Mov(Generic(0), Imm(1)),
+        Or(Generic(0), Generic(1))
       )
     )
   }
