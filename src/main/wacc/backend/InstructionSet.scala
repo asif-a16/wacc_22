@@ -84,6 +84,14 @@ object GenericReg {
   case class Return(override val size: Size = QWORD)
       extends MappedGenericReg(size, RAX(_))
 
+  /** Represents a parameter with a specified size.
+    *
+    * @param size
+    *   The size of the parameter, defaulting to QWORD.
+    */
+  case class Parameter(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RCX(_))
+
   /** Represents the `rdx` register used in division operations with a specified
     * size.
     * @param size
@@ -120,13 +128,73 @@ object GenericReg {
   case class InstructionPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RIP(_))
 
-  /**
-   * Represents a source pointer in the instruction set.
-   *
-   * @param size The size of the source pointer, defaulting to QWORD.
-   */
+  /** Represents a source pointer in the instruction set.
+    *
+    * @param size
+    *   The size of the source pointer, defaulting to QWORD.
+    */
   case class SourcePointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSI(_))
+
+  /** Represents a temporary register R8.
+    *
+    * @param size
+    *   The size of the register, default is BYTE.
+    */
+  case class Temp8(override val size: Size = BYTE)
+      extends MappedGenericReg(size, R8(_))
+
+  /** Represents a temporary register R9.
+    *
+    * @param size
+    *   The size of the register, default is BYTE.
+    */
+  case class Temp9(override val size: Size = BYTE)
+      extends MappedGenericReg(size, R9(_))
+
+  /** Represents a temporary register R10.
+    *
+    * @param size
+    *   The size of the register, default is BYTE.
+    */
+  case class Temp10(override val size: Size = BYTE)
+      extends MappedGenericReg(size, R10(_))
+
+  /** Represents a temporary register R11.
+    *
+    * @param size
+    *   The size of the register, default is BYTE.
+    */
+  case class Temp11(override val size: Size = BYTE)
+      extends MappedGenericReg(size, R11(_))
+
+  /** A sequence of caller-saved registers used in the backend of the WACC
+    * compiler. These registers are typically used to store temporary values
+    * that do not need to be preserved across function calls.
+    *
+    * The sequence includes the following registers:
+    *   - Return: Used to store the return address.
+    *   - Parameter: Used to store function parameters.
+    *   - Remainder: Used to store the remainder of a division operation.
+    *   - SourcePointer: Used to store the source pointer in memory operations.
+    *   - DestinationIndex: Used to store the destination index in memory
+    *     operations.
+    *   - Temp8: Temporary register 8.
+    *   - Temp9: Temporary register 9.
+    *   - Temp10: Temporary register 10.
+    *   - Temp11: Temporary register 11.
+    */
+  val callerSaved = Seq(
+    Return(),
+    Parameter(),
+    Remainder(),
+    SourcePointer(),
+    DestinationIndex(),
+    Temp8(),
+    Temp9(),
+    Temp10(),
+    Temp11()
+  )
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -533,19 +601,20 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   val srcs: Seq[Operand[T]] = Nil
 
   def srcRegs: Seq[T] = srcs.flatMap {
-    case r: T @unchecked => Seq(r)
+    case r: T @unchecked  => Seq(r)
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
-    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] =>
+      Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
   } ++ dsts.flatMap {
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
-    case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
+    case r: MemoryBaseIndex[T] =>
+      Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
   }
 
-  
-  def dstRegs: Seq[T] = dsts.collect {
-    case r: T @unchecked => r
+  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked =>
+    r
   }
 
   val forcedSize: Option[Size] = None
@@ -815,10 +884,11 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T]) extends Instr[T] {
-    override def asAsm: String = src match  {
-      case x : RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
-      case _ => s"idiv ${src.toAsm}"
+  case class IDiv[T <: Reg[T]](src: Operand[T], sizeControl: Dst[T])
+      extends Instr[T] {
+    override def asAsm: String = src match {
+      case x: RealReg => s"idiv ${x.forceSize(sizeControl.getSize).toAsm}"
+      case _          => s"idiv ${src.toAsm}"
     }
 
     override val dsts = Seq(
@@ -1047,12 +1117,14 @@ object Instr {
 
     override val forcedSize = Some(Size.BYTE)
   }
-  /**
-   * Represents a conversion instruction in the assembly language.
-   *
-   * @param dest The destination register for the conversion.
-   * @tparam T The type of the register, which must be a subtype of `Reg[T]`.
-   */
+
+  /** Represents a conversion instruction in the assembly language.
+    *
+    * @param dest
+    *   The destination register for the conversion.
+    * @tparam T
+    *   The type of the register, which must be a subtype of `Reg[T]`.
+    */
   case class Conv[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
     override def asAsm: String = dest.getSize match {
       case Size.BYTE  => s"cbw"
@@ -1100,7 +1172,6 @@ object Instr {
       GenericReg.Return(Size.QWORD).asInstanceOf[Operand[T]]
     )
   }
-
 
   // System & Misc
   /** Represents a NOP instruction.

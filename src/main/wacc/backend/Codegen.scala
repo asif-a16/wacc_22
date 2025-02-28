@@ -97,15 +97,20 @@ object codegen {
       func: Func[SymbolTabled]
   )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
     val oldVarLocations = ctx.varLocations.clone()
-    // Get all params from stack
-
-    var offset = 0
-    val popParams = func.params.map { p =>
-      val loc = ctx.generateReg()
-      ctx.varLocations += (p.ident -> loc)
-      val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
-      offset += 8
-      res
+    val popParams = func.params.zipWithIndex.flatMap { (p, i) =>
+      if (i < 6) {
+        ctx.varLocations += (p.ident -> callerSaved(i))
+        Nil
+      } else {
+        val loc = ctx.generateReg()
+        ctx.varLocations += (p.ident -> loc)
+        Seq(
+          Mov(
+            loc,
+            MemoryBase(BasePointer(), Imm((func.params.size - i + 1) * 8))
+          )
+        )
+      }
     }
 
     val last = ctx.generateLabel()
@@ -115,9 +120,9 @@ object codegen {
     // Restore old varLocations
     ctx.varLocations = oldVarLocations
 
-    Seq(label) ++ popParams ++ codegenSaves(
+    Seq(label) ++ codegenSaves(
       ctx.getUsedRegs,
-      stmts,
+      popParams ++ stmts,
       last
     ) :+ Ret()
   }
@@ -150,6 +155,7 @@ object codegen {
   ): Seq[Instr[GenericReg]] = {
     val instrs = List.newBuilder[Instr[GenericReg]]
     instrs += Push(BasePointer())
+    instrs += Mov(BasePointer(), StackPointer())
     if (regs.size == 1) {
       instrs += Push(regs.head)
     } else if (regs.size > 1) {
@@ -252,9 +258,12 @@ object codegen {
         (instrs ++ restInstrs, restReg)
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
+        
+        val save = callerSaved.map(Push(_))
+        val load = callerSaved.reverse.map(Pop(_))
         val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        ((instrs :+ Call("_println")) ++ restInstrs, restReg)
+        ((instrs ++ save :+ Call("_println")) ++ load ++ restInstrs, restReg)
 
       case (r: Stmt.Read) :: stmts =>
         val (instr, reg) = r.t match {
@@ -331,13 +340,6 @@ object codegen {
           zrid
         )
 
-      /* structure for while:
-            expression
-            jump to end if expression false
-            body
-            jump to expression
-            end
-       */
       case Stmt.While(e, stmt) :: stmts =>
         val (instrs, rid) = codegenExpr(e, st)
         val (xinstrs, xrid) = codegenStmts(stmt.stmts, st, last, stack)
@@ -370,7 +372,7 @@ object codegen {
 
         (saveInstrs ++ instrs ++ restoreInstrs ++ zinstrs, zrid)
 
-      case Nil => (Seq(Mov(Return(), Imm(0))), false)
+      case Nil => (Nil, false)
     }
 
   /** Generates the code for the given print statement.
@@ -446,8 +448,11 @@ object codegen {
       case Expr.PairLiteral(_) =>
         codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
       case _ => {
+        // Save all caller saved
+        val save = callerSaved.map(Push(_))
+        val load = callerSaved.reverse.map(Pop(_))
         val (instrs, reg) = codegenExpr(e, st)
-        instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+        (save ++ instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)) ++ load
       }
     }
 
@@ -512,10 +517,10 @@ object codegen {
         (Seq(Mov(reg, Imm(0))), reg)
       case Expr.Identifier(i) =>
         ctx.varLocations(i) match {
-          case x: Generic =>
+          case x =>
             val loc = ctx.generateReg()
             (Seq(Mov(loc, x)), loc)
-          case x => (Nil, x)
+          // case x => (Nil, x)
         }
 
       case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, st)
@@ -552,23 +557,58 @@ object codegen {
       case Expr.NewPair(e1, e2) => codegenNewPair(e1, e2, st)
 
       case Expr.Call(ident, es) =>
-        // Push all params onto the heap, using Mov
-        var offset = 0
-        val instrs = es.flatMap { e =>
-          val (instr, reg) = codegenExpr(e, st)
-          val res = instr :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
-          offset += reg.getSize.size
-          res
+        // Push caller saved
+        val save = callerSaved.map(Push(_))
+
+        // Load up to 6 arguments
+        val (instrs, regs) =
+          es.foldLeft(
+            (Seq.empty[Instr[GenericReg]], Seq.empty[Dst[GenericReg]])
+          ) { case ((instrs, regs), e) =>
+            val (instr, reg) = codegenExpr(e, st)
+            (instrs ++ instr, regs :+ reg)
+          }
+
+        var loadArgs: Seq[Instr[GenericReg]] = regs.zipWithIndex.collect {
+          case (r, i) if i < 6 => Mov(callerSaved(i), r)
+        }
+
+        val countRemaining = regs.size - 6
+        var stackBuilder = Seq()
+        var byteCount = 0
+        if (countRemaining > 0) {
+          // Get number of bytes
+          byteCount = countRemaining * 8
+          loadArgs ++= Seq(Sub(StackPointer(), Imm(byteCount)))
+
+          for (i <- 0 until countRemaining) {
+            loadArgs ++= Seq(
+              Mov(
+                MType(
+                  MemoryBase(StackPointer(), Imm((countRemaining - 1 - i) * 8))
+                ),
+                regs(i + 6)
+              )
+            )
+          }
         }
 
         // Call the function
         val callInstr = Call[GenericReg](ident.ident)
 
+        val cleanupStack = Add(StackPointer(), Imm(byteCount))
+
         // Get the return value
         val reg = ctx.generateReg()
         val loadInstr = Mov(reg, Return())
 
-        (instrs :+ callInstr :+ loadInstr, reg)
+        // Pop
+        val pop = callerSaved.reverse.map(Pop(_))
+
+        (
+          (instrs ++ save ++ loadArgs :+ callInstr :+ cleanupStack :+ loadInstr) ++ pop,
+          reg
+        )
       case _ => throw new Exception("invalid expression for codegen")
     }
 
