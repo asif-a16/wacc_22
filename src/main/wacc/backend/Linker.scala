@@ -246,8 +246,8 @@ object Linker {
       Global[RealReg]("main"),
       Section[RealReg](".rodata")
     ) ++
-      ctx.generateStringPool() ++
-      Seq(Text(), Label("main"))
+      ctx.generateStringPool() :+
+      Text()
 
   /** Generates the epilogue of the assembly code.
     * @param ctx

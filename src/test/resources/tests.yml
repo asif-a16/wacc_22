@@ -228,7 +228,7 @@ scopes:
     - ;valid/runtimeErr/nullDereference/setNull2.wacc
     - ;valid/runtimeErr/nullDereference/useNull1.wacc
     - ;valid/runtimeErr/nullDereference/setNull1.wacc
-    - ;valid/runtimeErr/nullDereference/freeNull.wacc
+    - ;valid/runti>meErr/nullDereference/freeNull.wacc
     - ;valid/runtimeErr/nullDereference/useNull2.wacc
     - ;valid/runtimeErr/nullDereference/readNull1.wacc
     - ;valid/runtimeErr/nullDereference/readNull2.wacc
@@ -417,28 +417,28 @@ scopes:
     - ;valid/function/nested_functions/fibonacciRecursive.wacc
     - ;valid/function/nested_functions/simpleRecursion.wacc
     - ;valid/function/nested_functions/printInputTriangle.wacc
-    - ;valid/function/simple_functions/sameArgName.wacc
-    - ;valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
-    - ;valid/function/simple_functions/manyArgumentsInt.wacc
-    - ;valid/function/simple_functions/negFunction.wacc
-    - ;valid/function/simple_functions/argScopeCanBeShadowed.wacc
-    - ;valid/function/simple_functions/clashNames.wacc
-    - ;valid/function/simple_functions/functionSimpleLoop.wacc
-    - ;valid/function/simple_functions/sameArgName2.wacc
-    - ;valid/function/simple_functions/functionUpdateParameter.wacc
-    - ;valid/function/simple_functions/asciiTable.wacc
-    - ;valid/function/simple_functions/functionDoubleReturn.wacc
-    - ;valid/function/simple_functions/functionDeclaration.wacc
+    - valid/function/simple_functions/sameArgName.wacc
+    - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
+    - valid/function/simple_functions/manyArgumentsInt.wacc
+    - valid/function/simple_functions/negFunction.wacc
+    - valid/function/simple_functions/argScopeCanBeShadowed.wacc
+    - valid/function/simple_functions/clashNames.wacc
+    - valid/function/simple_functions/functionSimpleLoop.wacc
+    - valid/function/simple_functions/sameArgName2.wacc
+    - valid/function/simple_functions/functionUpdateParameter.wacc
+    - valid/function/simple_functions/asciiTable.wacc
+    - valid/function/simple_functions/functionDoubleReturn.wacc
+    - valid/function/simple_functions/functionDeclaration.wacc
     - ;valid/function/simple_functions/functionManyArguments.wacc
-    - ;valid/function/simple_functions/punning.wacc
+    - valid/function/simple_functions/punning.wacc
     - ;valid/function/simple_functions/functionReturnPair.wacc
-    - ;valid/function/simple_functions/lotsOfLocals.wacc
-    - ;valid/function/simple_functions/functionSimple.wacc
-    - ;valid/function/simple_functions/functionMultiReturns.wacc
+    - valid/function/simple_functions/lotsOfLocals.wacc
+    - valid/function/simple_functions/functionSimple.wacc
+    - valid/function/simple_functions/functionMultiReturns.wacc
     - ;valid/function/simple_functions/manyArgumentsChar.wacc
-    - ;valid/function/simple_functions/incFunction.wacc
-    - ;valid/function/simple_functions/functionIfReturns.wacc
-    - ;valid/function/simple_functions/sameNameAsVar.wacc
+    - valid/function/simple_functions/incFunction.wacc
+    - valid/function/simple_functions/functionIfReturns.wacc
+    - valid/function/simple_functions/sameNameAsVar.wacc
   - name: variables
     tests:
     - valid/variables/negIntDeclaration.wacc
