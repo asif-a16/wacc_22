@@ -216,7 +216,7 @@ scopes:
   - name: runtimeErr
     tests:
     - valid/runtimeErr/badChar/tooBigChr.wacc
-    - ;valid/runtimeErr/badChar/negativeChr.wacc
+    - valid/runtimeErr/badChar/negativeChr.wacc
     - valid/runtimeErr/integerOverflow/intWayOverflow.wacc
     - valid/runtimeErr/integerOverflow/intnegateOverflow4.wacc
     - valid/runtimeErr/integerOverflow/intmultOverflow.wacc
