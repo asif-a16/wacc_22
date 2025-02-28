@@ -210,7 +210,6 @@ object codegen {
       case Stmt.Skip :: stmts => codegenStmts(stmts, st, last, stack)
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
-        // TODO: eliminate magic numbers
         if (t.isInstanceOf[TArray]) {
           ctx.arrElemSize = arrElemSize(t).size
           ctx.arrElemSizes += (ident -> ctx.arrElemSize)
@@ -230,11 +229,10 @@ object codegen {
             Seq(Mov(ctx.varLocations(ident), rReg))
           case Expr.ArrayElem(ident, es) =>
             val (instr, op) = codegenArrayElemAddr(ident, es, st)
-            instr ++ Seq(
-              Mov(Temp9(QWORD), op.asInstanceOf[GenericReg]),
-              Mov(Temp10(DWORD), Imm(0)),
-              Mov(Return(QWORD), rReg.asInstanceOf[GenericReg]),
-              chooseArrStore(st._1(ident).ty)
+            instr :+ Mov(
+              MemoryBase(op.asInstanceOf[GenericReg]),
+              rReg,
+              Some(arrElemSize(st._1(ident).ty))
             )
           case Expr.Fst(e) =>
             val (instr, op) = codegenFstAddr(e, st)
@@ -816,11 +814,14 @@ object codegen {
     for (e <- es) {
       loc = ctx.generateReg()
       val (instr, reg) = codegenExpr(e, st)
-      instrs = instrs ++ instr :+
-        Mov(Temp9(QWORD), arr) :+
-        Mov(Temp10(DWORD), reg) :+
-        chooseArrLoad(t) :+
-        Mov(loc, Temp9(DWORD))
+      instrs = instrs ++ instr :+ Mov(
+        loc,
+        MemoryBaseIndex(
+          arr.asInstanceOf[GenericReg],
+          reg.asInstanceOf[GenericReg],
+          Imm(arrElemSize(t).size)
+        )
+      )
       arr = loc
       t = t match {
         case TArray(t2) => t2
@@ -828,58 +829,6 @@ object codegen {
       }
     }
     (instrs :+ Mov(ret, loc), ret)
-  }
-
-  /** Chooses the appropriate array load instruction based on the element type.
-    *
-    * @param t
-    *   The type of the array elements.
-    * @param ctx
-    *   The code generation context.
-    * @return
-    *   The instruction to load an array element.
-    * @throws Exception
-    *   if the type is invalid.
-    */
-  private def chooseArrLoad(
-      t: Type.Type
-  )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
-    case BYTE =>
-      ctx.setArrLoad1()
-      Call("_arrLoad1")
-    case DWORD =>
-      ctx.setArrLoad4()
-      Call("_arrLoad4")
-    case QWORD =>
-      ctx.setArrLoad8()
-      Call("_arrLoad8")
-    case _ => throw new Exception("invalid type")
-  }
-
-  /** Chooses the appropriate array store instruction based on the element type.
-    *
-    * @param t
-    *   The type of the array elements.
-    * @param ctx
-    *   The code generation context.
-    * @return
-    *   The instruction to store an array element.
-    * @throws Exception
-    *   if the type is invalid.
-    */
-  private def chooseArrStore(
-      t: Type.Type
-  )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
-    case BYTE =>
-      ctx.setArrStore1()
-      Call("_arrStore1")
-    case DWORD =>
-      ctx.setArrStore4()
-      Call("_arrStore4")
-    case QWORD =>
-      ctx.setArrStore8()
-      Call("_arrStore8")
-    case _ => throw new Exception("invalid type")
   }
 
   /** Generates the code for usage of len
@@ -994,6 +943,7 @@ object codegen {
       Call("_malloc"),
       Mov(loc, Return())
     )
+
     val (instr1, reg1) = codegenExpr(e1, st)
     val (instr2, reg2) = codegenExpr(e2, st)
     (

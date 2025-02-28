@@ -1288,7 +1288,8 @@ object Directive {
     *   The ASCII string.
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .ascii \"${str.replace("\"", "\\\"")}\""
+    override def asAsm: String =
+      s"  .ascii \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents an asciz directive.
@@ -1296,7 +1297,8 @@ object Directive {
     *   The null-terminated ASCII string.
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String = s"  .asciz \"${str.replace("\"", "\\\"")}\""
+    override def asAsm: String =
+      s"  .asciz \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends
