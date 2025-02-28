@@ -2,7 +2,6 @@ package wacc.backend
 
 import wacc.backend.Operand.MemoryBase
 import wacc.backend.Operand.MemoryBaseIndex
-import wacc.backend.RegisterAllocator.available
 
 /** Represents an assembly language instruction or operand.
   */
