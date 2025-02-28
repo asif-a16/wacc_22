@@ -833,7 +833,8 @@ object codegen {
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
           Imm(arrElemSize(t).size)
-        )
+        ),
+        Some(arrElemSize(t))
       )
       arr = loc
       t = t match {
