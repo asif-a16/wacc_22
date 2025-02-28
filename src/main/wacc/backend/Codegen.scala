@@ -783,12 +783,25 @@ object codegen {
       Mov(loc, Return()),
       Add(loc, Imm(4)),
       Mov(sreg, Imm(es.size)),
-      Mov(MemoryBase(loc, Imm(-4)), sreg) // used to store the size of array
+      Mov(MemoryBase(loc, Imm(-4)), sreg, Some(DWORD)) // used to store the size of array
     )
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
-      val tmp = ctx.generateReg()
-      instr :+ Mov(tmp, reg) :+ Mov(MemoryBase(loc, Imm(index * elemSize)), tmp)
+      val dst = MemoryBase(loc, Imm(index * elemSize))
+      val realSize = elemSize match {
+        case 1 => BYTE
+        case 2 => WORD
+        case 4 => DWORD
+        case 8 => QWORD
+        case _ => QWORD
+      }
+      if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
+        // Then we have mem to mem so we should use a tmp reg
+        val tmp = ctx.generateReg()
+        instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(realSize))
+      } else {
+        instr :+ Mov(dst, reg, Some(realSize))
+      }
     }
     (instrs, loc)
   }
