@@ -198,7 +198,6 @@ object codegen {
           MemoryBase(StackPointer(), Imm(st._1.keySet.toList.indexOf(ident) * 8))
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
-        // ctx.arrLocIdent += (MemoryBase(loc) -> ident)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (instrs ++ allocInstr ++ restInstrs, restReg)
 

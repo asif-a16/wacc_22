@@ -253,7 +253,7 @@ scopes:
     - valid/pairs/nestedPairRightExtract.wacc
     - valid/pairs/nestedPair.wacc
     - valid/pairs/printNullPair.wacc
-    - ;valid/pairs/pairarray.wacc
+    - valid/pairs/pairarray.wacc
     - valid/pairs/free.wacc
     - valid/pairs/writeSnd.wacc
     - valid/pairs/linkedList.wacc
@@ -310,19 +310,19 @@ scopes:
     - valid/scope/scope.wacc
     - valid/scope/splitScope.wacc
     - valid/scope/ifNested2.wacc
-    - ;valid/scope/printAllTypes.wacc
+    - valid/scope/printAllTypes.wacc
   - name: array
     tests:
     - valid/array/arrayBasic.wacc
-    - ;valid/array/arrayOnHeap.wacc
-    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
+    - valid/array/arrayOnHeap.wacc
+    - valid/array/arrayIndexMayBeArrayIndex.wacc
     - valid/array/emptyArrayScope.wacc
     - valid/array/stringFromArray.wacc
     - valid/array/arrayEmpty.wacc
     - valid/array/emptyArrayReplace.wacc
     - valid/array/arrayLength.wacc
     - valid/array/emptyArrayPrint.wacc
-    - ;valid/array/charArrayInStringArray.wacc
+    - valid/array/charArrayInStringArray.wacc
     - valid/array/arrayLookup.wacc
     - valid/array/emptyArrayAloneIsFine.wacc
     - valid/array/free.wacc
@@ -332,8 +332,8 @@ scopes:
     - valid/array/arraySimple.wacc
     - valid/array/emptyArrayNextLine.wacc
     - valid/array/printRef.wacc
-    - ;valid/array/arrayNested.wacc
-    - ;valid/array/lenArrayIndex.wacc
+    - valid/array/arrayNested.wacc
+    - valid/array/lenArrayIndex.wacc
   - name: basic
     tests:
     - valid/basic/exit/exitWrap.wacc
@@ -404,38 +404,38 @@ scopes:
     - valid/expressions/equalsOverAnd.wacc
   - name: advanced
     tests:
-    - ;valid/advanced/hashTable.wacc
-    - ;valid/advanced/ticTacToe.wacc
-    - ;valid/advanced/binarySortTree.wacc
+    - valid/advanced/hashTable.wacc
+    - valid/advanced/ticTacToe.wacc
+    - valid/advanced/binarySortTree.wacc
   - name: function
     tests:
     - valid/function/nested_functions/fixedPointRealArithmetic.wacc
-    - ;valid/function/nested_functions/mutualRecursion.wacc
-    - ;valid/function/nested_functions/printTriangle.wacc
+    - valid/function/nested_functions/mutualRecursion.wacc
+    - valid/function/nested_functions/printTriangle.wacc
     - valid/function/nested_functions/functionConditionalReturn.wacc
-    - ;valid/function/nested_functions/fibonacciFullRec.wacc
-    - ;valid/function/nested_functions/fibonacciRecursive.wacc
+    - valid/function/nested_functions/fibonacciFullRec.wacc
+    - valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
-    - ;valid/function/nested_functions/printInputTriangle.wacc
+    - valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
-    - ;valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
-    - ;valid/function/simple_functions/manyArgumentsInt.wacc
+    - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
+    - valid/function/simple_functions/manyArgumentsInt.wacc
     - valid/function/simple_functions/negFunction.wacc
     - valid/function/simple_functions/argScopeCanBeShadowed.wacc
     - valid/function/simple_functions/clashNames.wacc
     - valid/function/simple_functions/functionSimpleLoop.wacc
     - valid/function/simple_functions/sameArgName2.wacc
-    - ;valid/function/simple_functions/functionUpdateParameter.wacc
-    - ;valid/function/simple_functions/asciiTable.wacc
+    - valid/function/simple_functions/functionUpdateParameter.wacc
+    - valid/function/simple_functions/asciiTable.wacc
     - valid/function/simple_functions/functionDoubleReturn.wacc
     - valid/function/simple_functions/functionDeclaration.wacc
-    - ;valid/function/simple_functions/functionManyArguments.wacc
+    - valid/function/simple_functions/functionManyArguments.wacc
     - valid/function/simple_functions/punning.wacc
     - valid/function/simple_functions/functionReturnPair.wacc
     - valid/function/simple_functions/lotsOfLocals.wacc
     - valid/function/simple_functions/functionSimple.wacc
     - valid/function/simple_functions/functionMultiReturns.wacc
-    - ;valid/function/simple_functions/manyArgumentsChar.wacc
+    - valid/function/simple_functions/manyArgumentsChar.wacc
     - valid/function/simple_functions/incFunction.wacc
     - valid/function/simple_functions/functionIfReturns.wacc
     - valid/function/simple_functions/sameNameAsVar.wacc
