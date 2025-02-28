@@ -19,6 +19,8 @@ import wacc.frontend.ast.Ident
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
 
+val paramSize = 8
+
 object codegen {
 
   /** Generates the code for the given AST.
@@ -104,7 +106,7 @@ object codegen {
       val loc = ctx.generateReg()
       ctx.varLocations += (p.ident -> loc)
       val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
-      offset += 8
+      offset += paramSize
       res
     }
 
@@ -472,10 +474,11 @@ object codegen {
   def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
     val (instrs, reg) = codegenExpr(e, st)
     ctx.setErrBadChar()
-
+    val minCharValue = -128
+    
     (
       instrs ++ List(
-        Test(reg, Imm(-128)),
+        Test(reg, Imm(minCharValue)),
         CMovNe(SourcePointer(), Return()),
         Jne(Label("_errBadChar"))
       ),
@@ -1012,7 +1015,7 @@ object codegen {
     (
       instrs ++
         (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
-        (instr2 :+ Mov(MemoryBase(loc, Imm(8)), reg2)),
+        (instr2 :+ Mov(MemoryBase(loc, Imm(paramSize)), reg2)),
       loc
     )
   }
@@ -1066,7 +1069,7 @@ object codegen {
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
         Je(Label("_errNull"))
-      ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
   }
@@ -1082,7 +1085,7 @@ object codegen {
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
         Je(Label("_errNull"))
-      ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(8))),
+      ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
   }
