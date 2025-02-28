@@ -80,6 +80,7 @@ class CodegenCtx() {
   private var mustErrBadChar = false
   private var mustErrOutOfBounds = false
   private var mustFreePair = false
+  private var mustErrNull = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -143,6 +144,11 @@ class CodegenCtx() {
    * Sets the error flag for out-of-bounds errors.
    */
   def setErrOutOfBounds(): Unit = mustErrOutOfBounds = true
+
+  /**
+   * Sets the `mustErrNull` flag to true.
+   */
+  def setErrNull(): Unit = mustErrNull = true
 
   /** Sets the flag indicating that the exit function is required.
     */
@@ -242,6 +248,13 @@ class CodegenCtx() {
    */
   def getErrOutOfBounds(): Boolean = mustErrOutOfBounds
 
+  /**
+   * Retrieves the status of the mustErrNull flag.
+   *
+   * @return true if the mustErrNull flag is set, false otherwise.
+   */
+  def getErrNull(): Boolean = mustErrNull
+
   /** Checks if the exit function is required.
     * @return
     *   True if the exit function is required, false otherwise.
@@ -317,7 +330,8 @@ object Linker {
       ctx.getErrDivZero() ||
       ctx.getErrOverflow() || 
       ctx.getErrBadChar() || 
-      ctx.getErrOutOfBounds()
+      ctx.getErrOutOfBounds() ||
+      ctx.getErrNull()
     ) instrs = instrs ++ generatePrints()
 
     if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
@@ -334,6 +348,7 @@ object Linker {
     if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
     if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
     if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
+    if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
     instrs
   }
 
@@ -608,6 +623,20 @@ object Linker {
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
+  )
+
+  def generateErrNull(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(45),
+    Label(".L._errNull_str0"),
+    Asciz("fatal error: null pair dereferenced or freed\\n"),
+    Text(),
+    Label("_errNull"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
   )
 
   /** Generates the error overflow function.
