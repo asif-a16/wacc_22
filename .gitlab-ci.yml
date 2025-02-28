@@ -1,27 +1,40 @@
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   CLASS_PATH: ./build
-  SCALA_CLI_OPTS: "--server=false -d $CLASS_PATH"
 
 stages:
   - compile
   - test
 
+cache:
+  paths:
+    - .scala-build/
+    - .bsp/
+    - .metals/
+  key: ${CI_COMMIT_REF_SLUG}
+
 compile:
   stage: compile
   script:
-    - "scala compile . $SCALA_CLI_OPTS"
-
-test:
+    - scala compile . --server=false -d $CLASS_PATH
+    - ./scripts/normalise_test_line_endings.sh
+  artifacts:
+    paths:
+      - $CLASS_PATH
+      - "test_golden/*"
+      - "test_integration/*"
+  resource_group: build
+  
+frontend:
   stage: test
   parallel:
     matrix:
-      - TEST: integration
-      - TEST: golden
+      - TEST: codegen
       - TEST: unit
-  before_script:
-    - ./scripts/normalise_test_line_endings.sh
+      - TEST: integration
   script:
-    - "scala test . --test-only test.wacc.$TEST* $SCALA_CLI_OPTS"
+    - scala test . --server=false --require-tests --test-only *$TEST* --class-path $CLASS_PATH
+  dependencies:
+    - compile
   needs:
     - compile
