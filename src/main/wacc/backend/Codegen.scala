@@ -795,7 +795,7 @@ object codegen {
       Mov(sreg, Imm(es.size)),
       Mov(MemoryBase(loc, Imm(-4)), sreg) // used to store the size of array
     )
-    for ((e, index) <- es.zipWithIndex) {
+    instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
       val tmp = ctx.generateReg()
       instrs =
