@@ -364,41 +364,41 @@ scopes:
     - valid/expressions/stringEqualsExpr.wacc
     - valid/expressions/lessExpr.wacc
     - valid/expressions/minusMinusExpr.wacc
-    - ;valid/expressions/greaterExpr.wacc
-    - ;valid/expressions/orExpr.wacc
+1    - valid/expressions/greaterExpr.wacc
+    - valid/expressions/orExpr.wacc
     - ;valid/expressions/longExpr3.wacc
     - ;valid/expressions/longExpr2.wacc
-    - ;valid/expressions/negDividendMod.wacc
-    - ;valid/expressions/lessEqExpr.wacc
-    - ;valid/expressions/minusExpr.wacc
-    - ;valid/expressions/equalsExpr.wacc
-    - ;valid/expressions/andExpr.wacc
-    - ;valid/expressions/negExpr.wacc
-    - ;valid/expressions/notequalsExpr.wacc
-    - ;valid/expressions/plusPlusExpr.wacc
-    - ;valid/expressions/boolExpr1.wacc
-    - ;valid/expressions/longSplitExpr.wacc
-    - ;valid/expressions/minusPlusExpr.wacc
-    - ;valid/expressions/multNoWhitespaceExpr.wacc
-    - ;valid/expressions/boolCalc.wacc
-    - ;valid/expressions/sequentialCount.wacc
-    - ;valid/expressions/plusExpr.wacc
-    - ;valid/expressions/negDividendDiv.wacc
-    - ;valid/expressions/modExpr.wacc
+    - valid/expressions/negDividendMod.wacc
+    - valid/expressions/lessEqExpr.wacc
+    - valid/expressions/minusExpr.wacc
+    - valid/expressions/equalsExpr.wacc
+    - valid/expressions/andExpr.wacc
+    - valid/expressions/negExpr.wacc
+    - valid/expressions/notequalsExpr.wacc
+    - valid/expressions/plusPlusExpr.wacc
+    - valid/expressions/boolExpr1.wacc
+    - valid/expressions/longSplitExpr.wacc
+    - valid/expressions/minusPlusExpr.wacc
+    - valid/expressions/multNoWhitespaceExpr.wacc
+    - valid/expressions/boolCalc.wacc
+    - valid/expressions/sequentialCount.wacc
+    - valid/expressions/plusExpr.wacc
+    - valid/expressions/negDividendDiv.wacc
+    - valid/expressions/modExpr.wacc
     - ;valid/expressions/longExpr.wacc
-    - ;valid/expressions/lessCharExpr.wacc
+    - valid/expressions/lessCharExpr.wacc
     - valid/expressions/negBothDiv.wacc
-    - ;valid/expressions/greaterEqExpr.wacc
-    - ;valid/expressions/equalsOverBool.wacc
-    - ;valid/expressions/negDivisorMod.wacc
-    - ;valid/expressions/andOverOrExpr.wacc
-    - ;valid/expressions/notExpr.wacc
-    - ;valid/expressions/plusNoWhitespaceExpr.wacc
+    - valid/expressions/greaterEqExpr.wacc
+    - valid/expressions/equalsOverBool.wacc
+    - valid/expressions/negDivisorMod.wacc
+    - valid/expressions/andOverOrExpr.wacc
+    - valid/expressions/notExpr.wacc
+    - valid/expressions/plusNoWhitespaceExpr.wacc
     - ;valid/expressions/longSplitExpr2.wacc
-    - ;valid/expressions/negDivisorDiv.wacc
-    - ;valid/expressions/intCalc.wacc
-    - ;valid/expressions/plusMinusExpr.wacc
-    - ;valid/expressions/divExpr.wacc
+    - valid/expressions/negDivisorDiv.wacc
+    - valid/expressions/intCalc.wacc
+    - valid/expressions/plusMinusExpr.wacc
+    - valid/expressions/divExpr.wacc
     - ;valid/expressions/intExpr1.wacc
     - ;valid/expressions/equalsOverOr.wacc
     - ;valid/expressions/equalsOverAnd.wacc

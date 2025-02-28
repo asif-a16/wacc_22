@@ -21,7 +21,7 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
     given CodegenCtx()
     val (instrs, _) =
       codegenExpr(Expr.Not(Expr.BoolLiteral(true): Expr.Expr), LazyList.from(0))
-    instrs should matchInstrSeq(List(Mov(Generic(0), Imm(1)), Not(Generic(0))))
+    instrs should matchInstrSeq(List(Mov(Generic(0),Imm(1),None), Xor(Generic(0),Imm(1))))
   }
 
   /** Test that the Not operation generates correct code for false.
@@ -32,7 +32,7 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
       Expr.Not(Expr.BoolLiteral(false): Expr.Expr),
       LazyList.from(0)
     )
-    instrs should matchInstrSeq(List(Mov(Generic(0), Imm(0)), Not(Generic(0))))
+    instrs should matchInstrSeq(List(Mov(Generic(0),Imm(0),None), Xor(Generic(0),Imm(1))))
   }
 
   /** Test that the Not operation handles nested operations correctly.
@@ -44,7 +44,7 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
       LazyList.from(0)
     )
     instrs should matchInstrSeq(
-      List(Mov(Generic(0), Imm(1)), Not(Generic(0)), Not(Generic(0)))
+      List(Mov(Generic(0),Imm(1),None), Xor(Generic(0),Imm(1)), Xor(Generic(0),Imm(1)))
     )
   }
 

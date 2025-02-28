@@ -111,6 +111,8 @@ object CustomMatchers {
         case (IDiv(x1, _), IDiv(x2, _)) => matchRegs(x1, x2)
         case (Cmp(x1, y1), Cmp(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
+        case (Xor(x1, y1), Xor(x2, y2)) =>
+          matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Jg(l1), Jg(l2))   => matchLabels(l1, l2)
         case (Jz(l1), Jz(l2))   => matchLabels(l1, l2)
         case (Jl(l1), Jl(l2))   => matchLabels(l1, l2)
@@ -120,6 +122,7 @@ object CustomMatchers {
         case (Jmp(l1), Jmp(l2)) => matchLabels(l1, l2)
         case (Sete(x1), Sete(x2)) => matchRegs(x1, x2)
         case (Setz(x1), Setz(x2)) => matchRegs(x1, x2)
+        case (Conv(x1), Conv(x2)) => matchRegs(x1, x2)
         case (And(x1, y1), And(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Or(x1, y1), Or(x2, y2)) =>
