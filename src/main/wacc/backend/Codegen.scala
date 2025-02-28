@@ -798,12 +798,19 @@ object codegen {
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
       val dst = MemoryBase(loc, Imm(index * elemSize))
+      val realSize = elemSize match {
+        case 1 => BYTE
+        case 2 => WORD
+        case 4 => DWORD
+        case 8 => QWORD
+        case _ => QWORD
+      }
       if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
-      // Then we have mem to mem so we should use a tmp reg
-      val tmp = ctx.generateReg()
-      instr :+ Mov(tmp, reg) :+ Mov(dst, tmp)
+        // Then we have mem to mem so we should use a tmp reg
+        val tmp = ctx.generateReg()
+        instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(realSize))
       } else {
-        instr :+ Mov(dst, reg)
+        instr :+ Mov(dst, reg, Some(realSize))
       }
     }
     (instrs, loc)
