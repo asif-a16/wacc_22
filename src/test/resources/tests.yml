@@ -327,7 +327,7 @@ scopes:
     - ;valid/array/emptyArrayAloneIsFine.wacc
     - ;valid/array/free.wacc
     - ;valid/array/modifyString.wacc
-    - ;valid/array/array.wacc
+    - valid/array/array.wacc
     - ;valid/array/arrayPrint.wacc
     - ;valid/array/arraySimple.wacc
     - ;valid/array/emptyArrayNextLine.wacc

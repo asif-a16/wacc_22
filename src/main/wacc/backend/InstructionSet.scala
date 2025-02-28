@@ -592,9 +592,10 @@ extension (instr: Instr[GenericReg]) {
           }
         )
       case Operand.MemoryBaseIndex(base, index, scale, offset) =>
+        val b = f(base.asInstanceOf[GenericReg])
         Operand.MemoryBaseIndex(
-          f(base.asInstanceOf[GenericReg]),
-          f(index.asInstanceOf[GenericReg]),
+          b,
+          f(index.asInstanceOf[GenericReg]).forceSize(b.getSize),
           Operand.Imm[RealReg](scale.value),
           offset.map {
             case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
