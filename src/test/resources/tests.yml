@@ -331,7 +331,7 @@ scopes:
     - valid/array/arrayPrint.wacc
     - valid/array/arraySimple.wacc
     - valid/array/emptyArrayNextLine.wacc
-    - ;valid/array/printRef.wacc
+    - valid/array/printRef.wacc
     - valid/array/arrayNested.wacc
     - valid/array/lenArrayIndex.wacc
   - name: basic
