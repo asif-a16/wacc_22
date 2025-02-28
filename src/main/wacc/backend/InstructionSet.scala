@@ -1077,6 +1077,7 @@ object Instr {
     )
   }
 
+
   // System & Misc
   /** Represents a NOP instruction.
     */
@@ -1190,4 +1191,4 @@ object Directive {
   *   instructions, with each instruction separated by a newline character.
   */
 def prettyPrint(instrs: Seq[Instr[?]]): String =
-  instrs.map(_.toAsm).mkString("\n")
+  instrs.map(_.toAsm).mkString("\n") ++ "\n"
