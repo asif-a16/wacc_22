@@ -792,6 +792,24 @@ object Instr {
     override val dsts = Seq(dest)
     override val srcs = Seq(src)
   }
+  
+  case class CMovl[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T]
+  ) extends Instr[T] {
+    override def asAsm: String = s"cmovl ${MType.opersAsm(dest, src)}"
+    override val dsts = Seq(dest)
+    override val srcs = Seq(src)
+  }
+
+  case class CMovGe[T <: Reg[T]](
+      dest: Dst[T],
+      src: Operand[T]
+  ) extends Instr[T] {
+    override def asAsm: String = s"cmovge ${MType.opersAsm(dest, src)}"
+    override val dsts = Seq(dest)
+    override val srcs = Seq(src)
+  }
 
   /** Companion object for the `Mov` class, providing an `apply` method for
     * creating instances of `Mov`.
@@ -1094,6 +1112,13 @@ object Instr {
     */
   case class Je[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
     override val jump = "je"
+  }
+
+  case class Jge[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jge"
+  }
+  case class Jle[T <: Reg[T]](l: Label[T]) extends Jump[T](l) {
+    override val jump = "jle"
   }
 
   /** Represents a SETE instruction.
