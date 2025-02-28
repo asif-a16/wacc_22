@@ -523,12 +523,14 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
   def asAsm: String
   val dsts: Seq[Dst[T]] = Nil
   val srcs: Seq[Operand[T]] = Nil
+
   def srcRegs: Seq[T] = srcs.flatMap {
     case r: T @unchecked => Seq(r)
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
     case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
   }
+  
   def dstRegs: Seq[T] = dsts.flatMap {
     case r: T @unchecked => Seq(r)
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
