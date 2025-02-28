@@ -4,6 +4,7 @@ import scala.collection.mutable
 import wacc.backend.Instr.Jump
 import wacc.backend.Instr.Label
 import wacc.backend.Instr.Jmp
+import wacc.backend.Instr.Call
 
 object CFG {
 
@@ -100,6 +101,12 @@ object CFG {
             case label: Label[?] => label.name == jump.label.name
             case _               => false
           }
+        case Call(Right(label)) =>
+          leaders += i + 1
+          leaders += instrs.indexWhere {
+            case Label(name) => name == label.name
+            case _           => false
+          }
         case label: Label[?] =>
           leaders += i
         case _ => ()
@@ -134,6 +141,25 @@ object CFG {
             case _: Jump[?] =>
               targetBlockIdOpt.toSeq :+ (id + 1)
           }
+
+          blocks(id) = block.copy(successors = successors)
+
+          for (succ <- successors) {
+            blocks(succ) =
+              blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
+          }
+        case Some(Call(Right(label))) =>
+          val targetBlockId = blocks
+            .find(_._2.instructions.exists {
+              case Label(name) => name == label.name
+              case _           => false
+            })
+            .map(_._1)
+            .getOrElse(
+              throw new Exception(s"Target label $label not found")
+            )
+
+          val successors = Seq(targetBlockId, id + 1)
 
           blocks(id) = block.copy(successors = successors)
 

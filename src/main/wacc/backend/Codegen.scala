@@ -57,8 +57,13 @@ object codegen {
       ast: AST
   )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
     val funcs = codegenFuncs(ast.funcs)
-    val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table)
-    funcs ++ codegenSaves(ctx.getUsedRegs, main) :+ Ret()
+    val e = ctx.generateLabel()
+    val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
+    funcs ++ Seq(Label("main")) ++ codegenSaves(
+      ctx.getUsedRegs,
+      main,
+      e
+    ) :+ Ret()
   }
 
   /** Generates the code for the given functions.
@@ -88,12 +93,31 @@ object codegen {
     */
   private def codegenFunc(
       func: Func[SymbolTabled]
-  )(using CodegenCtx): Seq[Instr[GenericReg]] = {
-    val (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table)
-    List(Label(func.ident.ident)) ++ stmts ++ (reg match {
-      case Some(r) => List(Mov(Return(), r), Ret())
-      case None    => List(Ret())
-    })
+  )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+    val oldVarLocations = ctx.varLocations.clone()
+    // Get all params from stack
+
+    var offset = 0
+    val popParams = func.params.map { p =>
+      val loc = ctx.generateReg()
+      ctx.varLocations += (p.ident -> loc)
+      val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
+      offset += 8
+      res
+    }
+
+    val last = ctx.generateLabel()
+    var (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
+    val label = Label[GenericReg](func.ident.ident)
+
+    // Restore old varLocations
+    ctx.varLocations = oldVarLocations
+
+    Seq(label) ++ popParams ++ codegenSaves(
+      ctx.getUsedRegs,
+      stmts,
+      last
+    ) :+ Ret()
   }
 
   /** Generates a sequence of instructions to save and restore the state of the
@@ -110,6 +134,8 @@ object codegen {
     * @param inner
     *   A sequence of `Instr[GenericReg]` representing the inner instructions to
     *   be executed between the save and restore operations.
+    * @param last
+    *   The label to jump to when returning from the function.
     * @return
     *   A sequence of `Instr[GenericReg]` representing the complete set of
     *   instructions including saving the registers, executing the inner
@@ -117,7 +143,8 @@ object codegen {
     */
   private def codegenSaves(
       regs: Seq[GenericReg],
-      inner: Seq[Instr[GenericReg]]
+      inner: Seq[Instr[GenericReg]],
+      last: Label[GenericReg]
   ): Seq[Instr[GenericReg]] = {
     val instrs = List.newBuilder[Instr[GenericReg]]
     instrs += Push(BasePointer())
@@ -137,7 +164,7 @@ object codegen {
       }
       instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
     }
-    instrs ++= inner
+    instrs ++= inner :+ last
     if (regs.size == 1) {
       instrs += Pop(regs.head)
     } else if (regs.size > 1) {
@@ -161,6 +188,10 @@ object codegen {
     *   The statements to generate code for.
     * @param st
     *   The symbol table.
+    * @param last
+    *   The label to jump to when returning from the function.
+    * @param stack
+    *   The stack to pop from when returning from the function.
     * @param ctx
     *   The code generation context.
     * @return
@@ -169,10 +200,12 @@ object codegen {
     */
   private def codegenStmts(
       stmts: Seq[Stmt.Stmt[SymbolTabled]],
-      st: SymbolTable
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Option[Dst[GenericReg]]) =
+      st: SymbolTable,
+      last: Label[GenericReg],
+      stack: Seq[Instr[GenericReg]] = Nil
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Boolean) =
     stmts match {
-      case Stmt.Skip :: stmts => codegenStmts(stmts, st)
+      case Stmt.Skip :: stmts => codegenStmts(stmts, st, last, stack)
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
@@ -194,8 +227,8 @@ object codegen {
         val loc = ctx.generateReg()
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
-        val (restInstrs, restReg) = codegenStmts(stmts, st)
-        (instrs ++ List(allocInstr) ++ restInstrs, restReg)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
+        (instrs ++ Seq(allocInstr) ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r)
@@ -208,17 +241,17 @@ object codegen {
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
-        val (restInstrs, restReg) = codegenStmts(stmts, st)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (rInstrs ++ lInstr ++ restInstrs, restReg)
 
       case (p: Stmt.Print) :: stmts =>
         val instrs = codegenPrint(p.t, p.e)
-        val (restInstrs, restReg) = codegenStmts(stmts, st)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (instrs ++ restInstrs, restReg)
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
         val instrs = codegenPrint(p.t, p.e)
-        val (restInstrs, restReg) = codegenStmts(stmts, st)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
 
       case (r: Stmt.Read) :: stmts =>
@@ -237,59 +270,40 @@ object codegen {
             (codegenLoadToReg(DestinationIndex(reg.size), o), Mov(o, reg))
           case _ => throw new Exception("Invalid read location")
         }
-        val (restInstrs, restReg) = codegenStmts(stmts, st)
+        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (Seq(load, instr, save) ++ restInstrs, restReg)
       // TODO: implement freeing
       case Stmt.Free(e) :: stmts => throw new Exception("freeing unimplemented")
 
       case Stmt.Return(e) :: _ =>
         val (instrs, rid) = codegenExpr(e)
-        (instrs, Some(rid))
+        (
+          instrs ++ Seq(Mov(Return(), rid)) ++ stack :+ Jmp(last),
+          true
+        )
       case Stmt.Exit(e) :: _ =>
         ctx.setExit()
         val instrs = codegenBuiltin(e, "_exit", QWORD)
-        (instrs, None)
+        (instrs, false)
 
-      /* structure of if:
-            expression
-            jump to else if expression is false
-            if body
-            jump to end
-            else body
-            end
-       */
       case Stmt.If(e, stmt1, stmt2) :: stmts =>
         val (instrs, rid) = codegenExpr(e)
 
         // xrid and _ should refer to the same register
-        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st)
-        val (yinstrs, _) = codegenStmts(stmt2.stmts, st)
+        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, last, stack)
+        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, last, stack)
 
-        val (zinstrs, zrid) = codegenStmts(stmts, st)
+        val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
         val thenBranch: Label[GenericReg] = ctx.generateLabel()
         val elseBranch: Label[GenericReg] = ctx.generateLabel()
 
-        e match {
-          // case Expr.Eq(Expr.Identifier(i1), Expr.Identifier(i2)) =>
-          //   val loc1 = ctx.varLocations(i1)
-          //   val loc2 = ctx.varLocations(i2)
-          //   (
-          //     (instrs :+ Cmp(loc1, loc2) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
-          //       thenBranch
-          //     ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
-          //     zrid
-          //   )
-          case _ =>
-            // TODO: what should it actually return???
-            // those who know
-            (
-              (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
-                thenBranch
-              ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
-              zrid
-            )
-        }
+        (
+          (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++ (xinstrs :+ Jmp(
+            thenBranch
+          ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
+          zrid
+        )
 
       /* structure for while:
             expression
@@ -300,9 +314,8 @@ object codegen {
        */
       case Stmt.While(e, stmt) :: stmts =>
         val (instrs, rid) = codegenExpr(e)
-        val (xinstrs, xrid) = codegenStmts(stmt.stmts, st)
-
-        val (zinstrs, zrid) = codegenStmts(stmts, st)
+        val (xinstrs, xrid) = codegenStmts(stmt.stmts, st, last, stack)
+        val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
         val start: Label[GenericReg] = ctx.generateLabel()
         val end: Label[GenericReg] = ctx.generateLabel()
@@ -324,13 +337,13 @@ object codegen {
 
         // Save varLocations before entering the block
         val oldVarLocations = ctx.varLocations.clone()
-        val (instrs, xrid) = codegenStmts(stmt.stmts, stmt.table)
+        val (instrs, xrid) = codegenStmts(stmt.stmts, stmt.table, last, stack ++ restoreInstrs)
         ctx.varLocations = oldVarLocations
-        val (zinstrs, zrid) = codegenStmts(stmts, st)
+        val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
         (saveInstrs ++ instrs ++ restoreInstrs ++ zinstrs, zrid)
 
-      case Nil => (List(Mov(Return(), Imm(0))), None)
+      case Nil => (Nil, false)
     }
 
   /** Generates the code for the given print statement.
@@ -470,17 +483,24 @@ object codegen {
       case Expr.ArrayLiter(es)  => codegenArrayLiter(es)
       case Expr.NewPair(e1, e2) => throw new Exception("newpair unimplemented")
 
-      // NOTE: result is pushed immediately
-      // so we dont need to keep any registers
-      // TODO: only works if PUSH and POP instructions follows a stack style
       case Expr.Call(ident, es) =>
-        var instrs: Seq[Instr[GenericReg]] = Nil
-        for (e <- es.reverse) {
-          val (instr, dst) = codegenExpr(e)
-          instrs = instrs ++ instr :+ Push(dst)
+        // Push all params onto the heap, using Mov
+        var offset = 0
+        val instrs = es.flatMap { e =>
+          val (instr, reg) = codegenExpr(e)
+          val res = instr :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
+          offset += reg.getSize.size
+          res
         }
-        (instrs :+ Call(ident.ident), Return())
 
+        // Call the function
+        val callInstr = Call[GenericReg](ident.ident)
+
+        // Get the return value
+        val reg = ctx.generateReg()
+        val loadInstr = Mov(reg, Return())
+
+        (instrs :+ callInstr :+ loadInstr, reg)
       case _ => throw new Exception("invalid expression for codegen")
     }
 
@@ -754,7 +774,7 @@ object codegen {
     */
   private def codegenLen(
       e: Expr.Expr
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     e match {
       case Expr.Identifier(ident) =>
         val arr = ctx.varLocations(ident)
@@ -763,15 +783,20 @@ object codegen {
           Seq(
             Mov(
               loc,
-              MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)),
-              Some(DWORD)
+              MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4))
             )
           ),
           loc
         )
+      case Expr.ArrayElem(ident, es) =>
+        val (instr, op) = codegenArrayElem(ident, es)
+        val loc = ctx.generateReg()
+        (
+          instr :+ Mov(loc, MemoryBase(op.asInstanceOf[GenericReg], Imm(-4))),
+          loc
+        )
       case _ => throw new Exception("expression after Len should be Identifier")
     }
-  }
 
   /** Generates the assembly instructions to compute the address of an element
     * in an array.

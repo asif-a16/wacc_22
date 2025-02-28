@@ -529,13 +529,15 @@ sealed trait Instr[T <: Reg[T]] extends ASM[T] {
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
     case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
-  }
-  
-  def dstRegs: Seq[T] = dsts.flatMap {
-    case r: T @unchecked => Seq(r)
+  } ++ dsts.flatMap {
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
     case r: MemoryBaseIndex[T] => Seq(r.base.asInstanceOf[T], r.index.asInstanceOf[T])
     case _ => Seq()
+  }
+
+  
+  def dstRegs: Seq[T] = dsts.collect {
+    case r: T @unchecked => r
   }
 
   val forcedSize: Option[Size] = None
@@ -779,6 +781,7 @@ object Instr {
     */
   case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None)
       extends Instr[T] {
+
     override def asAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"

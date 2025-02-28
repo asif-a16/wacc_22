@@ -72,6 +72,7 @@ class CodegenCtx() {
   private var mustReadc = false
 
   private var mustMalloc = false
+  private var mustFree = false
   private var mustErrOverflow = false
   private var mustExit = false
   private var mustErrDivZero = false
@@ -111,6 +112,10 @@ class CodegenCtx() {
   /** Sets the flag indicating that the malloc function is required.
     */
   def setMalloc(): Unit = mustMalloc = true
+
+  /** Sets the flag indicating that the free function is required.
+    */
+  def setFree(): Unit = mustFree = true
 
   /** Sets the flag indicating that the error overflow function is required.
     */
@@ -176,6 +181,12 @@ class CodegenCtx() {
     */
   def getMalloc(): Boolean = mustMalloc
 
+  /** Checks if the free function is required.
+    * @return
+    *   True if the free function is required, false otherwise.
+    */
+  def getFree(): Boolean = mustFree
+
   /** Checks if the error overflow function is required.
     * @return
     *   True if the error overflow function is required, false otherwise.
@@ -240,8 +251,8 @@ object Linker {
       Global[RealReg]("main"),
       Section[RealReg](".rodata")
     ) ++
-      ctx.generateStringPool() ++
-      Seq(Text(), Label("main"))
+      ctx.generateStringPool() :+
+      Text()
 
   /** Generates the epilogue of the assembly code.
     * @param ctx
@@ -260,6 +271,7 @@ object Linker {
     if (ctx.getReadi()) instrs = instrs ++ generateReadi()
     if (ctx.getReadc()) instrs = instrs ++ generateReadc()
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
+    if (ctx.getFree()) instrs = instrs ++ generateFree()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
     if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
@@ -381,9 +393,9 @@ object Linker {
   )
 
   /** Generates the print pointer function.
-  * @return
-  *   A sequence of instructions for the print pointer function.
-  */
+    * @return
+    *   A sequence of instructions for the print pointer function.
+    */
   def generatePrintp(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
@@ -396,7 +408,7 @@ object Linker {
     And(RSP(QWORD), Imm(-16)),
     Mov(RDX(QWORD), RDI(QWORD)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printp_str0"))),
-    Mov(RAX(BYTE),Imm(0)),
+    Mov(RAX(BYTE), Imm(0)),
     Call("printf@plt"),
     Mov(RDI(QWORD), Imm(0)),
     Call("fflush@plt"),
@@ -508,6 +520,21 @@ object Linker {
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
+  )
+
+  /** Generates the free function.
+    * @return
+    *   A sequence of instructions for the free function.
+    */
+  def generateFree(): Seq[Instr[RealReg]] = Seq(
+    Label("_free"),
+    Push(RBP(QWORD)),
+    Mov(RBP(QWORD), RSP(QWORD)),
+    And(RSP(QWORD), Imm(-16)),
+    Call("free@plt"),
+    Mov(RSP(QWORD), RBP(QWORD)),
+    Pop(RBP(QWORD)),
+    Ret()
   )
 
   /** Generates the error overflow function.
