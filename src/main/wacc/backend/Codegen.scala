@@ -462,7 +462,7 @@ object codegen {
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
       case Expr.Mul(e1, e2) =>
-        codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
+        codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)), rids)
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
