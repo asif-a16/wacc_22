@@ -242,24 +242,24 @@ scopes:
     tests:
     - ;valid/pairs/null.wacc
     - ;valid/pairs/checkRefPair.wacc
-    - ;valid/pairs/readPair.wacc
-    - ;valid/pairs/createPair02.wacc
-    - ;valid/pairs/createRefPair.wacc
-    - ;valid/pairs/printPair.wacc
+    - valid/pairs/readPair.wacc
+    - valid/pairs/createPair02.wacc
+    - valid/pairs/createRefPair.wacc
+    - valid/pairs/printPair.wacc
     - ;valid/pairs/printNull.wacc
-    - ;valid/pairs/createPair.wacc
-    - ;valid/pairs/createPair03.wacc
-    - ;valid/pairs/nestedPairLeftAssign.wacc
-    - ;valid/pairs/nestedPairRightExtract.wacc
-    - ;valid/pairs/nestedPair.wacc
+    - valid/pairs/createPair.wacc
+    - valid/pairs/createPair03.wacc
+    - valid/pairs/nestedPairLeftAssign.wacc
+    - valid/pairs/nestedPairRightExtract.wacc
+    - valid/pairs/nestedPair.wacc
     - ;valid/pairs/printNullPair.wacc
-    - ;valid/pairs/pairarray.wacc
-    - ;valid/pairs/free.wacc
-    - ;valid/pairs/writeSnd.wacc
-    - ;valid/pairs/linkedList.wacc
-    - ;valid/pairs/pairExchangeArrayOk.wacc
+    - valid/pairs/pairarray.wacc
+    - valid/pairs/free.wacc
+    - valid/pairs/writeSnd.wacc
+    - valid/pairs/linkedList.wacc
+    - valid/pairs/pairExchangeArrayOk.wacc
     - ;valid/pairs/printPairOfNulls.wacc
-    - ;valid/pairs/writeFst.wacc
+    - valid/pairs/writeFst.wacc
   - name: IO
     tests:
     - valid/IO/IOSequence.wacc
@@ -280,9 +280,9 @@ scopes:
     - valid/IO/print/println.wacc
     - valid/IO/print/printChar.wacc
     - valid/IO/print/printEscChar.wacc
-    - ;valid/IO/print/hashInProgram.wacc
+    - valid/IO/print/hashInProgram.wacc
     - valid/IO/print/printBool.wacc
-    - ;valid/IO/IOLoop.wacc
+    - valid/IO/IOLoop.wacc
   - name: if
     tests:
     - valid/if/whitespace.wacc
@@ -325,13 +325,13 @@ scopes:
     - ;valid/array/charArrayInStringArray.wacc
     - valid/array/arrayLookup.wacc
     - valid/array/emptyArrayAloneIsFine.wacc
-    - ;valid/array/free.wacc
+    - valid/array/free.wacc
     - valid/array/modifyString.wacc
     - valid/array/array.wacc
     - valid/array/arrayPrint.wacc
     - valid/array/arraySimple.wacc
     - valid/array/emptyArrayNextLine.wacc
-    - ;valid/array/printRef.wacc
+    - valid/array/printRef.wacc
     - valid/array/arrayNested.wacc
     - valid/array/lenArrayIndex.wacc
   - name: basic
@@ -416,7 +416,7 @@ scopes:
     - ;valid/function/nested_functions/fibonacciFullRec.wacc
     - ;valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
-    - ;valid/function/nested_functions/printInputTriangle.wacc
+    - valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
     - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc

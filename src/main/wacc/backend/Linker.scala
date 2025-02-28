@@ -545,6 +545,7 @@ object Linker {
     Call("exit@plt")
   )
 
+  // TODO: perhaps add a check for validity of the freed address?
   /** Generates the free function.
     * @return
     *   A sequence of instructions for the free function.
