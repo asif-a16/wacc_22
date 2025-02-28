@@ -195,7 +195,7 @@ object codegen {
         }
         val (instrs, reg) = codegenExpr(rvalue, st)
         val loc =
-          MemoryBase(BasePointer(), Imm(st._1.keySet.toList.indexOf(ident) * 8))
+          MemoryBase(StackPointer(), Imm(st._1.keySet.toList.indexOf(ident) * 8))
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
         // ctx.arrLocIdent += (MemoryBase(loc) -> ident)
@@ -258,7 +258,7 @@ object codegen {
               case Type.TPair(_, _) =>
                 val (instr, op) = codegenFstAddr(e, st)
                 (
-                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op) :+ Mov(op, reg),
                   Mov(op, reg)
                 )
               case _ => throw new Exception("Invalid read location")
@@ -268,7 +268,7 @@ object codegen {
               case Type.TPair(_, _) =>
                 val (instr, op) = codegenSndAddr(e, st)
                 (
-                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op),
+                  instr ++ codegenLoadToReg(DestinationIndex(reg.size), op) :+ Mov(op, reg),
                   Mov(op, reg)
                 )
               case _ => throw new Exception("Invalid read location")
