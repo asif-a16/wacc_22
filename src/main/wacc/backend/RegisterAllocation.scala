@@ -378,8 +378,27 @@ object RegisterAllocator {
     val colouring = colourGraph(graph, available)
     val sizeMap = createSizeMap(instrs)
 
-    cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
+    val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
       applyColouring(block.instructions, colouring, sizeMap)
+    }
+
+    coloured.flatMap {
+      case IMul(dest : RealReg, Some(src : RealReg)) =>
+        var extras = Seq[Instr[RealReg]]()
+        val d = dest.getSize match {
+          case BYTE | WORD =>
+            extras = extras :+ Mov(dest.forceSize(DWORD), dest)
+            dest.forceSize(DWORD)
+          case _ => dest
+        }
+        val s = src.getSize match {
+          case BYTE | WORD =>
+            extras = extras :+ Mov(src.forceSize(DWORD), src)
+            src.forceSize(DWORD)
+          case _ => src
+        }
+        extras :+ IMul(d, Some(s))
+      case x => Seq(x)
     }
   }
 }

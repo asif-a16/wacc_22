@@ -781,6 +781,7 @@ object Instr {
     */
   case class IMul[T <: Reg[T]](src: Operand[T], optDest: Option[Dst[T]] = None)
       extends Instr[T] {
+
     override def asAsm: String = optDest match {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
