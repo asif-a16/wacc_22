@@ -497,7 +497,7 @@ object Operand {
   case class MemoryBaseIndex[T <: Reg[T]](
       base: T,
       index: T,
-      scale: Imm[T] = Imm(1),
+      scale: Imm[T] = Imm[T](1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
   ) extends MemoryOperand[T]
       with Dst[T] {
@@ -585,17 +585,16 @@ extension (instr: Instr[GenericReg]) {
         Operand.MemoryLabel(label.asInstanceOf[Instr.Label[RealReg]])
       case Operand.MemoryBase(base, offset) =>
         Operand.MemoryBase(
-          f(base.asInstanceOf[GenericReg]),
+          f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
           offset.map {
             case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
             case Right(label) => Right(label.asInstanceOf[Instr.Label[RealReg]])
           }
         )
       case Operand.MemoryBaseIndex(base, index, scale, offset) =>
-        val b = f(base.asInstanceOf[GenericReg])
         Operand.MemoryBaseIndex(
-          b,
-          f(index.asInstanceOf[GenericReg]).forceSize(b.getSize),
+          f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
+          f(index.asInstanceOf[GenericReg]).forceSize(Size.QWORD),
           Operand.Imm[RealReg](scale.value),
           offset.map {
             case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
