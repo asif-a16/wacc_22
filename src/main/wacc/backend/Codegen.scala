@@ -339,7 +339,7 @@ object codegen {
 
         (saveInstrs ++ instrs ++ restoreInstrs ++ zinstrs, zrid)
 
-      case Nil => (Nil, false)
+      case Nil => (Seq(Mov(Return(), Imm(0))), false)
     }
 
   /** Generates the code for the given print statement.
