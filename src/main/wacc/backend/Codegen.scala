@@ -206,7 +206,8 @@ object codegen {
         val (rInstrs, rReg) = codegenExpr(r, st)
         val lInstr = l match {
           case Expr.Identifier(ident) =>
-            Seq(Mov(ctx.varLocations(ident), rReg))
+            val tmp = ctx.generateReg()
+            Seq(Mov(tmp, rReg), Mov(ctx.varLocations(ident), tmp))
           case Expr.ArrayElem(ident, es) =>
             val (instr, op) = codegenArrayElemAddr(ident, es, st)
             instr ++ Seq(
