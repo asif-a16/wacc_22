@@ -187,15 +187,16 @@ object codegen {
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
         ctx.arrElemSize = t match {
-          case TArray(t2) => t2 match {
-            case TInt(_) => 4
-            case TBool(_) => 1
-            case TChar(_) => 1
-            case TString(_) => 8 // treating strings like a list 
-            case TArray(_) => 8
-            case TPair(_,_) => 8
-            case _ => throw new Exception("invalid type in array")
-          }
+          case TArray(t2) =>
+            t2 match {
+              case TInt(_)     => 4
+              case TBool(_)    => 1
+              case TChar(_)    => 1
+              case TString(_)  => 8 // treating strings like a list
+              case TArray(_)   => 8
+              case TPair(_, _) => 8
+              case _           => throw new Exception("invalid type in array")
+            }
           case _ => 0
         }
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
@@ -461,7 +462,7 @@ object codegen {
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), rids)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), rids)
       case Expr.Mul(e1, e2) =>
-        codegenBinary(e1, e2, (x, y) => IMul(x, Some(y)), rids)
+        codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)), rids)
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, rids)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, rids)
@@ -711,18 +712,25 @@ object codegen {
     val (i1, d1) = codegenExpr(e1, rids)
     if (!d1.isInstanceOf[Reg[GenericReg]])
       throw new Exception("Cannot divide by memory")
+
     val (i2, d2) = codegenExpr(e2, rids.tail)
     val reg = Generic(rids.head)
+
+    val dst = if (div) Return() else Remainder()
+
     (
       i1 ++ i2 ++ List(
-        Push(Return()),
-        Push(Remainder()),
-        Mov(Return(), d1),
-        Mov(Remainder(), MemoryBase(d1.asInstanceOf[Reg[GenericReg]], Imm(4))),
-        Div(d2),
-        Mov(reg, if (div) Return() else Remainder()),
-        Pop(Remainder()),
-        Pop(Return())
+        Push(Return()), // Save RAX
+        Push(Remainder()), // Save RDX
+        Mov(Return(), d1), // Move low half of dividend into RAX
+        Conv(d1),
+        IDiv(d2, reg), // Perform the division
+        Mov(
+          reg,
+          dst
+        ), // Store quotient or remainder
+        Pop(Remainder()), // Restore RDX
+        Pop(Return()) // Restore RAX
       ),
       reg
     )
@@ -744,7 +752,7 @@ object codegen {
       rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
-    val loc  = Generic(rids.head)
+    val loc = Generic(rids.head)
     val sreg = Generic(rids.tail.head)
     val elemSize = ctx.arrElemSize
     ctx.setMalloc()
@@ -753,8 +761,8 @@ object codegen {
       Call("_malloc"),
       Mov(loc, Return()),
       Add(loc, Imm(4)),
-      Mov(sreg,Imm(es.size)),
-      Mov(MemoryBase(loc, Imm(-4)), sreg) //used to store the size of array
+      Mov(sreg, Imm(es.size)),
+      Mov(MemoryBase(loc, Imm(-4)), sreg) // used to store the size of array
     )
     for ((e, index) <- es.zipWithIndex) {
       val (instr, reg) = codegenExpr(e, rids.tail)
@@ -813,17 +821,24 @@ object codegen {
     *   register.
     */
   private def codegenLen(
-    e: Expr.Expr,
-    rids: LazyList[Int]
+      e: Expr.Expr,
+      rids: LazyList[Int]
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     e match {
-      case Expr.Identifier(ident) => 
+      case Expr.Identifier(ident) =>
         val arr = ctx.varLocations(ident)
         val loc = Generic(rids.head)
-        (Seq(
-          Mov(loc, MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)), Some(DWORD))
-          ), loc)
-      case _          => throw new Exception("expression after Len should be Identifier")
+        (
+          Seq(
+            Mov(
+              loc,
+              MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)),
+              Some(DWORD)
+            )
+          ),
+          loc
+        )
+      case _ => throw new Exception("expression after Len should be Identifier")
     }
   }
 

@@ -285,6 +285,18 @@ object RegisterAllocator {
             sizeMap(dest) = newSize
             changed = true
           }
+        case IMul(dest: GenericReg, Some(src: GenericReg)) =>
+          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val newSize = min(currentSrcSize, currentDestSize)
+          if (sizeMap.getOrElse(src, QWORD) != newSize) {
+            sizeMap(src) = newSize
+            changed = true
+          }
+          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
+            sizeMap(dest) = newSize
+            changed = true
+          }
         case _ => ()
       }
     }
@@ -312,7 +324,10 @@ object RegisterAllocator {
   ): Seq[Instr[RealReg]] = {
     instrs.map { instr =>
       instr.mapToRealReg {
-        case x: MappedGenericReg => x.reg
+        case x: MappedGenericReg =>
+          x.reg.forceSize(
+            instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
+          )
         case reg =>
           val res = colouring.getOrElse(
             reg,

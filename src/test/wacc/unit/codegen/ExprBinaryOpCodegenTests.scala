@@ -82,7 +82,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Push(Remainder()),
         Mov(Return(), Generic(0)),
         Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
-        Div(Generic(1)),
+        IDiv(Generic(1), Generic(0)),
         Mov(Generic(0), Return()),
         Pop(Remainder()),
         Pop(Return())
@@ -106,7 +106,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Push(Remainder()),
         Mov(Return(), Generic(0)),
         Mov(Remainder(), MemoryBase(Generic(0), Imm(4))),
-        Div(Generic(1)),
+        IDiv(Generic(1), Generic(0)),
         Mov(Generic(0), Remainder()),
         Pop(Remainder()),
         Pop(Return())
