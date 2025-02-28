@@ -66,6 +66,9 @@ class CodegenCtx() {
   private var mustMalloc = false
   private var mustErrOverflow = false
   private var mustExit = false
+  private var mustArrLoad4 = false
+  private var mustArrStore4 = false
+  private var mustErrOutOfBounds = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -110,6 +113,14 @@ class CodegenCtx() {
   /** Sets the flag indicating that the exit function is required.
     */
   def setExit(): Unit = mustExit = true
+
+  def setArrStore4(): Unit = mustArrStore4 = true
+  def setArrLoad4(): Unit = mustArrLoad4 = true
+  def setErrOutOfBounds(): Unit = mustErrOutOfBounds = true
+
+  def getArrStore4(): Boolean = mustArrStore4
+  def getArrLoad4(): Boolean = mustArrLoad4
+  def getErrOutOfBounds(): Boolean = mustErrOutOfBounds
 
   /** Checks if the print integer function is required.
     * @return
@@ -249,6 +260,9 @@ object Linker {
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
+    if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
+    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
+    if (ctx.getErrOutOfBounds()) instrs = instrs ++ generateErrOutOfBounds()
     instrs
   }
 
@@ -529,15 +543,50 @@ object Linker {
     Ret()
   )
 
-  def generateArrLoad64(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad64"),
+  def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrLoad4"),
     Push(RBX(QWORD)),
-    Test(R10(DWORD),R10(DWORD)),
-    Cmovl(RSI(QWORD),R10(QWORD)),
-    Jl("_errOutOfBounds"),
-    Mov(RBX(DWORD),),
-    Cmp(R10(DWORD),RBX(DWORD)),
-    Cmovge(RSI(QWORD),R10(QWORD)),
-    Jg
+    Test(R10(DWORD), R10(DWORD)),
+    Cmovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    Cmovge(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(R9(DWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4))),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+
+  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
+    Label("_arrStore4"),
+    Push(RBX(QWORD)),
+    Test(R10(DWORD), R10(DWORD)),
+    Cmovl(RSI(QWORD), R10(QWORD)),
+    Jl(Label("_errOutOfBounds")),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Cmp(R10(DWORD), RBX(DWORD)),
+    Cmovge(RSI(QWORD), R10(QWORD)),
+    Jge(Label("_errOutOfBounds")),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
+    Pop(RBX(QWORD)),
+    Ret()
+  )
+  
+  def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(42),
+    Label(".L._errOutOfBounds_str0"),
+    Asciz("fatal error: array index %d out of bounds"),
+    Text(),
+    Label("_errOutOfBounds"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
+    Call("printf@plt"),
+    Mov(RDI(QWORD), Imm(0)),
+    Call("fflush@plt"),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
   )
 }
