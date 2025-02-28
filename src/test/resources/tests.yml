@@ -240,25 +240,25 @@ scopes:
     - valid/runtimeErr/divideByZero/modByZero.wacc
   - name: pairs
     tests:
-    - ;valid/pairs/null.wacc
-    - ;valid/pairs/checkRefPair.wacc
+    - valid/pairs/null.wacc
+    - valid/pairs/checkRefPair.wacc
     - valid/pairs/readPair.wacc
     - valid/pairs/createPair02.wacc
     - valid/pairs/createRefPair.wacc
     - valid/pairs/printPair.wacc
-    - ;valid/pairs/printNull.wacc
+    - valid/pairs/printNull.wacc
     - valid/pairs/createPair.wacc
     - valid/pairs/createPair03.wacc
     - valid/pairs/nestedPairLeftAssign.wacc
     - valid/pairs/nestedPairRightExtract.wacc
     - valid/pairs/nestedPair.wacc
-    - ;valid/pairs/printNullPair.wacc
+    - valid/pairs/printNullPair.wacc
     - valid/pairs/pairarray.wacc
     - valid/pairs/free.wacc
     - valid/pairs/writeSnd.wacc
     - valid/pairs/linkedList.wacc
     - valid/pairs/pairExchangeArrayOk.wacc
-    - ;valid/pairs/printPairOfNulls.wacc
+    - valid/pairs/printPairOfNulls.wacc
     - valid/pairs/writeFst.wacc
   - name: IO
     tests:
