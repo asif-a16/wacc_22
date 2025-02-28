@@ -176,34 +176,23 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
-        ctx.arrElemSize = t match {
-          case TArray(t2) =>
-            t2 match {
-              case TInt(_)     => 4
-              case TBool(_)    => 1
-              case TChar(_)    => 1
-              case TString(_)  => 8 // treating strings like a list
-              case TArray(_)   => 8
-              case TPair(_, _) => 8
-              case _           => throw new Exception("invalid type in array")
-            }
-          case _ => 0
-        }
+        ctx.arrElemSize = arrElemSize(t)
         ctx.arrElemSizes += (ident -> ctx.arrElemSize)
-        val (instrs, reg) = codegenExpr(rvalue)
+        val (instrs, reg) = codegenExpr(rvalue, st)
         val loc = ctx.generateReg()
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
+        ctx.arrLocIdent += (MemoryBase(loc) -> ident)
         val (restInstrs, restReg) = codegenStmts(stmts, st)
         (instrs ++ List(allocInstr) ++ restInstrs, restReg)
 
       case Stmt.Asgn(l, r) :: stmts =>
-        val (rInstrs, rReg) = codegenExpr(r)
+        val (rInstrs, rReg) = codegenExpr(r, st)
         val lInstr = l match {
           case Expr.Identifier(ident) =>
             Seq(Mov(ctx.varLocations(ident), rReg))
           case Expr.ArrayElem(ident, es) =>
-            val (instr, op) = codegenArrayElemAddr(ident, es)
+            val (instr, op) = codegenArrayElemAddr(ident, es, st)
             instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
@@ -212,12 +201,12 @@ object codegen {
         (rInstrs ++ lInstr ++ restInstrs, restReg)
 
       case (p: Stmt.Print) :: stmts =>
-        val instrs = codegenPrint(p.t, p.e)
+        val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st)
         (instrs ++ restInstrs, restReg)
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
-        val instrs = codegenPrint(p.t, p.e)
+        val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st)
         ((instrs :+ Call("_println")) ++ restInstrs, restReg)
 
@@ -243,11 +232,11 @@ object codegen {
       case Stmt.Free(e) :: stmts => throw new Exception("freeing unimplemented")
 
       case Stmt.Return(e) :: _ =>
-        val (instrs, rid) = codegenExpr(e)
+        val (instrs, rid) = codegenExpr(e, st)
         (instrs, Some(rid))
       case Stmt.Exit(e) :: _ =>
         ctx.setExit()
-        val instrs = codegenBuiltin(e, "_exit", QWORD)
+        val instrs = codegenBuiltin(e, "_exit", QWORD, st)
         (instrs, None)
 
       /* structure of if:
@@ -259,7 +248,7 @@ object codegen {
             end
        */
       case Stmt.If(e, stmt1, stmt2) :: stmts =>
-        val (instrs, rid) = codegenExpr(e)
+        val (instrs, rid) = codegenExpr(e, st)
 
         // xrid and _ should refer to the same register
         val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st)
@@ -299,7 +288,7 @@ object codegen {
             end
        */
       case Stmt.While(e, stmt) :: stmts =>
-        val (instrs, rid) = codegenExpr(e)
+        val (instrs, rid) = codegenExpr(e, st)
         val (xinstrs, xrid) = codegenStmts(stmt.stmts, st)
 
         val (zinstrs, zrid) = codegenStmts(stmts, st)
@@ -343,25 +332,32 @@ object codegen {
     * @return
     *   A sequence of instructions representing the print statement.
     */
-  def codegenPrint(t: Type.Type, e: Expr.Expr)(using
+  def codegenPrint(t: Type.Type, e: Expr.Expr, st: SymbolTable)(using
       ctx: CodegenCtx
   ): Seq[Instr[GenericReg]] = {
     t match {
       case Type.TInt(_) =>
         ctx.setPrinti()
-        codegenBuiltin(e, "_printi", DWORD)
+        codegenBuiltin(e, "_printi", DWORD, st)
       case Type.TBool(_) =>
         ctx.setPrintb()
-        codegenBuiltin(e, "_printb", BYTE)
+        codegenBuiltin(e, "_printb", BYTE, st)
       case Type.TChar(_) =>
         ctx.setPrintc()
-        codegenBuiltin(e, "_printc", BYTE)
+        codegenBuiltin(e, "_printc", BYTE, st)
       case Type.TString(_) =>
         ctx.setPrints()
-        codegenBuiltin(e, "_prints", QWORD)
-      case Type.TArray(_) =>
-        ctx.setPrintp()
-        codegenBuiltin(e, "_printp", QWORD)
+        codegenBuiltin(e, "_prints", QWORD, st)
+      case Type.TArray(t) =>
+        t match {
+          case TChar(_) =>
+            ctx.setPrints()
+            codegenBuiltin(e, "_prints", QWORD, st)
+          case _ =>
+            ctx.setPrintp()
+            codegenBuiltin(e, "_printp", QWORD, st)
+        }
+        
       case _ => throw new Exception("Invalid print type")
     }
   }
@@ -379,11 +375,12 @@ object codegen {
   def codegenBuiltin(
       e: Expr.Expr,
       builtin: String,
-      size: Size
+      size: Size,
+      st: SymbolTable
   )(using
       CodegenCtx
   ): Seq[Instr[GenericReg]] =
-    val (instrs, reg) = codegenExpr(e)
+    val (instrs, reg) = codegenExpr(e, st)
     instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
 
   /** Generates the code to load a value into a register.
@@ -418,7 +415,8 @@ object codegen {
     *   register.
     */
   def codegenExpr(
-      expr: Expr.Expr
+      expr: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     expr match {
       case Expr.IntLiteral(i)  => codegenLiteral(i)
@@ -438,36 +436,36 @@ object codegen {
           case x => (Nil, x)
         }
 
-      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es)
+      case Expr.ArrayElem(i, es) => codegenArrayElem(i, es, st)
 
-      case Expr.Not(e) => codegenUnary(e, Xor(_, Imm(1)))
-      case Expr.Neg(e) => codegenUnary(e, Neg(_))
-      case Expr.Len(e) => codegenLen(e)
-      case Expr.Ord(e) => codegenExpr(e)
-      case Expr.Chr(e) => codegenExpr(e)
+      case Expr.Not(e) => codegenUnary(e, Xor(_, Imm(1)), st)
+      case Expr.Neg(e) => codegenUnary(e, Neg(_), st)
+      case Expr.Len(e) => codegenLen(e, st)
+      case Expr.Ord(e) => codegenExpr(e, st)
+      case Expr.Chr(e) => codegenExpr(e, st)
 
       // TODO: add 'jo _errOverflow' into instructions
-      case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _))
-      case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _))
-      case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)))
+      case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), st)
+      case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), st)
+      case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)), st)
 
-      case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true)
-      case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false)
-      case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None)
+      case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, st)
+      case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, st)
+      case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, st)
       case Expr.GreaterEq(e1, e2) =>
-        codegenCompare(e1, e2, Jg(_), Some(Je(_)))
-      case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None)
+        codegenCompare(e1, e2, Jg(_), Some(Je(_)), st)
+      case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, st)
       case Expr.LessEq(e1, e2) =>
-        codegenCompare(e1, e2, Jl(_), Some(Je(_)))
-      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None)
-      case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None)
+        codegenCompare(e1, e2, Jl(_), Some(Je(_)), st)
+      case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, st)
+      case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, st)
 
-      case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _))
-      case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _))
+      case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
+      case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
 
       case Expr.Fst(e)          => throw new Exception("fst unimplemented")
       case Expr.Snd(e)          => throw new Exception("snd unimplemented")
-      case Expr.ArrayLiter(es)  => codegenArrayLiter(es)
+      case Expr.ArrayLiter(es)  => codegenArrayLiter(es, st)
       case Expr.NewPair(e1, e2) => throw new Exception("newpair unimplemented")
 
       // NOTE: result is pushed immediately
@@ -476,7 +474,7 @@ object codegen {
       case Expr.Call(ident, es) =>
         var instrs: Seq[Instr[GenericReg]] = Nil
         for (e <- es.reverse) {
-          val (instr, dst) = codegenExpr(e)
+          val (instr, dst) = codegenExpr(e, st)
           instrs = instrs ++ instr :+ Push(dst)
         }
         (instrs :+ Call(ident.ident), Return())
@@ -513,9 +511,10 @@ object codegen {
     */
   private def codegenUnary(
       e: Expr.Expr,
-      instr: Dst[GenericReg] => Instr[GenericReg]
+      instr: Dst[GenericReg] => Instr[GenericReg],
+      st: SymbolTable
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    val (instrs, op) = codegenExpr(e)
+    val (instrs, op) = codegenExpr(e, st)
     (instrs :+ instr(op), op)
 
   /** Generates the code for a binary expression.
@@ -534,10 +533,11 @@ object codegen {
   private def codegenBinary(
       e1: Expr.Expr,
       e2: Expr.Expr,
-      instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg]
+      instr: (Dst[GenericReg], Dst[GenericReg]) => Instr[GenericReg],
+      st: SymbolTable
   )(using CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
-    val (instrs1, op1) = codegenExpr(e1)
-    val (instrs2, op2) = codegenExpr(e2)
+    val (instrs1, op1) = codegenExpr(e1, st)
+    val (instrs2, op2) = codegenExpr(e2, st)
     val instrs =
       if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
     (instrs :+ instr(op1, op2), op1)
@@ -582,15 +582,16 @@ object codegen {
       e1: Expr.Expr,
       e2: Expr.Expr,
       instr: (Label[GenericReg]) => Instr[GenericReg],
-      instr2: Option[(Label[GenericReg]) => Instr[GenericReg]]
+      instr2: Option[(Label[GenericReg]) => Instr[GenericReg]],
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
     // TODO: check that the findla return register should be op
     // op is usually used to store the final result, but Cmp does not store anything
     // so I just reused it to store the compare results
     // val (instrs, op) = codegenBinary(e2, e1, Cmp(_, _))
     val op = ctx.generateReg()
-    val (instr1, op1) = codegenExpr(e1)
-    val (instr3, op3) = codegenExpr(e2)
+    val (instr1, op1) = codegenExpr(e1, st)
+    val (instr3, op3) = codegenExpr(e2, st)
     val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
     val end: Label[GenericReg] = ctx.generateLabel()
@@ -612,7 +613,6 @@ object codegen {
           op
         )
     }
-
   /** Generates the code for a division or modulus operation.
     * @param e1
     *   The first expression.
@@ -629,13 +629,14 @@ object codegen {
   private def codegenDiv(
       e1: Expr.Expr,
       e2: Expr.Expr,
-      div: Boolean
+      div: Boolean,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    val (i1, d1) = codegenExpr(e1)
+    val (i1, d1) = codegenExpr(e1, st)
     if (!d1.isInstanceOf[Reg[GenericReg]])
       throw new Exception("Cannot divide by memory")
 
-    val (i2, d2) = codegenExpr(e2)
+    val (i2, d2) = codegenExpr(e2, st)
     val reg = ctx.generateReg()
 
     val dst = if (div) Return() else Remainder()
@@ -668,7 +669,8 @@ object codegen {
     *   register.
     */
   private def codegenArrayLiter(
-      es: List[Expr.Expr]
+      es: List[Expr.Expr],
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     // TODO: could Identifier potentially repeat? or is it checked in semantic check
     val loc = ctx.generateReg()
@@ -684,7 +686,7 @@ object codegen {
       Mov(MemoryBase(loc, Imm(-4)), sreg) // used to store the size of array
     )
     for ((e, index) <- es.zipWithIndex) {
-      val (instr, reg) = codegenExpr(e)
+      val (instr, reg) = codegenExpr(e, st)
       instrs =
         instrs ++ instr :+ Mov(MemoryBase(loc, Imm(index * elemSize)), reg)
     }
@@ -704,24 +706,32 @@ object codegen {
     */
   private def codegenArrayElem(
       i: Ident,
-      es: List[Expr.Expr]
+      es: List[Expr.Expr],
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    val loc = ctx.generateReg()
+    val ret = ctx.generateReg()
+    var loc = ret
     var instrs: Seq[Instr[GenericReg]] = Seq()
     var arr = ctx.varLocations(i)
+    var t = st._1(i).ty
     for (e <- es) {
-      val (instr, reg) = codegenExpr(e)
+      loc = ctx.generateReg()
+      val (instr, reg) = codegenExpr(e, st)
       instrs = instrs ++ instr :+ Mov(
         loc,
         MemoryBaseIndex(
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
-          Imm(ctx.arrElemSizes(i))
+          Imm(arrElemSize(t))
         )
       )
       arr = loc
+      t = t match {
+        case TArray(t2) => t2
+        case _          => t
+      }
     }
-    (instrs, loc)
+    (instrs :+ Mov(ret, loc), ret)
   }
 
   /** Generates the code for usage of len
@@ -734,7 +744,8 @@ object codegen {
     *   register.
     */
   private def codegenLen(
-      e: Expr.Expr
+      e: Expr.Expr,
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = e match {
       case Expr.Identifier(ident) =>
         val arr = ctx.varLocations(ident)
@@ -749,7 +760,7 @@ object codegen {
           loc
         )
       case Expr.ArrayElem(ident, es) =>
-        val (instr, op) = codegenArrayElem(ident, es)
+        val (instr, op) = codegenArrayElem(ident, es, st)
         val loc = ctx.generateReg()
         (instr :+ Mov(loc, MemoryBase(op.asInstanceOf[GenericReg], Imm(-4))), loc)
       case _ => throw new Exception("expression after Len should be Identifier")
@@ -771,25 +782,55 @@ object codegen {
     */
   private def codegenArrayElemAddr(
       i: Ident,
-      es: List[Expr.Expr]
+      es: List[Expr.Expr],
+      st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = ctx.generateReg()
     var instrs: Seq[Instr[GenericReg]] = Seq()
     var arr = ctx.varLocations(i)
+    var t = st._1(i).ty
     for (e <- es) {
-      val (instr, reg) = codegenExpr(e)
+      val (instr, reg) = codegenExpr(e, st)
       instrs = instrs ++ instr :+ Lea(
         loc,
         MemoryBaseIndex(
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
-          Imm(ctx.arrElemSizes(i))
+          Imm(arrElemSize(t))
         )
       )
       arr = loc
+      t = t match {
+        case TArray(t2) => t2
+        case _          => t
+      }
     }
     (instrs, loc)
   }
+
+  /** Generates the code for the given expression.
+    * @param expr
+    *   The expression to generate code for.
+    * @param ctx
+    *   The code generation context.
+    * @return
+    *   A tuple containing a sequence of instructions and the destination
+    *   register.
+    */
+  private def arrElemSize(t: Type.Type): Int = t match {
+    case TArray(t2) => t2 match {
+      case Type.TInt(_)     => 4
+      case Type.TBool(_)    => 1
+      case Type.TChar(_)    => 1
+      case Type.TString(_)  => 8
+      case Type.TArray(_)  => 8
+      case Type.TPair(_, _) => 8
+      case _               => throw new Exception("invalid type")
+    }
+    case _ => 0
+  }
+    
+    
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.

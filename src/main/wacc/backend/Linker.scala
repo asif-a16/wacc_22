@@ -46,6 +46,7 @@ class CodegenCtx() {
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
+  var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()
   // stores the size of an element of an array
   var arrElemSize: Int = 0
 
