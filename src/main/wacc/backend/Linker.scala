@@ -74,6 +74,7 @@ class CodegenCtx() {
   private var mustMalloc = false
   private var mustErrOverflow = false
   private var mustExit = false
+  private var mustErrDivZero = false
 
   /** Sets the flag indicating that the print integer function is required.
     */
@@ -114,6 +115,8 @@ class CodegenCtx() {
   /** Sets the flag indicating that the error overflow function is required.
     */
   def setErrOverflow(): Unit = mustErrOverflow = true
+
+  def setErrDivZero(): Unit = mustErrDivZero = true
 
   /** Sets the flag indicating that the exit function is required.
     */
@@ -178,6 +181,8 @@ class CodegenCtx() {
     *   True if the error overflow function is required, false otherwise.
     */
   def getErrOverflow(): Boolean = mustErrOverflow
+
+  def getErrDivZero(): Boolean = mustErrDivZero
 
   /** Checks if the exit function is required.
     * @return
@@ -256,6 +261,7 @@ object Linker {
     if (ctx.getReadc()) instrs = instrs ++ generateReadc()
     if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
     if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
+    if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
     if (ctx.getExit()) instrs = instrs ++ generateExit()
     instrs
   }
@@ -535,5 +541,19 @@ object Linker {
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
+  )
+
+  def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(40),
+    Label(".L._errDivZero_str0"),
+    Asciz("fatal error: division or modulo by zero\n"),
+    Text(),
+    Label("_errDivZero"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
+    Call(Label("_prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call("exit@plt")
   )
 }
