@@ -214,7 +214,7 @@ object codegen {
             Mov(ctx.varLocations(ident), rReg)
           case Expr.ArrayElem(ident, es) =>
             val (instr, reg) = codegenExpr(l, rids.tail)
-            Mov(MemoryBaseIndex(ctx.varLocations(ident).asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg]), rReg)
+            Mov(MemoryBaseIndex(ctx.varLocations(ident).asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg], Imm(ctx.arrElemSizes(ident))), rReg)
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
