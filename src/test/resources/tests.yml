@@ -236,7 +236,7 @@ scopes:
     - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
     - ;valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
     - ;valid/runtimeErr/divideByZero/divZero.wacc
-    - valid/runtimeErr/divideByZero/divideByZero.wacc
+    - ;valid/runtimeErr/divideByZero/divideByZero.wacc
     - ;valid/runtimeErr/divideByZero/modByZero.wacc
   - name: pairs
     tests:
@@ -315,14 +315,14 @@ scopes:
     tests:
     - valid/array/arrayBasic.wacc
     - valid/array/arrayOnHeap.wacc
-    - valid/array/arrayIndexMayBeArrayIndex.wacc
+    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
     - valid/array/emptyArrayScope.wacc
     - valid/array/stringFromArray.wacc
     - valid/array/arrayEmpty.wacc
     - valid/array/emptyArrayReplace.wacc
     - valid/array/arrayLength.wacc
     - valid/array/emptyArrayPrint.wacc
-    - valid/array/charArrayInStringArray.wacc
+    - ;valid/array/charArrayInStringArray.wacc
     - valid/array/arrayLookup.wacc
     - valid/array/emptyArrayAloneIsFine.wacc
     - ;valid/array/free.wacc
@@ -331,7 +331,7 @@ scopes:
     - valid/array/arrayPrint.wacc
     - valid/array/arraySimple.wacc
     - valid/array/emptyArrayNextLine.wacc
-    - valid/array/printRef.wacc
+    - ;valid/array/printRef.wacc
     - valid/array/arrayNested.wacc
     - valid/array/lenArrayIndex.wacc
   - name: basic

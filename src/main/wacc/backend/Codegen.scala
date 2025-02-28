@@ -209,8 +209,10 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         // TODO: eliminate magic numbers
-        ctx.arrElemSize = arrElemSize(t)
-        ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+        if (t.isInstanceOf[TArray]) {
+          ctx.arrElemSize = arrElemSize(t).size
+          ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+        }
         val (instrs, reg) = codegenExpr(rvalue, st)
         val loc = ctx.generateReg()
         val allocInstr = codegenLoadToReg(loc, reg)
@@ -226,7 +228,11 @@ object codegen {
             Seq(Mov(ctx.varLocations(ident), rReg))
           case Expr.ArrayElem(ident, es) =>
             val (instr, op) = codegenArrayElemAddr(ident, es, st)
-            instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
+            instr :+ Mov(
+              MemoryBase(op.asInstanceOf[GenericReg]),
+              rReg,
+              Some(arrElemSize(st._1(ident).ty))
+            )
           // case Expr.PairElem(pairElem) => ??? // Handle pair element assignment
           case _ => throw new Exception("Invalid assignment")
         }
@@ -326,7 +332,8 @@ object codegen {
 
         // Save varLocations before entering the block
         val oldVarLocations = ctx.varLocations.clone()
-        val (instrs, xrid) = codegenStmts(stmt.stmts, stmt.table, last, stack ++ restoreInstrs)
+        val (instrs, xrid) =
+          codegenStmts(stmt.stmts, stmt.table, last, stack ++ restoreInstrs)
         ctx.varLocations = oldVarLocations
         val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
@@ -370,7 +377,7 @@ object codegen {
             ctx.setPrintp()
             codegenBuiltin(e, "_printp", QWORD, st)
         }
-        
+
       case _ => throw new Exception("Invalid print type")
     }
   }
@@ -460,7 +467,8 @@ object codegen {
       // TODO: add 'jo _errOverflow' into instructions
       case Expr.Add(e1, e2) => codegenBinary(e1, e2, Add(_, _), st)
       case Expr.Sub(e1, e2) => codegenBinary(e1, e2, Sub(_, _), st)
-      case Expr.Mul(e1, e2) => codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)), st)
+      case Expr.Mul(e1, e2) =>
+        codegenBinary(e1, e2, (x, y) => IMul(y, Some(x)), st)
 
       case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, st)
       case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, st)
@@ -485,7 +493,7 @@ object codegen {
         // Push all params onto the heap, using Mov
         var offset = 0
         val instrs = es.flatMap { e =>
-          val (instr, reg) = codegenExpr(e)
+          val (instr, reg) = codegenExpr(e, st)
           val res = instr :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
           offset += reg.getSize.size
           res
@@ -633,6 +641,7 @@ object codegen {
           op
         )
     }
+
   /** Generates the code for a division or modulus operation.
     * @param e1
     *   The first expression.
@@ -656,32 +665,32 @@ object codegen {
     if (!d1.isInstanceOf[Reg[GenericReg]]) {
       throw new Exception("Cannot divide by memory")
     }
-    
+
     val (i2, d2) = codegenExpr(e2, st)
     val reg = ctx.generateReg()
 
     val dst = if (div) Return() else Remainder()
 
     ctx.setErrDivZero()
-    
-      (
-        i1 ++ i2 ++ List(
-          Push(Return()), // Save RAX
-          Push(Remainder()), // Save RDX
-          Cmp(d2, Imm(0)), // Check for division by zero
-          Je(Label("_errDivZero")),
-          Mov(Return(), d1), // Move low half of dividend into RAX
-          Conv(d1),
-          IDiv(d2, reg), // Perform the division
-          Mov(
-            reg,
-            dst
-          ), // Store quotient or remainder
-          Pop(Remainder()), // Restore RDX
-          Pop(Return()) // Restore RAX
-        ),
-        reg
-      )
+
+    (
+      i1 ++ i2 ++ List(
+        Push(Return()), // Save RAX
+        Push(Remainder()), // Save RDX
+        Cmp(d2, Imm(0)), // Check for division by zero
+        Je(Label("_errDivZero")),
+        Mov(Return(), d1), // Move low half of dividend into RAX
+        Conv(d1),
+        IDiv(d2, reg), // Perform the division
+        Mov(
+          reg,
+          dst
+        ), // Store quotient or remainder
+        Pop(Remainder()), // Restore RDX
+        Pop(Return()) // Restore RAX
+      ),
+      reg
+    )
   }
 
   /** Generates the code for declaring an arrayLiter.
@@ -747,7 +756,7 @@ object codegen {
         MemoryBaseIndex(
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
-          Imm(arrElemSize(t))
+          Imm(arrElemSize(t).size)
         )
       )
       arr = loc
@@ -771,7 +780,8 @@ object codegen {
   private def codegenLen(
       e: Expr.Expr,
       st: SymbolTable
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = e match {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+    e match {
       case Expr.Identifier(ident) =>
         val arr = ctx.varLocations(ident)
         val loc = ctx.generateReg()
@@ -823,7 +833,7 @@ object codegen {
         MemoryBaseIndex(
           arr.asInstanceOf[GenericReg],
           reg.asInstanceOf[GenericReg],
-          Imm(arrElemSize(t))
+          Imm(arrElemSize(t).size)
         )
       )
       arr = loc
@@ -844,20 +854,19 @@ object codegen {
     *   A tuple containing a sequence of instructions and the destination
     *   register.
     */
-  private def arrElemSize(t: Type.Type): Int = t match {
-    case TArray(t2) => t2 match {
-      case Type.TInt(_)     => 4
-      case Type.TBool(_)    => 1
-      case Type.TChar(_)    => 1
-      case Type.TString(_)  => 8
-      case Type.TArray(_)  => 8
-      case Type.TPair(_, _) => 8
-      case _               => throw new Exception("invalid type")
-    }
-    case _ => 0
+  private def arrElemSize(t: Type.Type): Size = t match {
+    case TArray(t2) =>
+      t2 match {
+        case Type.TInt(_)     => DWORD
+        case Type.TBool(_)    => BYTE
+        case Type.TChar(_)    => BYTE
+        case Type.TString(_)  => QWORD
+        case Type.TArray(_)   => QWORD
+        case Type.TPair(_, _) => QWORD
+        case _                => throw new Exception("invalid type")
+      }
+    case _ => throw new Exception("should be type array")
   }
-    
-    
 
   // TODO: for abinary operation, we should find the min between evaluating the 2 expressions
   // under different order.
