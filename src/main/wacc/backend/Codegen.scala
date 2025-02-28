@@ -735,8 +735,7 @@ object codegen {
     */
   private def codegenLen(
       e: Expr.Expr
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    e match {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = e match {
       case Expr.Identifier(ident) =>
         val arr = ctx.varLocations(ident)
         val loc = ctx.generateReg()
@@ -744,15 +743,18 @@ object codegen {
           Seq(
             Mov(
               loc,
-              MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4)),
-              Some(DWORD)
+              MemoryBase(arr.asInstanceOf[GenericReg], Imm(-4))
             )
           ),
           loc
         )
+      case Expr.ArrayElem(ident, es) =>
+        val (instr, op) = codegenArrayElem(ident, es)
+        val loc = ctx.generateReg()
+        (instr :+ Mov(loc, MemoryBase(op.asInstanceOf[GenericReg], Imm(-4))), loc)
       case _ => throw new Exception("expression after Len should be Identifier")
     }
-  }
+  
 
   /** Generates the assembly instructions to compute the address of an element
     * in an array.
