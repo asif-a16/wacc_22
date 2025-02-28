@@ -661,4 +661,5 @@ object Linker {
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call("exit@plt")
+  )
 }
