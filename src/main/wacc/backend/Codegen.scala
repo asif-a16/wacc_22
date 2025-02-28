@@ -251,7 +251,7 @@ object codegen {
         val (loads: Seq[Instr[GenericReg]], save) = r.l match {
           case Expr.Identifier(ident) =>
             val o = ctx.varLocations(ident)
-            (codegenLoadToReg(DestinationIndex(reg.size), o) :+ Mov(o, reg))
+            (codegenLoadToReg(DestinationIndex(reg.size), o) :+ Mov(o, reg), Mov(o, reg))
 
           case Expr.Fst(e @ Expr.Identifier(p)) =>
             st._1(p).ty match {
