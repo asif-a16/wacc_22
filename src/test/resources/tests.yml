@@ -322,7 +322,7 @@ scopes:
     - valid/array/emptyArrayReplace.wacc
     - valid/array/arrayLength.wacc
     - valid/array/emptyArrayPrint.wacc
-    - ;valid/array/charArrayInStringArray.wacc
+    - valid/array/charArrayInStringArray.wacc
     - valid/array/arrayLookup.wacc
     - valid/array/emptyArrayAloneIsFine.wacc
     - valid/array/free.wacc
