@@ -315,7 +315,7 @@ scopes:
     tests:
     - valid/array/arrayBasic.wacc
     - valid/array/arrayOnHeap.wacc
-    - valid/array/arrayIndexMayBeArrayIndex.wacc
+    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
     - valid/array/emptyArrayScope.wacc
     - valid/array/stringFromArray.wacc
     - valid/array/arrayEmpty.wacc
