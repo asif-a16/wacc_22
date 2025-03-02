@@ -630,7 +630,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfMemory_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the free function.
@@ -702,7 +703,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the error overflow function.
@@ -720,7 +722,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOverflow_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the exit function.
@@ -753,7 +756,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**
@@ -782,7 +786,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**
@@ -809,7 +814,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**

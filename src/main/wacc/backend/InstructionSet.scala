@@ -1206,6 +1206,26 @@ object Instr {
     )
   }
 
+  /** Represents a COMMENT instruction.
+    * @param comment
+    *   The comment text.
+    */
+  case class Comment[T <: Reg[T]](comment: String) extends Instr[T] {
+    override def asAsm: String = s"# $comment"
+  }
+
+  /** Represents a NEWLINE instruction.
+    */
+  case class Newline[T <: Reg[T]]() extends Instr[T] {
+    override def asAsm: String = ""
+  }
+
+  /** Represents a BACKSPACE instruction that removes four spaces.
+    */
+  case class Backspace[T <: Reg[T]]() extends Instr[T] {
+    override def asAsm: String = "\b\b\b\b"
+  }
+
   // System & Misc
   /** Represents a NOP instruction.
     */
@@ -1321,4 +1341,4 @@ object Directive {
   *   instructions, with each instruction separated by a newline character.
   */
 def prettyPrint(instrs: Seq[Instr[?]]): String =
-  instrs.map(_.toAsm).mkString("\n") ++ "\n"
+  instrs.map(_.toAsm).mkString("\n")

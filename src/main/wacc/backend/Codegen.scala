@@ -111,7 +111,7 @@ object codegen {
     }
 
     val last = ctx.generateLabel()
-    var (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
+    val (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
     val label = Label[GenericReg](func.ident.ident)
 
     // Restore old varLocations
@@ -830,14 +830,14 @@ object codegen {
     for (e <- es) {
       loc = ctx.generateReg()
       val (instr, reg) = codegenExpr(e, st)
-      instrs = instrs ++ instr :+ Mov(
-        loc,
-        MemoryBaseIndex(
-          arr.asInstanceOf[GenericReg],
-          reg.asInstanceOf[GenericReg],
-          Imm(arrElemSize(t).size)
-        )
-      )
+      val indexInstr = reg match {
+        case MemoryBase(_, _) =>
+          val tmp = ctx.generateReg()
+          Seq(Mov(tmp, reg), Mov(loc, MemoryBaseIndex(arr.asInstanceOf[GenericReg], tmp.asInstanceOf[GenericReg], Imm(arrElemSize(t).size))))
+        case _ =>
+          Seq(Mov(loc, MemoryBaseIndex(arr.asInstanceOf[GenericReg], reg.asInstanceOf[GenericReg], Imm(arrElemSize(t).size))))
+      }
+      instrs = instrs ++ instr ++ indexInstr
       arr = loc
       t = t match {
         case TArray(t2) => t2
