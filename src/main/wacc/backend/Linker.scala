@@ -17,6 +17,12 @@ class CodegenCtx() {
   private var labelCount = 0
   private var strLabelCount = 0
   private var regCount = 0
+  private var arrayInR9Decay = 0
+  private val arrayLoadedExpirationTime = 1
+
+  def resetArrayLoadedDecay(): Unit = arrayInR9Decay = arrayLoadedExpirationTime
+  def isArrayLoadedInR9(): Boolean = arrayInR9Decay > 0
+  def DecArrayLoadedDecay(): Unit = if (isArrayLoadedInR9()) {arrayInR9Decay -= 1} else arrayInR9Decay = 0
 
   /** Generates a new unique label.
     * @return

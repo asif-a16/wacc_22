@@ -159,8 +159,8 @@ object codegen {
     if (regs.size == 1) {
       instrs += Push(regs.head)
     } else if (regs.size > 1) {
-      // Total size
       val size = regs.foldLeft(0)((x, r) => x + r.size.size)
+      instrs += Comment(s"push registers")
       instrs += Sub(StackPointer(), Imm(size))
       var curr = 0
       for (r <- regs) {
@@ -221,25 +221,38 @@ object codegen {
           ctx.arrElemSizes += (ident -> ctx.arrElemSize)
         }
         val (instrs, reg) = codegenExpr(rvalue, st)
-        val loc = ctx.generateReg()
-        val allocInstr = codegenLoadToReg(loc, reg)
-        ctx.varLocations += (ident -> loc)
-        ctx.arrLocIdent += (MemoryBase(loc) -> ident)
-        val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        (instrs ++ Seq(allocInstr) ++ restInstrs, restReg)
+        if (rvalue.isInstanceOf[Expr.ArrayLiter]) {
+          val loc = reg.asInstanceOf[GenericReg]
+          val allocInstr = codegenLoadToReg(loc, reg)
+          ctx.varLocations += (ident -> loc)
+          ctx.arrLocIdent += (MemoryBase(loc) -> ident)
+          val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
+          (instrs ++ Seq(allocInstr) ++ restInstrs, restReg)
+        } else {
+          val loc = ctx.generateReg()
+          val allocInstr = codegenLoadToReg(loc, reg)
+          ctx.varLocations += (ident -> loc)
+          ctx.arrLocIdent += (MemoryBase(loc) -> ident)
+          val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
+          (instrs ++ Seq(allocInstr) ++ restInstrs, restReg)
+        }
+        
 
       case Stmt.Asgn(l, r) :: stmts =>
         val (rInstrs, rReg) = codegenExpr(r, st)
         val lInstr = l match {
+          
           case Expr.Identifier(ident) =>
             Seq(Mov(ctx.varLocations(ident), rReg))
+
           case Expr.ArrayElem(ident, es) =>
             val (instr, op) = codegenArrayElemAddr(ident, es, st)
-            instr :+ Mov(
-              MemoryBase(op.asInstanceOf[GenericReg]),
-              rReg,
-              Some(arrElemSize(st._1(ident).ty))
-            )
+            instr ++ Seq(
+                Mov(Temp9(QWORD), op.asInstanceOf[GenericReg]), 
+                Mov(Temp10(DWORD), Imm(0)), 
+                Mov(Return(QWORD), rReg.asInstanceOf[GenericReg]),
+                chooseArrStore(st._1(ident).ty)
+              )
           case Expr.Fst(e) =>
             val (instr, op) = codegenFstAddr(e, st)
             instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
@@ -255,6 +268,7 @@ object codegen {
         val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (instrs ++ restInstrs, restReg)
+
       case (p: Stmt.Println) :: stmts =>
         ctx.setPrintln()
         val instrs = codegenPrint(p.t, p.e, st)
@@ -271,6 +285,7 @@ object codegen {
             (Call[GenericReg]("_readc"), Return(BYTE))
           case _ => throw new Exception("Invalid read type")
         }
+
         val (loads: Seq[Instr[GenericReg]], save) = r.l match {
           case Expr.Identifier(ident) =>
             val o = ctx.varLocations(ident)
@@ -286,6 +301,7 @@ object codegen {
                 )
               case _ => throw new Exception("Invalid read location")
             }
+
           case Expr.Snd(e @ Expr.Identifier(p)) =>
             st._1(p).ty match {
               case Type.TPair(_, _) =>
@@ -300,6 +316,7 @@ object codegen {
         }
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
         (loads ++ Seq(instr, save) ++ restInstrs, restReg)
+
       case Stmt.Free(e) :: stmts =>
         val (instrs, reg) = codegenFree(e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
@@ -444,14 +461,19 @@ object codegen {
       size: Size,
       st: SymbolTable
   )(using
-      CodegenCtx
+      ctx: CodegenCtx
   ): Seq[Instr[GenericReg]] =
     e match {
       case Expr.PairLiteral(_) =>
         codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
       case _ => {
         val (instrs, reg) = codegenExpr(e, st)
-        instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+        if (ctx.isArrayLoadedInR9()) {
+          instrs :+ codegenLoadToReg(DestinationIndex(size), Temp9(QWORD)) :+ Call(builtin)
+        } else {
+          instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+        }
+        
       }
     }
 
@@ -499,6 +521,7 @@ object codegen {
       expr: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) =
+    ctx.DecArrayLoadedDecay()
     expr match {
       case Expr.IntLiteral(i)  => codegenLiteral(i)
       case Expr.BoolLiteral(b) => codegenLiteral(if (b) 1 else 0)
@@ -785,7 +808,7 @@ object codegen {
       Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
       Call("_malloc"),
       Mov(loc, Return()),
-      Comment("# array pointers are shifted forwards by 4 bytes (to account for size)"),
+      Comment("# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"),
       Add(loc, Imm(4)),
       Mov(MType(MemoryBase(loc, Imm(-4))), Imm(es.size), Some(DWORD)) // used to store the size of array
     )
@@ -802,6 +825,8 @@ object codegen {
       e match {
         case Expr.IntLiteral(i) =>
           Seq(Mov(MType(dst), Imm(i), Some(realSize)))
+        case Expr.Identifier(i) =>
+          Seq(Mov(MType(dst), ctx.varLocations(i), Some(realSize)))
         case _ => 
           val (instr, reg) = codegenExpr(e, st)
           if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
@@ -835,26 +860,63 @@ object codegen {
     val ret = ctx.generateReg()
     var loc = ret
     var instrs: Seq[Instr[GenericReg]] = Seq()
-    var arr = ctx.varLocations(i)
+    var arrayAddress = ctx.varLocations(i)
     var t = st._1(i).ty
     for (e <- es) {
       loc = ctx.generateReg()
-      val (instr, reg) = codegenExpr(e, st)
-      instrs = instrs ++ instr :+ Mov(
-        loc,
-        MemoryBaseIndex(
-          arr.asInstanceOf[GenericReg],
-          reg.asInstanceOf[GenericReg],
-          Imm(arrElemSize(t).size)
-        )
-      )
-      arr = loc
-      t = t match {
-        case TArray(t2) => t2
-        case _          => t
-      }
+      e match
+        case Expr.IntLiteral(i) =>
+          if (ctx.isArrayLoadedInR9()) {
+            instrs = instrs :+ 
+            Mov(Temp10(DWORD), Imm(i)) :+ 
+            chooseArrLoad(t)
+            ctx.resetArrayLoadedDecay()
+            arrayAddress = loc
+            t = t match {
+              case TArray(t2) => t2
+              case _          => t
+            }
+          } else {
+          instrs = instrs :+ 
+            Mov(Temp9(QWORD), arrayAddress) :+
+            Mov(Temp10(DWORD), Imm(i)) :+ 
+            chooseArrLoad(t)
+            ctx.resetArrayLoadedDecay()
+            arrayAddress = loc
+            t = t match {
+              case TArray(t2) => t2
+              case _          => t
+            }}
+        case _ => 
+          if (ctx.isArrayLoadedInR9()) {
+            val (instr, reg) = codegenExpr(e, st)
+            instrs = instrs :+ 
+            Mov(Temp10(DWORD), reg) :+ 
+            chooseArrLoad(t)
+            ctx.resetArrayLoadedDecay()
+            arrayAddress = loc
+            t = t match {
+              case TArray(t2) => t2
+              case _          => t
+            }
+          } else {
+            val (instr, reg) = codegenExpr(e, st)
+            instrs = instrs :+ 
+            Mov(Temp9(QWORD), arrayAddress) :+
+            Mov(Temp10(DWORD), reg) :+ 
+            chooseArrLoad(t)
+            ctx.resetArrayLoadedDecay()
+            arrayAddress = loc
+            t = t match {
+              case TArray(t2) => t2
+              case _          => t
+            }}
     }
-    (instrs :+ Mov(ret, loc), ret)
+    if (ctx.isArrayLoadedInR9()) {
+      (instrs, ret)
+    } else {
+      (instrs :+ Mov(ret, loc), ret)
+    }
   }
 
   private def chooseArrLoad(
