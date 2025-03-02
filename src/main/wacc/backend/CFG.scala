@@ -24,7 +24,14 @@ object CFG {
       instructions: Seq[Instr[GenericReg]],
       successors: Seq[Int] = Seq(),
       predecessors: Seq[Int] = Seq()
-  )
+  ) {
+    override def toString: String = {
+      val instrStr = instructions.mkString("\n    ")
+      val succStr = successors.mkString(", ")
+      val predStr = predecessors.mkString(", ")
+      s"BasicBlock($id):\n  Instructions:\n    $instrStr\n  Successors: $succStr\n  Predecessors: $predStr"
+    }
+  }
 
   /** Represents a control flow graph.
     *
@@ -80,6 +87,16 @@ object CFG {
 
       dfs(entry.id)
       backEdges.toSet
+    }
+
+    /** Prints the control flow graph to the console.
+      */
+    def printCFG(): Unit = {
+      println(this.toString)
+    }
+
+    override def toString: String = {
+      blocks.values.mkString("\n\n")
     }
   }
 

@@ -466,7 +466,9 @@ object codegen {
       case _ => {
         val (instrs, reg) = codegenExpr(e, st)
         if (ctx.isArrayLoadedInR9()) {
-          instrs :+ codegenLoadToReg(DestinationIndex(size), Temp9(QWORD)) :+ Call(builtin)
+          instrs :+
+          codegenLoadToReg(DestinationIndex(QWORD), Temp9(QWORD)) :+
+          Call(builtin)
         } else {
           instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
         }

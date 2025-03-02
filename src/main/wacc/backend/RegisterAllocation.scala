@@ -31,6 +31,14 @@ case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
       .updated(b, edges.getOrElse(b, Set()) + a)
     InterferenceGraph(updatedEdges)
   }
+
+  /** Prints the interference graph to the console.
+    */
+  def printGraph(): Unit = {
+    edges.foreach { case (reg, interferences) =>
+      println(s"$reg interferes with: ${interferences.mkString(", ")}")
+    }
+  }
 }
 
 object RegisterAllocator {
@@ -224,6 +232,17 @@ object RegisterAllocator {
     colouring
   }
 
+  /** Prints the coloured interference graph to the console.
+    *
+    * @param colouring
+    *   The map of generic registers to real registers.
+    */
+  def printColouredGraph(colouring: Map[GenericReg, RealReg]): Unit = {
+    colouring.foreach { case (genericReg, realReg) =>
+      println(s"$genericReg -> $realReg")
+    }
+  }
+
   /** Creates a size map for the registers based on the instructions.
     *
     * @param instrs
@@ -328,6 +347,17 @@ object RegisterAllocator {
     sizeMap.toMap
   }
 
+  /** Prints the size map to the console.
+    *
+    * @param sizeMap
+    *   The map of generic registers to their sizes.
+    */
+  def printSizeMap(sizeMap: Map[GenericReg, Size]): Unit = {
+    sizeMap.foreach { case (reg, size) =>
+      println(s"$reg -> $size")
+    }
+  }
+
   /** Applies the register colouring to the instructions.
     *
     * @param instrs
@@ -378,9 +408,14 @@ object RegisterAllocator {
       case _ => true
     }
     val cfg = CFG.buildCFG(instrs2)
+    // cfg.printCFG()
     val graph = buildInterferenceGraph(cfg)
+    // graph.printGraph()
     val colouring = colourGraph(graph, available)
+    // println()
+    // printColouredGraph(colouring)
     val sizeMap = createSizeMap(instrs2)
+    // printSizeMap(sizeMap)
 
     val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
       applyColouring(block.instructions, colouring, sizeMap)
