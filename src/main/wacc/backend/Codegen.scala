@@ -857,6 +857,36 @@ object codegen {
     (instrs :+ Mov(ret, loc), ret)
   }
 
+  private def chooseArrLoad(
+    t: Type.Type
+    )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
+    case BYTE  => 
+      ctx.setArrLoad1()
+      Call("_arrLoad1")
+    case DWORD => 
+      ctx.setArrLoad4()
+      Call("_arrLoad4")
+    case QWORD => 
+      ctx.setArrLoad8()
+      Call("_arrLoad8")
+    case _     => throw new Exception("invalid type")
+  }
+
+  private def chooseArrStore(
+    t: Type.Type
+    )(using ctx: CodegenCtx): Instr[GenericReg] = arrElemSize(t) match {
+    case BYTE  => 
+      ctx.setArrStore1()
+      Call("_arrStore1")
+    case DWORD => 
+      ctx.setArrStore4()
+      Call("_arrStore4")
+    case QWORD => 
+      ctx.setArrStore8()
+      Call("_arrStore8")
+    case _     => throw new Exception("invalid type")
+  }
+
   /** Generates the code for usage of len
     * @param e
     *   The array identifier.
