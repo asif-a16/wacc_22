@@ -31,7 +31,11 @@ object codegen {
     */
   def codegen(ast: AST): Seq[Instr[RealReg]] = {
     given CodegenCtx()
-    val instrs = allocatedProgram(ast)
+    // Remove redundant moves
+    val instrs: Seq[Instr[RealReg]] = allocatedProgram(ast).filter {
+      case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
+      case _ => true
+    }
     Linker.preamable ++ instrs ++ Linker.epilogue
   }
 
@@ -774,7 +778,6 @@ object codegen {
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = ctx.generateReg()
-    val sreg = ctx.generateReg()
     val elemSize = ctx.arrElemSize
     ctx.setMalloc()
     var instrs: Seq[Instr[GenericReg]] = Seq(
