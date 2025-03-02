@@ -387,6 +387,7 @@ object Operand {
     */
   case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
     override def toAsm: String = value.toString()
+    override def getSize: Size = Size.DWORD
   }
 
   /** Represents a memory type with a specific type string and an inner memory
@@ -422,6 +423,8 @@ object Operand {
     def opersAsm[T <: Reg[T]](dest: Operand[T], src: Operand[T]): String =
       (dest, src) match {
         case (MType(inner), src: Reg[T]) =>
+          s"${src.getSize.toAsm} ptr ${dest.toAsm}, ${src.toAsm}"
+        case (MType(inner), src: Imm[T]) =>
           s"${src.getSize.toAsm} ptr ${dest.toAsm}, ${src.toAsm}"
         case (dst: Reg[T], MType(inner)) =>
           s"${dst.toAsm}, ${dst.getSize.toAsm} ptr ${inner.toAsm}"
@@ -725,6 +728,7 @@ object Instr {
     def instr = if (
       !dest.isInstanceOf[MemoryOperand[T]]
       && dest.getSize > src.getSize
+      && !(src.isInstanceOf[Operand.Imm[T]] && src.asInstanceOf[Operand.Imm[T]].value == 0)
     ) "movzx"
     else "mov"
     override def asAsm: String = {

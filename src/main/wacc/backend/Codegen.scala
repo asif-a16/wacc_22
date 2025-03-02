@@ -778,12 +778,13 @@ object codegen {
     val elemSize = ctx.arrElemSize
     ctx.setMalloc()
     var instrs: Seq[Instr[GenericReg]] = Seq(
+      Comment(s"Allocate memory for ${es.size} element array"),
       Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
       Call("_malloc"),
       Mov(loc, Return()),
+      Comment("# array pointers are shifted forwards by 4 bytes (to account for size)"),
       Add(loc, Imm(4)),
-      Mov(sreg, Imm(es.size)),
-      Mov(MemoryBase(loc, Imm(-4)), sreg, Some(DWORD)) // used to store the size of array
+      Mov(MType(MemoryBase(loc, Imm(-4))), Imm(es.size), Some(DWORD)) // used to store the size of array
     )
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       val (instr, reg) = codegenExpr(e, st)
