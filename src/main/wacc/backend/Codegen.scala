@@ -32,10 +32,7 @@ object codegen {
   def codegen(ast: AST): Seq[Instr[RealReg]] = {
     given CodegenCtx()
     // Remove redundant moves
-    val instrs: Seq[Instr[RealReg]] = allocatedProgram(ast).filter {
-      case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
-      case _ => true
-    }
+    val instrs: Seq[Instr[RealReg]] = allocatedProgram(ast)
     Linker.preamable ++ instrs ++ Linker.epilogue
   }
 

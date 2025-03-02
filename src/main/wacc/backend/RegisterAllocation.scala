@@ -372,11 +372,15 @@ object RegisterAllocator {
     *   A sequence of instructions with real registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
-    // print(prettyPrint(instrs))
-    val cfg = CFG.buildCFG(instrs)
+    // Remove redundant Mov instructions
+    val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
+      case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
+      case _ => true
+    }
+    val cfg = CFG.buildCFG(instrs2)
     val graph = buildInterferenceGraph(cfg)
     val colouring = colourGraph(graph, available)
-    val sizeMap = createSizeMap(instrs)
+    val sizeMap = createSizeMap(instrs2)
 
     val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
       applyColouring(block.instructions, colouring, sizeMap)
