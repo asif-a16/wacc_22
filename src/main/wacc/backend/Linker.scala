@@ -9,6 +9,7 @@ import wacc.backend.Size._
 import scala.collection.mutable
 import wacc.frontend.ast.Ident
 import wacc.backend.GenericReg.Generic
+import wacc.frontend.ast.SymbolTable
 
 /** Context for code generation, maintaining state such as label counts and
   * required functions.
@@ -17,12 +18,6 @@ class CodegenCtx() {
   private var labelCount = 0
   private var strLabelCount = 0
   private var regCount = 0
-  private var arrayInR9Decay = 0
-  private val arrayLoadedExpirationTime = 1
-
-  def resetArrayLoadedDecay(): Unit = arrayInR9Decay = arrayLoadedExpirationTime
-  def isArrayLoadedInR9(): Boolean = arrayInR9Decay > 0
-  def DecArrayLoadedDecay(): Unit = if (isArrayLoadedInR9()) {arrayInR9Decay -= 1} else arrayInR9Decay = 0
 
   /** Generates a new unique label.
     * @return
@@ -44,8 +39,11 @@ class CodegenCtx() {
     label
   }
 
-  def generateReg(): GenericReg = {
-    val reg = Generic(regCount)
+  def generateReg(forcedSize: Option[Size] = None): GenericReg = {
+    val reg = forcedSize match {
+      case Some(x) => Generic(regCount, x)
+      case None => Generic(regCount)
+    }
     regCount += 1
     reg
   }
@@ -62,9 +60,9 @@ class CodegenCtx() {
     * @return
     *   A set of GenericReg instances representing the used registers.
     */
-  def getUsedRegs: Seq[GenericReg] = {
-    varLocations.values.flatMap {
-      case x: GenericReg => Some(x)
+  def getUsedRegs(st: SymbolTable): Seq[GenericReg] = {
+    varLocations.flatMap {
+      case (i, x: GenericReg) => Some(x)
       case _             => None
     }.toSeq
   }
@@ -849,7 +847,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
@@ -883,7 +881,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
@@ -917,7 +915,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
@@ -951,7 +949,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
@@ -966,7 +964,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),
@@ -1000,7 +998,7 @@ object Linker {
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
     Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
+    Mov(RBX(DWORD), MemoryBase(R9(QWORD))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(Label("_errOutOfBounds")),

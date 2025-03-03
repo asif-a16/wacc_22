@@ -257,13 +257,17 @@ object RegisterAllocator {
     while (changed) {
       changed = false
       instrs.foreach {
-        case Mov(dst, src: GenericReg, _) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDstSize = dst match {
-            case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
-            case _             => dst.getSize
+        case Mov(dst, src: GenericReg, size) =>
+          val newSize = size match {
+            case Some(s) => s
+            case _ => 
+              val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+              val currentDstSize = dst match {
+                case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
+                case _             => dst.getSize
+              }
+              min(currentSrcSize, currentDstSize)
           }
-          val newSize = min(currentSrcSize, currentDstSize)
           if (sizeMap.getOrElse(src, QWORD) != newSize) {
             sizeMap(src) = newSize
             changed = true
@@ -376,8 +380,15 @@ object RegisterAllocator {
       colouring: Map[GenericReg, RealReg],
       sizeMap: Map[GenericReg, Size]
   ): Seq[Instr[RealReg]] = {
-    instrs.map { instr =>
-      instr.mapToRealReg {
+    instrs.map {
+      case x@Lea(_, _) => x.mapToRealReg {
+        case x: MappedGenericReg => x.reg
+        case reg => colouring.getOrElse(
+            reg,
+            throw new Exception(s"Register $reg not found in colouring")
+          )
+      }
+      case instr => instr.mapToRealReg {
         case x: MappedGenericReg =>
           x.reg.forceSize(
             instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
@@ -403,6 +414,9 @@ object RegisterAllocator {
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     // Remove redundant Mov instructions
+
+    println(prettyPrint(instrs))
+
     val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
       case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
       case _ => true

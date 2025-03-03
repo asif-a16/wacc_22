@@ -74,7 +74,7 @@ object GenericReg {
     */
   case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
     override def forceSize(size: Size): Generic = Generic(id, size)
-    override def toAsm: String = s"r$id"
+    override def toAsm: String = s"r$id:$s"
     // s"R$id-$s"
   }
 
