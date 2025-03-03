@@ -889,7 +889,7 @@ object codegen {
         case _ => 
           if (ctx.isArrayLoadedInR9()) {
             val (instr, reg) = codegenExpr(e, st)
-            instrs = instrs :+ 
+            instrs = instrs ++ instr :+ 
             Mov(Temp10(DWORD), reg) :+ 
             chooseArrLoad(t)
             ctx.resetArrayLoadedDecay()
@@ -900,7 +900,7 @@ object codegen {
             }
           } else {
             val (instr, reg) = codegenExpr(e, st)
-            instrs = instrs :+ 
+            instrs = instrs ++ instr :+ 
             Mov(Temp9(QWORD), arrayAddress) :+
             Mov(Temp10(DWORD), reg) :+ 
             chooseArrLoad(t)
