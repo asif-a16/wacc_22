@@ -421,23 +421,31 @@ object RegisterAllocator {
 
     // println(prettyPrint(instrs))
 
+    println("Codegen complete")
+
     val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
       case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
       case _ => true
     }
     val cfg = CFG.buildCFG(instrs2)
+    println("CFG constructed")
     // cfg.printCFG()
     val graph = buildInterferenceGraph(cfg)
+    
+    println("Interference graph constructed")
     // graph.printGraph()
     val colouring = colourGraph(graph, available)
+    println("Graph coloured")
     // println()
     // printColouredGraph(colouring)
     val sizeMap = createSizeMap(instrs2)
+    println("Size map constructed")
     // printSizeMap(sizeMap)
 
     val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
       applyColouring(block.instructions, colouring, sizeMap)
     }
+    println("Registers allocated")
 
     coloured.flatMap {
       case IMul(dest : RealReg, Some(src : RealReg)) =>

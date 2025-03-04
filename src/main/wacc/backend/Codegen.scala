@@ -329,8 +329,8 @@ object codegen {
         val (instrs, rid) = codegenExpr(e, st)
 
         // xrid and _ should refer to the same register
-        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, st, last, stack)
-        val (yinstrs, _) = codegenStmts(stmt2.stmts, st, last, stack)
+        val (xinstrs, xrid) = codegenStmts(stmt1.stmts, stmt1.table, last, stack)
+        val (yinstrs, _) = codegenStmts(stmt2.stmts, stmt2.table, last, stack)
 
         val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
@@ -353,7 +353,7 @@ object codegen {
        */
       case Stmt.While(e, stmt) :: stmts =>
         val (instrs, rid) = codegenExpr(e, st)
-        val (xinstrs, xrid) = codegenStmts(stmt.stmts, st, last, stack)
+        val (xinstrs, xrid) = codegenStmts(stmt.stmts, stmt.table, last, stack)
         val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
         val start: Label[GenericReg] = ctx.generateLabel()
