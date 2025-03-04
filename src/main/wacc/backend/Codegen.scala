@@ -916,8 +916,8 @@ object codegen {
     // }
     // (instrs, ret)
     var instrs: Seq[Instr[GenericReg]] = Seq()
-    val loc = ctx.varLocations(i)
-    val ret = ctx.generateReg()
+    var loc = ctx.varLocations(i)
+    var ret = ctx.generateReg()
     var t = st._1(i).ty
     for (e <- es) {
       val (intr, reg) = codegenExpr(e, st)
@@ -930,8 +930,10 @@ object codegen {
         case TArray(t) => t
         case _ => t
       }
+      loc = ret
+      ret = ctx.generateReg()
     }    
-    (instrs, ret)
+    (instrs, loc)
   }
 
   private def chooseArrLoad(
