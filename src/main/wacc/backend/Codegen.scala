@@ -1141,11 +1141,10 @@ object codegen {
             (Seq(Mov(DestinationIndex(), loc), Call("_freepair")), loc)
           case TArray(_) =>
             ctx.setFree()
-            val size = ctx.generateReg()
             (
               Seq(
-                Mov(size, MemoryBase(loc.asInstanceOf[GenericReg], Imm(-4))),
-                Mov(DestinationIndex(), size),
+                Mov(DestinationIndex(), loc),
+                Sub(DestinationIndex(), Imm(4)),
                 Call("_free")
               ),
               loc
