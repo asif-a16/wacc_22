@@ -7,6 +7,7 @@ import wacc.backend.Instr._
 import wacc.util.min
 
 import scala.collection.mutable
+import wacc.backend.GenericReg.Generic
 
 /** Represents an interference graph used for register allocation.
   *
@@ -250,109 +251,85 @@ object RegisterAllocator {
     * @return
     *   A map where each key is a generic register and the value is its size.
     */
-  def createSizeMap(instrs: Seq[Instr[GenericReg]]): Map[GenericReg, Size] = {
-    val sizeMap = mutable.Map[GenericReg, Size]()
+  def createSizeMap(
+      instrs: Seq[Instr[GenericReg]]
+  ): (Seq[Instr[GenericReg]], Map[Integer, Size]) = {
+    val sizeMap = mutable.Map[Integer, Size]()
     var changed = true
+
+    def getter(reg: GenericReg): Size = reg match {
+      case x: MappedGenericReg => reg.size
+      case Generic(id, s) => sizeMap.getOrElse(id, s)
+    }
+
+    def add(x: GenericReg, size: Size): Boolean = x match {
+      case x: Generic if (sizeMap.getOrElse(x.id, QWORD) != size) =>
+        sizeMap(x.id) = size
+        true
+      case _ => false
+    }
+
+    var mod: Seq[Instr[GenericReg]] = instrs
 
     while (changed) {
       changed = false
-      instrs.foreach {
+      mod = mod.map {
         case Mov(dst, src: GenericReg, size) =>
           val newSize = size match {
-            case Some(s) => 
-              s
-            case _ => 
-              val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+            case Some(s) => s
+            case _ =>
+              val currentSrcSize = getter(src)
               val currentDstSize = dst match {
-                case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
+                case x: GenericReg => getter(x)
                 case _             => dst.getSize
               }
               min(currentSrcSize, currentDstSize)
           }
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
+          changed ||= add(src, newSize)
+          src match {
+            case _: Generic => Mov(dst, src.forceSize(newSize), size)
+            case _          => Mov(dst, src, Some(newSize))
           }
         case Cmp(src1: GenericReg, src2: GenericReg) =>
-          val currentSrc1Size = sizeMap.getOrElse(src1, QWORD)
-          val currentSrc2Size = sizeMap.getOrElse(src2, QWORD)
+          val currentSrc1Size = getter(src1)
+          val currentSrc2Size = getter(src2)
           val newSize = min(currentSrc1Size, currentSrc2Size)
-          if (sizeMap.getOrElse(src1, QWORD) != newSize) {
-            sizeMap(src1) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(src2, QWORD) != newSize) {
-            sizeMap(src2) = newSize
-            changed = true
-          }
+          changed ||= add(src1, newSize) || add(src2, newSize)
+          Cmp(src1, src2)
         case Add(dest: GenericReg, src: GenericReg) =>
-          // println(s"Add: $dest, $src")
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          // println(s"currentSrcSize: $currentSrcSize")
-          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
-          // println(s"currentDestSize: $currentDestSize")
+          val currentSrcSize = getter(src)
+          val currentDestSize = getter(dest)
           val newSize = min(currentSrcSize, currentDestSize)
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
-            sizeMap(dest) = newSize
-            changed = true
-          }
+          changed ||= add(src, newSize) || add(dest, newSize)
+          Add(dest, src)
         case Or(dest: GenericReg, src: GenericReg) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val currentSrcSize = getter(src)
+          val currentDestSize = getter(dest)
           val newSize = min(currentSrcSize, currentDestSize)
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
-            sizeMap(dest) = newSize
-            changed = true
-          }
+          changed ||= add(src, newSize) || add(dest, newSize)
+          Or(dest, src)
         case And(dest: GenericReg, src: GenericReg) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val currentSrcSize = getter(src)
+          val currentDestSize = getter(dest)
           val newSize = min(currentSrcSize, currentDestSize)
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
-            sizeMap(dest) = newSize
-            changed = true
-          }
+          changed ||= add(src, newSize) || add(dest, newSize)
+          And(dest, src)
         case Sub(dest: GenericReg, src: GenericReg) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          val currentSrcSize = getter(src)
+          val currentDestSize = getter(dest)
           val newSize = min(currentSrcSize, currentDestSize)
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
-            sizeMap(dest) = newSize
-            changed = true
-          }
-        case IMul(dest: GenericReg, Some(src: GenericReg)) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          changed ||= add(src, newSize) || add(dest, newSize)
+          Sub(dest, src)
+        case IMul(src: GenericReg, Some(dest: GenericReg)) =>
+          val currentSrcSize = getter(src)
+          val currentDestSize = getter(dest)
           val newSize = min(currentSrcSize, currentDestSize)
-          if (sizeMap.getOrElse(src, QWORD) != newSize) {
-            sizeMap(src) = newSize
-            changed = true
-          }
-          if (sizeMap.getOrElse(dest, QWORD) != newSize) {
-            sizeMap(dest) = newSize
-            changed = true
-          }
-        case _ => ()
+          changed ||= add(src, newSize) || add(dest, newSize)
+          IMul(src, Some(dest))
+        case x => x
       }
     }
-
-    sizeMap.toMap
+    (mod, sizeMap.toMap)
   }
 
   /** Prints the size map to the console.
@@ -360,7 +337,7 @@ object RegisterAllocator {
     * @param sizeMap
     *   The map of generic registers to their sizes.
     */
-  def printSizeMap(sizeMap: Map[GenericReg, Size]): Unit = {
+  def printSizeMap(sizeMap: Map[Integer, Size]): Unit = {
     sizeMap.foreach { case (reg, size) =>
       println(s"$reg -> $size")
     }
@@ -382,30 +359,38 @@ object RegisterAllocator {
   def applyColouring(
       instrs: Seq[Instr[GenericReg]],
       colouring: Map[GenericReg, RealReg],
-      sizeMap: Map[GenericReg, Size]
+      sizeMap: Map[Integer, Size]
   ): Seq[Instr[RealReg]] = {
+
+    // Ignore the size of the register if it is forced
+    def getter(reg: GenericReg): RealReg = reg match {
+      case x: MappedGenericReg => x.reg
+      case Generic(id, s) =>
+        colouring
+          .collectFirst { case (Generic(k, s), v) if k == id => v.forceSize(s) }
+          .getOrElse(
+            throw new Exception(s"Register $reg not found in colouring")
+          )
+    }
+
     instrs.map {
-      case x@Lea(_, _) => x.mapToRealReg {
-        case x: MappedGenericReg => x.reg
-        case reg => colouring.getOrElse(
-            reg,
-            throw new Exception(s"Register $reg not found in colouring")
-          )
-      }
-      case instr => instr.mapToRealReg {
-        case x: MappedGenericReg =>
-          x.reg.forceSize(
-            instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
-          )
-        case reg =>
-          val res = colouring.getOrElse(
-            reg,
-            throw new Exception(s"Register $reg not found in colouring")
-          )
-          res.forceSize(
-            instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size))
-          )
-      }
+      case x @ Lea(_, _) =>
+        x.mapToRealReg {
+          case x: MappedGenericReg => x.reg
+          case reg                 => getter(reg)
+        }
+      case instr =>
+        instr.mapToRealReg {
+          case x: MappedGenericReg =>
+            x.reg.forceSize(
+              instr.forcedSize.getOrElse(getter(x).size)
+            )
+          case reg: Generic =>
+            val res = getter(reg)
+            res.forceSize(
+              min(reg.size, instr.forcedSize.getOrElse(sizeMap.getOrElse(reg.id, QWORD)))
+            )
+        }
     }
   }
 
@@ -421,34 +406,32 @@ object RegisterAllocator {
 
     // println(prettyPrint(instrs))
 
-    println("Codegen complete")
+    // println("Codegen complete")
 
     val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
       case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
-      case _ => true
+      case _                                          => true
     }
     val cfg = CFG.buildCFG(instrs2)
-    println("CFG constructed")
+    // println("CFG constructed")
     // cfg.printCFG()
     val graph = buildInterferenceGraph(cfg)
-    
-    println("Interference graph constructed")
+
+    // println("Interference graph constructed")
     // graph.printGraph()
     val colouring = colourGraph(graph, available)
-    println("Graph coloured")
+    // println("Graph coloured")
     // println()
     // printColouredGraph(colouring)
-    val sizeMap = createSizeMap(instrs2)
-    println("Size map constructed")
+    val (instrs3, sizeMap) = createSizeMap(instrs2)
+    // println("Size map constructed")
     // printSizeMap(sizeMap)
 
-    val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
-      applyColouring(block.instructions, colouring, sizeMap)
-    }
-    println("Registers allocated")
+    val coloured = applyColouring(instrs3, colouring, sizeMap)
+    // println("Registers allocated")
 
     coloured.flatMap {
-      case IMul(dest : RealReg, Some(src : RealReg)) =>
+      case IMul(dest: RealReg, Some(src: RealReg)) =>
         var extras = Seq[Instr[RealReg]]()
         val d = dest.getSize match {
           case BYTE | WORD =>

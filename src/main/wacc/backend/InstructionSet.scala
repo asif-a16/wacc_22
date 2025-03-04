@@ -887,12 +887,8 @@ object Instr {
       case Some(dest) => s"imul ${dest.toAsm}, ${src.toAsm}"
       case None       => s"imul ${src.toAsm}"
     }
-    override val dsts = Seq(
-      GenericReg.Return(Size.DWORD).asInstanceOf[Dst[T]],
-      GenericReg.Remainder(Size.DWORD).asInstanceOf[Dst[T]]
-    )
-    override val srcs =
-      Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]], src)
+    override val dsts = optDest.toSeq
+    override val srcs = Seq(src) ++ optDest.toSeq
   }
 
   /** Represents an IDIV instruction.

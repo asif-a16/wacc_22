@@ -603,8 +603,14 @@ object codegen {
         // Push all params onto the heap, using Mov
         var offset = 0
         val instrs = es.flatMap { e =>
-          val (instr, reg) = codegenExpr(e, st)
-          val res = instr :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
+          var (instr, reg) = codegenExpr(e, st)
+          val extra = reg match {
+            case tmp@MemoryBase(_, _) =>
+              reg = ctx.generateReg()
+              Seq(Lea(reg, tmp))
+            case _ => Seq()
+          }
+          val res = instr ++ extra :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
           offset += reg.getSize.size
           res
         }
@@ -835,7 +841,7 @@ object codegen {
       es: List[Expr.Expr],
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    val loc = ctx.generateReg(Some(QWORD))
+    val loc = ctx.generateReg()
     val elemSize = ctx.arrElemSize
     ctx.setMalloc()
     var instrs: Seq[Instr[GenericReg]] = Seq(
@@ -844,7 +850,7 @@ object codegen {
       Call("_malloc"),
       Mov(loc, Return(), Some(QWORD)),
       Comment("# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"),
-      Add(loc.forceSize(QWORD), Imm(4,QWORD)),
+      Add(loc, Imm(4,QWORD)),
       Mov(MType(MemoryBase(loc, Imm(-4))), Imm(es.size), Some(DWORD)) // used to store the size of array
     )
     val realSize = elemSize match {
