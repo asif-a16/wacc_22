@@ -510,20 +510,20 @@ object codegen {
     for (e <- es) {
       val (intr, reg) = codegenExpr(e, st)
       t match {
-        case TArray(t2) => t2 match {
-          case TArray(_) => 
+        case TArray(t2) => 
+          if (e != es.last) {
             instrs = instrs ++ intr :+ 
             Mov(Temp9(), loc) :+
             Mov(Temp10(DWORD), reg) :+
             chooseArrLoad(t2) :+
             Mov(ret, Temp9(arrElemSize(t2)))
-          case _ =>
+          } else {
             instrs = instrs ++ intr :+
             Mov(Temp9(), loc) :+
             Mov(Temp10(DWORD), reg) :+
             Mov(Return(QWORD), rReg) :+
             chooseArrStore(t)
-        }
+          }
         case _ => throw new Exception("Invalid array access")
       }
 
