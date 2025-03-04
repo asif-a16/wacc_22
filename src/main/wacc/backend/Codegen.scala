@@ -243,13 +243,7 @@ object codegen {
             Seq(Mov(ctx.varLocations(ident), rReg))
 
           case Expr.ArrayElem(ident, es) =>
-            val (instr, op) = codegenArrayElemAddr(ident, es, st)
-            instr ++ Seq(
-                Mov(Temp9(QWORD), op.asInstanceOf[GenericReg]), 
-                Mov(Temp10(DWORD), Imm(0)), 
-                Mov(Return(QWORD), rReg.asInstanceOf[GenericReg]),
-                chooseArrStore(st._1(ident).ty)
-              )
+            codegenArrayElemAddr(ident, es, rReg, st)
           case Expr.Fst(e) =>
             val (instr, op) = codegenFstAddr(e, st)
             instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
@@ -505,22 +499,31 @@ object codegen {
   def codegenArrayElemAddr(
     i: Ident,
     es: List[Expr.Expr],
+    rReg: Dst[GenericReg],
     st: SymbolTable
-  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
     var instrs: Seq[Instr[GenericReg]] = Seq()
     val loc = ctx.varLocations(i)
     val ret = loc
     var t = st._1(i).ty
     for (e <- es) {
+      val (intr, reg) = codegenExpr(e, st)
       t match {
-        case TArray(_) =>
-          val (intr, reg) = codegenExpr(e, st)
-          instrs = instrs ++ intr :+ 
-          Mov(Temp9(), ret) :+
-          Mov(Temp10(DWORD), reg) :+
-          chooseArrLoad(t) :+
-          Mov(ret, Temp9(arrElemSize(t)))
-        case _ => //no need to do anything
+        case TArray(t2) => t2 match {
+          case TArray(_) => 
+            instrs = instrs ++ intr :+ 
+            Mov(Temp9(), ret) :+
+            Mov(Temp10(DWORD), reg) :+
+            chooseArrLoad(t2) :+
+            Mov(ret, Temp9(arrElemSize(t2)))
+          case _ =>
+            instrs = instrs ++ intr :+
+            Mov(Temp9(), ret) :+
+            Mov(Temp10(DWORD), reg) :+
+            Mov(Return(QWORD), rReg) :+
+            chooseArrStore(t)
+        }
+        case _ => throw new Exception("Invalid array access")
       }
 
       t = t match {
@@ -528,7 +531,7 @@ object codegen {
         case _ => t
       }
     }    
-    (instrs, ret)
+    instrs
   }
 
   /** Generates the code for the given expression.
