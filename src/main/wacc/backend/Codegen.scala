@@ -686,9 +686,18 @@ object codegen {
       if (weight(e1) > weight(e2)) instrs1 ++ instrs2 else instrs2 ++ instrs1
 
     instr(op1, op2) match
-      case Add(_, _) | Sub(_, _) | IMul(_, _) => {
+      case Sub(_, _) | IMul(_, _) => {
         ctx.setErrOverflow()
         (instrs :+ instr(op1, op2) :+ Jo(Label("_errOverflow")), op1)
+      }
+      case Add(_, _) => {
+        ctx.setErrOverflow()
+        e2 match
+          case Expr.IntLiteral(i) => {
+            (instrs1 :+ Add(op1, Imm(i)) :+ Jo(Label("_errOverflow")), op1)
+          }
+          case _ =>
+            (instrs :+ instr(op1, op2) :+ Jo(Label("_errOverflow")), op1)
       }
       case _ => {
         (instrs :+ instr(op1, op2), op1)
