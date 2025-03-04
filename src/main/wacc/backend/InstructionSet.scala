@@ -386,9 +386,9 @@ object Operand {
     * @param value
     *   The immediate value.
     */
-  case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
+  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD) extends Operand[T] {
     override def toAsm: String = value.toString()
-    override def getSize: Size = Size.DWORD
+    override def getSize: Size = size
   }
 
   /** Represents a memory type with a specific type string and an inner memory
@@ -597,7 +597,7 @@ extension (instr: Instr[GenericReg]) {
       */
     def mapOperand(op: Operand[GenericReg]): Operand[RealReg] = op match {
       case reg: GenericReg                => f(reg)
-      case Operand.Imm(value)             => Operand.Imm[RealReg](value)
+      case Operand.Imm(value,_)           => Operand.Imm[RealReg](value)
       case mem: MemoryOperand[GenericReg] => mapMemoryOperand(mem)
     }
 

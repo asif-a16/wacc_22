@@ -259,7 +259,8 @@ object RegisterAllocator {
       instrs.foreach {
         case Mov(dst, src: GenericReg, size) =>
           val newSize = size match {
-            case Some(s) => s
+            case Some(s) => 
+              s
             case _ => 
               val currentSrcSize = sizeMap.getOrElse(src, QWORD)
               val currentDstSize = dst match {
@@ -285,8 +286,11 @@ object RegisterAllocator {
             changed = true
           }
         case Add(dest: GenericReg, src: GenericReg) =>
+          // println(s"Add: $dest, $src")
           val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          // println(s"currentSrcSize: $currentSrcSize")
           val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          // println(s"currentDestSize: $currentDestSize")
           val newSize = min(currentSrcSize, currentDestSize)
           if (sizeMap.getOrElse(src, QWORD) != newSize) {
             sizeMap(src) = newSize
