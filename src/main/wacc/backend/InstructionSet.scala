@@ -74,7 +74,8 @@ object GenericReg {
     */
   case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
     override def forceSize(size: Size): Generic = Generic(id, size)
-    override def toAsm: String = s"R$id-$s"
+    override def toAsm: String = s"r$id:$s"
+    // s"R$id-$s"
   }
 
   /** Represents the `rax` return register with a specified size.
@@ -385,8 +386,9 @@ object Operand {
     * @param value
     *   The immediate value.
     */
-  case class Imm[T <: Reg[T]](value: Int) extends Operand[T] {
+  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD) extends Operand[T] {
     override def toAsm: String = value.toString()
+    override def getSize: Size = size
   }
 
   /** Represents a memory type with a specific type string and an inner memory
@@ -422,6 +424,8 @@ object Operand {
     def opersAsm[T <: Reg[T]](dest: Operand[T], src: Operand[T]): String =
       (dest, src) match {
         case (MType(inner), src: Reg[T]) =>
+          s"${src.getSize.toAsm} ptr ${dest.toAsm}, ${src.toAsm}"
+        case (MType(inner), src: Imm[T]) =>
           s"${src.getSize.toAsm} ptr ${dest.toAsm}, ${src.toAsm}"
         case (dst: Reg[T], MType(inner)) =>
           s"${dst.toAsm}, ${dst.getSize.toAsm} ptr ${inner.toAsm}"
@@ -593,7 +597,7 @@ extension (instr: Instr[GenericReg]) {
       */
     def mapOperand(op: Operand[GenericReg]): Operand[RealReg] = op match {
       case reg: GenericReg                => f(reg)
-      case Operand.Imm(value)             => Operand.Imm[RealReg](value)
+      case Operand.Imm(value,_)           => Operand.Imm[RealReg](value)
       case mem: MemoryOperand[GenericReg] => mapMemoryOperand(mem)
     }
 
@@ -725,6 +729,7 @@ object Instr {
     def instr = if (
       !dest.isInstanceOf[MemoryOperand[T]]
       && dest.getSize > src.getSize
+      && !(src.isInstanceOf[Operand.Imm[T]] && src.asInstanceOf[Operand.Imm[T]].value == 0)
     ) "movzx"
     else "mov"
     override def asAsm: String = {
@@ -1206,6 +1211,26 @@ object Instr {
     )
   }
 
+  /** Represents a COMMENT instruction.
+    * @param comment
+    *   The comment text.
+    */
+  case class Comment[T <: Reg[T]](comment: String) extends Instr[T] {
+    override def asAsm: String = s"# $comment"
+  }
+
+  /** Represents a NEWLINE instruction.
+    */
+  case class Newline[T <: Reg[T]]() extends Instr[T] {
+    override def asAsm: String = ""
+  }
+
+  /** Represents a BACKSPACE instruction that removes four spaces.
+    */
+  case class Backspace[T <: Reg[T]]() extends Instr[T] {
+    override def asAsm: String = "\b\b\b\b"
+  }
+
   // System & Misc
   /** Represents a NOP instruction.
     */
@@ -1321,4 +1346,4 @@ object Directive {
   *   instructions, with each instruction separated by a newline character.
   */
 def prettyPrint(instrs: Seq[Instr[?]]): String =
-  instrs.map(_.toAsm).mkString("\n") ++ "\n"
+  instrs.map(_.toAsm).mkString("\n")

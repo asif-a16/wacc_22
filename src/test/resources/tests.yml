@@ -232,9 +232,9 @@ scopes:
     - valid/runtimeErr/nullDereference/useNull2.wacc
     - valid/runtimeErr/nullDereference/readNull1.wacc
     - valid/runtimeErr/nullDereference/readNull2.wacc
-    - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
-    - ;valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
-    - ;valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
+    - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
+    - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
+    - valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
     - valid/runtimeErr/divideByZero/divZero.wacc
     - valid/runtimeErr/divideByZero/divideByZero.wacc
     - valid/runtimeErr/divideByZero/modByZero.wacc
@@ -315,7 +315,7 @@ scopes:
     tests:
     - valid/array/arrayBasic.wacc
     - valid/array/arrayOnHeap.wacc
-    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
+    - valid/array/arrayIndexMayBeArrayIndex.wacc
     - valid/array/emptyArrayScope.wacc
     - valid/array/stringFromArray.wacc
     - valid/array/arrayEmpty.wacc

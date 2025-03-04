@@ -31,6 +31,14 @@ case class InterferenceGraph(edges: Map[GenericReg, Set[GenericReg]]) {
       .updated(b, edges.getOrElse(b, Set()) + a)
     InterferenceGraph(updatedEdges)
   }
+
+  /** Prints the interference graph to the console.
+    */
+  def printGraph(): Unit = {
+    edges.foreach { case (reg, interferences) =>
+      println(s"$reg interferes with: ${interferences.mkString(", ")}")
+    }
+  }
 }
 
 object RegisterAllocator {
@@ -224,6 +232,17 @@ object RegisterAllocator {
     colouring
   }
 
+  /** Prints the coloured interference graph to the console.
+    *
+    * @param colouring
+    *   The map of generic registers to real registers.
+    */
+  def printColouredGraph(colouring: Map[GenericReg, RealReg]): Unit = {
+    colouring.foreach { case (genericReg, realReg) =>
+      println(s"$genericReg -> $realReg")
+    }
+  }
+
   /** Creates a size map for the registers based on the instructions.
     *
     * @param instrs
@@ -238,13 +257,18 @@ object RegisterAllocator {
     while (changed) {
       changed = false
       instrs.foreach {
-        case Mov(dst, src: GenericReg, _) =>
-          val currentSrcSize = sizeMap.getOrElse(src, QWORD)
-          val currentDstSize = dst match {
-            case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
-            case _             => dst.getSize
+        case Mov(dst, src: GenericReg, size) =>
+          val newSize = size match {
+            case Some(s) => 
+              s
+            case _ => 
+              val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+              val currentDstSize = dst match {
+                case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
+                case _             => dst.getSize
+              }
+              min(currentSrcSize, currentDstSize)
           }
-          val newSize = min(currentSrcSize, currentDstSize)
           if (sizeMap.getOrElse(src, QWORD) != newSize) {
             sizeMap(src) = newSize
             changed = true
@@ -262,8 +286,11 @@ object RegisterAllocator {
             changed = true
           }
         case Add(dest: GenericReg, src: GenericReg) =>
+          // println(s"Add: $dest, $src")
           val currentSrcSize = sizeMap.getOrElse(src, QWORD)
+          // println(s"currentSrcSize: $currentSrcSize")
           val currentDestSize = sizeMap.getOrElse(dest, QWORD)
+          // println(s"currentDestSize: $currentDestSize")
           val newSize = min(currentSrcSize, currentDestSize)
           if (sizeMap.getOrElse(src, QWORD) != newSize) {
             sizeMap(src) = newSize
@@ -328,6 +355,17 @@ object RegisterAllocator {
     sizeMap.toMap
   }
 
+  /** Prints the size map to the console.
+    *
+    * @param sizeMap
+    *   The map of generic registers to their sizes.
+    */
+  def printSizeMap(sizeMap: Map[GenericReg, Size]): Unit = {
+    sizeMap.foreach { case (reg, size) =>
+      println(s"$reg -> $size")
+    }
+  }
+
   /** Applies the register colouring to the instructions.
     *
     * @param instrs
@@ -346,8 +384,15 @@ object RegisterAllocator {
       colouring: Map[GenericReg, RealReg],
       sizeMap: Map[GenericReg, Size]
   ): Seq[Instr[RealReg]] = {
-    instrs.map { instr =>
-      instr.mapToRealReg {
+    instrs.map {
+      case x@Lea(_, _) => x.mapToRealReg {
+        case x: MappedGenericReg => x.reg
+        case reg => colouring.getOrElse(
+            reg,
+            throw new Exception(s"Register $reg not found in colouring")
+          )
+      }
+      case instr => instr.mapToRealReg {
         case x: MappedGenericReg =>
           x.reg.forceSize(
             instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
@@ -372,11 +417,23 @@ object RegisterAllocator {
     *   A sequence of instructions with real registers.
     */
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
-    // print(prettyPrint(instrs))
-    val cfg = CFG.buildCFG(instrs)
+    // Remove redundant Mov instructions
+
+    // println(prettyPrint(instrs))
+
+    val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
+      case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
+      case _ => true
+    }
+    val cfg = CFG.buildCFG(instrs2)
+    // cfg.printCFG()
     val graph = buildInterferenceGraph(cfg)
+    // graph.printGraph()
     val colouring = colourGraph(graph, available)
-    val sizeMap = createSizeMap(instrs)
+    // println()
+    // printColouredGraph(colouring)
+    val sizeMap = createSizeMap(instrs2)
+    // printSizeMap(sizeMap)
 
     val coloured = cfg.blocks.toSeq.sortBy(_._1).flatMap { case (_, block) =>
       applyColouring(block.instructions, colouring, sizeMap)

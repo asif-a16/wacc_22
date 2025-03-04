@@ -9,6 +9,7 @@ import wacc.backend.Size._
 import scala.collection.mutable
 import wacc.frontend.ast.Ident
 import wacc.backend.GenericReg.Generic
+import wacc.frontend.ast.SymbolTable
 
 /** Context for code generation, maintaining state such as label counts and
   * required functions.
@@ -38,8 +39,11 @@ class CodegenCtx() {
     label
   }
 
-  def generateReg(): GenericReg = {
-    val reg = Generic(regCount)
+  def generateReg(forcedSize: Option[Size] = None): GenericReg = {
+    val reg = forcedSize match {
+      case Some(x) => Generic(regCount, x)
+      case None => Generic(regCount)
+    }
     regCount += 1
     reg
   }
@@ -56,9 +60,9 @@ class CodegenCtx() {
     * @return
     *   A set of GenericReg instances representing the used registers.
     */
-  def getUsedRegs: Seq[GenericReg] = {
-    varLocations.values.flatMap {
-      case x: GenericReg => Some(x)
+  def getUsedRegs(st: SymbolTable): Seq[GenericReg] = {
+    varLocations.flatMap {
+      case (i, x: GenericReg) => Some(x)
       case _             => None
     }.toSeq
   }
@@ -630,7 +634,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfMemory_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the free function.
@@ -702,7 +707,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the error overflow function.
@@ -720,7 +726,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOverflow_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /** Generates the exit function.
@@ -753,7 +760,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**
@@ -782,7 +790,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**
@@ -809,7 +818,8 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
     Call(Label("_prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt")
+    Call("exit@plt"),
+    Newline()
   )
 
   /**
