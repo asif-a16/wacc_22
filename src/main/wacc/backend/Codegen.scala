@@ -243,7 +243,8 @@ object codegen {
             Seq(Mov(ctx.varLocations(ident), rReg))
 
           case Expr.ArrayElem(ident, es) =>
-            codegenArrayElemAddr(ident, es, rReg, st)
+            val (instr, op) = codegenArrayElemAddr(ident, es, rReg, st)
+            instr :+ Mov(op, rReg)
           case Expr.Fst(e) =>
             val (instr, op) = codegenFstAddr(e, st)
             instr :+ Mov(MemoryBase(op.asInstanceOf[GenericReg]), rReg)
@@ -501,10 +502,10 @@ object codegen {
     es: List[Expr.Expr],
     rReg: Dst[GenericReg],
     st: SymbolTable
-  )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+  )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     var instrs: Seq[Instr[GenericReg]] = Seq()
     val loc = ctx.varLocations(i)
-    val ret = loc
+    val ret = ctx.generateReg()
     var t = st._1(i).ty
     for (e <- es) {
       val (intr, reg) = codegenExpr(e, st)
@@ -512,13 +513,13 @@ object codegen {
         case TArray(t2) => t2 match {
           case TArray(_) => 
             instrs = instrs ++ intr :+ 
-            Mov(Temp9(), ret) :+
+            Mov(Temp9(), loc) :+
             Mov(Temp10(DWORD), reg) :+
             chooseArrLoad(t2) :+
             Mov(ret, Temp9(arrElemSize(t2)))
           case _ =>
             instrs = instrs ++ intr :+
-            Mov(Temp9(), ret) :+
+            Mov(Temp9(), loc) :+
             Mov(Temp10(DWORD), reg) :+
             Mov(Return(QWORD), rReg) :+
             chooseArrStore(t)
@@ -531,7 +532,7 @@ object codegen {
         case _ => t
       }
     }    
-    instrs
+    (instrs, ret)
   }
 
   /** Generates the code for the given expression.
@@ -906,7 +907,7 @@ object codegen {
     //         instrs = instrs ++ instr :+ 
     //         Mov(Temp9(QWORD), arrayAddress) :+
     //         Mov(Temp10(DWORD), reg) :+ 
-    //         chooseArrLoad(t) :+ Mov(ret, Temp9())
+    //         chooseArrLoad(t) :+ Mov(ret, Tempc9())
     //         arrayAddress = loc
     //         t = t match {
     //           case TArray(t2) => t2
@@ -916,6 +917,7 @@ object codegen {
     // (instrs, ret)
     var instrs: Seq[Instr[GenericReg]] = Seq()
     val loc = ctx.varLocations(i)
+    val ret = ctx.generateReg()
     var t = st._1(i).ty
     for (e <- es) {
       val (intr, reg) = codegenExpr(e, st)
@@ -923,13 +925,13 @@ object codegen {
       Mov(Temp9(), loc) :+
       Mov(Temp10(DWORD), reg) :+
       chooseArrLoad(t) :+
-      Mov(loc, Temp9(arrElemSize(t)))
+      Mov(ret, Temp9(arrElemSize(t)))
       t = t match {
         case TArray(t) => t
         case _ => t
       }
     }    
-    (instrs, loc)
+    (instrs, ret)
   }
 
   private def chooseArrLoad(
