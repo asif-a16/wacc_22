@@ -419,7 +419,7 @@ object RegisterAllocator {
   def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     // Remove redundant Mov instructions
 
-    println(prettyPrint(instrs))
+    // println(prettyPrint(instrs))
 
     val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
       case Mov(dst, src, _) if dst.toAsm == src.toAsm => false

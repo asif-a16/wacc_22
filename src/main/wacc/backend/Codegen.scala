@@ -917,7 +917,7 @@ object codegen {
     for (e <- es) {
       val (intr, reg) = codegenExpr(e, st)
       instrs = instrs ++ intr :+ 
-      Mov(Temp9(), loc, Some(QWORD)) :+
+      Mov(Temp9(), loc) :+
       Mov(Temp10(DWORD), reg) :+
       chooseArrLoad(t) :+
       Mov(loc, Temp9(arrElemSize(t)))
