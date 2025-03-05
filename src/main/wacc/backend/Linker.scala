@@ -318,6 +318,7 @@ class CodegenCtx() {
     stringStack.reverse.flatMap { str =>
       val label = stringPool(str)
       Seq(
+        Comment[RealReg](s"Length of ${label.toAsm}"),
         IntDir[RealReg](str.size),
         label.asInstanceOf[Label[RealReg]],
         Asciz[RealReg](str)

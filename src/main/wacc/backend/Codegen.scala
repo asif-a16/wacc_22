@@ -603,7 +603,8 @@ object codegen {
         // Push all params onto the heap, using Mov
         var offset = 0
         val instrs = es.flatMap { e =>
-          var (instr, reg) = codegenExpr(e, st)
+          val (instr, immReg) = codegenExpr(e, st)
+          var reg = immReg
           val extra = reg match {
             case tmp@MemoryBase(_, _) =>
               reg = ctx.generateReg()
