@@ -198,7 +198,7 @@ object PrettyPrinter {
     case MemoryBase(b, x) =>
       s"[${prettyOp(b)}${prettyOff(x)}]"
     case MemoryBaseIndex(b, i, s, x) =>
-      s"[${prettyOp(b)} + ${prettyOp(i)} + ${prettyOp(s)}]${prettyOff(x)}"
+      s"[${prettyOp(b)} + ${prettyOp(i)} * ${prettyOp(s)}]${prettyOff(x)}"
 
     case _ => ""
   }
