@@ -24,7 +24,6 @@ abstract class GenericReg(val size: Size) extends Reg[GenericReg] {
 class MappedGenericReg(size: Size, val realReg: Size => RealReg)
     extends GenericReg(size) {
   def reg = realReg(size)
-  override def toAsm: String = reg.toAsm
 }
 
 /** The `GenericReg` object contains various case classes and objects that
@@ -42,8 +41,6 @@ object GenericReg {
     */
   case class Generic(val id: Int, s: Size = QWORD) extends GenericReg(s) {
     override def forceSize(size: Size): Generic = Generic(id, size)
-    override def toAsm: String = s"r$id:$s"
-    // s"R$id-$s"
   }
 
   /** Represents the `rax` return register with a specified size.
@@ -215,7 +212,6 @@ extension (size: Size) {
   *   the assembly representation of the register
   */
 class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
-  override def toAsm: String = regs(size.ordinal)
   override def forceSize(s: Size): RealReg = RealReg(s, regs*)
   override def getSize = size
 }

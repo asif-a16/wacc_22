@@ -220,10 +220,7 @@ object Instr {
     *   The source memory operand.
     */
   case class Lea[T <: Reg[T]](dest: Dst[T], src: MemoryOperand[T])
-      extends Instr[T] {
-    override val dsts = Seq(dest)
-    override val srcs = Seq(src)
-  }
+      extends Move[T](dest, src)
 
   /*
    * ╔══════════════════════════════════════╗
@@ -236,27 +233,27 @@ object Instr {
   /** Represents a binary operation instruction in the instruction set.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
-    * @param dest
+    * @param d
     *   The destination register where the result of the binary operation will
     *   be stored.
-    * @param src
+    * @param s
     *   The source operand for the binary operation.
     */
-  sealed class BinOp[T <: Reg[T]](dest: Dst[T], src: Operand[T])
+  sealed class BinOp[T <: Reg[T]](val d: Dst[T], val s: Operand[T])
       extends Instr[T] {
-    override val dsts = Seq(dest)
-    override val srcs = Seq(src, dest)
+    override val dsts = Seq(d)
+    override val srcs = Seq(s, d)
   }
 
   /** Represents a unary operation instruction in the instruction set.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
-    * @param dest
+    * @param d
     *   The destination register for the unary operation.
     */
-  sealed class UnOp[T <: Reg[T]](dest: Dst[T]) extends Instr[T] {
-    override val dsts = Seq(dest)
-    override val srcs = Seq(dest)
+  sealed class UnOp[T <: Reg[T]](val d: Dst[T]) extends Instr[T] {
+    override val dsts = Seq(d)
+    override val srcs = Seq(d)
   }
 
   /** Represents an ADD instruction.
@@ -426,15 +423,13 @@ object Instr {
   case class Test[T <: Reg[T]](o1: Operand[T], o2: Operand[T])
       extends Compare[T](o1, o2)
 
-
   /*
- * ╔══════════════════════════════════════╗
- * ║                                      ║
- * ║                Jumps                 ║
- * ║                                      ║
- * ╚══════════════════════════════════════╝
- */
-
+   * ╔══════════════════════════════════════╗
+   * ║                                      ║
+   * ║                Jumps                 ║
+   * ║                                      ║
+   * ╚══════════════════════════════════════╝
+   */
 
   /** Abstract class representing a jump instruction in the instruction set.
     * @tparam T
