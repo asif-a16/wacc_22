@@ -5,6 +5,7 @@ import wacc.backend.Instr.Jump
 import wacc.backend.Instr.Label
 import wacc.backend.Instr.Jmp
 import wacc.backend.Instr.Call
+import wacc.backend.Instr.BuiltinLabel
 
 object CFG {
 
@@ -173,7 +174,8 @@ object CFG {
             blocks(succ) =
               blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
           }
-        case Some(Call(label)) =>
+        case Some(Call(label))
+            if !label.isInstanceOf[BuiltinLabel[GenericReg]] =>
           val targetBlockId = blocks
             .find(_._2.instructions.exists {
               case x: Label[?] => x.n == label.n
