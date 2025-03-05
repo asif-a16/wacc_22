@@ -41,7 +41,7 @@ object PrettyPrinter {
     * @return
     *   A string representing the pretty-printed instruction.
     */
-  def prettyInstrName[T <: Reg[T]](i: Instr[T]): String = "  " + (i match {
+  def prettyInstrName[T <: Reg[T]](i: Instr[T]): String = "" + (i match {
     // Moves
     case Mov(_, _, _) => "mov"
     case CMovNe(_, _) => "cmovne"
@@ -88,7 +88,7 @@ object PrettyPrinter {
     case Call(_) => "call"
     case Ret()   => "ret"
 
-    case _ => "\b\b"
+    case _ => ""
   })
 
   /** Formats a single operand for pretty printing.
