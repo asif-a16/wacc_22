@@ -62,13 +62,13 @@ object CustomMatchers {
           right: String | Label[?] | Either[String, Label[?]]
       ): Boolean = {
         val l = left match {
-          case Label(x)        => x
-          case x: Either[?, ?] => x.map(_.name).merge
+          case x: Label[?]        => x.n
+          case x: Either[String, Label[?]] => x.map(_.n).merge
           case x: String       => x
         }
         val r = right match {
-          case Label(x)        => x
-          case x: Either[?, ?] => x.map(_.name).merge
+          case x: Label[?]        => x.n
+          case x: Either[String, Label[?]] => x.map(_.n).merge
           case x: String       => x
         }
         _matchLabels(l, r)
@@ -106,7 +106,7 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Sub(x1, y1), Sub(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (IMul(x1, Some(y1)), IMul(x2, Some(y2))) =>
+        case (IMul(x1, y1), IMul(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (IDiv(x1, _), IDiv(x2, _)) => matchRegs(x1, x2)
         case (Cmp(x1, y1), Cmp(x2, y2)) =>
@@ -130,7 +130,7 @@ object CustomMatchers {
         case (Push(x1), Push(x2))   => matchRegs(x1, x2)
         case (Pop(x1), Pop(x2))     => matchRegs(x1, x2)
         case (Call(l1), Call(l2))   => matchLabels(l1, l2)
-        case (Label(l1), Label(l2)) => matchLabels(l1, l2)
+        case (l1: Label[GenericReg], l2: Label[GenericReg]) => matchLabels(l1, l2)
         case (a, b) =>
           println(s"$a did not equal $b")
           false

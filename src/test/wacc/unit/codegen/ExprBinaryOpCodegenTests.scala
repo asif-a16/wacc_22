@@ -61,7 +61,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
       List(
         Mov(Generic(0), Imm(3)),
         Mov(Generic(1), Imm(5)),
-        IMul(Generic(0), Some(Generic(1)))
+        IMul(Generic(1), Generic(0))
       )
     )
   }
@@ -128,12 +128,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(5), None),
         Mov(Generic(2), Imm(3), None),
         Cmp(Generic(1), Generic(2)),
-        Jg(Label(".L1")),
+        Jg(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }
@@ -154,13 +154,13 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(5), None),
         Mov(Generic(2), Imm(3), None),
         Cmp(Generic(1), Generic(2)),
-        Jg(Label(".L1")),
-        Je(Label(".L1")),
+        Jg(JumpLabel(1)),
+        Je(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }
@@ -178,12 +178,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(3), None),
         Mov(Generic(2), Imm(5), None),
         Cmp(Generic(1), Generic(2)),
-        Jl(Label(".L1")),
+        Jl(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }
@@ -201,13 +201,13 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(3), None),
         Mov(Generic(2), Imm(5), None),
         Cmp(Generic(1), Generic(2)),
-        Jl(Label(".L1")),
-        Je(Label(".L1")),
+        Jl(JumpLabel(1)),
+        Je(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }
@@ -225,12 +225,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(5), None),
         Mov(Generic(2), Imm(5), None),
         Cmp(Generic(1), Generic(2)),
-        Je(Label(".L1")),
+        Je(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }
@@ -248,12 +248,12 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
         Mov(Generic(1), Imm(5), None),
         Mov(Generic(2), Imm(3), None),
         Cmp(Generic(1), Generic(2)),
-        Jnz(Label(".L1")),
+        Jnz(JumpLabel(1)),
         Mov(Generic(0), Imm(0), None),
-        Jmp(Label(".L0")),
-        Label(".L1"),
+        Jmp(JumpLabel(0)),
+        JumpLabel(1),
         Mov(Generic(0), Imm(1), None),
-        Label(".L0")
+        JumpLabel(0)
       )
     )
   }

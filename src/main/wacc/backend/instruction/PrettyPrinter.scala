@@ -14,22 +14,6 @@ object PrettyPrinter {
     *   The type of the register.
     * @return
     *   A string representing the pretty-printed instruction.
-    *
-    * The function matches the instruction type and formats it accordingly:
-    *   - `Label[T]`: Formats the label with its name.
-    *   - `Move[T]`: Formats a move operation with destination and source.
-    *   - `Push`: Formats a push operation with the source.
-    *   - `Pop`: Formats a pop operation with the destination.
-    *   - `UnOp[T]`: Formats a unary operation with the destination.
-    *   - `BinOp[T]`: Formats a binary operation with destination and source.
-    *   - `IDiv`: Formats an integer division operation with the source.
-    *   - `Compare[T]`: Formats a compare operation with the first and second
-    *     operands.
-    *   - `Jump[T]`: Formats a jump operation with the label.
-    *   - `Flag[T]`: Formats a flag operation with the destination.
-    *   - `Conv`: Formats a conversion operation with the destination.
-    *   - `Call`: Formats a call operation with the label.
-    *   - Default case: Returns an empty string for unrecognized instructions.
     */
   def prettyInstr[T <: Reg[T]](i: Instr[T]): String =
     prettyInstrName(i) + (i match {
@@ -56,46 +40,6 @@ object PrettyPrinter {
     *   The type of the register.
     * @return
     *   A string representing the pretty-printed instruction.
-    *
-    * The function handles the following instruction types:
-    *   - Moves:
-    *     - `Mov`: "mov"
-    *     - `CMovNe`: "cmovne"
-    *     - `CMovl`: "cmovl"
-    *     - `CMovGe`: "cmovge"
-    *     - `Push`: "push"
-    *     - `Pop`: "pop"
-    *     - `Lea`: "lea"
-    *   - Arithmetic & Logic:
-    *     - `Add`: "add"
-    *     - `Sub`: "sub"
-    *     - `IMul`: "imul"
-    *     - `And`: "and"
-    *     - `Or`: "or"
-    *     - `Xor`: "xor"
-    *     - `Shl`: "shl"
-    *     - `Shr`: "shr"
-    *     - `IDiv`: "idiv"
-    *     - `Not`: "not"
-    *     - `Neg`: "neg"
-    *   - Comparisons:
-    *     - `Cmp`: "cmp"
-    *     - `Test`: "test"
-    *   - Jumps:
-    *     - `Jmp`: Uses the `jump` method of the `Jmp` instruction.
-    *   - Flags:
-    *     - `Sete`: "sete"
-    *     - `Setz`: "setz"
-    *   - Conversion:
-    *     - `Conv`: Converts based on the destination size:
-    *       - `Size.BYTE`: "cbw"
-    *       - `Size.WORD`: "cqw"
-    *       - `Size.DWORD`: "cwd"
-    *       - `Size.QWORD`: "cdq"
-    *   - Functions:
-    *     - `Call`: "call"
-    *     - `Ret`: "ret"
-    *   - Default case: Returns a backspace character.
     */
   def prettyInstrName[T <: Reg[T]](i: Instr[T]): String = "  " + (i match {
     // Moves
@@ -206,6 +150,8 @@ object PrettyPrinter {
       s"[${prettyOp(b)}${prettyOff(x)}]"
     case MemoryBaseIndex(b, i, s, x) =>
       s"[${prettyOp(b)} + ${prettyOp(i)} + ${prettyOp(s)}]${prettyOff(x)}"
+
+    case _ => ""
   }
 
   /** Converts an optional value of type `Option[Either[Imm[T], Label[T]]]` to a
@@ -216,11 +162,6 @@ object PrettyPrinter {
     * @param x
     *   An optional value that can either be an immediate value (`Imm[T]`) or a
     *   label (`Label[T]`).
-    *   - If `x` is `Some(Left(o))`, the result will be " + " followed by the
-    *     string representation of `o`.
-    *   - If `x` is `Some(Right(l))`, the result will be " + " followed by the
-    *     name of the label `l`.
-    *   - If `x` is `None`, the result will be an empty string.
     * @tparam T
     *   The type parameter that extends `Reg[T]`.
     * @return
