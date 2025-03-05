@@ -44,7 +44,15 @@ object PrettyPrinter {
     */
   def prettyInstrName[T <: Reg[T]](i: Instr[T]): String = "" + (i match {
     // Moves
-    case Mov(_, _, _) => "mov"
+    case Mov(dst, src, _) =>
+      if (
+        !dst.isInstanceOf[MemoryOperand[T]]
+        && dst.getSize > src.getSize
+        && !(src.isInstanceOf[Operand.Imm[T]] && src
+          .asInstanceOf[Operand.Imm[T]]
+          .value == 0)
+      ) "movzx"
+      else "mov"
     case CMovNe(_, _) => "cmovne"
     case CMovl(_, _)  => "cmovl"
     case CMovGe(_, _) => "cmovge"
