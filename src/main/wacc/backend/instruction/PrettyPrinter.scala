@@ -27,7 +27,6 @@ object PrettyPrinter {
       case c: Compare[T]   => prettyOp2(c.fst, c.snd)
       case j: Jump[T]      => prettyOpL(j.label)
       case f: Flag[T]      => prettyOp1(f.d)
-      case Conv(dst)       => prettyOp1(dst)
       case Call(l)         => prettyOpL(l)
       case d: Directive[?] => d.asAsm
       case _               => ""

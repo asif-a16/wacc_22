@@ -9,7 +9,6 @@ import wacc.util.min
 import scala.collection.mutable
 import wacc.backend.GenericReg.Generic
 
-
 /** Extension method for the `Instr[GenericReg]` class that provides a method to
   * map instructions with generic registers to instructions with real registers.
   */
@@ -386,7 +385,7 @@ object RegisterAllocator {
 
     def getter(reg: GenericReg): Size = reg match {
       case x: MappedGenericReg => reg.size
-      case Generic(id, s) => sizeMap.getOrElse(id, s)
+      case Generic(id, s)      => sizeMap.getOrElse(id, s)
     }
 
     def add(x: GenericReg, size: Size): Boolean = x match {
@@ -515,7 +514,10 @@ object RegisterAllocator {
           case reg: Generic =>
             val res = getter(reg)
             res.forceSize(
-              min(reg.size, instr.forcedSize.getOrElse(sizeMap.getOrElse(reg.id, QWORD)))
+              min(
+                reg.size,
+                instr.forcedSize.getOrElse(sizeMap.getOrElse(reg.id, QWORD))
+              )
             )
         }
     }
