@@ -65,9 +65,6 @@ extension (instr: Instr[GenericReg]) {
     def mapMemoryOperand(
         mem: MemoryOperand[GenericReg]
     ): MemoryOperand[RealReg] = mem match {
-      case Operand.Memory(address) => Operand.Memory[RealReg](address)
-      case Operand.MemoryLabel(label) =>
-        Operand.MemoryLabel(label.asInstanceOf[Instr.Label[RealReg]])
       case Operand.MemoryBase(base, offset) =>
         Operand.MemoryBase(
           f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD),

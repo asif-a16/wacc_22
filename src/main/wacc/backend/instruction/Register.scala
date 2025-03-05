@@ -212,6 +212,7 @@ extension (size: Size) {
   *   the assembly representation of the register
   */
 class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
+  def getAsm: String = regs(size.ordinal)
   override def forceSize(s: Size): RealReg = RealReg(s, regs*)
   override def getSize = size
 }

@@ -1,6 +1,8 @@
 package wacc.backend
 
 import wacc.backend.Instr._
+import wacc.backend.GenericReg._
+import wacc.backend.Operand._
 
 object PrettyPrinter {
 
@@ -190,7 +192,45 @@ object PrettyPrinter {
     * @return
     *   a formatted string representation of the operand
     */
-  def prettyOp[T <: Reg[T]](op: Operand[T]): String = ???
+  def prettyOp[T <: Reg[T]](op: Operand[T]): String = op match {
+
+    // Register
+    case Generic(i, s)       => s"r$i:${s.size}"
+    case m: MappedGenericReg => prettyOp(m.reg)
+    case r: RealReg          => r.getAsm
+
+    // Operand
+    case Imm(v, _) => v.toString()
+    case MType(i)  => prettyOp(i)
+    case MemoryBase(b, x) =>
+      s"[${prettyOp(b)}${prettyOff(x)}]"
+    case MemoryBaseIndex(b, i, s, x) =>
+      s"[${prettyOp(b)} + ${prettyOp(i)} + ${prettyOp(s)}]${prettyOff(x)}"
+  }
+
+  /** Converts an optional value of type `Option[Either[Imm[T], Label[T]]]` to a
+    * string representation.
+    *
+    * This is used to represent an optional offset in a memory operand.
+    *
+    * @param x
+    *   An optional value that can either be an immediate value (`Imm[T]`) or a
+    *   label (`Label[T]`).
+    *   - If `x` is `Some(Left(o))`, the result will be " + " followed by the
+    *     string representation of `o`.
+    *   - If `x` is `Some(Right(l))`, the result will be " + " followed by the
+    *     name of the label `l`.
+    *   - If `x` is `None`, the result will be an empty string.
+    * @tparam T
+    *   The type parameter that extends `Reg[T]`.
+    * @return
+    *   A string representation of the optional value.
+    */
+  def prettyOff[T <: Reg[T]](x: Option[Either[Imm[T], Label[T]]]) = x match {
+    case Some(Left(o))  => s" + ${prettyOp(o)}"
+    case Some(Right(l)) => s" + ${l.n}"
+    case None           => ""
+  }
 }
 
 /** Converts a sequence of `Instr` objects to their assembly language

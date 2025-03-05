@@ -56,22 +56,6 @@ object Operand {
       extends MemoryOperand[T]
       with Dst[T]
 
-  /** Represents a memory address operand.
-    * @param address
-    *   The memory address.
-    */
-  case class Memory[T <: Reg[T]](address: Int)
-      extends MemoryOperand[T]
-      with Dst[T]
-
-  /** Represents a memory address operand with a label.
-    * @param label
-    *   The label.
-    */
-  case class MemoryLabel[T <: Reg[T]](label: Instr.Label[T])
-      extends MemoryOperand[T]
-      with Dst[T]
-
   /** Represents a memory operand with a base register and optional offset.
     * @param base
     *   The base register.
