@@ -344,10 +344,21 @@ enum ArrStoreFunc extends FuncInstructions {
   case ArrStore1, ArrStore4, ArrStore8
 }
 
-enum ErrFuncs extends FuncInstructions {
+enum ErrFunc extends FuncInstructions {
   case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull
 }
 
+enum MallocFunc extends FuncInstructions {
+  case Malloc
+}
+
+enum FreeFunc extends FuncInstructions {
+  case Free, FreePair
+}
+
+enum ExitFunc extends FuncInstructions {
+  case Exit
+}
 
 /** Object containing methods to generate the preamble and epilogue of the
   * assembly code.
@@ -415,6 +426,53 @@ object Linker {
     if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
     if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
     instrs
+  }
+
+  def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = printFunc match {
+      case PrintFunc.Printi  => generatePrinti()
+      case PrintFunc.Prints  => generatePrints()
+      case PrintFunc.Printb  => generatePrintb()
+      case PrintFunc.Printc  => generatePrintc()
+      case PrintFunc.Printp  => generatePrintp()
+      case PrintFunc.Println => generatePrintln()
+  }
+
+  def generateRead(readFunc: ReadFunc): Seq[Instr[RealReg]] = readFunc match {
+      case ReadFunc.Readi => generateReadi()
+      case ReadFunc.Readc => generateReadc()
+  }
+
+  def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
+      case ArrLoadFunc.ArrLoad1 => generateArrLoad1()
+      case ArrLoadFunc.ArrLoad4 => generateArrLoad4()
+      case ArrLoadFunc.ArrLoad8 => generateArrLoad8()
+  }
+
+  def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
+      case ArrStoreFunc.ArrStore1 => generateArrStore1()
+      case ArrStoreFunc.ArrStore4 => generateArrStore4()
+      case ArrStoreFunc.ArrStore8 => generateArrStore8()
+  }
+
+  def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
+      case ErrFunc.ErrOverflow    => generateErrOverflow()
+      case ErrFunc.ErrDivZero     => generateErrDivZero()
+      case ErrFunc.ErrBadChar     => generateErrBadChar()
+      case ErrFunc.ErrOutOfBounds => generateErrOutOfBounds()
+      case ErrFunc.ErrNull        => generateErrNull()
+  }
+
+  def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
+      case MallocFunc.Malloc => generateMalloc()
+  }
+
+  def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = freeFunc match {
+      case FreeFunc.Free     => generateFree()
+      case FreeFunc.FreePair => generateFreePair()
+  }
+
+  def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {
+      case ExitFunc.Exit => generateExit()
   }
 
   /** Generates the print integer function.
