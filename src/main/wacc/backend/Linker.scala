@@ -326,6 +326,29 @@ class CodegenCtx() {
     }.toSeq
 }
 
+sealed trait FuncInstructions
+
+enum PrintFunc extends FuncInstructions {
+  case Printi, Prints, Printb, Printc, Printp, Println
+}
+
+enum ReadFunc extends FuncInstructions {
+  case Readi, Readc
+}
+
+enum ArrLoadFunc extends FuncInstructions {
+  case ArrLoad1, ArrLoad4, ArrLoad8
+}
+
+enum ArrStoreFunc extends FuncInstructions {
+  case ArrStore1, ArrStore4, ArrStore8
+}
+
+enum ErrFuncs extends FuncInstructions {
+  case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull
+}
+
+
 /** Object containing methods to generate the preamble and epilogue of the
   * assembly code.
   */
