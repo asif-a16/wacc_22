@@ -17,19 +17,20 @@ object PrettyPrinter {
     */
   def prettyInstr[T <: Reg[T]](i: Instr[T]): String =
     prettyInstrName(i) + (i match {
-      case l: Label[T]   => s"${l.n}:"
-      case m: Move[T]    => prettyOp2(m.d, m.s)
-      case Push(src)     => prettyOp1(src)
-      case Pop(dst)      => prettyOp1(dst)
-      case u: UnOp[T]    => prettyOp1(u.d)
-      case b: BinOp[T]   => prettyOp2(b.d, b.s)
-      case IDiv(src, _)  => prettyOp1(src)
-      case c: Compare[T] => prettyOp2(c.fst, c.snd)
-      case j: Jump[T]    => prettyOpL(j.label)
-      case f: Flag[T]    => prettyOp1(f.d)
-      case Conv(dst)     => prettyOp1(dst)
-      case Call(l)       => prettyOpL(l)
-      case _             => ""
+      case l: Label[T]     => s"${l.n}:"
+      case m: Move[T]      => prettyOp2(m.d, m.s)
+      case Push(src)       => prettyOp1(src)
+      case Pop(dst)        => prettyOp1(dst)
+      case u: UnOp[T]      => prettyOp1(u.d)
+      case b: BinOp[T]     => prettyOp2(b.d, b.s)
+      case IDiv(src, _)    => prettyOp1(src)
+      case c: Compare[T]   => prettyOp2(c.fst, c.snd)
+      case j: Jump[T]      => prettyOpL(j.label)
+      case f: Flag[T]      => prettyOp1(f.d)
+      case Conv(dst)       => prettyOp1(dst)
+      case Call(l)         => prettyOpL(l)
+      case d: Directive[?] => d.asAsm
+      case _               => ""
     })
 
   /** Converts an instruction to its pretty-printed string representation.
@@ -69,7 +70,7 @@ object PrettyPrinter {
     case Test(_, _) => "test"
 
     // Jumps
-    case j: Jmp[_] => j.jump
+    case j: Jump[_] => j.jump
 
     // Flags
     case Sete(_) => "sete"
@@ -185,4 +186,4 @@ object PrettyPrinter {
   *   instructions, with each instruction separated by a newline character.
   */
 def prettyPrint[T <: Reg[T]](instrs: Seq[Instr[T]]): String =
-  instrs.map(PrettyPrinter.prettyInstr).mkString("\n")
+  instrs.map(PrettyPrinter.prettyInstr).mkString("\n") + "\n"
