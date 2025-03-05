@@ -121,13 +121,13 @@ object CFG {
         case jump: Jump[?] =>
           leaders += i + 1
           leaders += instrs.indexWhere {
-            case label: Label[?] => label.name == jump.label.name
+            case label: Label[?] => label.n == jump.label.n
             case _               => false
           }
-        case Call(Right(label)) =>
+        case Call(label) =>
           leaders += i + 1
           leaders += instrs.indexWhere {
-            case Label(name) => name == label.name
+            case x: Label[?] => x.n == label.n
             case _           => false
           }
         case label: Label[?] =>
@@ -156,7 +156,7 @@ object CFG {
         case Some(jump: Jump[?]) =>
           val targetBlockIdOpt = blocks
             .find(_._2.instructions.exists {
-              case label: Label[?] => label.name == jump.label.name
+              case label: Label[?] => label.n == jump.label.n
               case _               => false
             })
             .map(_._1)
@@ -173,10 +173,10 @@ object CFG {
             blocks(succ) =
               blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
           }
-        case Some(Call(Right(label))) =>
+        case Some(Call(label)) =>
           val targetBlockId = blocks
             .find(_._2.instructions.exists {
-              case Label(name) => name == label.name
+              case x: Label[?] => x.n == label.n
               case _           => false
             })
             .map(_._1)

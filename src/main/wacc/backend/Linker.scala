@@ -24,7 +24,7 @@ class CodegenCtx() {
     *   A new label with a unique identifier.
     */
   def generateLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L$labelCount")
+    val label = JumpLabel[GenericReg](labelCount)
     labelCount += 1
     label
   }
@@ -34,7 +34,7 @@ class CodegenCtx() {
     *   A new label with a unique identifier for strings.
     */
   def generateStringLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L.str$strLabelCount")
+    val label = StringLabel[GenericReg](strLabelCount)
     strLabelCount += 1
     label
   }
@@ -318,7 +318,7 @@ class CodegenCtx() {
     stringStack.reverse.flatMap { str =>
       val label = stringPool(str)
       Seq(
-        Comment[RealReg](s"Length of ${label.toAsm}"),
+        // Comment[RealReg](s"Length of ${label.toAsm}"),
         IntDir[RealReg](str.size),
         label.asInstanceOf[Label[RealReg]],
         Asciz[RealReg](str)
@@ -401,19 +401,19 @@ object Linker {
   def generatePrinti(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printi_str0"),
+    WidgetLabel("printi_str0"),
     Asciz("%d"),
     Text(),
-    Label("_printi"),
+    BuiltinLabel("printi"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(DWORD), RDI(DWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printi_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printi_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
+    Call(PltLabel("printf")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -426,19 +426,19 @@ object Linker {
   def generatePrintc(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printc_str0"),
+    WidgetLabel("printc_str0"),
     Asciz("%c"),
     Text(),
-    Label("_printc"),
+    BuiltinLabel("printc"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(BYTE), RDI(BYTE)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printc_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printc_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
+    Call(PltLabel("printf")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -451,32 +451,32 @@ object Linker {
   def generatePrintb(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(5),
-    Label(".L._printb_str0"),
+    WidgetLabel("printb_str0"),
     Asciz("false"),
     IntDir(4),
-    Label(".L._printb_str1"),
+    WidgetLabel("printb_str1"),
     Asciz("true"),
     IntDir(4),
-    Label(".L._printb_str2"),
+    WidgetLabel("printb_str2"),
     Asciz("%.*s"),
     Text(),
-    Label("_printb"),
+    BuiltinLabel("printb"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Cmp(RDI(BYTE), Imm(0)),
-    Jne(Label(".L._printb0")),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str0"))),
-    Jmp(Label(".L._printb1")),
-    Label(".L._printb0"),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str1"))),
-    Label(".L._printb1"),
+    Jne(WidgetLabel("printb0")),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str0"))),
+    Jmp(WidgetLabel("printb1")),
+    WidgetLabel("printb0"),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str1"))),
+    WidgetLabel("printb1"),
     Mov(RSI(DWORD), MType(MemoryBase(RDX(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str2"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str2"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
+    Call(PltLabel("printf")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -489,20 +489,20 @@ object Linker {
   def generatePrints(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(4),
-    Label(".L._prints_str0"),
+    WidgetLabel("prints_str0"),
     Asciz("%.*s"),
     Text(),
-    Label("_prints"),
+    BuiltinLabel("prints"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RDX(QWORD), RDI(QWORD)),
     Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._prints_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("prints_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
+    Call(PltLabel("printf")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -515,19 +515,19 @@ object Linker {
   def generatePrintp(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printp_str0"),
+    WidgetLabel("printp_str0"),
     Asciz("%p"),
     Text(),
-    Label("_printp"),
+    BuiltinLabel("printp"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(QWORD), RDI(QWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printp_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printp_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
+    Call(PltLabel("printf")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -540,17 +540,17 @@ object Linker {
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(0),
-    Label(".L._println_str0"),
+    WidgetLabel("println_str0"),
     Asciz(""),
     Text(),
-    Label("_println"),
+    BuiltinLabel("println"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._println_str0"))),
-    Call("puts@plt"),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
+    Call(PltLabel("puts")),
     Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
+    Call(PltLabel("fflush")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -563,19 +563,19 @@ object Linker {
   def generateReadi(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._readi_str0"),
+    WidgetLabel("readi_str0"),
     Asciz("%d"),
     Text(),
-    Label("_readi"),
+    BuiltinLabel("readi"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Sub(RSP(QWORD), Imm(16)),
     Mov(MType(MemoryBase(RSP(QWORD))), RDI(DWORD)),
     Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readi_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("readi_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("scanf@plt"),
+    Call(PltLabel("scanf")),
     Mov(RAX(DWORD), MType(MemoryBase(RSP(QWORD)))),
     Add(RSP(QWORD), Imm(16)),
     Mov(RSP(QWORD), RBP(QWORD)),
@@ -590,19 +590,19 @@ object Linker {
   def generateReadc(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(3),
-    Label(".L._readc_str0"),
+    WidgetLabel("readc_str0"),
     Asciz(" %c"),
     Text(),
-    Label("_readc"),
+    BuiltinLabel("readc"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Sub(RSP(QWORD), Imm(16)),
     Mov(MType(MemoryBase(RSP(QWORD))), RDI(BYTE)),
     Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readc_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("readc_str0"))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("scanf@plt"),
+    Call(PltLabel("scanf")),
     Mov(RAX(BYTE), MType(MemoryBase(RSP(QWORD)))),
     Add(RSP(QWORD), Imm(16)),
     Mov(RSP(QWORD), RBP(QWORD)),
@@ -615,28 +615,27 @@ object Linker {
     *   A sequence of instructions for the malloc function.
     */
   def generateMalloc(): Seq[Instr[RealReg]] = Seq(
-    Label("_malloc"),
+    BuiltinLabel("malloc"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Call("malloc@plt"),
+    Call(PltLabel("malloc")),
     Cmp(RAX(QWORD), Imm(0)),
-    Je(Label("_errOutOfMemory")),
+    Je(BuiltinLabel("errOutOfMemory")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret(),
     Section(".rodata"),
     IntDir(27),
-    Label(".L._errOutOfMemory_str0"),
+    WidgetLabel("errOutOfMemory_str0"),
     Asciz("fatal error: out of memory\\n"),
     Text(),
-    Label("_errOutOfMemory"),
+    BuiltinLabel("errOutOfMemory"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfMemory_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfMemory_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /** Generates the free function.
@@ -644,11 +643,11 @@ object Linker {
     *   A sequence of instructions for the free function.
     */
   def generateFree(): Seq[Instr[RealReg]] = Seq(
-    Label("_free"),
+    BuiltinLabel("free"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Call("free@plt"),
+    Call(PltLabel("free")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -672,13 +671,13 @@ object Linker {
    * @return A sequence of `Instr[RealReg]` representing the free pair routine.
    */
   def generateFreePair(): Seq[Instr[RealReg]] = Seq(
-    Label("_freepair"),
+    BuiltinLabel("freepair"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Cmp(RDI(QWORD), Imm(0)),
-    Je(Label("_errNull")),
-    Call("free@plt"),
+    Je(BuiltinLabel("errNull")),
+    Call(PltLabel("free")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -700,16 +699,15 @@ object Linker {
   def generateErrNull(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(45),
-    Label(".L._errNull_str0"),
+    WidgetLabel("errNull_str0"),
     Asciz("fatal error: null pair dereferenced or freed\\n"),
     Text(),
-    Label("_errNull"),
+    BuiltinLabel("errNull"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errNull_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /** Generates the error overflow function.
@@ -719,16 +717,15 @@ object Linker {
   def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(52),
-    Label(".L._errOverflow_str0"),
+    WidgetLabel("errOverflow_str0"),
     Asciz("fatal error: integer overflow or underflow occurred\\n"),
     Text(),
-    Label("_errOverflow"),
+    BuiltinLabel("errOverflow"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOverflow_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOverflow_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /** Generates the exit function.
@@ -736,11 +733,11 @@ object Linker {
     *   A sequence of instructions for the exit function.
     */
   def generateExit(): Seq[Instr[RealReg]] = Seq(
-    Label("_exit"),
+    BuiltinLabel("exit"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Call("exit@plt"),
+    Call(PltLabel("exit")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
@@ -753,16 +750,15 @@ object Linker {
   def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(40),
-    Label(".L._errDivZero_str0"),
+    WidgetLabel("errDivZero_str0"),
     Asciz("fatal error: division or modulo by zero\\n"),
     Text(),
-    Label("_errDivZero"),
+    BuiltinLabel("errDivZero"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errDivZero_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /**
@@ -783,16 +779,15 @@ object Linker {
   def generateErrBadChar(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(50),
-    Label(".L._errBadChar_str0"),
+    WidgetLabel("errBadChar_str0"),
     Asciz("fatal error: int %d is not ascii character 0-127\\n"),
     Text(),
-    Label("_errBadChar"),
+    BuiltinLabel("errBadChar"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errBadChar_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /**
@@ -811,16 +806,15 @@ object Linker {
   def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(42),
-    Label(".L._errOutOfBounds_str0"),
+    WidgetLabel("errOutOfBounds_str0"),
     Asciz("fatal error: array index %d out of bounds\\n"),
     Text(),
-    Label("_errOutOfBounds"),
+    BuiltinLabel("errOutOfBounds"),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfBounds_str0"))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
   /**
@@ -843,15 +837,15 @@ object Linker {
    * @return A sequence of assembly instructions for loading an element from an array.
    */
   def generateArrLoad1(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad1"),
+    BuiltinLabel("arrLoad1"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(R9(BYTE), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1))),
     Pop(RBX(QWORD)),
     Ret()
@@ -877,15 +871,15 @@ object Linker {
    * @return A sequence of assembly instructions for loading a 4-byte element from an array.
    */
   def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad4"),
+    BuiltinLabel("arrLoad4"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(R9(DWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4))),
     Pop(RBX(QWORD)),
     Ret()
@@ -911,15 +905,15 @@ object Linker {
    * @return A sequence of assembly instructions for loading an 8-byte element from an array.
    */
   def generateArrLoad8(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad8"),
+    BuiltinLabel("arrLoad8"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(R9(QWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8))),
     Pop(RBX(QWORD)),
     Ret()
@@ -945,30 +939,30 @@ object Linker {
    * @return A sequence of assembly instructions for storing a value in an array.
    */
   def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore1"),
+    BuiltinLabel("arrStore1"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1)), RAX(BYTE)),
     Pop(RBX(QWORD)),
     Ret()
   )
 
   def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore4"),
+    BuiltinLabel("arrStore4"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
     Pop(RBX(QWORD)),
     Ret()
@@ -994,15 +988,15 @@ object Linker {
    * @return A sequence of assembly instructions for storing a 4-byte value in an array.
    */
   def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore8"),
+    BuiltinLabel("arrStore8"),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
+    Jge(BuiltinLabel("errOutOfBounds")),
     Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8)), RAX(QWORD)),
     Pop(RBX(QWORD)),
     Ret()
