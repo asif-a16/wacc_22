@@ -258,9 +258,9 @@ object Linker {
   }
 
   def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
-      case ArrStoreFunc.ArrStore1 => generateArrStore1()
-      case ArrStoreFunc.ArrStore4 => generateArrStore4()
-      case ArrStoreFunc.ArrStore8 => generateArrStore8()
+      case ArrStoreFunc.ArrStore1 => generateArrStoreInstrs("arrStore1", BYTE)
+      case ArrStoreFunc.ArrStore4 => generateArrStoreInstrs("arrStore4", DWORD)
+      case ArrStoreFunc.ArrStore8 => generateArrStoreInstrs("arrStore8", QWORD)
   }
 
   def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
@@ -537,27 +537,8 @@ object Linker {
     Ret()
   )
 
-  /**
-   * Generates a sequence of assembly instructions for storing a value in an array.
-   * 
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as "_arrStore1".
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test the value in the R10 register.
-   * 4. Conditionally move the value from RSI to R10 if the value in R10 is less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value from the memory address (R9 - 4) to RBX.
-   * 7. Compare the value in R10 with the value in RBX.
-   * 8. Conditionally move the value from RSI to R10 if the value in R10 is greater than or equal to the value in RBX.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the value in RAX to the memory address (R9 + R10).
-   * 11. Pop the value from the stack into the RBX register.
-   * 12. Return from the function.
-   * 
-   * @return A sequence of assembly instructions for storing a value in an array.
-   */
-  def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrStore1"),
+  def generateArrStoreInstrs(label: String, size: Size): Seq[Instr[RealReg]] = Seq(
+    BuiltinLabel(label),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
@@ -566,56 +547,7 @@ object Linker {
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1)), RAX(BYTE)),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrStore4"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for storing a 4-byte value in an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as "_arrStore4".
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the result of the test is less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) into RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the comparison result is greater than or equal.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the value in RAX (DWORD) to the memory address calculated by R9 + (R10 * 4).
-   * 11. Pop the value from the stack into RBX (QWORD).
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for storing a 4-byte value in an array.
-   */
-  def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrStore8"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8)), RAX(QWORD)),
+    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)), RAX(size)),
     Pop(RBX(QWORD)),
     Ret()
   )
