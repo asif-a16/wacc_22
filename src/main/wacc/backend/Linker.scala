@@ -252,15 +252,15 @@ object Linker {
   }
 
   def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
-      case ArrLoadFunc.ArrLoad1 => generateArrLoadInstrs("arrLoad1", BYTE)
-      case ArrLoadFunc.ArrLoad4 => generateArrLoadInstrs("arrLoad4", DWORD)
-      case ArrLoadFunc.ArrLoad8 => generateArrLoadInstrs("arrLoad8", QWORD)
+      case ArrLoadFunc.ArrLoad1 => generateArrInstrs("arrLoad1", BYTE, arrLoadFunc)
+      case ArrLoadFunc.ArrLoad4 => generateArrInstrs("arrLoad4", DWORD, arrLoadFunc)
+      case ArrLoadFunc.ArrLoad8 => generateArrInstrs("arrLoad8", QWORD, arrLoadFunc)
   }
 
   def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
-      case ArrStoreFunc.ArrStore1 => generateArrStoreInstrs("arrStore1", BYTE)
-      case ArrStoreFunc.ArrStore4 => generateArrStoreInstrs("arrStore4", DWORD)
-      case ArrStoreFunc.ArrStore8 => generateArrStoreInstrs("arrStore8", QWORD)
+      case ArrStoreFunc.ArrStore1 => generateArrInstrs("arrStore1", BYTE, arrStoreFunc)
+      case ArrStoreFunc.ArrStore4 => generateArrInstrs("arrStore4", DWORD, arrStoreFunc)
+      case ArrStoreFunc.ArrStore8 => generateArrInstrs("arrStore8", QWORD, arrStoreFunc)
   }
 
   def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
@@ -522,7 +522,7 @@ object Linker {
     Call(PltLabel("exit"))
   )
 
-  def generateArrLoadInstrs(label: String, size: Size): Seq[Instr[RealReg]] = Seq(
+  def generateArrInstrs(label: String, size: Size, t: ArrFunc): Seq[Instr[RealReg]] = Seq(
     BuiltinLabel(label),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
@@ -532,22 +532,10 @@ object Linker {
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(R9(size), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  def generateArrStoreInstrs(label: String, size: Size): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel(label),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)), RAX(size)),
+    t match {
+      case _: ArrLoadFunc  => Mov(R9(size), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)))
+      case _: ArrStoreFunc => Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)), RAX(size))
+    },
     Pop(RBX(QWORD)),
     Ret()
   )
