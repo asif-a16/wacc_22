@@ -43,7 +43,7 @@ class CodegenCtx() {
   def generateReg(forcedSize: Option[Size] = None): GenericReg = {
     val reg = forcedSize match {
       case Some(x) => Generic(regCount, x)
-      case None => Generic(regCount)
+      case None    => Generic(regCount)
     }
     regCount += 1
     reg
@@ -58,10 +58,22 @@ class CodegenCtx() {
   var pairElemSizeFst: Size = QWORD
   var pairElemSizeSnd: Size = QWORD
 
-  var generateFuncs: Set[FuncInstructions] = Set()
+  var widgets: Set[Widget] = Set()
 
-  def addFunc(func: FuncInstructions): Unit = {
-    generateFuncs += func
+  def addWidget(widget: Widget): Unit = {
+    widgets += widget
+  }
+
+  def collectAllWidgets(): Seq[Widget] = {
+    def helper(queue: Seq[Widget], visited: Set[Widget]): Set[Widget] =
+      queue match {
+        case Seq()                                  => visited
+        case head +: tail if visited.contains(head) => helper(tail, visited)
+        case head +: tail =>
+          helper(tail ++ head.dependencies, visited + head)
+      }
+
+    helper(widgets.toSeq, Set.empty).toSeq
   }
 
   /** Retrieves a set of all the generic registers used in the variable
@@ -73,7 +85,7 @@ class CodegenCtx() {
   def getUsedRegs(st: SymbolTable): Seq[GenericReg] = {
     varLocations.flatMap {
       case (i, x: GenericReg) => Some(x)
-      case _             => None
+      case _                  => None
     }.toSeq
   }
 
@@ -111,49 +123,6 @@ class CodegenCtx() {
     }.toSeq
 }
 
-sealed trait FuncInstructions
-sealed trait ArrFunc extends FuncInstructions
-sealed trait NeedPrints extends FuncInstructions
-
-
-// DONE
-enum PrintFunc extends FuncInstructions {
-  case Printi, Prints, Printb, Printc, Printp, Println
-}
-
-
-// DONE
-enum ReadFunc extends FuncInstructions {
-  case Readi, Readc
-}
-
-// Done
-enum ArrLoadFunc extends ArrFunc {
-  case ArrLoad1, ArrLoad4, ArrLoad8
-}
-
-// Done
-enum ArrStoreFunc extends ArrFunc {
-  case ArrStore1, ArrStore4, ArrStore8
-}
-
-// DONE
-enum ErrFunc extends NeedPrints {
-  case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull, ErrOutOfMemory
-}
-
-enum MallocFunc extends NeedPrints {
-  case Malloc
-}
-
-enum FreeFunc extends FuncInstructions {
-  case Free, FreePair
-}
-
-enum ExitFunc extends FuncInstructions {
-  case Exit
-}
-
 /** Object containing methods to generate the preamble and epilogue of the
   * assembly code.
   */
@@ -181,386 +150,6 @@ object Linker {
     *   A sequence of instructions representing the epilogue.
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
-    var instrs = Seq.empty[Instr[RealReg]]
-    var oldSize = ctx.generateFuncs.size + 1
-
-    while (ctx.generateFuncs.size != oldSize) {
-      var allGenerateFuncs: Set[FuncInstructions] = Set()
-
-      ctx.generateFuncs.foreach { f =>
-        allGenerateFuncs += f
-
-        if (f.isInstanceOf[ArrFunc]) {
-          allGenerateFuncs += ErrFunc.ErrOutOfBounds
-        }
-        if (f.isInstanceOf[NeedPrints]) {
-          allGenerateFuncs += PrintFunc.Prints
-        }
-        if (f.isInstanceOf[MallocFunc]) {
-          allGenerateFuncs += ErrFunc.ErrOutOfMemory
-        }
-        if (f.isInstanceOf[FreeFunc]) {
-          f match {
-            case FreeFunc.FreePair => allGenerateFuncs += ErrFunc.ErrNull
-                                      allGenerateFuncs += FreeFunc.Free
-            case _ =>
-          }
-        }
-      }
-      oldSize = ctx.generateFuncs.size
-      ctx.generateFuncs = allGenerateFuncs
-    }
-
-    ctx.generateFuncs.foreach {
-      case pf: PrintFunc     => instrs ++= generatePrint(pf)
-      case rf: ReadFunc      => instrs ++= generateRead(rf)
-      case af: ArrLoadFunc   => instrs ++= generateArrLoad(af)
-      case asf: ArrStoreFunc => instrs ++= generateArrStore(asf)
-      case ef: ErrFunc       => instrs ++= generateErrFunc(ef)
-      case mf: MallocFunc    => instrs ++= generateMallocFunc(mf)
-      case ff: FreeFunc      => instrs ++= generateFreeFunc(ff)
-      case ef: ExitFunc      => instrs ++= generateExitFunc(ef)
-    }
-
-    instrs
+    ctx.collectAllWidgets().flatMap(_.generate())
   }
-
-
-  def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
-    // val instr = printFunc match {
-    //   case PrintFunc.Println  => generatePrintln()
-    //   case _ => generatePrintPrintf(printFunc)
-    // }
-    // instr ++
-    // Seq(
-    //   Mov(RDI(QWORD), Imm(0)),
-    //   Call(PltLabel("fflush")),
-    //   Mov(RSP(QWORD), RBP(QWORD)),
-    //   Pop(RBP(QWORD)),
-    //   Ret()
-    // )
-    printFunc match {
-      case PrintFunc.Println => PrintlnWidget().generate()
-      case PrintFunc.Printi => PrintiWidget().generate()
-      case PrintFunc.Prints => PrintsWidget().generate()
-      case PrintFunc.Printc => PrintcWidget().generate()
-      case PrintFunc.Printp => PrintpWidget().generate()
-      case PrintFunc.Printb => PrintbWidget().generate()
-    }
-  }
-
-  // def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
-  //     val instr = printFunc match {
-  //       case PrintFunc.Printi  => generatePrinti()
-  //       case PrintFunc.Prints  => generatePrints()
-  //       case PrintFunc.Printc  => generatePrintc()
-  //       case PrintFunc.Printp  => generatePrintp()
-  //       case PrintFunc.Printb  => generatePrintb()
-  //       case PrintFunc.Println => throw new Exception("Should not be Println")
-  //     }
-  //     instr ++ 
-  //     Seq(
-  //       Mov(RAX(BYTE), Imm(0)),
-  //       Call(PltLabel("printf"))
-  //     )
-  // }
-
-  def generateRead(readFunc: ReadFunc): Seq[Instr[RealReg]] = readFunc match {
-      case ReadFunc.Readi => ReadiWidget().generate()
-      case ReadFunc.Readc => ReadcWidget().generate()
-  }
-
-  def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
-      case ArrLoadFunc.ArrLoad1 => ArrLoadWidget(BYTE).generate()
-      case ArrLoadFunc.ArrLoad4 => ArrLoadWidget(DWORD).generate()
-      case ArrLoadFunc.ArrLoad8 => ArrLoadWidget(QWORD).generate()
-  }
-
-  def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
-      case ArrStoreFunc.ArrStore1 => ArrStoreWidget(BYTE).generate()
-      case ArrStoreFunc.ArrStore4 => ArrStoreWidget(DWORD).generate()
-      case ArrStoreFunc.ArrStore8 => ArrStoreWidget(QWORD).generate()
-  }
-
-  def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
-      case ErrFunc.ErrOverflow    => ErrOverflowWidget().generate()
-      case ErrFunc.ErrDivZero     => ErrDivZeroWidget().generate()
-      case ErrFunc.ErrBadChar     => ErrBadCharWidget().generate()
-      case ErrFunc.ErrOutOfBounds => ErrOutOfBoundsWidget().generate()
-      case ErrFunc.ErrNull        => ErrNullWidget().generate()
-      case ErrFunc.ErrOutOfMemory => ErrOutOfMemory().generate()
-  }
-
-  def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
-      case MallocFunc.Malloc => MallocWidget().generate()
-  }
-
-  def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = {
-      // val intrs = freeFunc match {
-      //   case FreeFunc.Free     => generateFree()
-      //   case FreeFunc.FreePair => generateFreePair()
-      // }
-      // intrs ++ 
-      // Seq(
-      //   Call(PltLabel("free")),
-      //   Mov(RSP(QWORD), RBP(QWORD)),
-      //   Pop(RBP(QWORD)),
-      //   Ret()
-      // )
-      freeFunc match {
-        case FreeFunc.Free => FreeWidget().generate()
-        case FreeFunc.FreePair => FreePairWidget().generate()
-      }
-  }
-
-  def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {
-      case ExitFunc.Exit => ExitWidget().generate()
-  }
-
-  /** Generates the print integer function.
-    * @return
-    *   A sequence of instructions for the print integer function.
-    */
-  def generatePrinti(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(2),
-    WidgetLabel("printi_str0"),
-    Asciz("%d"),
-    Text(),
-    BuiltinLabel("printi"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Mov(RSI(DWORD), RDI(DWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printi_str0")))
-  )
-
-  /** Generates the print character function.
-    * @return
-    *   A sequence of instructions for the print character function.
-    */
-  def generatePrintc(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(2),
-    WidgetLabel("printc_str0"),
-    Asciz("%c"),
-    Text(),
-    BuiltinLabel("printc"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Mov(RSI(BYTE), RDI(BYTE)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printc_str0")))
-  )
-
-  /** Generates the print boolean function.
-    * @return
-    *   A sequence of instructions for the print boolean function.
-    */
-  def generatePrintb(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(5),
-    WidgetLabel("printb_str0"),
-    Asciz("false"),
-    IntDir(4),
-    WidgetLabel("printb_str1"),
-    Asciz("true"),
-    IntDir(4),
-    WidgetLabel("printb_str2"),
-    Asciz("%.*s"),
-    Text(),
-    BuiltinLabel("printb"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Cmp(RDI(BYTE), Imm(0)),
-    Jne(WidgetLabel("printb0")),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str0"))),
-    Jmp(WidgetLabel("printb1")),
-    WidgetLabel("printb0"),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str1"))),
-    WidgetLabel("printb1"),
-    Mov(RSI(DWORD), MType(MemoryBase(RDX(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str2")))
-  )
-
-  /** Generates the print string function.
-    * @return
-    *   A sequence of instructions for the print string function.
-    */
-  def generatePrints(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(4),
-    WidgetLabel("prints_str0"),
-    Asciz("%.*s"),
-    Text(),
-    BuiltinLabel("prints"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Mov(RDX(QWORD), RDI(QWORD)),
-    Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("prints_str0")))
-  )
-
-  /** Generates the print pointer function.
-    * @return
-    *   A sequence of instructions for the print pointer function.
-    */
-  def generatePrintp(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(2),
-    WidgetLabel("printp_str0"),
-    Asciz("%p"),
-    Text(),
-    BuiltinLabel("printp"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Mov(RSI(QWORD), RDI(QWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printp_str0")))
-  )
-
-  /** Generates the print line function.
-    * @return
-    *   A sequence of instructions for the print line function.
-    */
-  def generatePrintln(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(0),
-    WidgetLabel("println_str0"),
-    Asciz(""),
-    Text(),
-    BuiltinLabel("println"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("puts"))
-  )
-
-  def generateReadInstrs(size: Int, label: String, format: String, func: String, regSize: Size): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(size),
-    WidgetLabel(label),
-    Asciz(format),
-    Text(),
-    BuiltinLabel(func),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Sub(RSP(QWORD), Imm(16)),
-    Mov(MType(MemoryBase(RSP(QWORD))), RDI(regSize)),
-    Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("scanf")),
-    Mov(RAX(regSize), MType(MemoryBase(RSP(QWORD)))),
-    Add(RSP(QWORD), Imm(16)),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  /** Generates the malloc function.
-    * @return
-    *   A sequence of instructions for the malloc function.
-    */
-  def generateMalloc(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("malloc"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Call(PltLabel("malloc")),
-    Cmp(RAX(QWORD), Imm(0)),
-    Je(BuiltinLabel("errOutOfMemory")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  /** Generates the free function.
-    * @return
-    *   A sequence of instructions for the free function.
-    */
-  def generateFree(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("free"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16))
-  )
-
-  /**
-   * Generates a sequence of assembly instructions to free a pair.
-   *
-   * This method creates a sequence of instructions that:
-   * 1. Labels the start of the free pair routine.
-   * 2. Pushes the base pointer onto the stack.
-   * 3. Moves the stack pointer to the base pointer.
-   * 4. Aligns the stack pointer to a 16-byte boundary.
-   * 5. Compares the value in the RDI register to 0.
-   * 6. Jumps to an error label if the value in RDI is 0.
-   * 7. Calls the `free` function from the PLT (Procedure Linkage Table).
-   * 8. Restores the stack pointer from the base pointer.
-   * 9. Pops the base pointer from the stack.
-   * 10. Returns from the routine.
-   *
-   * @return A sequence of `Instr[RealReg]` representing the free pair routine.
-   */
-  def generateFreePair(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("freepair"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Cmp(RDI(QWORD), Imm(0)),
-    Je(BuiltinLabel("errNull"))
-  )
-
-  /** Generates the exit function.
-    * @return
-    *   A sequence of instructions for the exit function.
-    */
-  def generateExit(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("exit"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Call(PltLabel("exit")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  def generateErrInstrs(size: Int, label: String, format: String, func: String): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(size),
-    WidgetLabel(label),
-    Asciz(format),
-    Text(),
-    BuiltinLabel(func),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
-  def generateArrInstrs(label: String, size: Size, t: ArrFunc): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel(label),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    t match {
-      case _: ArrLoadFunc  => Mov(R9(size), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)))
-      case _: ArrStoreFunc => Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)), RAX(size))
-    },
-    Pop(RBX(QWORD)),
-    Ret()
-  )
 }

@@ -15,7 +15,7 @@ import wacc.backend.Operand._
   * @param format
   *   The format strings for the widget.
   */
-abstract class PrintWidget(val name: String, val format: String*)
+abstract case class PrintWidget(val name: String, val format: String*)
     extends Widget {
 
   /** The name of the call instruction.

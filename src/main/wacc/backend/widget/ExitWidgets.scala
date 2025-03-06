@@ -7,7 +7,7 @@ import wacc.backend.RealReg._
 import wacc.backend.Size._
 import wacc.backend.Operand._
 
-class ExitWidget extends Widget {
+case class ExitWidget() extends Widget {
   override def generate(): Seq[Instr[RealReg]] = Seq(
     BuiltinLabel("exit"),
     Push(RBP(QWORD)),
