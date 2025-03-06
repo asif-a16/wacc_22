@@ -24,7 +24,7 @@ class CodegenCtx() {
     *   A new label with a unique identifier.
     */
   def generateLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L$labelCount")
+    val label = JumpLabel[GenericReg](labelCount)
     labelCount += 1
     label
   }
@@ -34,7 +34,7 @@ class CodegenCtx() {
     *   A new label with a unique identifier for strings.
     */
   def generateStringLabel(): Label[GenericReg] = {
-    val label = Label[GenericReg](s".L.str$strLabelCount")
+    val label = StringLabel[GenericReg](strLabelCount)
     strLabelCount += 1
     label
   }
@@ -57,6 +57,12 @@ class CodegenCtx() {
   var pairElemSizeFst: Size = QWORD
   var pairElemSizeSnd: Size = QWORD
 
+  var generateFuncs: Set[FuncInstructions] = Set()
+
+  def addFunc(func: FuncInstructions): Unit = {
+    generateFuncs += func
+  }
+
   /** Retrieves a set of all the generic registers used in the variable
     * locations.
     *
@@ -69,231 +75,6 @@ class CodegenCtx() {
       case _             => None
     }.toSeq
   }
-
-  private var mustPrinti = false
-  private var mustPrintb = false
-  private var mustPrintc = false
-  private var mustPrintp = false
-  private var mustPrints = false
-  private var mustPrintln = false
-  private var mustReadi = false
-  private var mustReadc = false
-
-  private var mustMalloc = false
-  private var mustFree = false
-  private var mustErrOverflow = false
-  private var mustExit = false
-  private var mustErrDivZero = false
-  private var mustErrBadChar = false
-  private var mustErrOutOfBounds = false
-  private var mustFreePair = false
-  private var mustErrNull = false
-  private var mustArrLoad1 = false
-  private var mustArrLoad4 = false
-  private var mustArrLoad8 = false
-  private var mustArrStore1 = false
-  private var mustArrStore4 = false
-  private var mustArrStore8 = false
-
-  /** Sets the flag indicating that the print integer function is required.
-    */
-  def setPrinti(): Unit = mustPrinti = true
-
-  /** Sets the flag indicating that the print string function is required.
-    */
-  def setPrints(): Unit = mustPrints = true
-
-  /** Sets the flag indicating that the print boolean function is required.
-    */
-  def setPrintb(): Unit = mustPrintb = true
-
-  /** Sets the flag indicating that the print character function is required.
-    */
-  def setPrintc(): Unit = mustPrintc = true
-
-  /** Sets the flag indicating that the print pointer function is required.
-    */
-  def setPrintp(): Unit = mustPrintp = true
-
-  /** Sets the flag indicating that the print line function is required.
-    */
-  def setPrintln(): Unit = mustPrintln = true
-
-  /** Sets the flag indicating that the read integer function is required.
-    */
-  def setReadi(): Unit = mustReadi = true
-
-  /** Sets the flag indicating that the read character function is required.
-    */
-  def setReadc(): Unit = mustReadc = true
-
-  /** Sets the flag indicating that the malloc function is required.
-    */
-  def setMalloc(): Unit = mustMalloc = true
-
-  /** Sets the flag indicating that the free function is required.
-    */
-  def setFree(): Unit = mustFree = true
-
-  /** Sets the flag indicating that the free pair function is required.
-    */
-  def setFreePair(): Unit = mustFreePair = true
-
-  /** Sets the flag indicating that the error overflow function is required.
-    */
-  def setErrOverflow(): Unit = mustErrOverflow = true
-
-  /** Sets the flag indicating that a division by zero error must be handled.
-    */
-  def setErrDivZero(): Unit = mustErrDivZero = true
-
-  /** Sets the `mustErrBadChar` flag to true, indicating that a bad character
-    * error has occurred.
-    */
-  def setErrBadChar(): Unit = mustErrBadChar = true
-
-  /** Sets the error flag for out-of-bounds errors.
-    */
-  def setErrOutOfBounds(): Unit = mustErrOutOfBounds = true
-
-  /** Sets the `mustErrNull` flag to true.
-    */
-  def setErrNull(): Unit = mustErrNull = true
-
-  /** Sets the flag indicating that the exit function is required.
-    */
-  def setExit(): Unit = mustExit = true
-
-  def setArrLoad1(): Unit = mustArrLoad1 = true
-
-  def setArrLoad4(): Unit = mustArrLoad4 = true
-
-  def setArrLoad8(): Unit = mustArrLoad8 = true
-
-  def setArrStore1(): Unit = mustArrStore1 = true
-
-  def setArrStore4(): Unit = mustArrStore4 = true
-
-  def setArrStore8(): Unit = mustArrStore8 = true
-
-  /** Checks if the print integer function is required.
-    * @return
-    *   True if the print integer function is required, false otherwise.
-    */
-  def getPrinti(): Boolean = mustPrinti
-
-  /** Checks if the print string function is required.
-    * @return
-    *   True if the print string function is required, false otherwise.
-    */
-  def getPrints(): Boolean = mustPrints
-
-  /** Checks if the print boolean function is required.
-    * @return
-    *   True if the print boolean function is required, false otherwise.
-    */
-  def getPrintb(): Boolean = mustPrintb
-
-  /** Checks if the print character function is required.
-    * @return
-    *   True if the print character function is required, false otherwise.
-    */
-  def getPrintc(): Boolean = mustPrintc
-
-  /** Checks if the print pointer function is required.
-    * @return
-    *   True if the print pointer function is required, false otherwise.
-    */
-  def getPrintp(): Boolean = mustPrintp
-
-  /** Checks if the print line function is required.
-    * @return
-    *   True if the print line function is required, false otherwise.
-    */
-  def getPrintln(): Boolean = mustPrintln
-
-  /** Checks if the read integer function is required.
-    * @return
-    *   True if the read integer function is required, false otherwise.
-    */
-  def getReadi(): Boolean = mustReadi
-
-  /** Checks if the read character function is required.
-    * @return
-    *   True if the read character function is required, false otherwise.
-    */
-  def getReadc(): Boolean = mustReadc
-
-  /** Checks if the malloc function is required.
-    * @return
-    *   True if the malloc function is required, false otherwise.
-    */
-  def getMalloc(): Boolean = mustMalloc
-
-  /** Checks if the free function is required.
-    * @return
-    *   True if the free function is required, false otherwise.
-    */
-  def getFree(): Boolean = mustFree
-
-  /** Determines if a pair must be freed.
-    *
-    * @return
-    *   true if the pair must be freed, false otherwise.
-    */
-  def getFreePair(): Boolean = mustFreePair
-
-  /** Checks if the error overflow function is required.
-    * @return
-    *   True if the error overflow function is required, false otherwise.
-    */
-  def getErrOverflow(): Boolean = mustErrOverflow
-
-  /** Retrieves the status of the division by zero error flag.
-    *
-    * @return
-    *   true if a division by zero error must be handled, false otherwise.
-    */
-  def getErrDivZero(): Boolean = mustErrDivZero
-
-  /** Checks if there is an error due to a bad character.
-    *
-    * @return
-    *   true if there is an error due to a bad character, false otherwise.
-    */
-  def getErrBadChar(): Boolean = mustErrBadChar
-
-  /** Checks if an out-of-bounds error must be reported.
-    *
-    * @return
-    *   true if an out-of-bounds error must be reported, false otherwise.
-    */
-  def getErrOutOfBounds(): Boolean = mustErrOutOfBounds
-
-  /** Retrieves the status of the mustErrNull flag.
-    *
-    * @return
-    *   true if the mustErrNull flag is set, false otherwise.
-    */
-  def getErrNull(): Boolean = mustErrNull
-
-  /** Checks if the exit function is required.
-    * @return
-    *   True if the exit function is required, false otherwise.
-    */
-  def getExit(): Boolean = mustExit
-
-  def getArrLoad1(): Boolean = mustArrLoad1
-
-  def getArrLoad4(): Boolean = mustArrLoad4
-
-  def getArrLoad8(): Boolean = mustArrLoad8
-
-  def getArrStore1(): Boolean = mustArrStore1
-
-  def getArrStore4(): Boolean = mustArrStore4
-
-  def getArrStore8(): Boolean = mustArrStore8
 
   private var stringPool = Map[String, Label[GenericReg]]()
   private val stringStack = mutable.Stack[String]()
@@ -321,12 +102,48 @@ class CodegenCtx() {
     stringStack.reverse.flatMap { str =>
       val label = stringPool(str)
       Seq(
-        Comment[RealReg](s"Length of ${label.toAsm}"),
+        // Comment[RealReg](s"Length of ${label.toAsm}"),
         IntDir[RealReg](str.size),
         label.asInstanceOf[Label[RealReg]],
         Asciz[RealReg](str)
       )
     }.toSeq
+}
+
+sealed trait FuncInstructions
+sealed trait ArrFunc extends FuncInstructions
+sealed trait NeedPrints extends FuncInstructions
+
+enum PrintFunc extends FuncInstructions {
+  case Printi, Prints, Printb, Printc, Printp, Println
+}
+
+enum ReadFunc extends FuncInstructions {
+  case Readi, Readc
+}
+
+enum ArrLoadFunc extends ArrFunc {
+  case ArrLoad1, ArrLoad4, ArrLoad8
+}
+
+enum ArrStoreFunc extends ArrFunc {
+  case ArrStore1, ArrStore4, ArrStore8
+}
+
+enum ErrFunc extends NeedPrints {
+  case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull, ErrOutOfMemory
+}
+
+enum MallocFunc extends NeedPrints {
+  case Malloc
+}
+
+enum FreeFunc extends FuncInstructions {
+  case Free, FreePair
+}
+
+enum ExitFunc extends FuncInstructions {
+  case Exit
 }
 
 /** Object containing methods to generate the preamble and epilogue of the
@@ -357,44 +174,127 @@ object Linker {
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
-    if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
+    var oldSize = ctx.generateFuncs.size + 1
 
-    if (
-      ctx.getPrints() ||
-      ctx.getMalloc() ||
-      ctx.getErrDivZero() ||
-      ctx.getErrOverflow() ||
-      ctx.getErrBadChar() ||
-      ctx.getErrOutOfBounds() ||
-      ctx.getErrNull()
-    ) instrs = instrs ++ generatePrints()
+    while (ctx.generateFuncs.size != oldSize) {
+      var allGenerateFuncs: Set[FuncInstructions] = Set()
 
-    if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
-    if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
-    if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
-    if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
-    if (ctx.getReadi()) instrs = instrs ++ generateReadi()
-    if (ctx.getReadc()) instrs = instrs ++ generateReadc()
-    if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
-    if (ctx.getFree()) instrs = instrs ++ generateFree()
-    if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
-    if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
-    if (ctx.getExit()) instrs = instrs ++ generateExit()
-    if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
-    if (
-      ctx.getErrOutOfBounds() ||
-      ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8() ||
-      ctx.getArrStore1() || ctx.getArrStore4() || ctx.getArrStore8()
-    ) instrs = instrs ++ generateErrOutOfBounds()
-    if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
-    if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
-    if (ctx.getArrLoad1()) instrs = instrs ++ generateArrLoad1()
-    if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
-    if (ctx.getArrLoad8()) instrs = instrs ++ generateArrLoad8()
-    if (ctx.getArrStore1()) instrs = instrs ++ generateArrStore1()
-    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
-    if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
+      ctx.generateFuncs.foreach { f =>
+        allGenerateFuncs += f
+
+        if (f.isInstanceOf[ArrFunc]) {
+          allGenerateFuncs += ErrFunc.ErrOutOfBounds
+        }
+        if (f.isInstanceOf[NeedPrints]) {
+          allGenerateFuncs += PrintFunc.Prints
+        }
+        if (f.isInstanceOf[MallocFunc]) {
+          allGenerateFuncs += ErrFunc.ErrOutOfMemory
+        }
+        if (f.isInstanceOf[FreeFunc]) {
+          f match {
+            case FreeFunc.FreePair => allGenerateFuncs += ErrFunc.ErrNull
+                                      allGenerateFuncs += FreeFunc.Free
+            case _ =>
+          }
+        }
+      }
+      oldSize = ctx.generateFuncs.size
+      ctx.generateFuncs = allGenerateFuncs
+    }
+
+    ctx.generateFuncs.foreach {
+      case pf: PrintFunc     => instrs ++= generatePrint(pf)
+      case rf: ReadFunc      => instrs ++= generateRead(rf)
+      case af: ArrLoadFunc   => instrs ++= generateArrLoad(af)
+      case asf: ArrStoreFunc => instrs ++= generateArrStore(asf)
+      case ef: ErrFunc       => instrs ++= generateErrFunc(ef)
+      case mf: MallocFunc    => instrs ++= generateMallocFunc(mf)
+      case ff: FreeFunc      => instrs ++= generateFreeFunc(ff)
+      case ef: ExitFunc      => instrs ++= generateExitFunc(ef)
+    }
+
     instrs
+  }
+
+
+  def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
+    val instr = printFunc match {
+      case PrintFunc.Println  => generatePrintln()
+      case _ => generatePrintPrintf(printFunc)
+    }
+    instr ++
+    Seq(
+      Mov(RDI(QWORD), Imm(0)),
+      Call(PltLabel("fflush")),
+      Mov(RSP(QWORD), RBP(QWORD)),
+      Pop(RBP(QWORD)),
+      Ret()
+    )
+  }
+
+  def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
+      val instr = printFunc match {
+        case PrintFunc.Printi  => generatePrinti()
+        case PrintFunc.Prints  => generatePrints()
+        case PrintFunc.Printc  => generatePrintc()
+        case PrintFunc.Printp  => generatePrintp()
+        case PrintFunc.Printb  => generatePrintb()
+        case PrintFunc.Println => throw new Exception("Should not be Println")
+      }
+      instr ++ 
+      Seq(
+        Mov(RAX(BYTE), Imm(0)),
+        Call(PltLabel("printf"))
+      )
+  }
+
+  def generateRead(readFunc: ReadFunc): Seq[Instr[RealReg]] = readFunc match {
+      case ReadFunc.Readi => generateReadInstrs(2, "readi_str0", "%d", "readi", DWORD)
+      case ReadFunc.Readc => generateReadInstrs(3, "readc_str0", " %c", "readc", BYTE)
+  }
+
+  def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
+      case ArrLoadFunc.ArrLoad1 => generateArrInstrs("arrLoad1", BYTE, arrLoadFunc)
+      case ArrLoadFunc.ArrLoad4 => generateArrInstrs("arrLoad4", DWORD, arrLoadFunc)
+      case ArrLoadFunc.ArrLoad8 => generateArrInstrs("arrLoad8", QWORD, arrLoadFunc)
+  }
+
+  def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
+      case ArrStoreFunc.ArrStore1 => generateArrInstrs("arrStore1", BYTE, arrStoreFunc)
+      case ArrStoreFunc.ArrStore4 => generateArrInstrs("arrStore4", DWORD, arrStoreFunc)
+      case ArrStoreFunc.ArrStore8 => generateArrInstrs("arrStore8", QWORD, arrStoreFunc)
+  }
+
+  def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
+      case ErrFunc.ErrOverflow    => generateErrInstrs(52, "errOverflow_str0", "fatal error: integer overflow or underflow occurred\\n","errOverflow")
+      case ErrFunc.ErrDivZero     => generateErrInstrs(40, "errDivZero_str0", "fatal error: division or modulo by zero\\n","errDivZero")
+      case ErrFunc.ErrBadChar     => generateErrInstrs(50, "errBadChar_str0", "fatal error: int %d is not ascii character 0-127\\n","errBadChar")
+      case ErrFunc.ErrOutOfBounds => generateErrInstrs(42, "errOutOfBounds_str0", "fatal error: array index %d out of bounds\\n","errOutOfBounds")
+      case ErrFunc.ErrNull        => generateErrInstrs(45, "errNull_str0", "fatal error: null pair dereferenced or freed\\n","errNull")
+      case ErrFunc.ErrOutOfMemory => generateErrInstrs(27, "errOutOfMemory_str0", "fatal error: out of memory\\n","errOutOfMemory")
+  }
+
+  def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
+      case MallocFunc.Malloc => generateMalloc()
+  }
+
+  def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = {
+      val intrs = freeFunc match {
+        case FreeFunc.Free     => generateFree()
+        case FreeFunc.FreePair => generateFreePair()
+      }
+      intrs ++ 
+      Seq(
+        Call(PltLabel("free")),
+        Mov(RSP(QWORD), RBP(QWORD)),
+        Pop(RBP(QWORD)),
+        Ret()
+      )
+  }
+
+  def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {
+      case ExitFunc.Exit => generateExit()
   }
 
   /** Generates the print integer function.
@@ -404,22 +304,15 @@ object Linker {
   def generatePrinti(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printi_str0"),
+    WidgetLabel("printi_str0"),
     Asciz("%d"),
     Text(),
-    Label("_printi"),
+    BuiltinLabel("printi"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(DWORD), RDI(DWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printi_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printi_str0")))
   )
 
   /** Generates the print character function.
@@ -429,22 +322,15 @@ object Linker {
   def generatePrintc(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printc_str0"),
+    WidgetLabel("printc_str0"),
     Asciz("%c"),
     Text(),
-    Label("_printc"),
+    BuiltinLabel("printc"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(BYTE), RDI(BYTE)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printc_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printc_str0")))
   )
 
   /** Generates the print boolean function.
@@ -454,35 +340,28 @@ object Linker {
   def generatePrintb(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(5),
-    Label(".L._printb_str0"),
+    WidgetLabel("printb_str0"),
     Asciz("false"),
     IntDir(4),
-    Label(".L._printb_str1"),
+    WidgetLabel("printb_str1"),
     Asciz("true"),
     IntDir(4),
-    Label(".L._printb_str2"),
+    WidgetLabel("printb_str2"),
     Asciz("%.*s"),
     Text(),
-    Label("_printb"),
+    BuiltinLabel("printb"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Cmp(RDI(BYTE), Imm(0)),
-    Jne(Label(".L._printb0")),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str0"))),
-    Jmp(Label(".L._printb1")),
-    Label(".L._printb0"),
-    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str1"))),
-    Label(".L._printb1"),
+    Jne(WidgetLabel("printb0")),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str0"))),
+    Jmp(WidgetLabel("printb1")),
+    WidgetLabel("printb0"),
+    Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str1"))),
+    WidgetLabel("printb1"),
     Mov(RSI(DWORD), MType(MemoryBase(RDX(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printb_str2"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str2")))
   )
 
   /** Generates the print string function.
@@ -492,23 +371,16 @@ object Linker {
   def generatePrints(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(4),
-    Label(".L._prints_str0"),
+    WidgetLabel("prints_str0"),
     Asciz("%.*s"),
     Text(),
-    Label("_prints"),
+    BuiltinLabel("prints"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RDX(QWORD), RDI(QWORD)),
     Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._prints_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("prints_str0")))
   )
 
   /** Generates the print pointer function.
@@ -518,22 +390,15 @@ object Linker {
   def generatePrintp(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(2),
-    Label(".L._printp_str0"),
+    WidgetLabel("printp_str0"),
     Asciz("%p"),
     Text(),
-    Label("_printp"),
+    BuiltinLabel("printp"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(QWORD), RDI(QWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._printp_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("printf@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printp_str0")))
   )
 
   /** Generates the print line function.
@@ -543,70 +408,34 @@ object Linker {
   def generatePrintln(): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(0),
-    Label(".L._println_str0"),
+    WidgetLabel("println_str0"),
     Asciz(""),
     Text(),
-    Label("_println"),
+    BuiltinLabel("println"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._println_str0"))),
-    Call("puts@plt"),
-    Mov(RDI(QWORD), Imm(0)),
-    Call("fflush@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
+    Call(PltLabel("puts"))
   )
 
-  /** Generates the read integer function.
-    * @return
-    *   A sequence of instructions for the read integer function.
-    */
-  def generateReadi(): Seq[Instr[RealReg]] = Seq(
+  def generateReadInstrs(size: Int, label: String, format: String, func: String, regSize: Size): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
-    IntDir(2),
-    Label(".L._readi_str0"),
-    Asciz("%d"),
+    IntDir(size),
+    WidgetLabel(label),
+    Asciz(format),
     Text(),
-    Label("_readi"),
+    BuiltinLabel(func),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Sub(RSP(QWORD), Imm(16)),
-    Mov(MType(MemoryBase(RSP(QWORD))), RDI(DWORD)),
+    Mov(MType(MemoryBase(RSP(QWORD))), RDI(regSize)),
     Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readi_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
     Mov(RAX(BYTE), Imm(0)),
-    Call("scanf@plt"),
-    Mov(RAX(DWORD), MType(MemoryBase(RSP(QWORD)))),
-    Add(RSP(QWORD), Imm(16)),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  /** Generates the read character function.
-    * @return
-    *   A sequence of instructions for the read character function.
-    */
-  def generateReadc(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(3),
-    Label(".L._readc_str0"),
-    Asciz(" %c"),
-    Text(),
-    Label("_readc"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Sub(RSP(QWORD), Imm(16)),
-    Mov(MType(MemoryBase(RSP(QWORD))), RDI(BYTE)),
-    Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._readc_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call("scanf@plt"),
-    Mov(RAX(BYTE), MType(MemoryBase(RSP(QWORD)))),
+    Call(PltLabel("scanf")),
+    Mov(RAX(regSize), MType(MemoryBase(RSP(QWORD)))),
     Add(RSP(QWORD), Imm(16)),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
@@ -618,28 +447,16 @@ object Linker {
     *   A sequence of instructions for the malloc function.
     */
   def generateMalloc(): Seq[Instr[RealReg]] = Seq(
-    Label("_malloc"),
+    BuiltinLabel("malloc"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Call("malloc@plt"),
+    Call(PltLabel("malloc")),
     Cmp(RAX(QWORD), Imm(0)),
-    Je(Label("_errOutOfMemory")),
+    Je(BuiltinLabel("errOutOfMemory")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
-    Ret(),
-    Section(".rodata"),
-    IntDir(27),
-    Label(".L._errOutOfMemory_str0"),
-    Asciz("fatal error: out of memory\\n"),
-    Text(),
-    Label("_errOutOfMemory"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfMemory_str0"))),
-    Call(Label("_prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Ret()
   )
 
   /** Generates the free function.
@@ -647,14 +464,10 @@ object Linker {
     *   A sequence of instructions for the free function.
     */
   def generateFree(): Seq[Instr[RealReg]] = Seq(
-    Label("_free"),
+    BuiltinLabel("free"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Call("free@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    And(RSP(QWORD), Imm(-16))
   )
 
   /**
@@ -675,63 +488,12 @@ object Linker {
    * @return A sequence of `Instr[RealReg]` representing the free pair routine.
    */
   def generateFreePair(): Seq[Instr[RealReg]] = Seq(
-    Label("_freepair"),
+    BuiltinLabel("freepair"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Cmp(RDI(QWORD), Imm(0)),
-    Je(Label("_errNull")),
-    Call("free@plt"),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions to handle a null pointer dereference or free error.
-   *
-   * This method creates a sequence of instructions that:
-   * 1. Defines a read-only data section containing an error message string.
-   * 2. Aligns the stack pointer to a 16-byte boundary.
-   * 3. Loads the address of the error message string into the RDI register.
-   * 4. Calls a function to print the error message.
-   * 5. Sets the exit code to -1.
-   * 6. Calls the exit function to terminate the program.
-   *
-   * @return A sequence of assembly instructions to handle the null pointer error.
-   */
-  def generateErrNull(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(45),
-    Label(".L._errNull_str0"),
-    Asciz("fatal error: null pair dereferenced or freed\\n"),
-    Text(),
-    Label("_errNull"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errNull_str0"))),
-    Call(Label("_prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
-  )
-
-  /** Generates the error overflow function.
-    * @return
-    *   A sequence of instructions for the error overflow function.
-    */
-  def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(52),
-    Label(".L._errOverflow_str0"),
-    Asciz("fatal error: integer overflow or underflow occurred\\n"),
-    Text(),
-    Label("_errOverflow"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOverflow_str0"))),
-    Call(Label("_prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Je(BuiltinLabel("errNull"))
   )
 
   /** Generates the exit function.
@@ -739,274 +501,44 @@ object Linker {
     *   A sequence of instructions for the exit function.
     */
   def generateExit(): Seq[Instr[RealReg]] = Seq(
-    Label("_exit"),
+    BuiltinLabel("exit"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
-    Call("exit@plt"),
+    Call(PltLabel("exit")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
     Ret()
   )
 
-  /** Generates the error division by zero function.
-    * @return
-    *   A sequence of instructions for the error division by zero function.
-    */
-  def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
+  def generateErrInstrs(size: Int, label: String, format: String, func: String): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
-    IntDir(40),
-    Label(".L._errDivZero_str0"),
-    Asciz("fatal error: division or modulo by zero\\n"),
+    IntDir(size),
+    WidgetLabel(label),
+    Asciz(format),
     Text(),
-    Label("_errDivZero"),
+    BuiltinLabel(func),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errDivZero_str0"))),
-    Call(Label("_prints")),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
+    Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
+    Call(PltLabel("exit"))
   )
 
-  /**
-   * Generates a sequence of assembly instructions to handle the error case
-   * where an integer is not an ASCII character (0-127).
-   *
-   * @return A sequence of `Instr[RealReg]` representing the assembly instructions.
-   *
-   * The generated instructions include:
-   * - Defining a read-only data section with an error message string.
-   * - Defining a text section with the error handling code.
-   * - Aligning the stack pointer.
-   * - Loading the error message address into the RDI register.
-   * - Calling the `_prints` function to print the error message.
-   * - Setting the RDI register to -1.
-   * - Calling the `exit` function to terminate the program.
-   */
-  def generateErrBadChar(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(50),
-    Label(".L._errBadChar_str0"),
-    Asciz("fatal error: int %d is not ascii character 0-127\\n"),
-    Text(),
-    Label("_errBadChar"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errBadChar_str0"))),
-    Call(Label("_prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions to handle an "array index out of bounds" error.
-   *
-   * This method creates a sequence of instructions that:
-   * 1. Defines a read-only data section containing the error message.
-   * 2. Aligns the stack pointer to a 16-byte boundary.
-   * 3. Loads the address of the error message into the RDI register.
-   * 4. Calls a function to print the error message.
-   * 5. Sets the exit code to -1.
-   * 6. Calls the exit function to terminate the program.
-   *
-   * @return A sequence of assembly instructions to handle the error.
-   */
-  def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(42),
-    Label(".L._errOutOfBounds_str0"),
-    Asciz("fatal error: array index %d out of bounds\\n"),
-    Text(),
-    Label("_errOutOfBounds"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), Label(".L._errOutOfBounds_str0"))),
-    Call(Label("_prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call("exit@plt"),
-    Newline()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for loading an element from an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the array load sequence.
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in R10 (QWORD) to RSI if the previous test was less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in R10 (QWORD) to RSI if the previous comparison was greater than or equal.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the byte at the memory address (R9 + R10) to R9 (BYTE).
-   * 11. Pop the value from the stack into RBX (QWORD).
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading an element from an array.
-   */
-  def generateArrLoad1(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad1"),
+  def generateArrInstrs(label: String, size: Size, t: ArrFunc): Seq[Instr[RealReg]] = Seq(
+    BuiltinLabel(label),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
+    Jl(BuiltinLabel("errOutOfBounds")),
     Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(R9(BYTE), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for loading a 4-byte element from an array.
-   *
-   * The generated instructions perform the following operations:
-   * - Define a label `_arrLoad4`.
-   * - Push the value of the RBX register onto the stack.
-   * - Test the value in the R10 register.
-   * - Conditionally move the value in R10 to RSI if the sign flag is set.
-   * - Jump to the `_errOutOfBounds` label if the value in R10 is less than zero.
-   * - Move the value at the memory address (R9 - 4) into RBX.
-   * - Compare the value in R10 with the value in RBX.
-   * - Conditionally move the value in R10 to RSI if the comparison is greater than or equal.
-   * - Jump to the `_errOutOfBounds` label if the value in R10 is greater than or equal to the value in RBX.
-   * - Move the value at the memory address (R9 + R10 * 4) into R9.
-   * - Pop the value from the stack into RBX.
-   * - Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading a 4-byte element from an array.
-   */
-  def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad4"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(R9(DWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for loading an 8-byte element from an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as `_arrLoad8`.
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the result of the test is less than zero.
-   * 5. Jump to the `_errOutOfBounds` label if the result of the test is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the comparison result is greater than or equal.
-   * 9. Jump to the `_errOutOfBounds` label if the comparison result is greater than or equal.
-   * 10. Move the value at the memory address (R9 + R10 * 8) to R9 (QWORD).
-   * 11. Pop the value from the stack into the RBX register.
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading an 8-byte element from an array.
-   */
-  def generateArrLoad8(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrLoad8"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(R9(QWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for storing a value in an array.
-   * 
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as "_arrStore1".
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test the value in the R10 register.
-   * 4. Conditionally move the value from RSI to R10 if the value in R10 is less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value from the memory address (R9 - 4) to RBX.
-   * 7. Compare the value in R10 with the value in RBX.
-   * 8. Conditionally move the value from RSI to R10 if the value in R10 is greater than or equal to the value in RBX.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the value in RAX to the memory address (R9 + R10).
-   * 11. Pop the value from the stack into the RBX register.
-   * 12. Return from the function.
-   * 
-   * @return A sequence of assembly instructions for storing a value in an array.
-   */
-  def generateArrStore1(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore1"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1)), RAX(BYTE)),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  def generateArrStore4(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore4"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4)), RAX(DWORD)),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for storing a 4-byte value in an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as "_arrStore4".
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the result of the test is less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) into RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in RSI (QWORD) to R10 (QWORD) if the comparison result is greater than or equal.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the value in RAX (DWORD) to the memory address calculated by R9 + (R10 * 4).
-   * 11. Pop the value from the stack into RBX (QWORD).
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for storing a 4-byte value in an array.
-   */
-  def generateArrStore8(): Seq[Instr[RealReg]] = Seq(
-    Label("_arrStore8"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(Label("_errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(Label("_errOutOfBounds")),
-    Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8)), RAX(QWORD)),
+    Jge(BuiltinLabel("errOutOfBounds")),
+    t match {
+      case _: ArrLoadFunc  => Mov(R9(size), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)))
+      case _: ArrStoreFunc => Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size)), RAX(size))
+    },
     Pop(RBX(QWORD)),
     Ret()
   )
