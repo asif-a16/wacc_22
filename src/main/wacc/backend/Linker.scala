@@ -292,21 +292,25 @@ object Linker {
   }
 
   def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
-      case MallocFunc.Malloc => generateMalloc()
+      case MallocFunc.Malloc => MallocWidget().generate()
   }
 
   def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = {
-      val intrs = freeFunc match {
-        case FreeFunc.Free     => generateFree()
-        case FreeFunc.FreePair => generateFreePair()
+      // val intrs = freeFunc match {
+      //   case FreeFunc.Free     => generateFree()
+      //   case FreeFunc.FreePair => generateFreePair()
+      // }
+      // intrs ++ 
+      // Seq(
+      //   Call(PltLabel("free")),
+      //   Mov(RSP(QWORD), RBP(QWORD)),
+      //   Pop(RBP(QWORD)),
+      //   Ret()
+      // )
+      freeFunc match {
+        case FreeFunc.Free => FreeWidget().generate()
+        case FreeFunc.FreePair => FreePairWidget().generate()
       }
-      intrs ++ 
-      Seq(
-        Call(PltLabel("free")),
-        Mov(RSP(QWORD), RBP(QWORD)),
-        Pop(RBP(QWORD)),
-        Ret()
-      )
   }
 
   def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {

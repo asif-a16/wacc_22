@@ -26,7 +26,7 @@ abstract class ArrWidget(val name: String) extends Widget {
     Ret()
   )
 
-  override def dependencies(): Seq[Widget] = Seq(ErrOutOfBoundsWidget())
+  override val dependencies: Seq[Widget] = Seq(ErrOutOfBoundsWidget())
 }
 
 case class ArrLoadWidget(val s: Size) extends ArrWidget(s"arrLoad${s.size}") {

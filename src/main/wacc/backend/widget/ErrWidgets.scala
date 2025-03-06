@@ -26,7 +26,7 @@ abstract class ErrWidget(val name: String, val format: String) extends Widget {
     Call(PltLabel("exit"))
   )
 
-  override def dependencies(): Seq[Widget] = Seq(PrintsWidget())
+  override val dependencies: Seq[Widget] = Seq(PrintsWidget())
 }
 
 class ErrOverflowWidget extends ErrWidget("errOverflow", "fatal error: integer overflow or underflow occurred\\n")
