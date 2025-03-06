@@ -128,7 +128,7 @@ enum ArrStoreFunc extends ArrFunc {
 }
 
 enum ErrFunc extends NeedPrints {
-  case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull
+  case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull, ErrOutOfMemory
 }
 
 enum MallocFunc extends NeedPrints {
@@ -171,44 +171,49 @@ object Linker {
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
-    var allGenerateFuncs: Set[FuncInstructions] = Set()
+    var oldSize = ctx.generateFuncs.size + 1
 
-    ctx.generateFuncs.foreach {
-      case af: ArrFunc          => allGenerateFuncs += af
-                                   allGenerateFuncs += ErrFunc.ErrOutOfBounds
-      case np: NeedPrints       => allGenerateFuncs += np
-                                   allGenerateFuncs += PrintFunc.Prints
-      case fi: FuncInstructions => allGenerateFuncs += fi
+    while (ctx.generateFuncs.size != oldSize) {
+      var allGenerateFuncs: Set[FuncInstructions] = Set()
+
+      ctx.generateFuncs.foreach { f =>
+        allGenerateFuncs += f
+
+        if (f.isInstanceOf[ArrFunc]) {
+          allGenerateFuncs += ErrFunc.ErrOutOfBounds
+        }
+        if (f.isInstanceOf[NeedPrints]) {
+          allGenerateFuncs += PrintFunc.Prints
+        }
+        if (f.isInstanceOf[MallocFunc]) {
+          allGenerateFuncs += ErrFunc.ErrOutOfMemory
+        }
+        if (f.isInstanceOf[FreeFunc]) {
+          f match {
+            case FreeFunc.FreePair => allGenerateFuncs += ErrFunc.ErrNull
+                                      allGenerateFuncs += FreeFunc.Free
+            case _ =>
+          }
+        }
+      }
+      oldSize = ctx.generateFuncs.size
+      ctx.generateFuncs = allGenerateFuncs
     }
 
-    allGenerateFuncs.foreach {
-      case PrintFunc.Printi  => instrs ++= generatePrinti()
-      case PrintFunc.Prints  => instrs ++= generatePrints()
-      case PrintFunc.Printb  => instrs ++= generatePrintb()
-      case PrintFunc.Printc  => instrs ++= generatePrintc()
-      case PrintFunc.Printp  => instrs ++= generatePrintp()
-      case PrintFunc.Println => instrs ++= generatePrintln()
-      case ReadFunc.Readi    => instrs ++= generateReadi()
-      case ReadFunc.Readc    => instrs ++= generateReadc()
-      case ArrLoadFunc.ArrLoad1 => instrs ++= generateArrLoad1()
-      case ArrLoadFunc.ArrLoad4 => instrs ++= generateArrLoad4()
-      case ArrLoadFunc.ArrLoad8 => instrs ++= generateArrLoad8()
-      case ArrStoreFunc.ArrStore1 => instrs ++= generateArrStore1()
-      case ArrStoreFunc.ArrStore4 => instrs ++= generateArrStore4()
-      case ArrStoreFunc.ArrStore8 => instrs ++= generateArrStore8()
-      case ErrFunc.ErrOverflow    => instrs ++= generateErrOverflow()
-      case ErrFunc.ErrDivZero     => instrs ++= generateErrDivZero()
-      case ErrFunc.ErrBadChar     => instrs ++= generateErrBadChar()
-      case ErrFunc.ErrOutOfBounds => instrs ++= generateErrOutOfBounds()
-      case ErrFunc.ErrNull        => instrs ++= generateErrNull()
-      case MallocFunc.Malloc      => instrs ++= generateMalloc()
-      case FreeFunc.Free          => instrs ++= generateFree()
-      case FreeFunc.FreePair      => instrs ++= generateFreePair()
-      case ExitFunc.Exit          => instrs ++= generateExit()
+    ctx.generateFuncs.foreach {
+      case pf: PrintFunc     => instrs ++= generatePrint(pf)
+      case rf: ReadFunc      => instrs ++= generateRead(rf)
+      case af: ArrLoadFunc   => instrs ++= generateArrLoad(af)
+      case asf: ArrStoreFunc => instrs ++= generateArrStore(asf)
+      case ef: ErrFunc       => instrs ++= generateErrFunc(ef)
+      case mf: MallocFunc    => instrs ++= generateMallocFunc(mf)
+      case ff: FreeFunc      => instrs ++= generateFreeFunc(ff)
+      case ef: ExitFunc      => instrs ++= generateExitFunc(ef)
     }
 
     instrs
   }
+
 
   def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = printFunc match {
       case PrintFunc.Printi  => generatePrinti()
@@ -242,6 +247,7 @@ object Linker {
       case ErrFunc.ErrBadChar     => generateErrBadChar()
       case ErrFunc.ErrOutOfBounds => generateErrOutOfBounds()
       case ErrFunc.ErrNull        => generateErrNull()
+      case ErrFunc.ErrOutOfMemory => gneerateErrOutOfMemory()
   }
 
   def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
@@ -487,18 +493,7 @@ object Linker {
     Je(BuiltinLabel("errOutOfMemory")),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
-    Ret(),
-    Section(".rodata"),
-    IntDir(27),
-    WidgetLabel("errOutOfMemory_str0"),
-    Asciz("fatal error: out of memory\\n"),
-    Text(),
-    BuiltinLabel("errOutOfMemory"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfMemory_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
+    Ret()
   )
 
   /** Generates the free function.
@@ -675,6 +670,20 @@ object Linker {
     BuiltinLabel("errOutOfBounds"),
     And(RSP(QWORD), Imm(-16)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfBounds_str0"))),
+    Call(BuiltinLabel("prints")),
+    Mov(RDI(BYTE), Imm(-1)),
+    Call(PltLabel("exit"))
+  )
+
+  def gneerateErrOutOfMemory(): Seq[Instr[RealReg]] = Seq(
+    Section(".rodata"),
+    IntDir(27),
+    WidgetLabel("errOutOfMemory_str0"),
+    Asciz("fatal error: out of memory\\n"),
+    Text(),
+    BuiltinLabel("errOutOfMemory"),
+    And(RSP(QWORD), Imm(-16)),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfMemory_str0"))),
     Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call(PltLabel("exit"))
