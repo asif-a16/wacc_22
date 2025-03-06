@@ -31,9 +31,9 @@ object codegen {
     */
   def codegen(ast: AST): Seq[Instr[RealReg]] = {
     given CodegenCtx()
-    // Remove redundant moves
     val instrs: Seq[Instr[RealReg]] = allocatedProgram(ast)
-    Linker.preamable ++ instrs ++ Linker.epilogue
+    val optimisedInstrs = PeepholeOptimisation.optimize(instrs)
+    Linker.preamable ++ optimisedInstrs ++ Linker.epilogue
   }
 
   /** Allocates registers for the given AST.

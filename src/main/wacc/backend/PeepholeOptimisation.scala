@@ -15,14 +15,15 @@ object PeepholeOptimisation {
     * @param instrs A sequence of `Instr` objects to be optimized.
     * @return A sequence of optimized `Instr` objects.
     */
-  def optimize(instrs: Seq[Instr[?]]): Seq[Instr[?]] = {
+  def optimize(instrs: Seq[Instr[?]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
+    val immValRegsRemoved = mutable.Map.empty[String, Int]
+    val operatedRegs = findAllOperatedRegs(instrs)
     
     @scala.annotation.tailrec
     def processInstructions(
       remaining: List[Instr[?]],
-      optimized: mutable.Builder[Instr[?], List[Instr[?]]],
-      regReplaced: mutable.Map[String, RealReg]
+      optimized: mutable.Builder[Instr[?], List[Instr[?]]]
       ): List[Instr[?]] = {
       remaining match {
 
@@ -32,16 +33,28 @@ object PeepholeOptimisation {
               areEqual(reg3.asInstanceOf[RealReg], r33.asInstanceOf[RealReg])) =>
           // Optimize redundant mov and cmp instructions
           val newCmp = Cmp[RealReg](reg0.asInstanceOf[Operand[RealReg]], reg2.asInstanceOf[Operand[RealReg]])
-          processInstructions(rest, optimized += newCmp, regsReplaced)
+          processInstructions(rest, optimized += newCmp)
+        
+        // Optimise Multiplications
+        case(Mov(reg1, reg0, _) ::
+             Mov(reg3, reg2, _) :: IMul(r11, r33) :: rest) if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
+              && areEqual(reg1.asInstanceOf[RealReg], r33.asInstanceOf[RealReg]) &&
+              areEqual(reg3.asInstanceOf[RealReg], r11.asInstanceOf[RealReg])) =>
+          // Optimize redundant mov and IMul instructions
+          val newMul = IMul[RealReg](reg2.asInstanceOf[Dst[RealReg]], reg0.asInstanceOf[Operand[RealReg]])
+          val newMov = Mov(r11.asInstanceOf[RealReg], reg2.asInstanceOf[RealReg], Some(QWORD))
+          optimized += newMul
+          processInstructions(rest, optimized += newMov)
         
         case (Mov(src1, Imm(value, _), _) ::
               Mov(dst, src2, _) :: rest) if (allRealRegs(src1, src2, dst) &&
-              areEqual(src1.asInstanceOf[RealReg], src2.asInstanceOf[RealReg])
+              areEqual(src1.asInstanceOf[RealReg], src2.asInstanceOf[RealReg]) &&
+              !operatedRegs.contains(src1.asInstanceOf[RealReg])
               ) =>
           // Replace immediate value mov with a single mov instruction
           val newMov = Mov(dst.forceSize(src1.getSize), Imm(value, src1.getSize))
           regsReplaced += (getType(src1.asInstanceOf[RealReg]) -> dst.asInstanceOf[RealReg])
-          processInstructions(rest, optimized += newMov, regsReplaced)
+          processInstructions(rest, optimized += newMov)
         
         case (Mov(src1, Imm(value, _), s) ::
               Mov(dst, src2, _) :: rest) if (src1.isInstanceOf[RealReg] && 
@@ -51,59 +64,78 @@ object PeepholeOptimisation {
           // Replace immediate value mov with a single mov instruction with QWORD size
           // Moving immediate value to memory location
           val newMov = Mov(dst, Imm(value, QWORD))
-          processInstructions(rest, optimized += newMov, regsReplaced)
+          processInstructions(rest, optimized += newMov)
 
         case (Mov(dst1, src1, _) :: Mov(dst2, src2, _) :: rest)
             if prettyOp1(dst1) == prettyOp1(dst2) && prettyOp1(src1) == prettyOp1(src2) =>
           // Remove redundant mov instructions (e.g., mov r1, r2; mov r1, r2)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (Mov(dst, src, _) :: rest) if prettyOp1(dst) == prettyOp1(src) =>
           // Remove identity moves (e.g., mov r1, r1)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (Add(dst, Imm(0, _)) :: rest) =>
           // Remove add r1, 0 (has no effect)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (Add(dst, src) :: rest) =>
           if (allRealRegs(dst) && regsReplaced.contains(getType(dst.asInstanceOf[RealReg]))) {
             // Replace src with its replacement if it exists
             val newReg = regsReplaced(getType(dst.asInstanceOf[RealReg]))
             val newAdd = Add[RealReg](newReg, src.asInstanceOf[Operand[RealReg]])
-            processInstructions(rest, optimized += newAdd, regsReplaced)
+            processInstructions(rest, optimized += newAdd)
           } else {
-            processInstructions(rest, optimized += Add(dst, src), regsReplaced)
+            processInstructions(rest, optimized += Add(dst, src))
           }
 
         case (Sub(dst, Imm(0, _)) :: rest) =>
           // Remove sub r1, 0 (has no effect)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (And(dst, Imm(-1, _)) :: rest) =>
           // Remove and r1, -1 (has no effect)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (Or(dst, Imm(0, _)) :: rest) =>
           // Remove or r1, 0 (has no effect)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (Xor(dst, Imm(0, _)) :: rest) =>
           // Remove xor r1, 0 (has no effect)
-          processInstructions(rest, optimized, regsReplaced)
+          processInstructions(rest, optimized)
 
         case (instr :: rest) =>
-          processInstructions(rest, optimized += instr, regsReplaced)
+          processInstructions(rest, optimized += instr)
 
         case _ =>
           optimized.result()
       }
     }
-    val reversedInstrs = instrs.toList
-    val optimizedReversed = processInstructions(reversedInstrs, List.newBuilder, regsReplaced)
+    val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
     
-    optimizedReversed
+    instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }
+
+  /** Finds all registers involved in operations such as Add or Sub.
+    *
+    * @param instrs A sequence of `Instr` objects to be analyzed.
+    * @return A set of registers involved in operations.
+    */
+  def findAllOperatedRegs(instrs: Seq[Instr[?]]): Set[RealReg] = {
+    instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
+      instr match {
+        case Add(dst, _) if dst.isInstanceOf[RealReg] =>
+          acc + dst.asInstanceOf[RealReg]
+        case Sub(dst, _) if dst.isInstanceOf[RealReg] =>
+          acc + dst.asInstanceOf[RealReg]
+        case _ =>
+          acc
+      }
+    }
+  }
+
+  // def buildScopes(instrs: Seq[Instr[?]]): Map[Label,]
 
   /** Checks if all provided registers are instances of `RealReg`.
     *
