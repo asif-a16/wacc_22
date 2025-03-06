@@ -276,9 +276,18 @@ object Linker {
       case MallocFunc.Malloc => generateMalloc()
   }
 
-  def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = freeFunc match {
-      case FreeFunc.Free     => generateFree()
-      case FreeFunc.FreePair => generateFreePair()
+  def generateFreeFunc(freeFunc: FreeFunc): Seq[Instr[RealReg]] = {
+      val intrs = freeFunc match {
+        case FreeFunc.Free     => generateFree()
+        case FreeFunc.FreePair => generateFreePair()
+      }
+      intrs ++ 
+      Seq(
+        Call(PltLabel("free")),
+        Mov(RSP(QWORD), RBP(QWORD)),
+        Pop(RBP(QWORD)),
+        Ret()
+      )
   }
 
   def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {
@@ -406,7 +415,7 @@ object Linker {
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
     Call(PltLabel("puts"))
   )
-  
+
   def generateReadInstrs(size: Int, label: String, format: String, func: String, regSize: Size): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
     IntDir(size),
@@ -455,11 +464,7 @@ object Linker {
     BuiltinLabel("free"),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Call(PltLabel("free")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    And(RSP(QWORD), Imm(-16))
   )
 
   /**
@@ -485,11 +490,7 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Cmp(RDI(QWORD), Imm(0)),
-    Je(BuiltinLabel("errNull")),
-    Call(PltLabel("free")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Je(BuiltinLabel("errNull"))
   )
 
   /**
