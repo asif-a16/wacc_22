@@ -8,10 +8,22 @@ import wacc.backend.Size
 import wacc.backend.Size._
 import wacc.backend.Operand._
 
-
+/** Abstract class representing an array widget.
+  *
+  * @param name
+  *   The name of the widget.
+  */
 abstract class ArrWidget(override val name: String) extends Widget {
 
+  /** The function instruction for the array widget.
+    */
   val func: Instr[RealReg]
+
+  /** Generates a sequence of instructions for the array widget.
+    *
+    * @return
+    *   A sequence of instructions.
+    */
   override def generate(): Seq[Instr[RealReg]] = Seq[Instr[RealReg]](
     BuiltinLabel(name),
     Push(RBX(QWORD)),
@@ -30,10 +42,20 @@ abstract class ArrWidget(override val name: String) extends Widget {
   override val dependencies: Seq[Widget] = Seq(ErrOutOfBoundsWidget())
 }
 
+/** Class representing a widget for loading array elements.
+  *
+  * @param s
+  *   The size of the elements to be loaded.
+  */
 case class ArrLoadWidget(val s: Size) extends ArrWidget(s"arrLoad${s.size}") {
   val func = Mov(R9(s), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size)))
 }
 
+/** Class representing a widget for storing array elements.
+  *
+  * @param s
+  *   The size of the elements to be stored.
+  */
 case class ArrStoreWidget(val s: Size) extends ArrWidget(s"arrStore${s.size}") {
   val func = Mov(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size)), RAX(s))
 }

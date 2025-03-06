@@ -2,15 +2,14 @@ package wacc.backend
 
 import wacc.backend.Directive._
 import wacc.backend.Instr._
-import wacc.backend.RealReg._
-import wacc.backend.Operand._
 import wacc.backend.Size._
+import wacc.backend.GenericReg.Generic
+import wacc.backend.widget._
+
+import wacc.frontend.ast.Ident
+import wacc.frontend.ast.SymbolTable
 
 import scala.collection.mutable
-import wacc.frontend.ast.Ident
-import wacc.backend.GenericReg.Generic
-import wacc.frontend.ast.SymbolTable
-import wacc.backend.widget._
 
 /** Context for code generation, maintaining state such as label counts and
   * required functions.
@@ -140,9 +139,7 @@ object Linker {
       IntelSyntax[RealReg]("noprefix"),
       Global[RealReg]("main"),
       Section[RealReg](".rodata")
-    ) ++
-      ctx.generateStringPool() :+
-      Text()
+    ) ++ ctx.generateStringPool() :+ Text()
 
   /** Generates the epilogue of the assembly code.
     * @param ctx

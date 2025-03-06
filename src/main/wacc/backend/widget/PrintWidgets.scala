@@ -8,7 +8,6 @@ import wacc.backend.Size._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 
-
 /** Abstract class representing a print widget.
   *
   * @param name
@@ -80,6 +79,7 @@ class PrintpWidget extends PrintWidget("printp", "%p")
 /** Class representing a print string widget.
   */
 class PrintsWidget extends PrintWidget("prints", "%.*s") {
+
   /** The sequence of instructions for moving data specific to string printing.
     */
   override val mov: Seq[Instr[RealReg]] = Seq(
@@ -91,6 +91,7 @@ class PrintsWidget extends PrintWidget("prints", "%.*s") {
 /** Class representing a print line widget.
   */
 class PrintlnWidget extends PrintWidget("println", "") {
+
   /** The name of the call instruction specific to line printing.
     */
   override val call: String = "puts"
@@ -99,6 +100,7 @@ class PrintlnWidget extends PrintWidget("println", "") {
 /** Class representing a print boolean widget.
   */
 class PrintbWidget extends PrintWidget("printb", "false", "true", "%.*s") {
+
   /** The sequence of instructions for moving data specific to boolean printing.
     */
   override val mov: Seq[Instr[RealReg]] = Seq(

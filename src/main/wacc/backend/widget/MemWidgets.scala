@@ -7,11 +7,17 @@ import wacc.backend.RealReg._
 import wacc.backend.Size._
 import wacc.backend.Operand._
 
-
+/** Class representing a widget for memory allocation.
+  */
 case class MallocWidget() extends Widget {
 
   override val name: String = "malloc"
 
+  /** Generates a sequence of instructions for the malloc widget.
+    *
+    * @return
+    *   A sequence of instructions.
+    */
   override def generate(): Seq[Instr[RealReg]] = Seq(
     BuiltinLabel(name),
     Push(RBP(QWORD)),
@@ -28,10 +34,22 @@ case class MallocWidget() extends Widget {
   override val dependencies: Seq[Widget] = Seq(ErrOutOfMemory())
 }
 
+/** Abstract class representing a widget for freeing memory.
+  *
+  * @param name
+  *   The name of the widget.
+  */
 abstract case class SomeFreeWidget(override val name: String) extends Widget {
 
+  /** Extra instructions to be executed before freeing memory.
+    */
   val extra: Seq[Instr[RealReg]] = Seq()
 
+  /** Generates a sequence of instructions for the free widget.
+    *
+    * @return
+    *   A sequence of instructions.
+    */
   override def generate(): Seq[Instr[RealReg]] = Seq[Instr[RealReg]](
     BuiltinLabel(name),
     Push(RBP(QWORD)),
@@ -45,8 +63,12 @@ abstract case class SomeFreeWidget(override val name: String) extends Widget {
   )
 }
 
+/** Class representing a widget for freeing memory.
+  */
 class FreeWidget extends SomeFreeWidget("free")
 
+/** Class representing a widget for freeing pairs of memory.
+  */
 class FreePairWidget extends SomeFreeWidget("freepair") {
   override val extra: Seq[Instr[RealReg]] = Seq(
     Cmp(RDI(QWORD), Imm(0)),
