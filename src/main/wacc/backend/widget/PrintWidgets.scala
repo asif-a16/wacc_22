@@ -9,16 +9,14 @@ import wacc.backend.Directive._
 import wacc.backend.Operand._
 
 /** Abstract class representing a print widget.
+  *
+  * @param name
+  *   The name of the widget.
+  * @param format
+  *   The format strings for the widget.
   */
-abstract class PrintWidget extends Widget {
-
-  /** The name of the print widget.
-    */
-  val name: String
-
-  /** The format strings used by the print widget.
-    */
-  val format: Seq[String]
+abstract class PrintWidget(val name: String, val format: String*)
+    extends Widget {
 
   /** The name of the call instruction.
     */
@@ -64,41 +62,23 @@ abstract class PrintWidget extends Widget {
       Pop(RBP(QWORD)),
       Ret()
     ))
-
-  /** Returns the dependencies of the print widget.
-    * @return
-    *   An empty sequence of widgets.
-    */
-  override def dependencies(): Seq[Widget] = Nil
 }
 
 /** Class representing a print integer widget.
   */
-class PrintiWidget extends PrintWidget {
-  val name = "printi"
-  val format = Seq("%d")
-}
+class PrintiWidget extends PrintWidget("printi", "%d")
 
 /** Class representing a print character widget.
   */
-class PrintcWidget extends PrintWidget {
-  val name = "printc"
-  val format = Seq("%c")
-}
+class PrintcWidget extends PrintWidget("printc", "%c")
 
 /** Class representing a print pointer widget.
   */
-class PrintpWidget extends PrintWidget {
-  val name = "printp"
-  val format = Seq("%p")
-}
+class PrintpWidget extends PrintWidget("printp", "%p")
 
 /** Class representing a print string widget.
   */
-class PrintsWidget extends PrintWidget {
-  val name = "prints"
-  val format = Seq("%.*s")
-
+class PrintsWidget extends PrintWidget("prints", "%.*s") {
   /** The sequence of instructions for moving data specific to string printing.
     */
   override val mov: Seq[Instr[RealReg]] = Seq(
@@ -109,10 +89,7 @@ class PrintsWidget extends PrintWidget {
 
 /** Class representing a print line widget.
   */
-class PrintlnWidget extends PrintWidget {
-  val name = "println"
-  val format = Seq("")
-
+class PrintlnWidget extends PrintWidget("println", "") {
   /** The name of the call instruction specific to line printing.
     */
   override val call: String = "puts"
@@ -120,10 +97,7 @@ class PrintlnWidget extends PrintWidget {
 
 /** Class representing a print boolean widget.
   */
-class PrintbWidget extends PrintWidget {
-  val name = "printb"
-  val format = Seq("false", "true", "%.*s")
-
+class PrintbWidget extends PrintWidget("printb", "false", "true", "%.*s") {
   /** The sequence of instructions for moving data specific to boolean printing.
     */
   override val mov: Seq[Instr[RealReg]] = Seq(

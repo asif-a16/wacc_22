@@ -242,25 +242,25 @@ object Linker {
     }
   }
 
-  def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
-      val instr = printFunc match {
-        case PrintFunc.Printi  => generatePrinti()
-        case PrintFunc.Prints  => generatePrints()
-        case PrintFunc.Printc  => generatePrintc()
-        case PrintFunc.Printp  => generatePrintp()
-        case PrintFunc.Printb  => generatePrintb()
-        case PrintFunc.Println => throw new Exception("Should not be Println")
-      }
-      instr ++ 
-      Seq(
-        Mov(RAX(BYTE), Imm(0)),
-        Call(PltLabel("printf"))
-      )
-  }
+  // def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
+  //     val instr = printFunc match {
+  //       case PrintFunc.Printi  => generatePrinti()
+  //       case PrintFunc.Prints  => generatePrints()
+  //       case PrintFunc.Printc  => generatePrintc()
+  //       case PrintFunc.Printp  => generatePrintp()
+  //       case PrintFunc.Printb  => generatePrintb()
+  //       case PrintFunc.Println => throw new Exception("Should not be Println")
+  //     }
+  //     instr ++ 
+  //     Seq(
+  //       Mov(RAX(BYTE), Imm(0)),
+  //       Call(PltLabel("printf"))
+  //     )
+  // }
 
   def generateRead(readFunc: ReadFunc): Seq[Instr[RealReg]] = readFunc match {
-      case ReadFunc.Readi => generateReadInstrs(2, "readi_str0", "%d", "readi", DWORD)
-      case ReadFunc.Readc => generateReadInstrs(3, "readc_str0", " %c", "readc", BYTE)
+      case ReadFunc.Readi => ReadiWidget().generate()
+      case ReadFunc.Readc => ReadcWidget().generate()
   }
 
   def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {

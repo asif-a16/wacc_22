@@ -5,5 +5,5 @@ import wacc.backend.RealReg
 
 trait Widget {
     def generate(): Seq[Instr[RealReg]]
-    def dependencies(): Seq[Widget]
+    def dependencies(): Seq[Widget] = Nil
 }
