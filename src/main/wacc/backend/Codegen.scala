@@ -511,14 +511,14 @@ object codegen {
             instrs = instrs ++ intr :+
               Mov(Temp9(), loc) :+
               Mov(Temp10(DWORD), reg) :+
-              chooseArrLoad(t2) :+
+              Call(ArrLoadWidget(arrElemSize(t2))) :+
               Mov(ret, Temp9(arrElemSize(t2)))
           } else {
             instrs = instrs ++ intr :+
               Mov(Temp9(), loc) :+
               Mov(Temp10(DWORD), reg) :+
               Mov(Return(QWORD), rReg) :+
-              chooseArrStore(t)
+              Call(ArrStoreWidget(arrElemSize(t)))
           }
         case _ => throw new Exception("Invalid array access")
       }
@@ -936,7 +936,7 @@ object codegen {
       instrs = instrs ++ intr :+
         Mov(Temp9(), loc) :+
         Mov(Temp10(DWORD), reg) :+
-        chooseArrLoad(t) :+
+        Call(ArrLoadWidget(arrElemSize(t))) :+
         Mov(ret, Temp9(arrElemSize(t)))
       t = t match {
         case TArray(t) => t
@@ -946,22 +946,6 @@ object codegen {
       ret = ctx.generateReg()
     }
     (instrs, loc)
-  }
-
-  private def chooseArrLoad(
-      t: Type.Type
-  )(using ctx: CodegenCtx): Instr[GenericReg] = {
-    val size = arrElemSize(t)
-    ctx.addWidget(ArrLoadWidget(size))
-    Call(ArrLoadWidget(size))
-  }
-
-  private def chooseArrStore(
-      t: Type.Type
-  )(using ctx: CodegenCtx): Instr[GenericReg] = {
-    val size = arrElemSize(t)
-    ctx.addWidget(ArrStoreWidget(size))
-    Call(ArrStoreWidget(size))
   }
 
   /** Generates the code for usage of len
