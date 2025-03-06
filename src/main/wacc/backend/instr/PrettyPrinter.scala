@@ -18,12 +18,12 @@ object PrettyPrinter {
   def prettyInstr[T <: Reg[T]](i: Instr[T]): String =
     prettyInstrName(i) + (i match {
       case l: Label[T]     => s"${l.n}:"
-      case m: Move[T]      => prettyOp2(m.d, m.s)
+      case m: Move[T]      => prettyOpM(m.d, m.s)
       case Push(src)       => prettyOp1(src)
       case Pop(dst)        => prettyOp1(dst)
       case u: UnOp[T]      => prettyOp1(u.d)
       case b: BinOp[T]     => prettyOp2(b.d, b.s)
-      case IDiv(src, _)    => prettyOp1(src)
+      case IDiv(src, ctl)  => prettyOpC(src, ctl)
       case c: Compare[T]   => prettyOp2(c.fst, c.snd)
       case j: Jump[T]      => prettyOpL(j.label)
       case f: Flag[T]      => prettyOp1(f.d)
@@ -110,6 +110,24 @@ object PrettyPrinter {
     */
   def prettyOp1[T <: Reg[T]](op: Operand[T]): String = s" ${prettyOp(op)}"
 
+  /** Generates a pretty-printed string representation of an operand with a
+    * control operand.
+    *
+    * @param op
+    *   The operand to be pretty-printed.
+    * @param ctl
+    *   The control operand used to determine the size of the operand.
+    * @tparam T
+    *   The type of the operand, which must be a subtype of Reg[T].
+    * @return
+    *   A string representation of the operand with the appropriate size.
+    */
+  def prettyOpC[T <: Reg[T]](op: Operand[T], ctl: Operand[T]): String =
+    s" ${prettyOp(op match {
+        case r: RealReg => r.forceSize(ctl.getSize).asInstanceOf[Operand[T]]
+        case _          => op
+      })}"
+
   /** Formats two operands for pretty printing.
     *
     * @param op1
@@ -135,6 +153,29 @@ object PrettyPrinter {
     */
   def prettyOpL[T <: Reg[T]](op: Label[T]): String = s" ${op.n}"
 
+  /** Generates a pretty-printed string representation of an operation involving
+    * two operands.
+    *
+    * @param dest
+    *   The destination operand, which can be a register or memory type.
+    * @param src
+    *   The source operand, which can be a register or immediate value.
+    * @tparam T
+    *   The type of the register.
+    * @return
+    *   A string representing the operation in assembly-like syntax.
+    */
+  def prettyOpM[T <: Reg[T]](dest: Operand[T], src: Operand[T]): String =
+    (dest, src) match {
+      case (MType(inner), src: Reg[T]) =>
+        s" ${src.getSize.toAsm} ptr ${prettyOp(dest)}, ${prettyOp(src)}"
+      case (MType(inner), src: Imm[T]) =>
+        s" ${src.getSize.toAsm} ptr ${prettyOp(dest)}, ${prettyOp(src)}"
+      case (dst: Reg[T], MType(inner)) =>
+        s" ${prettyOp(dst)}, ${dst.getSize.toAsm} ptr ${prettyOp(inner)}"
+      case _ => s" ${prettyOp(dest)}, ${prettyOp(src)}"
+    }
+
   /** Formats an operand for pretty printing.
     *
     * @param op
@@ -157,7 +198,7 @@ object PrettyPrinter {
     case MemoryBase(b, x) =>
       s"[${prettyOp(b)}${prettyOff(x)}]"
     case MemoryBaseIndex(b, i, s, x) =>
-      s"[${prettyOp(b)} + ${prettyOp(i)} + ${prettyOp(s)}]${prettyOff(x)}"
+      s"[${prettyOp(b)} + ${prettyOp(i)} * ${prettyOp(s)}]${prettyOff(x)}"
 
     case _ => ""
   }
