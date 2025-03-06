@@ -52,7 +52,10 @@ class CodegenCtx() {
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
   var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()
   // stores the size of an element of an array
-  var arrElemSize: Int = 0
+  var arrElemSize: Size = DWORD
+
+  var pairElemSizeFst: Size = QWORD
+  var pairElemSizeSnd: Size = QWORD
 
   var generateFuncs: Set[FuncInstructions] = Set()
 

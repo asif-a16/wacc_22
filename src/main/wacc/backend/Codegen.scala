@@ -214,8 +214,11 @@ object codegen {
 
       case Stmt.Declare(t, ident, rvalue) :: stmts =>
         if (t.isInstanceOf[TArray]) {
-          ctx.arrElemSize = arrElemSize(t).size
-          ctx.arrElemSizes += (ident -> ctx.arrElemSize)
+          ctx.arrElemSize = arrElemSize(t)
+        }
+        if (t.isInstanceOf[TPair]) {
+          ctx.pairElemSizeFst = pairElemFstSize(t)
+          ctx.pairElemSizeSnd = pairElemSndSize(t)
         }
         val (instrs, reg) = codegenExpr(rvalue, st)
         if (rvalue.isInstanceOf[Expr.ArrayLiter]) {
@@ -611,7 +614,7 @@ object codegen {
               Seq(Lea(reg, tmp))
             case _ => Seq()
           }
-          val res = instr ++ extra :+ Mov(MemoryBase(BasePointer(), Imm(offset)), reg)
+          val res = instr ++ extra :+ Mov(MType(MemoryBase(BasePointer(), Imm(offset))), reg)
           offset += reg.getSize.size
           res
         }
@@ -640,7 +643,7 @@ object codegen {
       v: Int
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val reg = ctx.generateReg()
-    (List(Mov(reg, Imm(v))), reg)
+    (List(Mov(reg, Imm(v), Some(DWORD))), reg)
   }
 
   /** Generates the code for a unary expression.
@@ -847,37 +850,29 @@ object codegen {
     ctx.addFunc(MallocFunc.Malloc)
     var instrs: Seq[Instr[GenericReg]] = Seq(
       Comment(s"Allocate memory for ${es.size} element array"),
-      Mov(DestinationIndex(), Imm(es.size * elemSize + 4)),
+      Mov(DestinationIndex(), Imm(es.size * elemSize.toBytes + 4)),
       Call(BuiltinLabel("malloc")),
       Mov(loc, Return(), Some(QWORD)),
       Comment("# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"),
       Add(loc, Imm(4,QWORD)),
       Mov(MType(MemoryBase(loc, Imm(-4))), Imm(es.size), Some(DWORD)) // used to store the size of array
     )
-    val realSize = elemSize match {
-      case 1 => BYTE
-      case 2 => WORD
-      case 4 => DWORD
-      case 8 => QWORD
-      case _ => QWORD
-    }
-
     instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
       
-      val dst = MemoryBase(loc, Imm(index * elemSize))
+      val dst = MType(MemoryBase(loc, Imm(index * elemSize.toBytes)))
       e match {
         case Expr.IntLiteral(i) =>
-          Seq(Mov(MType(dst), Imm(i), Some(realSize)))
+          Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
         case Expr.Identifier(i) =>
-          Seq(Mov(MType(dst), ctx.varLocations(i), Some(realSize)))
+          Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
         case _ => 
           val (instr, reg) = codegenExpr(e, st)
           if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
             // Then we have mem to mem so we should use a tmp reg
             val tmp = ctx.generateReg()
-            instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(realSize))
+            instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(elemSize))
           } else {
-            instr :+ Mov(dst, reg, Some(realSize))
+            instr :+ Mov(dst, reg, Some(elemSize))
           }
         }
     }
@@ -1018,6 +1013,23 @@ object codegen {
       case _ => throw new Exception("expression after Len should be Identifier")
     }
 
+  /** Returns the size of the given type.
+    * @param t
+    *   The type to get the size for.
+    * @return
+    *   The size of the type.
+    */
+  private def getTypeSize(t: Type.Type): Size = t match {
+    case Type.TInt(_)     => DWORD
+    case Type.TBool(_)    => BYTE
+    case Type.TChar(_)    => BYTE
+    case Type.TString(_)  => QWORD
+    case Type.TArray(_)   => QWORD
+    case Type.TPair(_, _) => QWORD
+    case Type.TErasedPair => QWORD
+    case _                => throw new Exception(s"invalid type $t")
+  }
+
   /** Generates the code for the given expression.
     * @param expr
     *   The expression to generate code for.
@@ -1028,17 +1040,30 @@ object codegen {
     *   register.
     */
   private def arrElemSize(t: Type.Type): Size = t match {
-    case TArray(t2) =>
-      t2 match {
-        case Type.TInt(_)     => DWORD
-        case Type.TBool(_)    => BYTE
-        case Type.TChar(_)    => BYTE
-        case Type.TString(_)  => QWORD
-        case Type.TArray(_)   => QWORD
-        case Type.TPair(_, _) => QWORD
-        case _                => throw new Exception("invalid type")
-      }
+    case TArray(t2) => getTypeSize(t2)
     case _ => throw new Exception("should be type array")
+  }
+
+  /** Returns the size of the first element of the given pair type.
+    * @param t
+    *   The pair type to get the size for.
+    * @return
+    *   The size of the first element of the pair.
+    */
+  private def pairElemFstSize(t: Type.Type): Size = t match {
+    case TPair(fst, _) => getTypeSize(fst)
+    case _ => throw new Exception("should be type pair")
+  }
+
+  /** Returns the size of the second element of the given pair type.
+    * @param t
+    *   The pair type to get the size for.
+    * @return
+    *   The size of the second element of the pair.
+    */
+  private def pairElemSndSize(t: Type.Type): Size = t match {
+    case TPair(_, snd) => getTypeSize(snd)
+    case _ => throw new Exception("should be type pair")
   }
 
   private def codegenNewPair(
@@ -1048,7 +1073,10 @@ object codegen {
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     ctx.addFunc(MallocFunc.Malloc)
     val loc = ctx.generateReg()
+    val fstSize = ctx.pairElemSizeFst
+    val sndSize = ctx.pairElemSizeSnd
     val instrs: Seq[Instr[GenericReg]] = Seq(
+      Comment("Allocate memory for 2 element pair"),
       Mov(DestinationIndex(), Imm(16)),
       Call(BuiltinLabel("malloc")),
       Mov(loc, Return(), Some(QWORD))
@@ -1058,8 +1086,8 @@ object codegen {
     val (instr2, reg2) = codegenExpr(e2, st)
     (
       instrs ++
-        (instr1 :+ Mov(MemoryBase(loc, Imm(0)), reg1)) ++
-        (instr2 :+ Mov(MemoryBase(loc, Imm(paramSize)), reg2)),
+        (instr1 :+ Mov(MType(MemoryBase(loc, Imm(0))), reg1, Some(fstSize))) ++
+        (instr2 :+ Mov(MType(MemoryBase(loc, Imm(paramSize))), reg2, Some(sndSize))),
       loc
     )
   }
