@@ -252,9 +252,9 @@ object Linker {
   }
 
   def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
-      case ArrLoadFunc.ArrLoad1 => generateArrLoad1()
-      case ArrLoadFunc.ArrLoad4 => generateArrLoad4()
-      case ArrLoadFunc.ArrLoad8 => generateArrLoad8()
+      case ArrLoadFunc.ArrLoad1 => generateArrLoadInstrs("arrLoad1", BYTE)
+      case ArrLoadFunc.ArrLoad4 => generateArrLoadInstrs("arrLoad4", DWORD)
+      case ArrLoadFunc.ArrLoad8 => generateArrLoadInstrs("arrLoad8", QWORD)
   }
 
   def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
@@ -522,27 +522,8 @@ object Linker {
     Call(PltLabel("exit"))
   )
 
-  /**
-   * Generates a sequence of assembly instructions for loading an element from an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the array load sequence.
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in R10 (QWORD) to RSI if the previous test was less than zero.
-   * 5. Jump to the "_errOutOfBounds" label if the value in R10 is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in R10 (QWORD) to RSI if the previous comparison was greater than or equal.
-   * 9. Jump to the "_errOutOfBounds" label if the value in R10 is greater than or equal to the value in RBX.
-   * 10. Move the byte at the memory address (R9 + R10) to R9 (BYTE).
-   * 11. Pop the value from the stack into RBX (QWORD).
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading an element from an array.
-   */
-  def generateArrLoad1(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrLoad1"),
+  def generateArrLoadInstrs(label: String, size: Size): Seq[Instr[RealReg]] = Seq(
+    BuiltinLabel(label),
     Push(RBX(QWORD)),
     Test(R10(DWORD), R10(DWORD)),
     CMovl(RSI(QWORD), R10(QWORD)),
@@ -551,75 +532,7 @@ object Linker {
     Cmp(R10(DWORD), RBX(DWORD)),
     CMovGe(RSI(QWORD), R10(QWORD)),
     Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(R9(BYTE), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(1))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for loading a 4-byte element from an array.
-   *
-   * The generated instructions perform the following operations:
-   * - Define a label `_arrLoad4`.
-   * - Push the value of the RBX register onto the stack.
-   * - Test the value in the R10 register.
-   * - Conditionally move the value in R10 to RSI if the sign flag is set.
-   * - Jump to the `_errOutOfBounds` label if the value in R10 is less than zero.
-   * - Move the value at the memory address (R9 - 4) into RBX.
-   * - Compare the value in R10 with the value in RBX.
-   * - Conditionally move the value in R10 to RSI if the comparison is greater than or equal.
-   * - Jump to the `_errOutOfBounds` label if the value in R10 is greater than or equal to the value in RBX.
-   * - Move the value at the memory address (R9 + R10 * 4) into R9.
-   * - Pop the value from the stack into RBX.
-   * - Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading a 4-byte element from an array.
-   */
-  def generateArrLoad4(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrLoad4"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(R9(DWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(4))),
-    Pop(RBX(QWORD)),
-    Ret()
-  )
-
-  /**
-   * Generates a sequence of assembly instructions for loading an 8-byte element from an array.
-   *
-   * The generated instructions perform the following steps:
-   * 1. Label the start of the function as `_arrLoad8`.
-   * 2. Push the value of the RBX register onto the stack.
-   * 3. Test if the value in R10 (DWORD) is zero.
-   * 4. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the result of the test is less than zero.
-   * 5. Jump to the `_errOutOfBounds` label if the result of the test is less than zero.
-   * 6. Move the value at the memory address (R9 - 4) to RBX (DWORD).
-   * 7. Compare the value in R10 (DWORD) with the value in RBX (DWORD).
-   * 8. Conditionally move the value in R10 (QWORD) to RSI (QWORD) if the comparison result is greater than or equal.
-   * 9. Jump to the `_errOutOfBounds` label if the comparison result is greater than or equal.
-   * 10. Move the value at the memory address (R9 + R10 * 8) to R9 (QWORD).
-   * 11. Pop the value from the stack into the RBX register.
-   * 12. Return from the function.
-   *
-   * @return A sequence of assembly instructions for loading an 8-byte element from an array.
-   */
-  def generateArrLoad8(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("arrLoad8"),
-    Push(RBX(QWORD)),
-    Test(R10(DWORD), R10(DWORD)),
-    CMovl(RSI(QWORD), R10(QWORD)),
-    Jl(BuiltinLabel("errOutOfBounds")),
-    Mov(RBX(DWORD), MemoryBase(R9(QWORD), Imm(-4))),
-    Cmp(R10(DWORD), RBX(DWORD)),
-    CMovGe(RSI(QWORD), R10(QWORD)),
-    Jge(BuiltinLabel("errOutOfBounds")),
-    Mov(R9(QWORD), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(8))),
+    Mov(R9(size), MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(size.size))),
     Pop(RBX(QWORD)),
     Ret()
   )
