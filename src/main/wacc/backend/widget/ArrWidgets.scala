@@ -8,7 +8,8 @@ import wacc.backend.Size
 import wacc.backend.Size._
 import wacc.backend.Operand._
 
-abstract class ArrWidget(val name: String) extends Widget {
+
+abstract class ArrWidget(override val name: String) extends Widget {
 
   val func: Instr[RealReg]
   override def generate(): Seq[Instr[RealReg]] = Seq[Instr[RealReg]](

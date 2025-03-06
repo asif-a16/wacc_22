@@ -60,8 +60,9 @@ class CodegenCtx() {
 
   var widgets: Set[Widget] = Set()
 
-  def addWidget(widget: Widget): Unit = {
+  def addWidget(widget: Widget): String = {
     widgets += widget
+    return widget.name
   }
 
   def collectAllWidgets(): Seq[Widget] = {

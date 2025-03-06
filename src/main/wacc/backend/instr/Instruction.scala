@@ -2,6 +2,8 @@ package wacc.backend
 
 import wacc.backend.Operand.MemoryBase
 import wacc.backend.Operand.MemoryBaseIndex
+import wacc.backend.widget.Widget
+import wacc.frontend.ast.Ident
 
 /** Represents an assembly instruction.
   * @tparam T
@@ -451,6 +453,25 @@ object Instr {
     */
   case class Jmp[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jmp")
 
+  /** Object Jmp provides a method to create a new Jmp instance.
+    */
+  object Jmp {
+
+    /** Creates a new Jmp instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jmp instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jmp[T] =
+      new Jmp[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a JZ instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -458,6 +479,25 @@ object Instr {
     *   The label to jump to if zero.
     */
   case class Jz[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jz")
+
+  /** Object Jz provides a method to create a new Jmp instance.
+    */
+  object Jz {
+
+    /** Creates a new Jz instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jz instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jz[T] =
+      new Jz[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /** Represents a JNZ instruction.
     * @tparam T
@@ -467,6 +507,25 @@ object Instr {
     */
   case class Jnz[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jnz")
 
+  /** Object Jnz provides a method to create a new Jnz instance.
+    */
+  object Jnz {
+
+    /** Creates a new Jnz instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jnz instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jnz[T] =
+      new Jnz[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a JO (Jump if Overflow) instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -474,6 +533,25 @@ object Instr {
     *   The label to jump to if an overflow occurs.
     */
   case class Jo[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jo")
+
+  /** Object Jo provides a method to create a new Jo instance.
+    */
+  object Jo {
+
+    /** Creates a new Jo instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jo instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jo[T] =
+      new Jo[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /** Represents a JG instruction.
     * @tparam T
@@ -483,6 +561,25 @@ object Instr {
     */
   case class Jg[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jg")
 
+  /** Object Jg provides a method to create a new Jg instance.
+    */
+  object Jg {
+
+    /** Creates a new Jg instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jg instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jg[T] =
+      new Jg[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a JL instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -490,6 +587,25 @@ object Instr {
     *   The label to jump to if less than, signed.
     */
   case class Jl[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jl")
+
+  /** Object Jl provides a method to create a new Jl instance.
+    */
+  object Jl {
+
+    /** Creates a new Jl instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jl instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jl[T] =
+      new Jl[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /** Represents a JA instruction.
     * @tparam T
@@ -499,6 +615,25 @@ object Instr {
     */
   case class Ja[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "ja")
 
+  /** Object Ja provides a method to create a new Ja instance.
+    */
+  object Ja {
+
+    /** Creates a new Ja instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Ja instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Ja[T] =
+      new Ja[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a JB instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -506,6 +641,25 @@ object Instr {
     *   The label to jump to if below/greater than, signed.
     */
   case class Jb[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jb")
+
+  /** Object Jb provides a method to create a new Jb instance.
+    */
+  object Jb {
+
+    /** Creates a new Jb instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jb instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jb[T] =
+      new Jb[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /** Represents a JNE instruction.
     * @tparam T
@@ -515,6 +669,25 @@ object Instr {
     */
   case class Jne[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jne")
 
+  /** Object Jne provides a method to create a new Jne instance.
+    */
+  object Jne {
+
+    /** Creates a new Jne instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jne instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jne[T] =
+      new Jne[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a JE instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -522,6 +695,25 @@ object Instr {
     *   The label to jump to if equal.
     */
   case class Je[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "je")
+
+  /** Object Je provides a method to create a new Je instance.
+    */
+  object Je {
+
+    /** Creates a new Je instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Je instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Je[T] =
+      new Je[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /** Represents a jump if greater than or equal to instruction.
     * @tparam T
@@ -531,6 +723,25 @@ object Instr {
     */
   case class Jge[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jge")
 
+  /** Object Jge provides a method to create a new Jge instance.
+    */
+  object Jge {
+
+    /** Creates a new Jge instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jge instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jge[T] =
+      new Jge[T](BuiltinLabel(ctx.addWidget(w)))
+  }
+
   /** Represents a jump if less than or equal to instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -538,6 +749,25 @@ object Instr {
     *   the label to jump to if the condition is met
     */
   case class Jle[T <: Reg[T]](l: Label[T]) extends Jump[T](l, "jle")
+
+  /** Object Jle provides a method to create a new Jle instance.
+    */
+  object Jle {
+
+    /** Creates a new Jle instance with a given widget.
+      *
+      * @param w
+      *   the widget to be added to the context
+      * @param ctx
+      *   the code generation context
+      * @tparam T
+      *   the type of the register
+      * @return
+      *   a new Jle instance
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jle[T] =
+      new Jle[T](BuiltinLabel(ctx.addWidget(w)))
+  }
 
   /*
    * ╔══════════════════════════════════════╗
@@ -606,6 +836,37 @@ object Instr {
     */
   case class Call[T <: Reg[T]](func: Label[T]) extends Instr[T] {
     override val dsts = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]])
+  }
+
+  /** Companion object for the `Call` class.
+    */
+  object Call {
+
+    /** Creates a new instance of `Call` with a given widget.
+      *
+      * @param w
+      *   The widget to be added.
+      * @param ctx
+      *   The implicit `CodegenCtx` context.
+      * @tparam T
+      *   The type of the register, which must be a subtype of `Reg[T]`.
+      * @return
+      *   A new instance of `Call[T]` with the widget added to the context.
+      */
+    def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Call[T] =
+      new Call[T](BuiltinLabel(ctx.addWidget(w)))
+
+    /** Creates a new `Call` instruction with the given function name.
+      *
+      * @param name
+      *   The identifier of the function to call.
+      * @tparam T
+      *   The type of the register.
+      * @return
+      *   A new `Call` instruction with the specified function label.
+      */
+    def apply[T <: Reg[T]](name: Ident): Call[T] =
+      new Call[T](FuncLabel(name.ident))
   }
 
   /** Represents a RET instruction.

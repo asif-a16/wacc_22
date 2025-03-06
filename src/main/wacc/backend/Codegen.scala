@@ -265,19 +265,16 @@ object codegen {
         (instrs ++ restInstrs, restReg)
 
       case (p: Stmt.Println) :: stmts =>
-        ctx.addWidget(PrintlnWidget())
         val instrs = codegenPrint(p.t, p.e, st)
         val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-        ((instrs :+ Call(BuiltinLabel("println"))) ++ restInstrs, restReg)
+        ((instrs :+ Call(PrintlnWidget())) ++ restInstrs, restReg)
 
       case (r: Stmt.Read) :: stmts =>
         val (instr, reg) = r.t match {
           case Type.TInt(_) =>
-            ctx.addWidget(ReadiWidget())
-            (Call[GenericReg](BuiltinLabel("readi")), Return(DWORD))
+            (Call[GenericReg](ReadiWidget()), Return(DWORD))
           case Type.TChar(_) =>
-            ctx.addWidget(ReadcWidget())
-            (Call[GenericReg](BuiltinLabel("readc")), Return(BYTE))
+            (Call[GenericReg](ReadcWidget()), Return(BYTE))
           case _ => throw new Exception("Invalid read type")
         }
 
@@ -324,8 +321,7 @@ object codegen {
           true
         )
       case Stmt.Exit(e) :: _ =>
-        ctx.addWidget(ExitWidget())
-        val instrs = codegenBuiltin(e, BuiltinLabel("exit"), QWORD, st)
+        val instrs = codegenBuiltin(e, ExitWidget(), QWORD, st)
         (instrs, false)
 
       case Stmt.If(e, stmt1, stmt2) :: stmts =>
@@ -406,39 +402,31 @@ object codegen {
 
     t match {
       case Type.TInt(_) =>
-        ctx.addWidget(PrintiWidget())
-        codegenBuiltin(e, BuiltinLabel("printi"), DWORD, st)
+        codegenBuiltin(e, PrintiWidget(), DWORD, st)
       case Type.TBool(_) =>
-        ctx.addWidget(PrintbWidget())
-        codegenBuiltin(e, BuiltinLabel("printb"), BYTE, st)
+        codegenBuiltin(e, PrintbWidget(), BYTE, st)
       case Type.TChar(_) =>
-        ctx.addWidget(PrintcWidget())
-        codegenBuiltin(e, BuiltinLabel("printc"), BYTE, st)
+        codegenBuiltin(e, PrintcWidget(), BYTE, st)
       case Type.TString(_) =>
-        ctx.addWidget(PrintsWidget())
-        codegenBuiltin(e, BuiltinLabel("prints"), QWORD, st)
+        codegenBuiltin(e, PrintsWidget(), QWORD, st)
       case Type.TArray(t) =>
         t match {
           case TChar(_) =>
-            ctx.addWidget(PrintsWidget())
-            codegenBuiltin(e, BuiltinLabel("prints"), QWORD, st)
+            codegenBuiltin(e, PrintsWidget(), QWORD, st)
           case _ =>
-            ctx.addWidget(PrintpWidget())
-            codegenBuiltin(e, BuiltinLabel("printp"), QWORD, st)
+            codegenBuiltin(e, PrintpWidget(), QWORD, st)
         }
       case Type.TPair(_, _) =>
         e match {
           case PairLiteral(_) =>
-            ctx.addWidget(PrintsWidget())
             codegenBuiltin(
               Expr.StrLiteral("(nil)"),
-              BuiltinLabel("prints"),
+              PrintsWidget(),
               QWORD,
               st
             )
           case _ =>
-            ctx.addWidget(PrintpWidget())
-            codegenBuiltin(e, BuiltinLabel("printp"), QWORD, st)
+            codegenBuiltin(e, PrintpWidget(), QWORD, st)
         }
 
       // case Type.TErasedPair =>
@@ -459,7 +447,7 @@ object codegen {
     */
   def codegenBuiltin(
       e: Expr.Expr,
-      builtin: BuiltinLabel[GenericReg],
+      builtin: Widget,
       size: Size,
       st: SymbolTable
   )(using
@@ -493,7 +481,6 @@ object codegen {
 
   def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
     val (instrs, reg) = codegenExpr(e, st)
-    ctx.addWidget(ErrBadCharWidget())
 
     val minCharValue = -128
 
@@ -501,7 +488,7 @@ object codegen {
       instrs ++ List(
         Test(reg, Imm(minCharValue)),
         CMovNe(SourcePointer(), Return()),
-        Jne(BuiltinLabel("errBadChar"))
+        Jne(ErrBadCharWidget())
       ),
       reg
     )
@@ -628,7 +615,7 @@ object codegen {
         }
 
         // Call the function
-        val callInstr = Call[GenericReg](FuncLabel(ident.ident))
+        val callInstr = Call[GenericReg](ident)
 
         // Get the return value
         val reg = ctx.generateReg()
@@ -673,8 +660,8 @@ object codegen {
     val (instrs, op) = codegenExpr(e, st)
     instr(op) match
       case Neg(_) => {
-        ctx.addWidget(ErrOverflowWidget())
-        (instrs :+ instr(op) :+ Jo(BuiltinLabel("errOverflow")), op)
+
+        (instrs :+ instr(op) :+ Jo(ErrOverflowWidget()), op)
       }
       case _ => (instrs :+ instr(op), op)
 
@@ -705,20 +692,20 @@ object codegen {
 
     instr(op1, op2) match
       case Sub(_, _) | IMul(_, _) => {
-        ctx.addWidget(ErrOverflowWidget())
-        (instrs :+ instr(op1, op2) :+ Jo(BuiltinLabel("errOverflow")), op1)
+
+        (instrs :+ instr(op1, op2) :+ Jo(ErrOverflowWidget()), op1)
       }
       case Add(_, _) => {
-        ctx.addWidget(ErrOverflowWidget())
+
         e2 match
           case Expr.IntLiteral(i) => {
             (
-              instrs1 :+ Add(op1, Imm(i)) :+ Jo(BuiltinLabel("errOverflow")),
+              instrs1 :+ Add(op1, Imm(i)) :+ Jo(ErrOverflowWidget()),
               op1
             )
           }
           case _ =>
-            (instrs :+ instr(op1, op2) :+ Jo(BuiltinLabel("errOverflow")), op1)
+            (instrs :+ instr(op1, op2) :+ Jo(ErrOverflowWidget()), op1)
       }
       case _ => {
         (instrs :+ instr(op1, op2), op1)
@@ -821,14 +808,12 @@ object codegen {
 
     val dst = if (div) Return() else Remainder()
 
-    ctx.addWidget(ErrDivZeroWidget())
-
     (
       i1 ++ i2 ++ List(
         Push(Return()), // Save RAX
         Push(Remainder()), // Save RDX
         Cmp(d2, Imm(0)), // Check for division by zero
-        Je(BuiltinLabel("errDivZero")),
+        Je(ErrDivZeroWidget()),
         Mov(Return(), d1), // Move low half of dividend into RAX
         Conv(d1),
         IDiv(d2, reg), // Perform the division
@@ -858,11 +843,11 @@ object codegen {
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
     val loc = ctx.generateReg()
     val elemSize = ctx.arrElemSize
-    ctx.addWidget(MallocWidget())
+
     var instrs: Seq[Instr[GenericReg]] = Seq(
       Comment(s"Allocate memory for ${es.size} element array"),
       Mov(DestinationIndex(), Imm(es.size * elemSize.toBytes + 4)),
-      Call(BuiltinLabel("malloc")),
+      Call(MallocWidget()),
       Mov(loc, Return(), Some(QWORD)),
       Comment(
         "# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"
@@ -968,15 +953,7 @@ object codegen {
   )(using ctx: CodegenCtx): Instr[GenericReg] = {
     val size = arrElemSize(t)
     ctx.addWidget(ArrLoadWidget(size))
-    size match {
-      case BYTE =>
-        Call(BuiltinLabel("arrLoad1"))
-      case DWORD =>
-        Call(BuiltinLabel("arrLoad4"))
-      case QWORD =>
-        Call(BuiltinLabel("arrLoad8"))
-      case _ => throw new Exception("invalid type")
-    }
+    Call(ArrLoadWidget(size))
   }
 
   private def chooseArrStore(
@@ -984,15 +961,7 @@ object codegen {
   )(using ctx: CodegenCtx): Instr[GenericReg] = {
     val size = arrElemSize(t)
     ctx.addWidget(ArrStoreWidget(size))
-    size match {
-      case BYTE =>
-        Call(BuiltinLabel("arrStore1"))
-      case DWORD =>
-        Call(BuiltinLabel("arrStore4"))
-      case QWORD =>
-        Call(BuiltinLabel("arrStore8"))
-      case _ => throw new Exception("invalid type")
-    }
+    Call(ArrStoreWidget(size))
   }
 
   /** Generates the code for usage of len
@@ -1089,14 +1058,14 @@ object codegen {
       e2: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.addWidget(MallocWidget())
+
     val loc = ctx.generateReg()
     val fstSize = ctx.pairElemSizeFst
     val sndSize = ctx.pairElemSizeSnd
     val instrs: Seq[Instr[GenericReg]] = Seq(
       Comment("Allocate memory for 2 element pair"),
       Mov(DestinationIndex(), Imm(16)),
-      Call(BuiltinLabel("malloc")),
+      Call(MallocWidget()),
       Mov(loc, Return(), Some(QWORD))
     )
 
@@ -1118,13 +1087,13 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.addWidget(ErrNullWidget())
+
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
     (
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
-        Je(BuiltinLabel("errNull"))
+        Je(ErrNullWidget())
       ) :+ Mov(
         loc,
         MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))
@@ -1137,13 +1106,13 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.addWidget(ErrNullWidget())
+
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
     (
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
-        Je(BuiltinLabel("errNull"))
+        Je(ErrNullWidget())
       ) :+ Lea(
         loc,
         MemoryBase(reg.asInstanceOf[GenericReg], Imm(0))
@@ -1156,13 +1125,13 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.addWidget(ErrNullWidget())
+
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
     (
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
-        Je(BuiltinLabel("errNull"))
+        Je(ErrNullWidget())
       ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
@@ -1172,13 +1141,13 @@ object codegen {
       e: Expr.Expr,
       st: SymbolTable
   )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-    ctx.addWidget(ErrNullWidget())
+
     val (instr, reg) = codegenExpr(e, st)
     val loc = ctx.generateReg()
     (
       instr ++ Seq[Instr[GenericReg]](
         Cmp(reg, Imm(0)),
-        Je(BuiltinLabel("errNull"))
+        Je(ErrNullWidget())
       ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GenericReg], Imm(paramSize))),
       loc
     )
@@ -1193,18 +1162,16 @@ object codegen {
         val loc = ctx.varLocations(ident)
         st._1(ident).ty match {
           case TPair(_, _) =>
-            ctx.addWidget(FreePairWidget())
             (
-              Seq(Mov(DestinationIndex(), loc), Call(BuiltinLabel("freepair"))),
+              Seq(Mov(DestinationIndex(), loc), Call(FreePairWidget())),
               loc
             )
           case TArray(_) =>
-            ctx.addWidget(FreeWidget())
             (
               Seq(
                 Mov(DestinationIndex(), loc),
                 Sub(DestinationIndex(), Imm(4)),
-                Call(BuiltinLabel("free"))
+                Call(FreeWidget())
               ),
               loc
             )

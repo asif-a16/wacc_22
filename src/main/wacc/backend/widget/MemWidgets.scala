@@ -7,9 +7,13 @@ import wacc.backend.RealReg._
 import wacc.backend.Size._
 import wacc.backend.Operand._
 
+
 case class MallocWidget() extends Widget {
+
+  override val name: String = "malloc"
+
   override def generate(): Seq[Instr[RealReg]] = Seq(
-    BuiltinLabel("malloc"),
+    BuiltinLabel(name),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
@@ -24,7 +28,7 @@ case class MallocWidget() extends Widget {
   override val dependencies: Seq[Widget] = Seq(ErrOutOfMemory())
 }
 
-abstract case class SomeFreeWidget(val name: String) extends Widget {
+abstract case class SomeFreeWidget(override val name: String) extends Widget {
 
   val extra: Seq[Instr[RealReg]] = Seq()
 

@@ -9,7 +9,8 @@ import wacc.backend.Size._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 
-abstract case class ReadWidget(val name: String, val format: String, val size: Size) extends Widget {
+
+abstract case class ReadWidget(override val name: String, val format: String, val size: Size) extends Widget {
 
   private val label = s"${name}_str0"
 

@@ -8,6 +8,7 @@ import wacc.backend.Size._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 
+
 /** Abstract class representing a print widget.
   *
   * @param name
@@ -15,7 +16,7 @@ import wacc.backend.Operand._
   * @param format
   *   The format strings for the widget.
   */
-abstract case class PrintWidget(val name: String, val format: String*)
+abstract case class PrintWidget(override val name: String, val format: String*)
     extends Widget {
 
   /** The name of the call instruction.

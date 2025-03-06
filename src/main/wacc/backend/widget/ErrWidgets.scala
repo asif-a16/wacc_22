@@ -8,7 +8,8 @@ import wacc.backend.Size._
 import wacc.backend.Directive._
 import wacc.backend.Operand._
 
-abstract case class ErrWidget(val name: String, val format: String) extends Widget {
+
+abstract case class ErrWidget(override val name: String, val format: String) extends Widget {
 
   private val label = s"${name}_str0"
 
