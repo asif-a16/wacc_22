@@ -193,7 +193,7 @@ extension (size: Size) {
     *
     * @return
     *   A string representing the size in assembly language.
-    *   - "qword" for 64-bit (QWORD)
+    *   - "qword" for 64-bit ()
     *   - "dword" for 32-bit (DWORD)
     *   - "word" for 16-bit (WORD)
     *   - "byte" for 8-bit (BYTE)
@@ -213,128 +213,162 @@ extension (size: Size) {
   */
 class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   def getAsm: String = regs(size.ordinal)
-  override def forceSize(s: Size): RealReg = RealReg(s, regs*)
+  override def forceSize(s: Size = Size.QWORD): RealReg = RealReg(s, regs*)
   override def getSize = size
 }
 
 object RealReg {
+
+  /** A sequence of available real registers for allocation.
+    */
+  val available = Seq(
+    R15(),
+    R14(),
+    R13(),
+    R12(),
+    R11(),
+    R10(),
+    R9(),
+    R8(),
+    RDI(),
+    RSI(),
+    RCX(),
+    RBX()
+  )
 
   /** Represents the base pointer register (RBP).
     *
     * @param s
     *   The size of the register.
     */
-  case class RBP(s: Size) extends RealReg(s, "rbp", "ebp", "bp", "bpl")
+  case class RBP(s: Size = Size.QWORD)
+      extends RealReg(s, "rbp", "ebp", "bp", "bpl")
 
   /** Represents the stack pointer register (RSP).
     *
     * @param s
     *   The size of the register.
     */
-  case class RSP(s: Size) extends RealReg(s, "rsp", "esp", "sp", "spl")
+  case class RSP(s: Size = Size.QWORD)
+      extends RealReg(s, "rsp", "esp", "sp", "spl")
 
   /** Represents the source index register (RSI).
     *
     * @param s
     *   The size of the register.
     */
-  case class RSI(s: Size) extends RealReg(s, "rsi", "esi", "si", "sil")
+  case class RSI(s: Size = Size.QWORD)
+      extends RealReg(s, "rsi", "esi", "si", "sil")
 
   /** Represents the destination index register (RDI).
     *
     * @param s
     *   The size of the register.
     */
-  case class RDI(s: Size) extends RealReg(s, "rdi", "edi", "di", "dil")
+  case class RDI(s: Size = Size.QWORD)
+      extends RealReg(s, "rdi", "edi", "di", "dil")
 
   /** Represents the instruction pointer register (RIP).
     *
     * @param s
     *   The size of the register.
     */
-  case class RIP(s: Size) extends RealReg(s, "rip", "eip", "ip", "ipl")
+  case class RIP(s: Size = Size.QWORD)
+      extends RealReg(s, "rip", "eip", "ip", "ipl")
 
   /** Represents the data register (RDX).
     *
     * @param s
     *   The size of the register.
     */
-  case class RDX(s: Size) extends RealReg(s, "rdx", "edx", "dx", "dl")
+  case class RDX(s: Size = Size.QWORD)
+      extends RealReg(s, "rdx", "edx", "dx", "dl")
 
   /** Represents the accumulator register (RAX).
     *
     * @param s
     *   The size of the register.
     */
-  case class RAX(s: Size) extends RealReg(s, "rax", "eax", "ax", "al")
+  case class RAX(s: Size = Size.QWORD)
+      extends RealReg(s, "rax", "eax", "ax", "al")
 
   /** Represents the base register (RBX).
     *
     * @param s
     *   The size of the register.
     */
-  case class RBX(s: Size) extends RealReg(s, "rbx", "ebx", "bx", "bl")
+  case class RBX(s: Size = Size.QWORD)
+      extends RealReg(s, "rbx", "ebx", "bx", "bl")
 
   /** Represents the count register (RCX).
     *
     * @param s
     *   The size of the register.
     */
-  case class RCX(s: Size) extends RealReg(s, "rcx", "ecx", "cx", "cl")
+  case class RCX(s: Size = Size.QWORD)
+      extends RealReg(s, "rcx", "ecx", "cx", "cl")
 
   /** Represents the R8 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R8(s: Size) extends RealReg(s, "r8", "r8d", "r8w", "r8b")
+  case class R8(s: Size = Size.QWORD)
+      extends RealReg(s, "r8", "r8d", "r8w", "r8b")
 
   /** Represents the R9 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R9(s: Size) extends RealReg(s, "r9", "r9d", "r9w", "r9b")
+  case class R9(s: Size = Size.QWORD)
+      extends RealReg(s, "r9", "r9d", "r9w", "r9b")
 
   /** Represents the R10 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R10(s: Size) extends RealReg(s, "r10", "r10d", "r10w", "r10b")
+  case class R10(s: Size = Size.QWORD)
+      extends RealReg(s, "r10", "r10d", "r10w", "r10b")
 
   /** Represents the R11 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R11(s: Size) extends RealReg(s, "r11", "r11d", "r11w", "r11b")
+  case class R11(s: Size = Size.QWORD)
+      extends RealReg(s, "r11", "r11d", "r11w", "r11b")
 
   /** Represents the R12 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R12(s: Size) extends RealReg(s, "r12", "r12d", "r12w", "r12b")
+  case class R12(s: Size = Size.QWORD)
+      extends RealReg(s, "r12", "r12d", "r12w", "r12b")
 
   /** Represents the R13 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R13(s: Size) extends RealReg(s, "r13", "r13d", "r13w", "r13b")
+  case class R13(s: Size = Size.QWORD)
+      extends RealReg(s, "r13", "r13d", "r13w", "r13b")
 
   /** Represents the R14 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R14(s: Size) extends RealReg(s, "r14", "r14d", "r14w", "r14b")
+  case class R14(s: Size = Size.QWORD)
+      extends RealReg(s, "r14", "r14d", "r14w", "r14b")
 
   /** Represents the R15 register in the x86-64 architecture.
     *
     * @param s
     *   The size of the register.
     */
-  case class R15(s: Size) extends RealReg(s, "r15", "r15d", "r15w", "r15b")
+  case class R15(s: Size = Size.QWORD)
+      extends RealReg(s, "r15", "r15d", "r15w", "r15b")
 }
