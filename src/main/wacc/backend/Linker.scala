@@ -314,7 +314,7 @@ object Linker {
   }
 
   def generateExitFunc(exitFunc: ExitFunc): Seq[Instr[RealReg]] = exitFunc match {
-      case ExitFunc.Exit => generateExit()
+      case ExitFunc.Exit => ExitWidget().generate()
   }
 
   /** Generates the print integer function.
