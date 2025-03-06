@@ -21,7 +21,7 @@ object PeepholeOptimisation {
     @scala.annotation.tailrec
     def processInstructions(
       remaining: List[Instr[?]],
-      optimized: List[Instr[?]],
+      optimized: mutable.Builder[Instr[?], List[Instr[?]]],
       regReplaced: mutable.Map[String, RealReg]
       ): List[Instr[?]] = {
       remaining match {
@@ -30,24 +30,28 @@ object PeepholeOptimisation {
              Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest) if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
               && areEqual(reg1.asInstanceOf[RealReg], r11.asInstanceOf[RealReg]) &&
               areEqual(reg3.asInstanceOf[RealReg], r33.asInstanceOf[RealReg])) =>
+          // Optimize redundant mov and cmp instructions
           val newCmp = Cmp[RealReg](reg0.asInstanceOf[Operand[RealReg]], reg2.asInstanceOf[Operand[RealReg]])
-          processInstructions(rest, newCmp :: optimized, regsReplaced)
+          processInstructions(rest, optimized += newCmp, regsReplaced)
         
         case (Mov(src1, Imm(value, _), _) ::
               Mov(dst, src2, _) :: rest) if (allRealRegs(src1, src2, dst) &&
               areEqual(src1.asInstanceOf[RealReg], src2.asInstanceOf[RealReg])
               ) =>
+          // Replace immediate value mov with a single mov instruction
           val newMov = Mov(dst.forceSize(src1.getSize), Imm(value, src1.getSize))
           regsReplaced += (getType(src1.asInstanceOf[RealReg]) -> dst.asInstanceOf[RealReg])
-          processInstructions(rest, newMov :: optimized, regsReplaced)
+          processInstructions(rest, optimized += newMov, regsReplaced)
         
         case (Mov(src1, Imm(value, _), s) ::
               Mov(dst, src2, _) :: rest) if (src1.isInstanceOf[RealReg] && 
               src2.isInstanceOf[RealReg] &&
               areEqual(src1.asInstanceOf[RealReg], src2.asInstanceOf[RealReg])
               ) =>
+          // Replace immediate value mov with a single mov instruction with QWORD size
+          // Moving immediate value to memory location
           val newMov = Mov(dst, Imm(value, QWORD))
-          processInstructions(rest, newMov :: optimized, regsReplaced)
+          processInstructions(rest, optimized += newMov, regsReplaced)
 
         case (Mov(dst1, src1, _) :: Mov(dst2, src2, _) :: rest)
             if dst1.toAsm == dst2.toAsm && src1.toAsm == src2.toAsm =>
@@ -67,9 +71,9 @@ object PeepholeOptimisation {
             // Replace src with its replacement if it exists
             val newReg = regsReplaced(getType(dst.asInstanceOf[RealReg]))
             val newAdd = Add[RealReg](newReg, src.asInstanceOf[Operand[RealReg]])
-            processInstructions(rest, newAdd :: optimized, regsReplaced)
+            processInstructions(rest, optimized += newAdd, regsReplaced)
           } else {
-            processInstructions(rest, Add(dst, src) :: optimized, regsReplaced)
+            processInstructions(rest, optimized += Add(dst, src), regsReplaced)
           }
 
         case (Sub(dst, Imm(0, _)) :: rest) =>
@@ -89,16 +93,16 @@ object PeepholeOptimisation {
           processInstructions(rest, optimized, regsReplaced)
 
         case (instr :: rest) =>
-          processInstructions(rest, instr :: optimized, regsReplaced)
+          processInstructions(rest, optimized += instr, regsReplaced)
 
         case _ =>
-          optimized
+          optimized.result()
       }
     }
     val reversedInstrs = instrs.toList
-    val optimizedReversed = processInstructions(reversedInstrs, List.empty, regsReplaced)
+    val optimizedReversed = processInstructions(reversedInstrs, List.newBuilder, regsReplaced)
     
-    optimizedReversed.reverse
+    optimizedReversed
   }
 
   /** Checks if all provided registers are instances of `RealReg`.
