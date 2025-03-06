@@ -264,12 +264,12 @@ object Linker {
   }
 
   def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
-      case ErrFunc.ErrOverflow    => generateErrOverflow()
-      case ErrFunc.ErrDivZero     => generateErrDivZero()
-      case ErrFunc.ErrBadChar     => generateErrBadChar()
-      case ErrFunc.ErrOutOfBounds => generateErrOutOfBounds()
-      case ErrFunc.ErrNull        => generateErrNull()
-      case ErrFunc.ErrOutOfMemory => gneerateErrOutOfMemory()
+      case ErrFunc.ErrOverflow    => generateErrInstrs(52, "errOverflow_str0", "fatal error: integer overflow or underflow occurred\\n","errOverflow")
+      case ErrFunc.ErrDivZero     => generateErrInstrs(40, "errDivZero_str0", "fatal error: division or modulo by zero\\n","errDivZero")
+      case ErrFunc.ErrBadChar     => generateErrInstrs(50, "errBadChar_str0", "fatal error: int %d is not ascii character 0-127\\n","errBadChar")
+      case ErrFunc.ErrOutOfBounds => generateErrInstrs(42, "errOutOfBounds_str0", "fatal error: array index %d out of bounds\\n","errOutOfBounds")
+      case ErrFunc.ErrNull        => generateErrInstrs(45, "errNull_str0", "fatal error: null pair dereferenced or freed\\n","errNull")
+      case ErrFunc.ErrOutOfMemory => generateErrInstrs(27, "errOutOfMemory_str0", "fatal error: out of memory\\n","errOutOfMemory")
   }
 
   def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
@@ -493,51 +493,6 @@ object Linker {
     Je(BuiltinLabel("errNull"))
   )
 
-  /**
-   * Generates a sequence of assembly instructions to handle a null pointer dereference or free error.
-   *
-   * This method creates a sequence of instructions that:
-   * 1. Defines a read-only data section containing an error message string.
-   * 2. Aligns the stack pointer to a 16-byte boundary.
-   * 3. Loads the address of the error message string into the RDI register.
-   * 4. Calls a function to print the error message.
-   * 5. Sets the exit code to -1.
-   * 6. Calls the exit function to terminate the program.
-   *
-   * @return A sequence of assembly instructions to handle the null pointer error.
-   */
-  def generateErrNull(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(45),
-    WidgetLabel("errNull_str0"),
-    Asciz("fatal error: null pair dereferenced or freed\\n"),
-    Text(),
-    BuiltinLabel("errNull"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errNull_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
-  /** Generates the error overflow function.
-    * @return
-    *   A sequence of instructions for the error overflow function.
-    */
-  def generateErrOverflow(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(52),
-    WidgetLabel("errOverflow_str0"),
-    Asciz("fatal error: integer overflow or underflow occurred\\n"),
-    Text(),
-    BuiltinLabel("errOverflow"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOverflow_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
   /** Generates the exit function.
     * @return
     *   A sequence of instructions for the exit function.
@@ -553,89 +508,15 @@ object Linker {
     Ret()
   )
 
-  /** Generates the error division by zero function.
-    * @return
-    *   A sequence of instructions for the error division by zero function.
-    */
-  def generateErrDivZero(): Seq[Instr[RealReg]] = Seq(
+  def generateErrInstrs(size: Int, label: String, format: String, func: String): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
-    IntDir(40),
-    WidgetLabel("errDivZero_str0"),
-    Asciz("fatal error: division or modulo by zero\\n"),
+    IntDir(size),
+    WidgetLabel(label),
+    Asciz(format),
     Text(),
-    BuiltinLabel("errDivZero"),
+    BuiltinLabel(func),
     And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errDivZero_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
-  /**
-   * Generates a sequence of assembly instructions to handle the error case
-   * where an integer is not an ASCII character (0-127).
-   *
-   * @return A sequence of `Instr[RealReg]` representing the assembly instructions.
-   *
-   * The generated instructions include:
-   * - Defining a read-only data section with an error message string.
-   * - Defining a text section with the error handling code.
-   * - Aligning the stack pointer.
-   * - Loading the error message address into the RDI register.
-   * - Calling the `_prints` function to print the error message.
-   * - Setting the RDI register to -1.
-   * - Calling the `exit` function to terminate the program.
-   */
-  def generateErrBadChar(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(50),
-    WidgetLabel("errBadChar_str0"),
-    Asciz("fatal error: int %d is not ascii character 0-127\\n"),
-    Text(),
-    BuiltinLabel("errBadChar"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errBadChar_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
-  /**
-   * Generates a sequence of assembly instructions to handle an "array index out of bounds" error.
-   *
-   * This method creates a sequence of instructions that:
-   * 1. Defines a read-only data section containing the error message.
-   * 2. Aligns the stack pointer to a 16-byte boundary.
-   * 3. Loads the address of the error message into the RDI register.
-   * 4. Calls a function to print the error message.
-   * 5. Sets the exit code to -1.
-   * 6. Calls the exit function to terminate the program.
-   *
-   * @return A sequence of assembly instructions to handle the error.
-   */
-  def generateErrOutOfBounds(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(42),
-    WidgetLabel("errOutOfBounds_str0"),
-    Asciz("fatal error: array index %d out of bounds\\n"),
-    Text(),
-    BuiltinLabel("errOutOfBounds"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfBounds_str0"))),
-    Call(BuiltinLabel("prints")),
-    Mov(RDI(BYTE), Imm(-1)),
-    Call(PltLabel("exit"))
-  )
-
-  def gneerateErrOutOfMemory(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(27),
-    WidgetLabel("errOutOfMemory_str0"),
-    Asciz("fatal error: out of memory\\n"),
-    Text(),
-    BuiltinLabel("errOutOfMemory"),
-    And(RSP(QWORD), Imm(-16)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("errOutOfMemory_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
     Call(BuiltinLabel("prints")),
     Mov(RDI(BYTE), Imm(-1)),
     Call(PltLabel("exit"))
