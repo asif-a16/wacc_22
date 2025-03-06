@@ -71,6 +71,8 @@ object PrettyPrinter {
     case IDiv(_, _) => "idiv"
     case Not(_)     => "not"
     case Neg(_)     => "neg"
+    case Inc(_)     => "inc"
+    case Dec(_)     => "dec"
 
     // Comparisons
     case Cmp(_, _)  => "cmp"

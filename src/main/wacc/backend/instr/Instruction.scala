@@ -300,6 +300,22 @@ object Instr {
   case class And[T <: Reg[T]](dest: Dst[T], src: Operand[T])
       extends BinOp[T](dest, src)
 
+  /** Represents an INC instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Inc[T <: Reg[T]](dest: Dst[T]) extends UnOp[T](dest)
+
+  /** Represents a DEC instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Dec[T <: Reg[T]](dest: Dst[T]) extends UnOp[T](dest)
+
   /** Represents an OR instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]

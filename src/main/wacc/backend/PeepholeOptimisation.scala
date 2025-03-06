@@ -41,10 +41,16 @@ object PeepholeOptimisation {
               && areEqual(reg1.asInstanceOf[RealReg], r33.asInstanceOf[RealReg]) &&
               areEqual(reg3.asInstanceOf[RealReg], r11.asInstanceOf[RealReg])) =>
           // Optimize redundant mov and IMul instructions
-          val newMul = IMul[RealReg](reg2.asInstanceOf[Dst[RealReg]], reg0.asInstanceOf[Operand[RealReg]])
-          val newMov = Mov(r11.asInstanceOf[RealReg], reg2.asInstanceOf[RealReg], Some(QWORD))
-          optimized += newMul
-          processInstructions(rest, optimized += newMov)
+          if (areEqual(reg0.asInstanceOf[RealReg], r11.asInstanceOf[RealReg])) {
+            val newMul = IMul[RealReg](reg0.asInstanceOf[Dst[RealReg]], reg2.asInstanceOf[Operand[RealReg]])
+            optimized += newMul
+          } else {
+            val newMul = IMul[RealReg](reg2.asInstanceOf[Dst[RealReg]], reg0.asInstanceOf[Operand[RealReg]])
+            val newMov = Mov(r11.asInstanceOf[RealReg], reg2.asInstanceOf[RealReg], Some(QWORD))
+            optimized += newMul
+            optimized += newMov
+          }
+          processInstructions(rest, optimized)
         
         case (Mov(src1, Imm(value, _), _) ::
               Mov(dst, src2, _) :: rest) if (allRealRegs(src1, src2, dst) &&
@@ -78,6 +84,12 @@ object PeepholeOptimisation {
         case (Add(dst, Imm(0, _)) :: rest) =>
           // Remove add r1, 0 (has no effect)
           processInstructions(rest, optimized)
+        
+        // Inc will not set the carry flag
+        case (Add(dst, Imm(1, _)) :: rest) if allRealRegs(dst) =>
+          // Remove [add r1, 1] with [inc r1]
+          val newInstr = Inc(dst.asInstanceOf[RealReg])
+          processInstructions(rest, optimized += newInstr)
 
         case (Add(dst, src) :: rest) =>
           if (allRealRegs(dst) && regsReplaced.contains(getType(dst.asInstanceOf[RealReg]))) {
@@ -92,6 +104,11 @@ object PeepholeOptimisation {
         case (Sub(dst, Imm(0, _)) :: rest) =>
           // Remove sub r1, 0 (has no effect)
           processInstructions(rest, optimized)
+
+        case (Sub(dst, Imm(1, _)) :: rest) if allRealRegs(dst) => 
+          // Remove sub r1, 1
+          val newInstr = Dec(dst.asInstanceOf[RealReg])
+          processInstructions(rest, optimized += newInstr)
 
         case (And(dst, Imm(-1, _)) :: rest) =>
           // Remove and r1, -1 (has no effect)
