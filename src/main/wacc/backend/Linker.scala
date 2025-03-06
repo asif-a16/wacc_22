@@ -276,12 +276,12 @@ object Linker {
   }
 
   def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
-      case ErrFunc.ErrOverflow    => generateErrInstrs(52, "errOverflow_str0", "fatal error: integer overflow or underflow occurred\\n","errOverflow")
-      case ErrFunc.ErrDivZero     => generateErrInstrs(40, "errDivZero_str0", "fatal error: division or modulo by zero\\n","errDivZero")
-      case ErrFunc.ErrBadChar     => generateErrInstrs(50, "errBadChar_str0", "fatal error: int %d is not ascii character 0-127\\n","errBadChar")
-      case ErrFunc.ErrOutOfBounds => generateErrInstrs(42, "errOutOfBounds_str0", "fatal error: array index %d out of bounds\\n","errOutOfBounds")
-      case ErrFunc.ErrNull        => generateErrInstrs(45, "errNull_str0", "fatal error: null pair dereferenced or freed\\n","errNull")
-      case ErrFunc.ErrOutOfMemory => generateErrInstrs(27, "errOutOfMemory_str0", "fatal error: out of memory\\n","errOutOfMemory")
+      case ErrFunc.ErrOverflow    => ErrOverflowWidget().generate()
+      case ErrFunc.ErrDivZero     => ErrDivZeroWidget().generate()
+      case ErrFunc.ErrBadChar     => ErrBadCharWidget().generate()
+      case ErrFunc.ErrOutOfBounds => ErrOutOfBoundsWidget().generate()
+      case ErrFunc.ErrNull        => ErrNullWidget().generate()
+      case ErrFunc.ErrOutOfMemory => ErrOutOfMemory().generate()
   }
 
   def generateMallocFunc(mallocFunc: MallocFunc): Seq[Instr[RealReg]] = mallocFunc match {
