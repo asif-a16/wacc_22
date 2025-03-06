@@ -15,6 +15,7 @@ import wacc.util._
 import wacc.backend.prettyPrint
 import java.io.BufferedWriter
 import java.io.FileWriter
+import wacc.backend.PeepholeOptimisation
 
 /** The main entry point for the WACC compiler.
   * @param args
@@ -108,7 +109,9 @@ def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
   *   success.
   */
 def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
-  case Success(ast)     => Success(prettyPrint(codegen(ast)))
+  case Success(ast)     => 
+    val optimizedCode = PeepholeOptimisation.optimize(codegen(ast))
+    Success(prettyPrint(optimizedCode))
   case x @ Failure(err) => x
 }
 
