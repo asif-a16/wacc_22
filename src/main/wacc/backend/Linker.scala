@@ -54,6 +54,12 @@ class CodegenCtx() {
   // stores the size of an element of an array
   var arrElemSize: Int = 0
 
+  var generateFuncs: Set[FuncInstructions] = Set()
+
+  def addFunc(func: FuncInstructions): Unit = {
+    generateFuncs += func
+  }
+
   /** Retrieves a set of all the generic registers used in the variable
     * locations.
     *
@@ -327,6 +333,8 @@ class CodegenCtx() {
 }
 
 sealed trait FuncInstructions
+sealed trait ArrFunc extends FuncInstructions
+sealed trait NeedPrints extends FuncInstructions
 
 enum PrintFunc extends FuncInstructions {
   case Printi, Prints, Printb, Printc, Printp, Println
@@ -336,19 +344,19 @@ enum ReadFunc extends FuncInstructions {
   case Readi, Readc
 }
 
-enum ArrLoadFunc extends FuncInstructions {
+enum ArrLoadFunc extends ArrFunc {
   case ArrLoad1, ArrLoad4, ArrLoad8
 }
 
-enum ArrStoreFunc extends FuncInstructions {
+enum ArrStoreFunc extends ArrFunc {
   case ArrStore1, ArrStore4, ArrStore8
 }
 
-enum ErrFunc extends FuncInstructions {
+enum ErrFunc extends NeedPrints {
   case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull
 }
 
-enum MallocFunc extends FuncInstructions {
+enum MallocFunc extends NeedPrints {
   case Malloc
 }
 
@@ -388,43 +396,42 @@ object Linker {
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
     var instrs = Seq.empty[Instr[RealReg]]
-    if (ctx.getPrinti()) instrs = instrs ++ generatePrinti()
+    var allGenerateFuncs: Set[FuncInstructions] = Set()
 
-    if (
-      ctx.getPrints() ||
-      ctx.getMalloc() ||
-      ctx.getErrDivZero() ||
-      ctx.getErrOverflow() ||
-      ctx.getErrBadChar() ||
-      ctx.getErrOutOfBounds() ||
-      ctx.getErrNull()
-    ) instrs = instrs ++ generatePrints()
+    ctx.generateFuncs.foreach {
+      case af: ArrFunc          => allGenerateFuncs += af
+                                   allGenerateFuncs += ErrFunc.ErrOutOfBounds
+      case np: NeedPrints       => allGenerateFuncs += np
+                                   allGenerateFuncs += PrintFunc.Prints
+      case fi: FuncInstructions => allGenerateFuncs += fi
+    }
 
-    if (ctx.getPrintb()) instrs = instrs ++ generatePrintb()
-    if (ctx.getPrintc()) instrs = instrs ++ generatePrintc()
-    if (ctx.getPrintp()) instrs = instrs ++ generatePrintp()
-    if (ctx.getPrintln()) instrs = instrs ++ generatePrintln()
-    if (ctx.getReadi()) instrs = instrs ++ generateReadi()
-    if (ctx.getReadc()) instrs = instrs ++ generateReadc()
-    if (ctx.getMalloc()) instrs = instrs ++ generateMalloc()
-    if (ctx.getFree()) instrs = instrs ++ generateFree()
-    if (ctx.getErrOverflow()) instrs = instrs ++ generateErrOverflow()
-    if (ctx.getErrDivZero()) instrs = instrs ++ generateErrDivZero()
-    if (ctx.getExit()) instrs = instrs ++ generateExit()
-    if (ctx.getErrBadChar()) instrs = instrs ++ generateErrBadChar()
-    if (
-      ctx.getErrOutOfBounds() ||
-      ctx.getArrLoad1() || ctx.getArrLoad4() || ctx.getArrLoad8() ||
-      ctx.getArrStore1() || ctx.getArrStore4() || ctx.getArrStore8()
-    ) instrs = instrs ++ generateErrOutOfBounds()
-    if (ctx.getFreePair()) instrs = instrs ++ generateFreePair()
-    if (ctx.getErrNull()) instrs = instrs ++ generateErrNull()
-    if (ctx.getArrLoad1()) instrs = instrs ++ generateArrLoad1()
-    if (ctx.getArrLoad4()) instrs = instrs ++ generateArrLoad4()
-    if (ctx.getArrLoad8()) instrs = instrs ++ generateArrLoad8()
-    if (ctx.getArrStore1()) instrs = instrs ++ generateArrStore1()
-    if (ctx.getArrStore4()) instrs = instrs ++ generateArrStore4()
-    if (ctx.getArrStore8()) instrs = instrs ++ generateArrStore8()
+    allGenerateFuncs.foreach {
+      case PrintFunc.Printi  => instrs ++= generatePrinti()
+      case PrintFunc.Prints  => instrs ++= generatePrints()
+      case PrintFunc.Printb  => instrs ++= generatePrintb()
+      case PrintFunc.Printc  => instrs ++= generatePrintc()
+      case PrintFunc.Printp  => instrs ++= generatePrintp()
+      case PrintFunc.Println => instrs ++= generatePrintln()
+      case ReadFunc.Readi    => instrs ++= generateReadi()
+      case ReadFunc.Readc    => instrs ++= generateReadc()
+      case ArrLoadFunc.ArrLoad1 => instrs ++= generateArrLoad1()
+      case ArrLoadFunc.ArrLoad4 => instrs ++= generateArrLoad4()
+      case ArrLoadFunc.ArrLoad8 => instrs ++= generateArrLoad8()
+      case ArrStoreFunc.ArrStore1 => instrs ++= generateArrStore1()
+      case ArrStoreFunc.ArrStore4 => instrs ++= generateArrStore4()
+      case ArrStoreFunc.ArrStore8 => instrs ++= generateArrStore8()
+      case ErrFunc.ErrOverflow    => instrs ++= generateErrOverflow()
+      case ErrFunc.ErrDivZero     => instrs ++= generateErrDivZero()
+      case ErrFunc.ErrBadChar     => instrs ++= generateErrBadChar()
+      case ErrFunc.ErrOutOfBounds => instrs ++= generateErrOutOfBounds()
+      case ErrFunc.ErrNull        => instrs ++= generateErrNull()
+      case MallocFunc.Malloc      => instrs ++= generateMalloc()
+      case FreeFunc.Free          => instrs ++= generateFree()
+      case FreeFunc.FreePair      => instrs ++= generateFreePair()
+      case ExitFunc.Exit          => instrs ++= generateExit()
+    }
+
     instrs
   }
 
