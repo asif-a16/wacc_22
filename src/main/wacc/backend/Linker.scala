@@ -215,18 +215,40 @@ object Linker {
   }
 
 
-  def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = printFunc match {
-      case PrintFunc.Printi  => generatePrinti()
-      case PrintFunc.Prints  => generatePrints()
-      case PrintFunc.Printb  => generatePrintb()
-      case PrintFunc.Printc  => generatePrintc()
-      case PrintFunc.Printp  => generatePrintp()
-      case PrintFunc.Println => generatePrintln()
+  def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
+    val instr = printFunc match {
+      case PrintFunc.Println  => generatePrintln()
+      case _ => generatePrintPrintf(printFunc)
+    }
+    instr ++
+    Seq(
+      Mov(RDI(QWORD), Imm(0)),
+      Call(PltLabel("fflush")),
+      Mov(RSP(QWORD), RBP(QWORD)),
+      Pop(RBP(QWORD)),
+      Ret()
+    )
+  }
+
+  def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
+      val instr = printFunc match {
+        case PrintFunc.Printi  => generatePrinti()
+        case PrintFunc.Prints  => generatePrints()
+        case PrintFunc.Printc  => generatePrintc()
+        case PrintFunc.Printp  => generatePrintp()
+        case PrintFunc.Printb  => generatePrintb()
+        case PrintFunc.Println => throw new Exception("Should not be Println")
+      }
+      instr ++ 
+      Seq(
+        Mov(RAX(BYTE), Imm(0)),
+        Call(PltLabel("printf"))
+      )
   }
 
   def generateRead(readFunc: ReadFunc): Seq[Instr[RealReg]] = readFunc match {
-      case ReadFunc.Readi => generateReadi()
-      case ReadFunc.Readc => generateReadc()
+      case ReadFunc.Readi => generateReadInstrs(2, "readi_str0", "%d", "readi", DWORD)
+      case ReadFunc.Readc => generateReadInstrs(3, "readc_str0", " %c", "readc", BYTE)
   }
 
   def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
@@ -278,14 +300,7 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(DWORD), RDI(DWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printi_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("printf")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printi_str0")))
   )
 
   /** Generates the print character function.
@@ -303,14 +318,7 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(BYTE), RDI(BYTE)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printc_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("printf")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printc_str0")))
   )
 
   /** Generates the print boolean function.
@@ -341,14 +349,7 @@ object Linker {
     Lea(RDX(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str1"))),
     WidgetLabel("printb1"),
     Mov(RSI(DWORD), MType(MemoryBase(RDX(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str2"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("printf")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printb_str2")))
   )
 
   /** Generates the print string function.
@@ -367,14 +368,7 @@ object Linker {
     And(RSP(QWORD), Imm(-16)),
     Mov(RDX(QWORD), RDI(QWORD)),
     Mov(RSI(DWORD), MType(MemoryBase(RDI(QWORD), Imm(-4)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("prints_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("printf")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("prints_str0")))
   )
 
   /** Generates the print pointer function.
@@ -392,14 +386,7 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Mov(RSI(QWORD), RDI(QWORD)),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printp_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("printf")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("printp_str0")))
   )
 
   /** Generates the print line function.
@@ -417,62 +404,26 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
-    Call(PltLabel("puts")),
-    Mov(RDI(QWORD), Imm(0)),
-    Call(PltLabel("fflush")),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
+    Call(PltLabel("puts"))
   )
-
-  /** Generates the read integer function.
-    * @return
-    *   A sequence of instructions for the read integer function.
-    */
-  def generateReadi(): Seq[Instr[RealReg]] = Seq(
+  
+  def generateReadInstrs(size: Int, label: String, format: String, func: String, regSize: Size): Seq[Instr[RealReg]] = Seq(
     Section(".rodata"),
-    IntDir(2),
-    WidgetLabel("readi_str0"),
-    Asciz("%d"),
+    IntDir(size),
+    WidgetLabel(label),
+    Asciz(format),
     Text(),
-    BuiltinLabel("readi"),
+    BuiltinLabel(func),
     Push(RBP(QWORD)),
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Sub(RSP(QWORD), Imm(16)),
-    Mov(MType(MemoryBase(RSP(QWORD))), RDI(DWORD)),
+    Mov(MType(MemoryBase(RSP(QWORD))), RDI(regSize)),
     Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("readi_str0"))),
+    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel(label))),
     Mov(RAX(BYTE), Imm(0)),
     Call(PltLabel("scanf")),
-    Mov(RAX(DWORD), MType(MemoryBase(RSP(QWORD)))),
-    Add(RSP(QWORD), Imm(16)),
-    Mov(RSP(QWORD), RBP(QWORD)),
-    Pop(RBP(QWORD)),
-    Ret()
-  )
-
-  /** Generates the read character function.
-    * @return
-    *   A sequence of instructions for the read character function.
-    */
-  def generateReadc(): Seq[Instr[RealReg]] = Seq(
-    Section(".rodata"),
-    IntDir(3),
-    WidgetLabel("readc_str0"),
-    Asciz(" %c"),
-    Text(),
-    BuiltinLabel("readc"),
-    Push(RBP(QWORD)),
-    Mov(RBP(QWORD), RSP(QWORD)),
-    And(RSP(QWORD), Imm(-16)),
-    Sub(RSP(QWORD), Imm(16)),
-    Mov(MType(MemoryBase(RSP(QWORD))), RDI(BYTE)),
-    Lea(RSI(QWORD), MType(MemoryBase(RSP(QWORD)))),
-    Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("readc_str0"))),
-    Mov(RAX(BYTE), Imm(0)),
-    Call(PltLabel("scanf")),
-    Mov(RAX(BYTE), MType(MemoryBase(RSP(QWORD)))),
+    Mov(RAX(regSize), MType(MemoryBase(RSP(QWORD)))),
     Add(RSP(QWORD), Imm(16)),
     Mov(RSP(QWORD), RBP(QWORD)),
     Pop(RBP(QWORD)),
