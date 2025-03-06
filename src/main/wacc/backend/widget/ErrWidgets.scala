@@ -4,7 +4,6 @@ import wacc.backend.Instr
 import wacc.backend.Instr._
 import wacc.backend.RealReg
 import wacc.backend.RealReg._
-import wacc.backend.Size
 import wacc.backend.Size._
 import wacc.backend.Directive._
 import wacc.backend.Operand._

@@ -115,22 +115,29 @@ sealed trait FuncInstructions
 sealed trait ArrFunc extends FuncInstructions
 sealed trait NeedPrints extends FuncInstructions
 
+
+// DONE
 enum PrintFunc extends FuncInstructions {
   case Printi, Prints, Printb, Printc, Printp, Println
 }
 
+
+// DONE
 enum ReadFunc extends FuncInstructions {
   case Readi, Readc
 }
 
+// Done
 enum ArrLoadFunc extends ArrFunc {
   case ArrLoad1, ArrLoad4, ArrLoad8
 }
 
+// Done
 enum ArrStoreFunc extends ArrFunc {
   case ArrStore1, ArrStore4, ArrStore8
 }
 
+// DONE
 enum ErrFunc extends NeedPrints {
   case ErrOverflow, ErrDivZero, ErrBadChar, ErrOutOfBounds, ErrNull, ErrOutOfMemory
 }
@@ -264,15 +271,15 @@ object Linker {
   }
 
   def generateArrLoad(arrLoadFunc: ArrLoadFunc): Seq[Instr[RealReg]] = arrLoadFunc match {
-      case ArrLoadFunc.ArrLoad1 => generateArrInstrs("arrLoad1", BYTE, arrLoadFunc)
-      case ArrLoadFunc.ArrLoad4 => generateArrInstrs("arrLoad4", DWORD, arrLoadFunc)
-      case ArrLoadFunc.ArrLoad8 => generateArrInstrs("arrLoad8", QWORD, arrLoadFunc)
+      case ArrLoadFunc.ArrLoad1 => ArrLoadWidget(BYTE).generate()
+      case ArrLoadFunc.ArrLoad4 => ArrLoadWidget(DWORD).generate()
+      case ArrLoadFunc.ArrLoad8 => ArrLoadWidget(QWORD).generate()
   }
 
   def generateArrStore(arrStoreFunc: ArrStoreFunc): Seq[Instr[RealReg]] = arrStoreFunc match {
-      case ArrStoreFunc.ArrStore1 => generateArrInstrs("arrStore1", BYTE, arrStoreFunc)
-      case ArrStoreFunc.ArrStore4 => generateArrInstrs("arrStore4", DWORD, arrStoreFunc)
-      case ArrStoreFunc.ArrStore8 => generateArrInstrs("arrStore8", QWORD, arrStoreFunc)
+      case ArrStoreFunc.ArrStore1 => ArrStoreWidget(BYTE).generate()
+      case ArrStoreFunc.ArrStore4 => ArrStoreWidget(DWORD).generate()
+      case ArrStoreFunc.ArrStore8 => ArrStoreWidget(QWORD).generate()
   }
 
   def generateErrFunc(errFunc: ErrFunc): Seq[Instr[RealReg]] = errFunc match {
