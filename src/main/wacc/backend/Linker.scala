@@ -10,6 +10,7 @@ import scala.collection.mutable
 import wacc.frontend.ast.Ident
 import wacc.backend.GenericReg.Generic
 import wacc.frontend.ast.SymbolTable
+import wacc.backend.widget._
 
 /** Context for code generation, maintaining state such as label counts and
   * required functions.
@@ -219,18 +220,26 @@ object Linker {
 
 
   def generatePrint(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
-    val instr = printFunc match {
-      case PrintFunc.Println  => generatePrintln()
-      case _ => generatePrintPrintf(printFunc)
+    // val instr = printFunc match {
+    //   case PrintFunc.Println  => generatePrintln()
+    //   case _ => generatePrintPrintf(printFunc)
+    // }
+    // instr ++
+    // Seq(
+    //   Mov(RDI(QWORD), Imm(0)),
+    //   Call(PltLabel("fflush")),
+    //   Mov(RSP(QWORD), RBP(QWORD)),
+    //   Pop(RBP(QWORD)),
+    //   Ret()
+    // )
+    printFunc match {
+      case PrintFunc.Println => PrintlnWidget().generate()
+      case PrintFunc.Printi => PrintiWidget().generate()
+      case PrintFunc.Prints => PrintsWidget().generate()
+      case PrintFunc.Printc => PrintcWidget().generate()
+      case PrintFunc.Printp => PrintpWidget().generate()
+      case PrintFunc.Printb => PrintbWidget().generate()
     }
-    instr ++
-    Seq(
-      Mov(RDI(QWORD), Imm(0)),
-      Call(PltLabel("fflush")),
-      Mov(RSP(QWORD), RBP(QWORD)),
-      Pop(RBP(QWORD)),
-      Ret()
-    )
   }
 
   def generatePrintPrintf(printFunc: PrintFunc): Seq[Instr[RealReg]] = {
@@ -416,6 +425,7 @@ object Linker {
     Mov(RBP(QWORD), RSP(QWORD)),
     And(RSP(QWORD), Imm(-16)),
     Lea(RDI(QWORD), MemoryBase(RIP(QWORD), WidgetLabel("println_str0"))),
+    Mov(RAX(BYTE), Imm(0)),
     Call(PltLabel("puts"))
   )
 
