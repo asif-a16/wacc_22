@@ -102,7 +102,7 @@ abstract class IntegrationTests(private val name: String)
       "valid/function/simple_functions/punning.wacc",
       "valid/function/simple_functions/functionReturnPair.wacc",
       "valid/function/simple_functions/manyArgumentsChar.wacc",
-      "valid/function/simple_functions/incFunction.wacc",
+      "valid/function/simple_functions/incFunction.wacc"
     )
 
     itOrIgnore(

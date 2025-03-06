@@ -259,9 +259,9 @@ object RegisterAllocator {
       instrs.foreach {
         case Mov(dst, src: GenericReg, size) =>
           val newSize = size match {
-            case Some(s) => 
+            case Some(s) =>
               s
-            case _ => 
+            case _ =>
               val currentSrcSize = sizeMap.getOrElse(src, QWORD)
               val currentDstSize = dst match {
                 case x: GenericReg => sizeMap.getOrElse(x, dst.getSize)
@@ -385,27 +385,30 @@ object RegisterAllocator {
       sizeMap: Map[GenericReg, Size]
   ): Seq[Instr[RealReg]] = {
     instrs.map {
-      case x@Lea(_, _) => x.mapToRealReg {
-        case x: MappedGenericReg => x.reg
-        case reg => colouring.getOrElse(
-            reg,
-            throw new Exception(s"Register $reg not found in colouring")
-          )
-      }
-      case instr => instr.mapToRealReg {
-        case x: MappedGenericReg =>
-          x.reg.forceSize(
-            instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
-          )
-        case reg =>
-          val res = colouring.getOrElse(
-            reg,
-            throw new Exception(s"Register $reg not found in colouring")
-          )
-          res.forceSize(
-            instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size))
-          )
-      }
+      case x @ Lea(_, _) =>
+        x.mapToRealReg {
+          case x: MappedGenericReg => x.reg
+          case reg =>
+            colouring.getOrElse(
+              reg,
+              throw new Exception(s"Register $reg not found in colouring")
+            )
+        }
+      case instr =>
+        instr.mapToRealReg {
+          case x: MappedGenericReg =>
+            x.reg.forceSize(
+              instr.forcedSize.getOrElse(sizeMap.getOrElse(x, x.size))
+            )
+          case reg =>
+            val res = colouring.getOrElse(
+              reg,
+              throw new Exception(s"Register $reg not found in colouring")
+            )
+            res.forceSize(
+              instr.forcedSize.getOrElse(sizeMap.getOrElse(reg, reg.size))
+            )
+        }
     }
   }
 
@@ -423,7 +426,7 @@ object RegisterAllocator {
 
     val instrs2: Seq[Instr[GenericReg]] = instrs.filter {
       case Mov(dst, src, _) if dst.toAsm == src.toAsm => false
-      case _ => true
+      case _                                          => true
     }
     val cfg = CFG.buildCFG(instrs2)
     // cfg.printCFG()
@@ -440,7 +443,7 @@ object RegisterAllocator {
     }
 
     coloured.flatMap {
-      case IMul(dest : RealReg, Some(src : RealReg)) =>
+      case IMul(dest: RealReg, Some(src: RealReg)) =>
         var extras = Seq[Instr[RealReg]]()
         val d = dest.getSize match {
           case BYTE | WORD =>

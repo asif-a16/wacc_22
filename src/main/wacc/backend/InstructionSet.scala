@@ -386,7 +386,8 @@ object Operand {
     * @param value
     *   The immediate value.
     */
-  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD) extends Operand[T] {
+  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD)
+      extends Operand[T] {
     override def toAsm: String = value.toString()
     override def getSize: Size = size
   }
@@ -597,7 +598,7 @@ extension (instr: Instr[GenericReg]) {
       */
     def mapOperand(op: Operand[GenericReg]): Operand[RealReg] = op match {
       case reg: GenericReg                => f(reg)
-      case Operand.Imm(value,_)           => Operand.Imm[RealReg](value)
+      case Operand.Imm(value, _)          => Operand.Imm[RealReg](value)
       case mem: MemoryOperand[GenericReg] => mapMemoryOperand(mem)
     }
 
@@ -729,7 +730,9 @@ object Instr {
     def instr = if (
       !dest.isInstanceOf[MemoryOperand[T]]
       && dest.getSize > src.getSize
-      && !(src.isInstanceOf[Operand.Imm[T]] && src.asInstanceOf[Operand.Imm[T]].value == 0)
+      && !(src.isInstanceOf[Operand.Imm[T]] && src
+        .asInstanceOf[Operand.Imm[T]]
+        .value == 0)
     ) "movzx"
     else "mov"
     override def asAsm: String = {

@@ -4,14 +4,8 @@ import wacc.frontend.ast._
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Stmt._
 import wacc.frontend.ast.Expr._
-import wacc.frontend.ast.SymbolTabled
 
 import wacc.error._
-import wacc.error.WaccError._
-import wacc.error.TypeError
-import wacc.error.ScopeError
-import wacc.error.FunctionCallError
-import wacc.error.IllegalReturnError
 
 object typechecking {
 
@@ -40,7 +34,10 @@ object typechecking {
   def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
     given ErrorContext = err
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(using TypeCtx(ast.errors, f.stmts.table, Some(f.t)), err)
+      checkStmts(f.stmts)(using
+        TypeCtx(ast.errors, f.stmts.table, Some(f.t)),
+        err
+      )
     )
     checkStmts(ast.t.stmts)(using TypeCtx(ast.errors, ast.t.stmts.table))
     ast
@@ -224,7 +221,9 @@ object typechecking {
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
-        if (mustBe(e, t, TPair(TUnknown(), TUnknown()))) Some(TPair(TUnknown(), TUnknown())) else None
+        if (mustBe(e, t, TPair(TUnknown(), TUnknown())))
+          Some(TPair(TUnknown(), TUnknown()))
+        else None
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
@@ -496,7 +495,7 @@ object typechecking {
     t match {
       case TArray(newT) => reduceArrayType(newT, i - 1)
       case TString(pos) => reduceArrayType(TChar(pos), i - 1)
-      case _            => {
+      case _ => {
         TypeError.special(t.pos, "Illegal array indexing")
         TUnknown(t.pos)
       }
