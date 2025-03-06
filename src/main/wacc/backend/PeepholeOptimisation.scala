@@ -1,8 +1,8 @@
 package wacc.backend
 
-import wacc.backend.Operand.Imm
 import wacc.backend.Instr._
 import wacc.backend.Size._
+import wacc.backend.PrettyPrinter._
 import wacc.backend.RealReg.areEqual
 import wacc.backend.RealReg.getType
 import wacc.backend.Operand._
@@ -54,11 +54,11 @@ object PeepholeOptimisation {
           processInstructions(rest, optimized += newMov, regsReplaced)
 
         case (Mov(dst1, src1, _) :: Mov(dst2, src2, _) :: rest)
-            if dst1.toAsm == dst2.toAsm && src1.toAsm == src2.toAsm =>
+            if prettyOp1(dst1) == prettyOp1(dst2) && prettyOp1(src1) == prettyOp1(src2) =>
           // Remove redundant mov instructions (e.g., mov r1, r2; mov r1, r2)
           processInstructions(rest, optimized, regsReplaced)
 
-        case (Mov(dst, src, _) :: rest) if dst.toAsm == src.toAsm =>
+        case (Mov(dst, src, _) :: rest) if prettyOp1(dst) == prettyOp1(src) =>
           // Remove identity moves (e.g., mov r1, r1)
           processInstructions(rest, optimized, regsReplaced)
 
