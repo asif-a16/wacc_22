@@ -17,7 +17,7 @@ case class RunResult(
 )
 
 def waccExec(path: String, input: String, data: CompilationData): RunResult = {
-  val saved = writeToFile(destinationFile(path), input)
+  val saved = writeToFile(destinationFile(path, ".s"), input)
   val asm = saved.replace(".s", "")
   val osName = System.getProperty("os.name").toLowerCase
 
