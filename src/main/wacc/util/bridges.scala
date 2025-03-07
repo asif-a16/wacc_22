@@ -1,4 +1,4 @@
-package wacc.frontend.parser
+package wacc.util
 
 import parsley.Parsley
 import parsley.position.pos
