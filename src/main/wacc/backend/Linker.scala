@@ -11,8 +11,25 @@ import wacc.frontend.ast.SymbolTable
 
 import scala.collection.mutable
 
-/** Context for code generation, maintaining state such as label counts and
-  * required functions.
+/** A class that handles linking of various elements in the backend.
+  *
+  * @constructor
+  *   Create a new context.
+  *
+  * @param varLocations
+  *   A mutable map that stores the locations of variables.
+  * @param arrElemSizes
+  *   A mutable map that stores the sizes of array elements.
+  * @param arrLocIdent
+  *   A mutable map that stores the identifiers of array locations.
+  * @param arrElemSize
+  *   The size of an element of an array, default is DWORD.
+  * @param pairElemSizeFst
+  *   The size of the first element of a pair, default is QWORD.
+  * @param pairElemSizeSnd
+  *   The size of the second element of a pair, default is QWORD.
+  * @param widgets
+  *   A set that stores widgets.
   */
 class CodegenCtx() {
   private var labelCount = 0
@@ -39,6 +56,14 @@ class CodegenCtx() {
     label
   }
 
+  /** Generates a new generic register with an optional forced size.
+    *
+    * @param forcedSize
+    *   An optional parameter specifying the size of the register. If not
+    *   provided, the default size will be used.
+    * @return
+    *   A new instance of `GenericReg` with the specified or default size.
+    */
   def generateReg(forcedSize: Option[Size] = None): GenericReg = {
     val reg = forcedSize match {
       case Some(x) => Generic(regCount, x)
@@ -59,11 +84,27 @@ class CodegenCtx() {
 
   var widgets: Set[Widget] = Set()
 
+  /** Adds a widget to the set of widgets and returns the name of the widget.
+    *
+    * @param widget
+    *   The widget to be added.
+    * @return
+    *   The name of the added widget.
+    */
   def addWidget(widget: Widget): String = {
     widgets += widget
     return widget.name
   }
 
+  /** Collects all widgets by traversing their dependencies.
+    *
+    * This method uses a helper function to perform a breadth-first search (BFS)
+    * to collect all widgets and their dependencies, ensuring that each widget
+    * is visited only once.
+    *
+    * @return
+    *   A sequence of all widgets including their dependencies.
+    */
   def collectAllWidgets(): Seq[Widget] = {
     def helper(queue: Seq[Widget], visited: Set[Widget]): Set[Widget] =
       queue match {
@@ -141,13 +182,15 @@ object Linker {
       Section[RealReg](".rodata")
     ) ++ ctx.generateStringPool() :+ Text()
 
-  /** Generates the epilogue of the assembly code.
+  /** Generates the epilogue of the assembly code, by collating all widgets.
     * @param ctx
     *   The code generation context.
     * @return
     *   A sequence of instructions representing the epilogue.
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
-    ctx.collectAllWidgets().flatMap(widget => widget.generate() :+ Newline[RealReg]())
+    ctx
+      .collectAllWidgets()
+      .flatMap(widget => widget.generate() :+ Newline[RealReg]())
   }
 }
