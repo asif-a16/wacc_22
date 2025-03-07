@@ -35,6 +35,20 @@ trait Instr[T <: Reg[T]] extends ASM[T] {
 }
 
 object Instr {
+
+  /*
+   * ╔══════════════════════════════════════╗
+   * ║                                      ║
+   * ║             Extra Types              ║
+   * ║                                      ║
+   * ╚══════════════════════════════════════╝
+   */
+
+  /** A sealed trait representing instructions that are preserved during Control
+    * Flow Analysis (CFA) optimization.
+    */
+  sealed trait CFAPreservative
+
   /*
    * ╔══════════════════════════════════════╗
    * ║                                      ║
@@ -49,7 +63,9 @@ object Instr {
     * @param n
     *   The name of the label.
     */
-  sealed trait Label[T <: Reg[T]](val n: String) extends Instr[T]
+  sealed trait Label[T <: Reg[T]](val n: String)
+      extends Instr[T]
+      with CFAPreservative
 
   /** Represents a label for a string with a specific identifier.
     * @tparam T
@@ -459,7 +475,8 @@ object Instr {
     *   The jump instruction
     */
   abstract class Jump[T <: Reg[T]](val label: Label[T], val jump: String)
-      extends Instr[T] {
+      extends Instr[T]
+      with CFAPreservative {
     val sideEffect: Boolean = false
   }
 
@@ -488,7 +505,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jmp[T] =
       new Jmp[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -517,7 +534,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jz[T] =
       new Jz[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -546,7 +563,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jnz[T] =
       new Jnz[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -575,7 +592,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jo[T] =
       new Jo[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -604,7 +621,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jg[T] =
       new Jg[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -633,7 +650,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jl[T] =
       new Jl[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -662,7 +679,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Ja[T] =
       new Ja[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -691,7 +708,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jb[T] =
       new Jb[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -720,7 +737,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jne[T] =
       new Jne[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -749,7 +766,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Je[T] =
       new Je[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -778,7 +795,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jge[T] =
       new Jge[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -807,7 +824,7 @@ object Instr {
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jle[T] =
       new Jle[T](BuiltinLabel(ctx.addWidget(w))) {
-        override val sideEffect: Boolean = w.sideEffects
+        override val sideEffect: Boolean = w.getSideEffects()
       }
   }
 
@@ -877,7 +894,8 @@ object Instr {
     *   a label representing the function to call
     */
   case class Call[T <: Reg[T]](func: Label[T], val IO: Boolean = false)
-      extends Instr[T] {
+      extends Instr[T]
+      with CFAPreservative {
     override val dsts = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]])
   }
 
@@ -897,7 +915,7 @@ object Instr {
       *   A new instance of `Call[T]` with the widget added to the context.
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Call[T] =
-      new Call[T](BuiltinLabel(ctx.addWidget(w)), w.sideEffects)
+      new Call[T](BuiltinLabel(ctx.addWidget(w)), w.getSideEffects())
 
     /** Creates a new `Call` instruction with the given function name.
       *

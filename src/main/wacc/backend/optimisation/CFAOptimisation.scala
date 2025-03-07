@@ -10,25 +10,27 @@ type CFG = ControlFlowGraph[GenericReg]
 type Block = BasicBlock[GenericReg]
 type Instrs = Seq[Instr[GenericReg]]
 
+/** Class for performing control flow analysis (CFA) optimizations on a control
+  * flow graph (CFG).
+  *
+  * @param cfg
+  *   The control flow graph to be optimized.
+  */
 class CFAOptimisation(val cfg: CFG) extends PreOpt {
-  override def optimise(instrs: Instrs): Instrs = {
 
+  /** Optimizes the given sequence of instructions by building a CFG, removing
+    * redundancy, and eliminating dead code.
+    *
+    * @param instrs
+    *   The sequence of instructions to be optimized.
+    * @return
+    *   The optimized sequence of instructions.
+    */
+  override def optimise(instrs: Instrs): Instrs = {
     var cfg = buildCFG(instrs)
 
     cfg = noRedundancy(cfg)
-
-    // cfg.printCFG()
-
-    // Print all blocks with no effect:
-    // val effects = computeEffects(cfg)
-    // effects.foreach { case (id, effect) =>
-    //   if (!effect) {
-    //     println(s"Block $id has no effect")
-    //     println(prettyPrint(cfg.blocks(id).instructions))
-    //   }
-    // }
-
-    // cfg = noDeadCode(cfg)
+    cfg = noDeadCode(cfg)
 
     cfg.flatten()
   }
@@ -73,53 +75,88 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     ControlFlowGraph(newBlocks.toMap)
   }
 
+  /** Eliminates dead code from the given control flow graph (CFG).
+    *
+    * @param cfg
+    *   The input control flow graph that needs to be optimized.
+    * @return
+    *   A new ControlFlowGraph with dead code removed.
+    */
   def noDeadCode(cfg: CFG): CFG = {
-    val effectsMap = computeEffects(cfg)
-    val filteredBlocks = cfg.blocks.filter { case (id, _) => effectsMap(id) }
 
-    var updatedBlocks = filteredBlocks.map { case (id, block) =>
-      val newSuccessors = block.successors.filter(filteredBlocks.contains)
-      val newPredecessors = block.predecessors.filter(filteredBlocks.contains)
-      id -> block.copy(
-        successors = newSuccessors,
-        predecessors = newPredecessors
-      )
-    }
+    val lastBlockId = cfg.blocks.keys.max
 
-    if (updatedBlocks.isEmpty) {
-      updatedBlocks += (0 -> BasicBlock(
-        0,
-        Seq(
-          MainLabel(),
-          Ret()
+    val effects = computeEffects(cfg)
+
+    def hasDependentMatching(
+        block: Block,
+        visited: Set[Int] = Set()
+    ): Boolean = {
+      if visited.contains(block.id) then false
+      else {
+        val lastNodes =
+          cfg.blocks.values.filter(_.successors.isEmpty).map(_.id).toSet
+
+        def checkSuccessor(blockId: Int, visited: Set[Int]): Boolean = {
+          if lastNodes.contains(blockId) || visited.contains(blockId) then false
+          else {
+            cfg.blocks
+              .get(blockId)
+              .exists(nextBlock =>
+                effects(nextBlock.id) || nextBlock.successors.exists(succId =>
+                  checkSuccessor(succId, visited + blockId)
+                )
+              )
+          }
+        }
+
+        effects(block.id) || block.successors.exists(succId =>
+          checkSuccessor(succId, visited + block.id)
         )
-      ))
+      }
     }
 
-    ControlFlowGraph(updatedBlocks)
+    val deadBlocks = cfg.blocks.map { case (i, b) =>
+      i -> (i == lastBlockId || hasDependentMatching(b))
+    }
+
+    ControlFlowGraph(cfg.blocks.map { case (id, block) =>
+      if (!deadBlocks(id)) {
+        id -> block.copy(instructions = block.instructions.collect {
+          case i: CFAPreservative => i
+        })
+      } else
+        id -> block
+    })
   }
 
+  /** Computes the effects of each block in the control flow graph (CFG).
+    *
+    * @param cfg
+    *   The input control flow graph.
+    * @return
+    *   A map from block IDs to a boolean indicating whether the block has
+    *   effects.
+    */
   def computeEffects(cfg: CFG): Map[Int, Boolean] = {
     val cache = mutable.Map[Int, Boolean]()
     val visited = mutable.Set[Int]()
-    val lastBlockId = cfg.blocks.keys.max
 
     def hasEffects(
         blockId: Int,
         usedRegs: Set[GenericReg]
     ): Boolean = {
-      if (blockId == lastBlockId) return true
       if (cache.contains(blockId)) return cache(blockId)
       if (visited.contains(blockId)) return false
 
       visited += blockId
       val block = cfg.blocks(blockId)
 
-      // Check if the current block has effects or if any of its successors have effects
       val effect = instrsHaveEffects(
         block.instructions,
         usedRegs
-      ) || block.successors.exists(
+      )
+      block.successors.foreach(
         hasEffects(_, usedRegs ++ block.instructions.flatMap(_.dstRegs).toSet)
       )
       cache(blockId) = effect
@@ -129,13 +166,20 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     cfg.blocks.keys.map(id => id -> hasEffects(id, Set.empty)).toMap
   }
 
+  /** Determines if the given sequence of instructions has any effects based on
+    * the used registers.
+    *
+    * @param instrs
+    *   The sequence of instructions to be checked.
+    * @param usedRegs
+    *   The set of registers that are used.
+    * @return
+    *   True if the instructions have effects, false otherwise.
+    */
   private def instrsHaveEffects(
       instrs: Instrs,
       usedRegs: Set[GenericReg]
   ): Boolean = {
-
-    println(usedRegs)
-    println(prettyPrint(instrs))
 
     def isUsed(operand: Operand[GenericReg]): Boolean = operand match {
       case r: GenericReg               => usedRegs.contains(r)
@@ -146,9 +190,7 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     }
 
     instrs.exists {
-      case Call(_, s)           => true
-      case Ret()                => true
-      case Pop(src)             => isUsed(src)
+      case Call(_, s)           => s
       case j: Jump[GenericReg]  => j.sideEffect
       case o: Instr[GenericReg] => o.dsts.exists(isUsed)
     }

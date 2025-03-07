@@ -37,12 +37,13 @@ def codegenProgram(
 )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
   val funcs = codegenFuncs(ast.funcs)
   val e = ctx.generateLabel()
-  val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
+  val (main, ret) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
   (Seq(MainLabel()) ++ codegenSaves(
     ctx.getUsedRegs(ast.stmts.table),
     main,
     e
-  ) :+ Ret() :+ Newline()) ++ funcs
+  ) ++ (if (ret) Seq()
+        else Seq(Mov(Return(), Imm(0)))) :+ Ret() :+ Newline()) ++ funcs
 }
 
 /** Generates the code for the given functions.
@@ -86,7 +87,7 @@ private def codegenFunc(
   }
 
   val last = ctx.generateLabel()
-  val (stmts, reg) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
+  val (stmts, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
   val label = FuncLabel[GenericReg](func.ident.ident)
 
   // Restore old varLocations
@@ -124,7 +125,7 @@ private def codegenSaves(
     regs: Seq[GenericReg],
     inner: Seq[Instr[GenericReg]],
     last: Label[GenericReg]
-): Seq[Instr[GenericReg]] = {
+)(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
   val instrs = List.newBuilder[Instr[GenericReg]]
   instrs += Push(BasePointer())
   if (regs.size == 1) {
@@ -143,7 +144,8 @@ private def codegenSaves(
     }
     instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
   }
-  instrs ++= inner :+ last
+  // Extra label required for CFA optimisation
+  instrs ++= ctx.generateLabel() +: inner :+ last
   if (regs.size == 1) {
     instrs += Pop(regs.head)
   } else if (regs.size > 1) {
@@ -349,7 +351,7 @@ private def codegenStmts(
 
       (saveInstrs ++ instrs ++ restoreInstrs ++ zinstrs, zrid)
 
-    case Nil => (Seq(Mov(Return(), Imm(0))), false)
+    case Nil => (Seq(), false)
   }
 
 /** Generates the code for the given print statement.
