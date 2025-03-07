@@ -80,12 +80,18 @@ object Constants {
         return if (errors.size > 0) Failure(errors) else Success(ast) 
     }
 
-    private def fold_stmt(stmt: Stmt.Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt.Stmt[SymbolTabled] = stmt match {
+    private def fold_stmt(stmt: Stmt.Stmt[SymbolTabled])(using ctx: FoldCtx): AST = stmt match {
+        case Stmt.Skip => ???
         case Stmt.Declare(_, _, _) => ???
         case Stmt.Asgn(_, _) => ???
-        case Stmt.Free(_) => ??? // Use after free?
+        case Stmt.Read(_) => ???
+        case Stmt.Free(_) => ???
+        case Stmt.Return(_) => ???
+        case Stmt.Exit(_) => ???
+        case Stmt.Print(_) => ???
+        case Stmt.Println(_) => ???
         case Stmt.If(_, _, _) => ???
         case Stmt.While(_, _) => ???
-        case x => x
+        case Stmt.Begin(_) => ???
     }
 }
