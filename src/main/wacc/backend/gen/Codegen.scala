@@ -90,7 +90,7 @@ private def codegenFunc(
   var offset = 0
   val popParams = func.params.zipWithIndex.map { case (p, index) =>
     val loc = ctx.generateReg()
-    ctx.varLocations += (p.ident -> GenericReg.callerSaveRegisters(index))
+    ctx.varLocations += (p.ident -> callerSavedGeneric(index))
     val res = Mov(loc, MemoryBase(StackPointer(), Imm(offset)))
     offset += paramSize
     res
@@ -609,7 +609,7 @@ def codegenExpr(
           case _ => Seq()
         }
         val res = instr ++ extra :+ Mov(
-          GenericReg.callerSaveRegisters(idx),
+          callerSavedGeneric(idx),
           reg
         )
         offset += reg.getSize.size

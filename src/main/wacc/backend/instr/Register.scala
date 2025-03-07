@@ -35,7 +35,7 @@ object GenericReg {
   import RealReg._
   import Size._
 
-  val callerSavedGeneric: Seq[GenericReg] = Seq(Count(), SourcePointer(), DestinationIndex(), Temp8(), Temp9(), Temp10(), Temp11())
+  val callerSavedGeneric: Seq[GenericReg] = Seq(Count(), Remainder(), SourcePointer(), DestinationIndex(), Temp8(), Temp9())
   val calleeSavedGeneric: Seq[GenericReg] = Seq(BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
 
   /** Represents a generic register with a given identifier.
