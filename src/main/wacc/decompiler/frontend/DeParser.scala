@@ -12,6 +12,16 @@ import wacc.error.WaccError.IOError
 import java.io.File
 import scala.util.Success
 
+/** Deparses a given file into a list of decompiled instructions.
+  *
+  * @param file
+  *   The file to be deparsed.
+  * @return
+  *   A Result containing either a list of WaccError or a list of DeInstr. If
+  *   the file is successfully parsed, it returns a Success with the list of
+  *   DeInstr. Otherwise, it returns a Failure with a list containing an
+  *   IOError.
+  */
 def deparse(file: File): Result[List[WaccError], List[DeInstr]] =
   program.parseFile[List[WaccError]](file) match {
     case Success(y) => y
@@ -67,6 +77,8 @@ private lazy val instr: Parsley[DeInstr] = directive |
   DeRet <# "ret" |
   DeLabel(label <~ ":")
 
+/** Parses a directive.
+  */
 private lazy val directive: Parsley[DeInstr] =
   ".intel_syntax" ~> DeIntelSyntax(label) |
     ".section" ~> DeSection(label) |

@@ -6,6 +6,9 @@ import parsley.token.Lexer
 import parsley.token.descriptions._
 import parsley.token.errors.ErrorConfig
 
+/** Lexical description for the lexer, including identifier and space
+  * descriptions.
+  */
 private val desc = LexicalDesc.plain.copy(
   nameDesc = NameDesc.plain.copy(
     // Variable name must start with a letter or an underscore
@@ -34,8 +37,12 @@ private val desc = LexicalDesc.plain.copy(
   )
 )
 
+/** Configuration for error handling in the lexer. */
 private val errorConfig = new ErrorConfig {}
 
+/** The lexer instance created with the given lexical description and error
+  * configuration.
+  */
 private val lexer = Lexer(desc, errorConfig)
 
 /** Helper function to expose the fully method of the lexer.
@@ -46,10 +53,14 @@ private val lexer = Lexer(desc, errorConfig)
   */
 private def fully[A](p: Parsley[A]): Parsley[A] = lexer.fully(p)
 
+/** Implicit symbols for the lexer. */
 private val implicits = lexer.lexeme.symbol.implicits
 
+/** Parser for decimal integers. */
 private val int = lexer.lexeme.integer.decimal32
 
+/** Parser for identifiers. */
 private val label = lexer.lexeme.names.identifier
 
+/** Parser for ASCII strings. */
 private val asciz = lexer.lexeme.string.ascii
