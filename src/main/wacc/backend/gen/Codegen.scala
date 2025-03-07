@@ -78,10 +78,19 @@ private def codegenFunc(
   val oldVarLocations = ctx.varLocations.clone()
   // Get all params from stack
 
+  // var offset = 0
+  // val popParams = func.params.map { p =>
+  //   val loc = ctx.generateReg()
+  //   ctx.varLocations += (p.ident -> loc)
+  //   val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
+  //   offset += paramSize
+  //   res
+  // }
+
   var offset = 0
-  val popParams = func.params.map { p =>
+  val popParams = func.params.zipWithIndex.map { case (p, index) =>
     val loc = ctx.generateReg()
-    ctx.varLocations += (p.ident -> loc)
+    ctx.varLocations += (p.ident -> GenericReg.callerSaveRegisters(index))
     val res = Mov(loc, MemoryBase(StackPointer(), Imm(offset)))
     offset += paramSize
     res
@@ -564,7 +573,33 @@ def codegenExpr(
     case Expr.Call(ident, es) =>
       // Push all params onto the heap, using Mov
       var offset = 0
-      val instrs = es.flatMap { e =>
+      ctx.funcParamsNum = es.size
+      // val instrs = es.zipWithIndex.flatMap { case (e, idx) =>
+      //   val (instr, immReg) = codegenExpr(e, st)
+      //   var reg = immReg
+      //   val extra = reg match {
+      //     case tmp @ MemoryBase(_, _) =>
+      //       reg = ctx.generateReg()
+      //       Seq(Lea(reg, tmp))
+      //     case _ => Seq()
+      //   }
+      //   val res = instr ++ extra :+ Mov(
+      //     MType(MemoryBase(BasePointer(), Imm(offset))),
+      //     reg
+      //   )
+      //   offset += reg.getSize.size
+      //   res
+      // }
+
+      if (es.size > 6) {
+        val overFlowArgs = es.size - 6
+        val extraInstr = Seq(
+          Mov(BasePointer(), StackPointer()),
+          Sub(StackPointer(), Imm(overFlowArgs * 8))
+        )
+      }
+
+      val instrs = es.zipWithIndex.flatMap { case (e, idx) =>
         val (instr, immReg) = codegenExpr(e, st)
         var reg = immReg
         val extra = reg match {
@@ -574,7 +609,7 @@ def codegenExpr(
           case _ => Seq()
         }
         val res = instr ++ extra :+ Mov(
-          MType(MemoryBase(StackPointer(), Imm(offset))),
+          GenericReg.callerSaveRegisters(idx),
           reg
         )
         offset += reg.getSize.size
