@@ -6,8 +6,8 @@ import wacc.backend.Operand._
 
 import scala.collection.mutable
 
-type CFG = ControlFlowGraph[GenericReg]
-type Block = BasicBlock[GenericReg]
+type Graph = CFG[GenericReg]
+type Block = BasicBlock[Instr[GenericReg]]
 type Instrs = Seq[Instr[GenericReg]]
 
 /** Class for performing control flow analysis (CFA) optimizations on a control
@@ -16,7 +16,7 @@ type Instrs = Seq[Instr[GenericReg]]
   * @param cfg
   *   The control flow graph to be optimized.
   */
-class CFAOptimisation(val cfg: CFG) extends PreOpt {
+class CFAOptimisation(val cfg: Graph) extends PreOpt {
 
   /** Optimizes the given sequence of instructions by building a CFG, removing
     * redundancy, and eliminating dead code.
@@ -47,7 +47,7 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     *   A new ControlFlowGraph of RealReg that has no redundant instructions or
     *   nodes.
     */
-  private def noRedundancy(cfg: CFG): CFG = {
+  private def noRedundancy(cfg: Graph): Graph = {
     val newBlocks = cfg.blocks.map { case (id, block) =>
       val optimizedBlock = block.instructions.lastOption match {
         case Some(jump: Jump[GenericReg])
@@ -82,7 +82,7 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     * @return
     *   A new ControlFlowGraph with dead code removed.
     */
-  def noDeadCode(cfg: CFG): CFG = {
+  def noDeadCode(cfg: Graph): Graph = {
 
     val lastBlockId = cfg.blocks.keys.max
 
@@ -138,7 +138,7 @@ class CFAOptimisation(val cfg: CFG) extends PreOpt {
     *   A map from block IDs to a boolean indicating whether the block has
     *   effects.
     */
-  def computeEffects(cfg: CFG): Map[Int, Boolean] = {
+  def computeEffects(cfg: Graph): Map[Int, Boolean] = {
     val cache = mutable.Map[Int, Boolean]()
     val visited = mutable.Set[Int]()
 

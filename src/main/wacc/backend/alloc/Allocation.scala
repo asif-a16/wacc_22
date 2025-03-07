@@ -31,7 +31,7 @@ object RegisterAllocator {
     *     - The set of live-out registers after the instruction.
     *   - The set of live-out registers for the block.
     */
-  def computeLiveness(cfg: ControlFlowGraph[GenericReg]): Liveness = {
+  def computeLiveness(cfg: CFG[GenericReg]): Liveness = {
     var liveOut = cfg.blocks.keys.map(id => id -> Set[GenericReg]()).toMap
     var changed = true
 
@@ -76,7 +76,7 @@ object RegisterAllocator {
     *   The set of live-in registers for the block.
     */
   private def computeBlockLiveIn(
-      block: BasicBlock[GenericReg],
+      block: BasicBlock[Instr[GenericReg]],
       blockLiveOut: Set[GenericReg]
   ): Set[GenericReg] = {
     var liveOut = blockLiveOut
@@ -165,7 +165,7 @@ object RegisterAllocator {
     *   A sequence of instructions with real registers.
     */
   def allocate(
-      cfg: ControlFlowGraph[GenericReg],
+      cfg: CFG[GenericReg],
       instrs: Seq[Instr[GenericReg]]
   ): Seq[Instr[RealReg]] = {
     val liveness = computeLiveness(cfg)

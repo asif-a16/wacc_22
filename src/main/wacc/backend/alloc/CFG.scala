@@ -3,6 +3,8 @@ package wacc.backend
 import scala.collection.mutable
 import wacc.backend.Instr._
 
+type CFG[T <: Reg[T]] = ControlFlowGraph[Instr[T]]
+
 /** Represents a basic block in the control flow graph.
   *
   * @param id
@@ -14,9 +16,9 @@ import wacc.backend.Instr._
   * @param predecessors
   *   The sequence of predecessor block IDs.
   */
-case class BasicBlock[T <: Reg[T]](
+case class BasicBlock[T](
     id: Int,
-    instructions: Seq[Instr[T]],
+    instructions: Seq[T],
     successors: Seq[Int] = Seq(),
     predecessors: Seq[Int] = Seq()
 )
@@ -26,7 +28,7 @@ case class BasicBlock[T <: Reg[T]](
   * @param blocks
   *   The map of block IDs to basic blocks.
   */
-case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
+case class ControlFlowGraph[T](blocks: Map[Int, BasicBlock[T]]) {
 
   /** Returns the entry block of the control flow graph.
     *
@@ -87,7 +89,7 @@ case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
     * @return
     *   A sequence of instructions in the order defined by the sorted blocks.
     */
-  def flatten(): Seq[Instr[T]] = {
+  def flatten(): Seq[T] = {
     val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
     sortedBlocks.flatMap(_.instructions)
   }
@@ -102,9 +104,9 @@ case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
   * @throws Exception
   *   if a target label is not found.
   */
-def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
+def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
   var blockId = 0
-  val blocks = mutable.Map[Int, BasicBlock[T]]()
+  val blocks = mutable.Map[Int, BasicBlock[Instr[T]]]()
   var currentBlock = Seq[Instr[T]]()
   var leaders = Set(0)
 
@@ -132,7 +134,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
   // Create basic blocks based on leaders
   for (i <- instrs.indices) {
     if (leaders.contains(i) && currentBlock.nonEmpty) {
-      blocks(blockId) = BasicBlock[T](blockId, currentBlock)
+      blocks(blockId) = BasicBlock[Instr[T]](blockId, currentBlock)
       blockId += 1
       currentBlock = Seq()
     }
@@ -140,7 +142,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
   }
 
   if (currentBlock.nonEmpty) {
-    blocks(blockId) = BasicBlock[T](blockId, currentBlock)
+    blocks(blockId) = BasicBlock[Instr[T]](blockId, currentBlock)
   }
 
   // Set successors and predecessors for each block
@@ -195,5 +197,5 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
     }
   }
 
-  ControlFlowGraph(blocks.toMap)
+  ControlFlowGraph[Instr[T]](blocks.toMap)
 }
