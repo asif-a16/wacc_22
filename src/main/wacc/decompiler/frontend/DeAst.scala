@@ -1,4 +1,4 @@
-package wacc.decompiler.ast
+package wacc.decompiler.frontend
 
 import wacc.util.bridges._
 
@@ -16,6 +16,10 @@ sealed trait DeOperand extends DeASTLeaf
   */
 sealed trait DeDst extends DeOperand
 
+/** Represents a memory operand in the decompiler AST.
+  */
+sealed trait DeMem extends DeDst
+
 /** Represents an immediate value operand.
   * @param value
   *   the immediate value
@@ -24,6 +28,8 @@ sealed trait DeDst extends DeOperand
   */
 case class DeImm(value: Int)(override val pos: Pos) extends DeOperand
 
+/** Parser bridge for DeImm.
+  */
 object DeImm extends ParserBridgePos1[Int, DeImm]
 
 /** Represents a register operand.
@@ -34,7 +40,25 @@ object DeImm extends ParserBridgePos1[Int, DeImm]
   */
 case class DeReg(name: String)(override val pos: Pos) extends DeDst
 
+/** Parser bridge for DeReg.
+  */
 object DeReg extends ParserBridgePos1[String, DeReg]
+
+/** Represents a memory operand with a register and an immediate offset.
+  *
+  * @param reg
+  *   The register part of the memory operand.
+  * @param offset
+  *   The immediate offset part of the memory operand.
+  * @param pos
+  *   The position information for this operand.
+  */
+case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
+    extends DeMem
+
+/** Parser bridge for DeMem.
+  */
+object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
 
 /** Represents a memory operand.
   * @param reg
@@ -48,16 +72,17 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   * @param pos
   *   the position in the source code
   */
-case class DeMem(
+case class DeMem2(
     reg: DeReg,
     index: DeReg,
-    scale: Int = 1,
-    offset: Either[DeImm, DeLabel]
+    scale: DeImm,
+    offset: DeImm
 )(override val pos: Pos)
-    extends DeDst
+    extends DeMem
 
-object DeMem
-    extends ParserBridgePos4[DeReg, DeReg, Int, Either[DeImm, DeLabel], DeMem]
+/** Parser bridge for DeMem.
+  */
+object DeMem2 extends ParserBridgePos4[DeReg, DeReg, DeImm, DeImm, DeMem2]
 
 /** Represents an instruction in the decompiler AST.
   */
@@ -136,12 +161,12 @@ object DeCMovL extends ParserBridgePos2[DeDst, DeOperand, DeCMovL]
   * @param pos
   *   the position in the source code
   */
-case class DeMovGe(d: DeDst, s: DeOperand)(override val pos: Pos)
+case class DeCMovGe(d: DeDst, s: DeOperand)(override val pos: Pos)
     extends DeMove(d, s)
 
 /** Parser bridge for DeMovGe.
   */
-object DeMovGe extends ParserBridgePos2[DeDst, DeOperand, DeMovGe]
+object DeCMovGe extends ParserBridgePos2[DeDst, DeOperand, DeCMovGe]
 
 /** Represents a push instruction.
   * @param src
@@ -149,11 +174,11 @@ object DeMovGe extends ParserBridgePos2[DeDst, DeOperand, DeMovGe]
   * @param pos
   *   the position in the source code
   */
-case class Push(src: DeOperand)(override val pos: Pos) extends DeInstr
+case class DePush(src: DeOperand)(override val pos: Pos) extends DeInstr
 
 /** Parser bridge for Push.
   */
-object Push extends ParserBridgePos1[DeOperand, Push]
+object DePush extends ParserBridgePos1[DeOperand, DePush]
 
 /** Represents a pop instruction.
   * @param dst
@@ -161,11 +186,11 @@ object Push extends ParserBridgePos1[DeOperand, Push]
   * @param pos
   *   the position in the source code
   */
-case class Pop(dst: DeDst)(override val pos: Pos) extends DeInstr
+case class DePop(dst: DeDst)(override val pos: Pos) extends DeInstr
 
 /** Parser bridge for Pop.
   */
-object Pop extends ParserBridgePos1[DeDst, Pop]
+object DePop extends ParserBridgePos1[DeDst, DePop]
 
 /** Represents a load effective address instruction.
   * @param d
@@ -417,7 +442,7 @@ object DeTest extends ParserBridgePos2[DeOperand, DeOperand, DeTest]
   * @param label
   *   the target label
   */
-sealed trait DeJump(val label: DeLabel) extends DeInstr
+sealed trait DeJump(val label: String) extends DeInstr
 
 /** Represents an unconditional jump instruction.
   * @param l
@@ -425,11 +450,11 @@ sealed trait DeJump(val label: DeLabel) extends DeInstr
   * @param pos
   *   the position in the source code
   */
-case class DeJmp(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJmp(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJmp.
   */
-object DeJmp extends ParserBridgePos1[DeLabel, DeJmp]
+object DeJmp extends ParserBridgePos1[String, DeJmp]
 
 /** Represents a jump if zero instruction.
   * @param l
@@ -437,11 +462,11 @@ object DeJmp extends ParserBridgePos1[DeLabel, DeJmp]
   * @param pos
   *   the position in the source code
   */
-case class DeJz(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJz(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJz.
   */
-object DeJz extends ParserBridgePos1[DeLabel, DeJz]
+object DeJz extends ParserBridgePos1[String, DeJz]
 
 /** Represents a jump if not zero instruction.
   * @param l
@@ -449,11 +474,11 @@ object DeJz extends ParserBridgePos1[DeLabel, DeJz]
   * @param pos
   *   the position in the source code
   */
-case class DeJnz(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJnz(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJnz.
   */
-object DeJnz extends ParserBridgePos1[DeLabel, DeJnz]
+object DeJnz extends ParserBridgePos1[String, DeJnz]
 
 /** Represents a jump if overflow instruction.
   * @param l
@@ -461,11 +486,11 @@ object DeJnz extends ParserBridgePos1[DeLabel, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJo(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJo.
   */
-object DeJo extends ParserBridgePos1[DeLabel, DeJo]
+object DeJo extends ParserBridgePos1[String, DeJo]
 
 /** Represents a jump if greater instruction.
   * @param l
@@ -473,11 +498,11 @@ object DeJo extends ParserBridgePos1[DeLabel, DeJo]
   * @param pos
   *   the position in the source code
   */
-case class DeJg(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJg(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJg.
   */
-object DeJg extends ParserBridgePos1[DeLabel, DeJg]
+object DeJg extends ParserBridgePos1[String, DeJg]
 
 /** Represents a jump if less instruction.
   * @param l
@@ -485,11 +510,11 @@ object DeJg extends ParserBridgePos1[DeLabel, DeJg]
   * @param pos
   *   the position in the source code
   */
-case class DeJl(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJl(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJl.
   */
-object DeJl extends ParserBridgePos1[DeLabel, DeJl]
+object DeJl extends ParserBridgePos1[String, DeJl]
 
 /** Represents a jump if above instruction.
   * @param l
@@ -497,11 +522,11 @@ object DeJl extends ParserBridgePos1[DeLabel, DeJl]
   * @param pos
   *   the position in the source code
   */
-case class DeJa(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJa(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJa.
   */
-object DeJa extends ParserBridgePos1[DeLabel, DeJa]
+object DeJa extends ParserBridgePos1[String, DeJa]
 
 /** Represents a jump if below instruction.
   * @param l
@@ -509,11 +534,11 @@ object DeJa extends ParserBridgePos1[DeLabel, DeJa]
   * @param pos
   *   the position in the source code
   */
-case class DeJb(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJb(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJb.
   */
-object DeJb extends ParserBridgePos1[DeLabel, DeJb]
+object DeJb extends ParserBridgePos1[String, DeJb]
 
 /** Represents a jump if equal instruction.
   * @param l
@@ -521,11 +546,11 @@ object DeJb extends ParserBridgePos1[DeLabel, DeJb]
   * @param pos
   *   the position in the source code
   */
-case class DeJe(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJe(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJe.
   */
-object DeJe extends ParserBridgePos1[DeLabel, DeJe]
+object DeJe extends ParserBridgePos1[String, DeJe]
 
 /** Represents a jump if not equal instruction.
   * @param l
@@ -533,11 +558,11 @@ object DeJe extends ParserBridgePos1[DeLabel, DeJe]
   * @param pos
   *   the position in the source code
   */
-case class DeJne(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJne(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJne.
   */
-object DeJne extends ParserBridgePos1[DeLabel, DeJne]
+object DeJne extends ParserBridgePos1[String, DeJne]
 
 /** Represents a jump if greater or equal instruction.
   * @param l
@@ -545,11 +570,11 @@ object DeJne extends ParserBridgePos1[DeLabel, DeJne]
   * @param pos
   *   the position in the source code
   */
-case class DeJge(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJge(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJge.
   */
-object DeJge extends ParserBridgePos1[DeLabel, DeJge]
+object DeJge extends ParserBridgePos1[String, DeJge]
 
 /** Represents a jump if less or equal instruction.
   * @param l
@@ -557,11 +582,11 @@ object DeJge extends ParserBridgePos1[DeLabel, DeJge]
   * @param pos
   *   the position in the source code
   */
-case class DeJle(l: DeLabel)(override val pos: Pos) extends DeJump(l)
+case class DeJle(l: String)(override val pos: Pos) extends DeJump(l)
 
 /** Parser bridge for DeJle.
   */
-object DeJle extends ParserBridgePos1[DeLabel, DeJle]
+object DeJle extends ParserBridgePos1[String, DeJle]
 
 /** Represents a flag setting instruction.
   * @param dst
@@ -609,11 +634,11 @@ object DeConv extends ParserBridgePos0[DeConv]
   * @param pos
   *   the position in the source code
   */
-case class DeCall(l: DeLabel)(override val pos: Pos) extends DeInstr
+case class DeCall(l: String)(override val pos: Pos) extends DeInstr
 
 /** Parser bridge for DeCall.
   */
-object DeCall extends ParserBridgePos1[DeLabel, DeCall]
+object DeCall extends ParserBridgePos1[String, DeCall]
 
 /** Represents a return instruction.
   * @param pos
