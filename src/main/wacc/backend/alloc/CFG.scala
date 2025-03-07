@@ -128,7 +128,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
           case label: Label[T] => label.n == jump.label.n
           case _               => false
         }
-      case Call(label) =>
+      case Call(label, _) =>
         leaders += i + 1
         leaders += instrs.indexWhere {
           case x: Label[T] => x.n == label.n
@@ -177,7 +177,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
           blocks(succ) =
             blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
         }
-      case Some(Call(label)) if !label.isInstanceOf[BuiltinLabel[T]] =>
+      case Some(Call(label, _)) if !label.isInstanceOf[BuiltinLabel[T]] =>
         val targetBlockId = blocks
           .find(_._2.instructions.exists {
             case x: Label[T] => x.n == label.n

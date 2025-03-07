@@ -21,4 +21,11 @@ trait Widget {
   /** The dependencies of the widget.
     */
   val dependencies: Seq[Widget] = Nil
+  
+  /**
+   * A flag indicating whether the widget has side effects.
+   * 
+   * @return `true` if the widget has side effects, `false` otherwise.
+   */
+  val sideEffects: Boolean = false
 }

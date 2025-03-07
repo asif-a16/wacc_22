@@ -28,4 +28,6 @@ case class ExitWidget() extends Widget {
     Pop(RBP(QWORD)),
     Ret()
   )
+
+  override val sideEffects: Boolean = true
 }
