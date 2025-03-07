@@ -87,13 +87,14 @@ private def codegenFunc(
   //   res
   // }
 
-  var offset = 0
-  val popParams = func.params.zipWithIndex.map { case (p, index) =>
-    val loc = ctx.generateReg()
+  // var offset = 0
+  // val popParams = 
+    func.params.zipWithIndex.map { case (p, index) =>
+    // val loc = ctx.generateReg()
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
-    val res = Mov(loc, MemoryBase(StackPointer(), Imm(offset)))
-    offset += paramSize
-    res
+    // val res = Mov(loc, MemoryBase(StackPointer(), Imm(offset)))
+    // offset += paramSize
+    // res
   }
 
   val last = ctx.generateLabel()
@@ -103,11 +104,11 @@ private def codegenFunc(
   // Restore old varLocations
   ctx.varLocations = oldVarLocations
 
-  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ popParams ++ Seq(Mov(StackPointer(), BasePointer())) ++ codegenSaves(
+  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(Mov(BasePointer(), StackPointer())) ++ codegenSaves(
     ctx.getUsedRegs(func.stmts.table),
     stmts,
     last
-  ) ++ calleeSavedGeneric.reverse.map(Pop(_)) :+ Ret()
+  ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse.map(Pop(_)) :+ Ret()
 }
 
 /** Generates a sequence of instructions to save and restore the state of the
@@ -251,7 +252,7 @@ private def codegenStmts(
     case (p: Stmt.Println) :: stmts =>
       val instrs = codegenPrint(p.t, p.e, st)
       val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-      ((instrs :+ Call(PrintlnWidget())) ++ restInstrs, restReg)
+      ((instrs ++ callerSavedGeneric.map(Push(_)):+ Call(PrintlnWidget())) ++ callerSavedGeneric.reverse.map(Pop(_)) ++ restInstrs, restReg)
 
     case (r: Stmt.Read) :: stmts =>
       val (instr, reg) = r.t match {
@@ -434,7 +435,7 @@ def codegenBuiltin(
       codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
     case _ => {
       val (instrs, reg) = codegenExpr(e, st)
-      instrs :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)
+      instrs ++ (callerSavedGeneric.map(Push(_)) :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)) ++ callerSavedGeneric.reverse.map(Pop(_))
     }
   }
 
@@ -623,7 +624,7 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
 
-      (callerSavedGeneric.map(Push(_)) ++ Seq(Sub(StackPointer(), Imm(offset))) ++ (instrs :+ callInstr :+ loadInstr) ++ callerSavedGeneric.reverse.map(Pop(_)) :+ Mov(StackPointer(), BasePointer()), reg)
+      (callerSavedGeneric.map(Push(_)) ++ (instrs :+ callInstr :+ loadInstr) ++ callerSavedGeneric.reverse.map(Pop(_)), reg)
     case _ => throw new Exception("invalid expression for codegen")
   }
 
