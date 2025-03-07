@@ -1,10 +1,22 @@
 package wacc.decompiler.frontend
 
-import parsley.Parsley
+import parsley.{Parsley, Result, Failure}
 import parsley.quick._
 import parsley.errors.combinator._
 
 import implicits.implicitSymbol
+
+import wacc.error.WaccError
+import wacc.error.WaccError.IOError
+
+import java.io.File
+import scala.util.Success
+
+def deparse(file: File): Result[List[WaccError], List[DeInstr]] =
+  program.parseFile[List[WaccError]](file) match {
+    case Success(y) => y
+    case _          => Failure(List(IOError("Failed to parse file")))
+  }
 
 /** Parses a program consisting of a list of instructions.
   */
@@ -13,7 +25,7 @@ private lazy val program: Parsley[List[DeInstr]] =
 
 /** Parses a single instruction.
   */
-private lazy val instr: Parsley[DeInstr] = DeLabel(label <~ ":") |
+private lazy val instr: Parsley[DeInstr] = directive |
   ("mov" | "movzx") ~> DeMov(dst <~ ",", operand) |
   "cmovne" ~> DeCMovNe(dst <~ ",", operand) |
   "cmovl" ~> DeCMovL(dst <~ ",", operand) |
@@ -52,7 +64,21 @@ private lazy val instr: Parsley[DeInstr] = DeLabel(label <~ ":") |
   "setz" ~> DeSetz(dst) |
   DeConv <# ("cbw" | "cqw" | "cwd" | "cdq") |
   "call" ~> DeCall(label) |
-  DeRet <# "ret"
+  DeRet <# "ret" |
+  DeLabel(label <~ ":")
+
+private lazy val directive: Parsley[DeInstr] =
+  ".intel_syntax" ~> DeIntelSyntax(label) |
+    ".section" ~> DeSection(label) |
+    ".globl" ~> DeGlobl(label) |
+    ".int" ~> DeIntDir(int) |
+    ".asciz" ~> DeAsciz(asciz) |
+    DeText <# ".text"
+
+/** Parses a size disambiguation for a memory operand.
+  */
+private lazy val size: Parsley[Unit] =
+  ("byte" | "word" | "dword" | "qword") <~ "ptr"
 
 /** Parses an operand, which can be an immediate value or a destination.
   */
@@ -65,16 +91,20 @@ private lazy val dst: Parsley[DeDst] = reg | mem
 /** Parses a memory operand.
   */
 private lazy val mem: Parsley[DeMem] =
-  beginMem ~> memInner <~ endMem
+  optional(size) ~> beginMem ~> memInner <~ endMem
 
+// TODO: Get rid of these silly atomics
 /** Parses the inner part of a memory operand.
   */
 private lazy val memInner: Parsley[DeMem] =
-  DeMem2(reg <~ pm, reg <~ "*", imm <~ pm, imm) |
-    DeMem2(reg <~ pm, reg <~ "*", imm, pure[DeImm](DeImm(0))) |
-    DeMem2(reg <~ pm, reg, pure[DeImm](DeImm(1)), pure[DeImm](DeImm(0))) |
-    DeMem1(reg <~ pm, imm) |
-    DeMem1(reg, pure[DeImm](DeImm(0)))
+  atomic(DeMem2(reg <~ pm, reg <~ "*", imm <~ pm, imm)) |
+    atomic(DeMem2(reg <~ pm, reg <~ "*", imm, pure[DeImm](DeImm(0)))) |
+    atomic(
+      DeMem2(reg <~ pm, reg, pure[DeImm](DeImm(1)), pure[DeImm](DeImm(0)))
+    ) |
+    atomic(DeMem1(reg <~ pm, imm)) |
+    atomic(DMemLabel(reg <~ pm, label)) |
+    atomic(DeMem1(reg, pure[DeImm](DeImm(0))))
 
 /** Parses a register operand.
   */
@@ -106,7 +136,7 @@ private lazy val imm: Parsley[DeImm] = DeImm(int)
   *   the register names
   */
 private def regMaker(name: String*) =
-  DeReg(pure(name.head) <~ name.map(implicitSymbol(_)).reduce(_ | _))
+  DeReg(pure(name.head) <~ name.reverse.map(implicitSymbol(_)).reduce(_ | _))
 
 /** Parses a plus or minus sign.
   */

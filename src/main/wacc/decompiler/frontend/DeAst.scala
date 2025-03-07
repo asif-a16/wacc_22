@@ -75,6 +75,22 @@ case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
   */
 object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
 
+/** Represents a memory operand with a register and a label string.
+  *
+  * @param reg
+  *   The register associated with the memory label.
+  * @param label
+  *   The label string.
+  * @param pos
+  *   The position information.
+  */
+case class DMemLabel(reg: DeReg, label: String)(override val pos: Pos)
+    extends DeMem
+
+/** Parser bridge for DeMemLabel.
+  */
+object DMemLabel extends ParserBridgePos2[DeReg, String, DMemLabel]
+
 /** Represents a memory operand.
   * @param reg
   *   the base register
@@ -102,6 +118,95 @@ object DeMem2 extends ParserBridgePos4[DeReg, DeReg, DeImm, DeImm, DeMem2]
 /** Represents an instruction in the decompiler AST.
   */
 sealed trait DeInstr extends DeASTLeaf
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║              Directives              ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
+
+/** Represents a directive in the decompiler frontend.
+  */
+sealed trait DeDirective extends DeInstr
+
+/** Represents an Intel syntax directive.
+  *
+  * @param additional
+  *   Additional information for the Intel syntax.
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeIntelSyntax(additional: String)(override val pos: Pos)
+    extends DeDirective
+
+/** Companion object for DeIntelSyntax providing a parser bridge.
+  */
+object DeIntelSyntax extends ParserBridgePos1[String, DeIntelSyntax]
+
+/** Represents a section directive.
+  *
+  * @param section
+  *   The name of the section.
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeSection(section: String)(override val pos: Pos) extends DeDirective
+
+/** Companion object for DeSection providing a parser bridge.
+  */
+object DeSection extends ParserBridgePos1[String, DeSection]
+
+/** Represents a global symbol directive.
+  *
+  * @param symbol
+  *   The name of the global symbol.
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeGlobl(symbol: String)(override val pos: Pos) extends DeDirective
+
+/** Companion object for DeGlobl providing a parser bridge.
+  */
+object DeGlobl extends ParserBridgePos1[String, DeGlobl]
+
+/** Represents an integer directive.
+  *
+  * @param value
+  *   The integer value.
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeIntDir(value: Int)(override val pos: Pos) extends DeDirective
+
+/** Companion object for DeIntDir providing a parser bridge.
+  */
+object DeIntDir extends ParserBridgePos1[Int, DeIntDir]
+
+/** Represents an ASCII zero-terminated string directive.
+  *
+  * @param str
+  *   The string value.
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeAsciz(str: String)(override val pos: Pos) extends DeDirective
+
+/** Companion object for DeAsciz providing a parser bridge.
+  */
+object DeAsciz extends ParserBridgePos1[String, DeAsciz]
+
+/** Represents a text directive.
+  *
+  * @param pos
+  *   The position of the directive in the source code.
+  */
+case class DeText(override val pos: Pos) extends DeDirective
+
+/** Companion object for DeText providing a parser bridge.
+  */
+object DeText extends ParserBridgePos0[DeText]
 
 /*
  * ╔══════════════════════════════════════╗
