@@ -5,15 +5,18 @@ import wacc.backend.Instr._
 
 import scala.collection.mutable
 
-type CFG = ControlFlowGraph[RealReg]
+type CFG = ControlFlowGraph[GenericReg]
+type Block = BasicBlock[GenericReg]
+type Instrs = Seq[Instr[GenericReg]]
 
-class CFAOptimisation extends Optimisation {
-  override def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
+class CFAOptimisation(val cfg: CFG) extends PreOpt {
+  override def optimise(instrs: Instrs): Instrs = {
 
     var cfg = buildCFG(instrs)
 
     cfg = noRedundancy(cfg)
-    cfg = noDeadCode(cfg)
+
+    cfg.printCFG()
 
     cfg.flatten()
   }
@@ -30,14 +33,14 @@ class CFAOptimisation extends Optimisation {
     *   A new ControlFlowGraph of RealReg that has no redundant instructions or
     *   nodes.
     */
-  def noRedundancy(cfg: CFG): CFG = {
+  private def noRedundancy(cfg: CFG): CFG = {
     val newBlocks = cfg.blocks.map { case (id, block) =>
       val optimizedBlock = block.instructions.lastOption match {
-        case Some(jump: Jump[RealReg]) if jump.isInstanceOf[Jmp[RealReg]] =>
+        case Some(jump: Jump[GenericReg]) if jump.isInstanceOf[Jmp[GenericReg]] =>
           val target = jump.label.n
           val targetBlockId = cfg.blocks
             .find(_._2.instructions.exists {
-              case label: Label[RealReg] => label.n == target
+              case label: Label[GenericReg] => label.n == target
               case _                     => false
             })
             .map(_._1)
@@ -57,56 +60,26 @@ class CFAOptimisation extends Optimisation {
     ControlFlowGraph(newBlocks.toMap)
   }
 
-  /** Removes dead code from the control flow graph (CFG) by eliminating
-    * unreachable blocks.
-    *
-    * This method performs a breadth-first search (BFS) starting from the entry
-    * block of the CFG to identify all reachable blocks. It then filters out the
-    * unreachable blocks and updates the successors and predecessors of the
-    * remaining blocks accordingly.
-    *
-    * @param cfg
-    *   The control flow graph to be optimized.
-    * @return
-    *   A new control flow graph with dead code removed.
-    */
-  def noDeadCode(cfg: CFG): CFG = {
-    val reachableBlocks = mutable.Set[Int]()
-    val queue = mutable.Queue[Int]()
+  private def computeEffects(cfg: CFG): Map[Int, Boolean] = {
+    val cache = mutable.Map[Int, Boolean]()
 
-    queue.enqueue(cfg.entry.id)
-    reachableBlocks += cfg.entry.id
+    def hasEffects(blockId: Int): Boolean = {
+      if (cache.contains(blockId)) return cache(blockId)
 
-    while (queue.nonEmpty) {
-      val blockId = queue.dequeue()
-      val successors = cfg.blocks(blockId).successors
-
-      for (succ <- successors) {
-        if (!reachableBlocks.contains(succ)) {
-          reachableBlocks += succ
-          queue.enqueue(succ)
-        }
-      }
-    }
-
-    val newBlocks = cfg.blocks.filter { case (id, _) =>
-      reachableBlocks.contains(id)
-    }
-
-    val updatedBlocks = newBlocks.map { case (id, block) =>
-      val updatedSuccessors = block.successors.filter(reachableBlocks.contains)
-      val updatedPredecessors =
-        block.predecessors.filter(reachableBlocks.contains)
-
-      (
-        id,
-        block.copy(
-          successors = updatedSuccessors,
-          predecessors = updatedPredecessors
+      val block = cfg.blocks(blockId)
+      val effect =
+        instrsHaveEffects(block.instructions) || block.successors.exists(
+          hasEffects
         )
-      )
+      cache(blockId) = effect
+      effect
     }
 
-    ControlFlowGraph(updatedBlocks.toMap)
+    cfg.blocks.keys.map(id => id -> hasEffects(id)).toMap
+  }
+
+  private def instrsHaveEffects(instrs: Instrs): Boolean = instrs.exists {
+    // case _: Mov[RealReg] | _: Ldr[RealReg] | _: Str[RealReg] => true
+    case _                                                   => false
   }
 }

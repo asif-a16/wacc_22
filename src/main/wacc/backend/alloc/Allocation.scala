@@ -157,13 +157,17 @@ object RegisterAllocator {
 
   /** Allocates registers for the given sequence of instructions.
     *
+    * @param cfg
+    *   The control flow graph.
     * @param instrs
     *   The sequence of instructions with generic registers.
     * @return
     *   A sequence of instructions with real registers.
     */
-  def allocate(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
-    val cfg = buildCFG(instrs)
+  def allocate(
+      cfg: ControlFlowGraph[GenericReg],
+      instrs: Seq[Instr[GenericReg]]
+  ): Seq[Instr[RealReg]] = {
     val liveness = computeLiveness(cfg)
     val graph = buildInterferenceGraph(liveness)
     val colouring = colourGraph(graph, available)

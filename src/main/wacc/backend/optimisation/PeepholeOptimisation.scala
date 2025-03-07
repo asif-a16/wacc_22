@@ -16,7 +16,7 @@ import scala.collection.mutable
   * generated code by making small local changes to a short sequence of
   * instructions.
   */
-class PeepholeOptimisation extends Optimisation {
+class PeepholeOptimisation extends PostOpt {
 
   /** Performs peephole optimizations on a sequence of `Instr` objects.
     *

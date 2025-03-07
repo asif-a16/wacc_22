@@ -91,6 +91,17 @@ case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
     val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
     sortedBlocks.flatMap(_.instructions)
   }
+
+  def printCFG(): Unit = {
+    for ((id, block) <- blocks) {
+      println(s"Block $id:")
+      for (instr <- block.instructions) {
+        println(s"  $instr")
+      }
+      println(s"  Successors: ${block.successors.mkString(", ")}")
+      println(s"  Predecessors: ${block.predecessors.mkString(", ")}")
+    }
+  }
 }
 
 /** Builds a control flow graph from a sequence of instructions.
