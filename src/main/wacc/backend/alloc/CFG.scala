@@ -14,9 +14,9 @@ import wacc.backend.Instr._
   * @param predecessors
   *   The sequence of predecessor block IDs.
   */
-case class BasicBlock(
+case class BasicBlock[T <: Reg[T]](
     id: Int,
-    instructions: Seq[Instr[GenericReg]],
+    instructions: Seq[Instr[T]],
     successors: Seq[Int] = Seq(),
     predecessors: Seq[Int] = Seq()
 )
@@ -26,14 +26,14 @@ case class BasicBlock(
   * @param blocks
   *   The map of block IDs to basic blocks.
   */
-case class ControlFlowGraph(blocks: Map[Int, BasicBlock]) {
+case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
 
   /** Returns the entry block of the control flow graph.
     *
     * @return
     *   The entry basic block.
     */
-  def entry: BasicBlock = blocks(0)
+  def entry: BasicBlock[T] = blocks(0)
 
   /** Returns the exit block of the control flow graph.
     *
@@ -42,7 +42,7 @@ case class ControlFlowGraph(blocks: Map[Int, BasicBlock]) {
     * @throws Exception
     *   if no exit block is found.
     */
-  def exit: BasicBlock = blocks.values
+  def exit: BasicBlock[T] = blocks.values
     .find(_.successors.isEmpty)
     .getOrElse(throw new Exception("No exit block found"))
 
@@ -76,6 +76,21 @@ case class ControlFlowGraph(blocks: Map[Int, BasicBlock]) {
     dfs(entry.id)
     backEdges.toSet
   }
+
+  /** Flattens the control flow graph (CFG) into a sequence of instructions.
+    *
+    * This method sorts the blocks by their keys, extracts the instructions from
+    * each block, and concatenates them into a single sequence.
+    *
+    * @tparam T
+    *   The type of the instructions.
+    * @return
+    *   A sequence of instructions in the order defined by the sorted blocks.
+    */
+  def flatten(): Seq[Instr[T]] = {
+    val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
+    sortedBlocks.flatMap(_.instructions)
+  }
 }
 
 /** Builds a control flow graph from a sequence of instructions.
@@ -87,28 +102,28 @@ case class ControlFlowGraph(blocks: Map[Int, BasicBlock]) {
   * @throws Exception
   *   if a target label is not found.
   */
-def buildCFG(instrs: Seq[Instr[GenericReg]]): ControlFlowGraph = {
+def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
   var blockId = 0
-  val blocks = mutable.Map[Int, BasicBlock]()
-  var currentBlock = Seq[Instr[GenericReg]]()
+  val blocks = mutable.Map[Int, BasicBlock[T]]()
+  var currentBlock = Seq[Instr[T]]()
   var leaders = Set(0)
 
   // Identify leaders in the instruction sequence
   for (i <- instrs.indices) {
     instrs(i) match {
-      case jump: Jump[?] =>
+      case jump: Jump[T] =>
         leaders += i + 1
         leaders += instrs.indexWhere {
-          case label: Label[?] => label.n == jump.label.n
+          case label: Label[T] => label.n == jump.label.n
           case _               => false
         }
-      case Call(label) =>
+      case Call(label, _) =>
         leaders += i + 1
         leaders += instrs.indexWhere {
-          case x: Label[?] => x.n == label.n
+          case x: Label[T] => x.n == label.n
           case _           => false
         }
-      case label: Label[?] =>
+      case label: Label[T] =>
         leaders += i
       case _ => ()
     }
@@ -117,7 +132,7 @@ def buildCFG(instrs: Seq[Instr[GenericReg]]): ControlFlowGraph = {
   // Create basic blocks based on leaders
   for (i <- instrs.indices) {
     if (leaders.contains(i) && currentBlock.nonEmpty) {
-      blocks(blockId) = BasicBlock(blockId, currentBlock)
+      blocks(blockId) = BasicBlock[T](blockId, currentBlock)
       blockId += 1
       currentBlock = Seq()
     }
@@ -125,23 +140,23 @@ def buildCFG(instrs: Seq[Instr[GenericReg]]): ControlFlowGraph = {
   }
 
   if (currentBlock.nonEmpty) {
-    blocks(blockId) = BasicBlock(blockId, currentBlock)
+    blocks(blockId) = BasicBlock[T](blockId, currentBlock)
   }
 
   // Set successors and predecessors for each block
   for ((id, block) <- blocks) {
     block.instructions.lastOption match {
-      case Some(jump: Jump[?]) =>
+      case Some(jump: Jump[T]) =>
         val targetBlockIdOpt = blocks
           .find(_._2.instructions.exists {
-            case label: Label[?] => label.n == jump.label.n
+            case label: Label[T] => label.n == jump.label.n
             case _               => false
           })
           .map(_._1)
 
         val successors = jump match {
-          case _: Jmp[?] => targetBlockIdOpt.toSeq
-          case _: Jump[?] =>
+          case _: Jmp[T] => targetBlockIdOpt.toSeq
+          case _: Jump[T] =>
             targetBlockIdOpt.toSeq :+ (id + 1)
         }
 
@@ -151,10 +166,10 @@ def buildCFG(instrs: Seq[Instr[GenericReg]]): ControlFlowGraph = {
           blocks(succ) =
             blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
         }
-      case Some(Call(label)) if !label.isInstanceOf[BuiltinLabel[GenericReg]] =>
+      case Some(Call(label, _)) if !label.isInstanceOf[BuiltinLabel[T]] =>
         val targetBlockId = blocks
           .find(_._2.instructions.exists {
-            case x: Label[?] => x.n == label.n
+            case x: Label[T] => x.n == label.n
             case _           => false
           })
           .map(_._1)

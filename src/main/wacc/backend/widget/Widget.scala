@@ -21,4 +21,22 @@ trait Widget {
   /** The dependencies of the widget.
     */
   val dependencies: Seq[Widget] = Nil
+
+  /** A flag indicating whether the widget has side effects.
+    *
+    * @return
+    *   `true` if the widget has side effects, `false` otherwise.
+    */
+  val sideEffects: Boolean = false
+
+  /** Determines if there are any side effects.
+    *
+    * This method checks if any of the dependencies have side effects or if the
+    * current instance itself has side effects.
+    *
+    * @return
+    *   true if there are side effects, false otherwise
+    */
+  def getSideEffects(): Boolean =
+    dependencies.exists(_.getSideEffects()) || sideEffects
 }

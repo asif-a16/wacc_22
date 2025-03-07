@@ -16,7 +16,7 @@ import scala.collection.mutable
   * generated code by making small local changes to a short sequence of
   * instructions.
   */
-class PeepholeOptimisation extends Optimisation {
+class PeepholeOptimisation extends PostOpt {
 
   /** Performs peephole optimizations on a sequence of `Instr` objects.
     *
@@ -25,7 +25,7 @@ class PeepholeOptimisation extends Optimisation {
     * @return
     *   A sequence of optimized `Instr` objects.
     */
-  override def optimize(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
+  override def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
 

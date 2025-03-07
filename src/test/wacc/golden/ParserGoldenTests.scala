@@ -30,7 +30,7 @@ abstract class ParserGoldenTests(private val name: String)
     itOrIgnore(
       ignored,
       s"error well for ${test}", {
-        wacc.compile(s"test_integration/$test") match {
+        wacc.compile(s"test_integration/$test", Int.MaxValue) match {
           case Failure(x) =>
             val normalizedOutput = normalize(x.map(_.asStr).mkString("\n\n"))
             normalizedOutput should matchGolden(
