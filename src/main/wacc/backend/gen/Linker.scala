@@ -1,5 +1,6 @@
-package wacc.backend
+package wacc.backend.gen
 
+import wacc.backend._
 import wacc.backend.Directive._
 import wacc.backend.Instr._
 import wacc.backend.Size._

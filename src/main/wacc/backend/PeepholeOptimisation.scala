@@ -15,7 +15,7 @@ object PeepholeOptimisation {
     * @param instrs A sequence of `Instr` objects to be optimized.
     * @return A sequence of optimized `Instr` objects.
     */
-  def optimize(instrs: Seq[Instr[?]]): Seq[Instr[RealReg]] = {
+  def optimize(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
     

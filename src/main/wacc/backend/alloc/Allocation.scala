@@ -31,7 +31,7 @@ object RegisterAllocator {
     *     - The set of live-out registers after the instruction.
     *   - The set of live-out registers for the block.
     */
-  def computeLiveness(cfg: ControlFlowGraph): Liveness = {
+  private def computeLiveness(cfg: ControlFlowGraph): Liveness = {
     var liveOut = cfg.blocks.keys.map(id => id -> Set[GenericReg]()).toMap
     var changed = true
 
@@ -75,7 +75,7 @@ object RegisterAllocator {
     * @return
     *   The set of live-in registers for the block.
     */
-  def computeBlockLiveIn(
+  private def computeBlockLiveIn(
       block: BasicBlock,
       blockLiveOut: Set[GenericReg]
   ): Set[GenericReg] = {
@@ -102,7 +102,7 @@ object RegisterAllocator {
     *   - The instruction itself.
     *   - The set of live-out registers after the instruction.
     */
-  def computeBlockLiveness(
+  private def computeBlockLiveness(
       instrs: Seq[Instr[GenericReg]],
       initialLiveOut: Set[GenericReg]
   ): Seq[(Set[GenericReg], Instr[GenericReg], Set[GenericReg])] = {
@@ -129,7 +129,7 @@ object RegisterAllocator {
     * @throws Exception
     *   if a register is not found in the colouring map.
     */
-  def applyColouring(
+  private def applyColouring(
       instrs: Seq[Instr[GenericReg]],
       colouring: Map[GenericReg, RealReg],
       sizeMap: Map[Integer, Size]
@@ -162,7 +162,7 @@ object RegisterAllocator {
     * @return
     *   A sequence of instructions with real registers.
     */
-  def allocateRegisters(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
+  def allocate(instrs: Seq[Instr[GenericReg]]): Seq[Instr[RealReg]] = {
     val cfg = buildCFG(instrs)
     val liveness = computeLiveness(cfg)
     val graph = buildInterferenceGraph(liveness)

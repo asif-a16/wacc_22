@@ -9,7 +9,7 @@ import wacc.frontend.ast.{AST, ParseTree}
 import wacc.frontend.parser.parser
 import wacc.frontend.symbol.symbol_table.symbol
 import wacc.frontend.typechecking.typecheck
-import wacc.backend.codegen.codegen
+import wacc.backend.codegen
 import wacc.error._
 import wacc.util._
 import wacc.backend.prettyPrint
