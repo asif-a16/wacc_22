@@ -2,6 +2,7 @@ package wacc.backend
 
 import wacc.backend.gen._
 import wacc.backend.optimisation._
+import wacc.backend.Directive._
 
 import wacc.frontend.ast.AST
 
@@ -16,7 +17,7 @@ def codegen(ast: AST): Seq[Instr[RealReg]] = {
   val instrs: Seq[Instr[GenericReg]] = codegenProgram(ast)
   val alloced: Seq[Instr[RealReg]] = RegisterAllocator.allocate(instrs)
   val optimisedInstrs = chain(alloced, PeepholeOptimisation())
-  Linker.preamable ++ optimisedInstrs ++ Linker.epilogue
+  preamable ++ optimisedInstrs ++ epilogue
 }
 
 /** An abstract class representing an optimisation process for a sequence of
@@ -47,3 +48,25 @@ private def chain(
     optimisations: Optimisation*
 ): Seq[Instr[RealReg]] =
   optimisations.foldLeft(instrs)((is, o) => o.optimize(is))
+
+/** Generates the preamble of the assembly code.
+  * @param ctx
+  *   The code generation context.
+  * @return
+  *   A sequence of instructions representing the preamble.
+  */
+private def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] =
+  Seq(
+    IntelSyntax[RealReg]("noprefix"),
+    Global[RealReg]("main"),
+    Section[RealReg](".rodata")
+  ) ++ ctx.generateStringPool() :+ Text()
+
+/** Generates the epilogue of the assembly code, by collating all widgets.
+  * @param ctx
+  *   The code generation context.
+  * @return
+  *   A sequence of instructions representing the epilogue.
+  */
+private def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] =
+  ctx.collectAllWidgets().flatMap(_.generate())

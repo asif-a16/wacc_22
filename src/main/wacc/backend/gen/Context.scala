@@ -164,34 +164,3 @@ class CodegenCtx() {
       )
     }.toSeq
 }
-
-/** Object containing methods to generate the preamble and epilogue of the
-  * assembly code.
-  */
-object Linker {
-
-  /** Generates the preamble of the assembly code.
-    * @param ctx
-    *   The code generation context.
-    * @return
-    *   A sequence of instructions representing the preamble.
-    */
-  def preamable(using ctx: CodegenCtx): Seq[Instr[RealReg]] =
-    Seq(
-      IntelSyntax[RealReg]("noprefix"),
-      Global[RealReg]("main"),
-      Section[RealReg](".rodata")
-    ) ++ ctx.generateStringPool() :+ Text()
-
-  /** Generates the epilogue of the assembly code, by collating all widgets.
-    * @param ctx
-    *   The code generation context.
-    * @return
-    *   A sequence of instructions representing the epilogue.
-    */
-  def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
-    ctx
-      .collectAllWidgets()
-      .flatMap(widget => widget.generate() :+ Newline[RealReg]())
-  }
-}
