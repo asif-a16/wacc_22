@@ -1,27 +1,28 @@
 package wacc.backend.gen
 
-import wacc.frontend.ast.AST
-import wacc.frontend.ast.Stmt
-import wacc.frontend.ast.Expr
 import wacc.backend._
 import wacc.backend.Instr._
 import wacc.backend.Operand._
 import wacc.backend.GenericReg._
 import wacc.backend.Size._
 import wacc.backend.widget._
+
+import wacc.frontend.ast.AST
+import wacc.frontend.ast.Stmt
+import wacc.frontend.ast.Ident
 import wacc.frontend.ast.SymbolTabled
 import wacc.frontend.ast.Func
-import wacc.frontend.ast.Type
 import wacc.frontend.ast.SymbolTable
-
-import scala.math.max
+import wacc.frontend.ast.Type
 import wacc.frontend.ast.Type._
-import wacc.frontend.ast.Ident
+import wacc.frontend.ast.Expr
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
 import wacc.frontend.ast.Expr.{UnaryOp => ExprUnOp, BinOp => ExprBinOp}
 
-val paramSize = 8
+import scala.math.max
+
+private val paramSize = 8
 
 /** Generates the code for the given AST.
   * @param ast
@@ -193,6 +194,7 @@ private def codegenStmts(
         ctx.pairElemSizeFst = pairElemFstSize(t)
         ctx.pairElemSizeSnd = pairElemSndSize(t)
       }
+      // TODO: This looks like extreme GLORP!!! DEGLORPIFY!!!
       val (instrs, reg) = codegenExpr(rvalue, st)
       if (rvalue.isInstanceOf[Expr.ArrayLiter]) {
         val loc = reg.asInstanceOf[GenericReg]
@@ -315,14 +317,6 @@ private def codegenStmts(
         ) :+ elseBranch) ++ (yinstrs :+ thenBranch) ++ zinstrs,
         zrid
       )
-
-    /* structure for while:
-            expression
-            jump to end if expression false
-            body
-            jump to expression
-            end
-     */
     case Stmt.While(e, stmt) :: stmts =>
       val (instrs, rid) = codegenExpr(e, st)
       val (xinstrs, xrid) = codegenStmts(stmt.stmts, stmt.table, last, stack)
@@ -369,7 +363,7 @@ private def codegenStmts(
   *   A sequence of instructions representing the print statement.
   */
 def codegenPrint(t: Type.Type, e: Expr.Expr, st: SymbolTable)(using
-    ctx: CodegenCtx
+    CodegenCtx
 ): Seq[Instr[GenericReg]] = {
 
   t match {
