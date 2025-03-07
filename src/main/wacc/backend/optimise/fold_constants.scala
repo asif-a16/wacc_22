@@ -2,8 +2,9 @@ package wacc.backend.optimise
 
 import parsley.{Success, Failure, Result}
 import wacc.error.{WaccError, Errors, ErrorContext, Errorable}
-import wacc.frontend.ast.{AST, Program, SymbolTabled, Stmt}
-import wacc.frontend.ast.Stmt.Asgn
+import wacc.frontend.ast.{AST, Program, SymbolTabled}
+import wacc.frontend.ast.Expr._
+import wacc.frontend.ast.Stmt._
 
 
 /*
@@ -80,16 +81,21 @@ object Constants {
         return if (errors.size > 0) Failure(errors) else Success(ast) 
     }
 
-    private def fold_stmt(stmt: Stmt.Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt.Stmt[SymbolTabled] = stmt match {
-        case Stmt.Declare(_, _, _) => ???
-        case Stmt.Asgn(_, _) => ???
-        case Stmt.Read(_) => ???
-        case Stmt.Free(_) => ???
-        case Stmt.Return(_) => ???
-        case Stmt.Print(_) => ???
-        case Stmt.Println(_) => ???
-        case Stmt.If(_, _, _) => ???
-        case Stmt.While(_, _) => ???
+    private def fold_stmt(stmt: Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
+        case Declare(_, _, rv) => {
+            // We want to fold the rvalue
+            ???
+        }
+        case Asgn(_, _) => ???
+        case Read(_) => ???
+        case Free(_) => ???
+        case Return(_) => ???
+        case Print(_) => ???
+        case Println(_) => ???
+        case If(_, _, _) => ???
+        case While(_, _) => ???
         case x => x
     }
+
+    private def fold(e: Expr): Expr = ???
 }
