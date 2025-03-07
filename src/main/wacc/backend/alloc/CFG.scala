@@ -91,6 +91,20 @@ case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
     val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
     sortedBlocks.flatMap(_.instructions)
   }
+
+  /** Prints the control flow graph in a readable format.
+    */
+  def printCFG(): Unit = {
+    val sortedBlocks = blocks.toSeq.sortBy(_._1)
+    for ((id, block) <- sortedBlocks) {
+      println(s"Block $id:")
+      println("  Instructions:")
+      block.instructions.foreach(instr => println(s"    $instr"))
+      println(s"  Successors: ${block.successors.mkString(", ")}")
+      println(s"  Predecessors: ${block.predecessors.mkString(", ")}")
+      println()
+    }
+  }
 }
 
 /** Builds a control flow graph from a sequence of instructions.
@@ -107,6 +121,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
   val blocks = mutable.Map[Int, BasicBlock[T]]()
   var currentBlock = Seq[Instr[T]]()
   var leaders = Set(0)
+  var seenFirstReturn = false
 
   // Identify leaders in the instruction sequence
   for (i <- instrs.indices) {
@@ -188,9 +203,20 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): ControlFlowGraph[T] = {
 
       case _ =>
         if (id + 1 < blocks.size) {
-          blocks(id) = block.copy(successors = Seq(id + 1))
-          blocks(id + 1) = blocks(id + 1)
+          val isRetBlock = block.instructions.takeRight(2).exists {
+            case _: Ret[T] => true
+            case _         => false
+          }
+
+          if (!seenFirstReturn && isRetBlock) {
+            // End of main function should have no successor
+            seenFirstReturn = true
+            blocks(id) = block.copy(successors = Seq())
+          } else {
+            blocks(id) = block.copy(successors = Seq(id + 1))
+            blocks(id + 1) = blocks(id + 1)
             .copy(predecessors = blocks(id + 1).predecessors :+ id)
+          }
         }
     }
   }

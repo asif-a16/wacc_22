@@ -430,7 +430,7 @@ scopes:
     - valid/function/simple_functions/functionDoubleReturn.wacc
     - valid/function/simple_functions/functionDeclaration.wacc
     - ;valid/function/simple_functions/functionManyArguments.wacc
-    - ;valid/function/simple_functions/punning.wacc
+    - valid/function/simple_functions/punning.wacc
     - valid/function/simple_functions/functionReturnPair.wacc
     - valid/function/simple_functions/lotsOfLocals.wacc
     - valid/function/simple_functions/functionSimple.wacc
