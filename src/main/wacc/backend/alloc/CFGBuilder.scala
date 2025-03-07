@@ -2,6 +2,9 @@ package wacc.backend
 
 import scala.collection.mutable
 import wacc.backend.Instr._
+import wacc.util.CFG._
+
+type CFG[T <: Reg[T]] = ControlFlowGraph[Instr[T]]
 
 /** Builds a control flow graph from a sequence of instructions.
   *

@@ -2,8 +2,9 @@ package wacc.backend
 
 import wacc.backend.RealReg._
 import wacc.backend.Size._
-
 import wacc.backend.GenericReg.Generic
+
+import wacc.util.CFG._
 
 type Liveness = Map[
   Int,

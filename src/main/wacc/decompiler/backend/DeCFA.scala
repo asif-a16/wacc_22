@@ -1,7 +1,6 @@
 package wacc.decompiler.backend
 
-import wacc.backend.BasicBlock
-import wacc.backend.ControlFlowGraph
+import wacc.util.CFG._
 import wacc.decompiler.frontend._
 
 import scala.collection.mutable

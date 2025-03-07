@@ -4,6 +4,8 @@ import wacc.backend._
 import wacc.backend.Instr._
 import wacc.backend.Operand._
 
+import wacc.util.CFG._
+
 import scala.collection.mutable
 
 type Graph = CFG[GenericReg]
