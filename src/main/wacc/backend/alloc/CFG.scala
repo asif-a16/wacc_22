@@ -76,6 +76,21 @@ case class ControlFlowGraph[T <: Reg[T]](blocks: Map[Int, BasicBlock[T]]) {
     dfs(entry.id)
     backEdges.toSet
   }
+
+  /** Flattens the control flow graph (CFG) into a sequence of instructions.
+    *
+    * This method sorts the blocks by their keys, extracts the instructions from
+    * each block, and concatenates them into a single sequence.
+    *
+    * @tparam T
+    *   The type of the instructions.
+    * @return
+    *   A sequence of instructions in the order defined by the sorted blocks.
+    */
+  def flatten(): Seq[Instr[T]] = {
+    val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
+    sortedBlocks.flatMap(_.instructions)
+  }
 }
 
 /** Builds a control flow graph from a sequence of instructions.

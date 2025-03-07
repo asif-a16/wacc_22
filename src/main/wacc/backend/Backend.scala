@@ -16,7 +16,7 @@ def codegen(ast: AST): Seq[Instr[RealReg]] = {
   given CodegenCtx()
   val instrs: Seq[Instr[GenericReg]] = codegenProgram(ast)
   val alloced: Seq[Instr[RealReg]] = RegisterAllocator.allocate(instrs)
-  val optimisedInstrs = chain(alloced, PeepholeOptimisation())
+  val optimisedInstrs = chain(alloced, PeepholeOptimisation(), CFAOptimisation())
   preamable ++ optimisedInstrs ++ epilogue
 }
 
@@ -31,7 +31,7 @@ abstract class Optimisation {
     * @return
     *   The optimised sequence of instructions.
     */
-  def optimize(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]]
+  def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]]
 }
 
 /** Chains a sequence of instructions through a series of optimisations.
@@ -47,7 +47,7 @@ private def chain(
     instrs: Seq[Instr[RealReg]],
     optimisations: Optimisation*
 ): Seq[Instr[RealReg]] =
-  optimisations.foldLeft(instrs)((is, o) => o.optimize(is))
+  optimisations.foldLeft(instrs)((is, o) => o.optimise(is))
 
 /** Generates the preamble of the assembly code.
   * @param ctx
