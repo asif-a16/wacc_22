@@ -23,15 +23,21 @@ import java.io.FileWriter
   *   The command line arguments.
   */
 def main(args: Array[String]): Unit = {
-  args.headOption match {
-    case Some(f) => {
-      compile(f) match {
+  val (options, files) = args.partition(arg => arg.startsWith("-"))
+
+  files.headOption match {
+    case Some(f) =>
+      val optimizationLevel =
+        if (options.contains("-O1")) 1
+        else if (options.contains("-O0")) 0
+        else 2
+
+      compile(f, optimizationLevel) match {
         case Success(tree) => writeToFile(destinationFile(f), tree)
         case Failure(err) =>
           println(err.map(_.asStr).mkString("\n\n"))
           System.exit(err(0).code)
       }
-    }
     case None => println("No input file provided.")
   }
 }
@@ -104,14 +110,18 @@ def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
   *
   * @param i
   *   The input string to be compiled.
+  * @param o
+  *   The optimization level to use.
   * @return
   *   A Result containing either a list of WaccError objects in case of failure,
   *   or a pretty-printed string representation of the generated code in case of
   *   success.
   */
-def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
-  case Success(ast)     => 
-    Success(prettyPrint(codegen(ast)))
+def compile(i: String, o: Int): Result[List[WaccError], String] = analysis(
+  i
+) match {
+  case Success(ast) =>
+    Success(prettyPrint(codegen(ast, o > 0, o > 1)))
   case x @ Failure(err) => x
 }
 

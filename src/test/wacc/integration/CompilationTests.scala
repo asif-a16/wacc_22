@@ -68,7 +68,7 @@ class CompilationTests extends IgnorerFlatSpec {
 
       val compiled =
         try {
-          wacc.compile(s"test_integration/$test")
+          wacc.compile(s"test_integration/$test", Int.MaxValue)
         } catch {
           case _ => Failure(List())
         }

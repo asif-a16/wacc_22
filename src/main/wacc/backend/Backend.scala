@@ -12,19 +12,22 @@ import wacc.frontend.ast.AST
   * @return
   *   A sequence of instructions representing the generated code.
   */
-def codegen(ast: AST): Seq[Instr[RealReg]] = {
+def codegen(ast: AST, o1: Boolean, o2: Boolean): Seq[Instr[RealReg]] = {
   given CodegenCtx()
   val instrs = codegenProgram(ast)
   val cfg = buildCFG(instrs)
 
-  val o1 = chain(instrs, CFAOptimisation(cfg))
-  val o2 =
-    chain(
-      RegisterAllocator.allocate(cfg, o1),
-      PeepholeOptimisation()
-    )
-  
-  preamable ++ o2 ++ epilogue
+  val s1 = if (o1) chain(instrs, CFAOptimisation(cfg)) else instrs
+  val alloced = RegisterAllocator.allocate(cfg, s1)
+  val s2 =
+    if (o2)
+      chain(
+        alloced,
+        PeepholeOptimisation()
+      )
+    else alloced
+
+  preamable ++ s2 ++ epilogue
 }
 
 /** An abstract class representing an optimisation process for a sequence of
