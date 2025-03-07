@@ -93,109 +93,184 @@ case class ControlFlowGraph[T](blocks: Map[Int, BasicBlock[T]]) {
     val sortedBlocks = blocks.toSeq.sortBy(_._1).map(_._2)
     sortedBlocks.flatMap(_.instructions)
   }
-}
 
-/** Builds a control flow graph from a sequence of instructions.
-  *
-  * @param instrs
-  *   The sequence of instructions.
-  * @return
-  *   The constructed control flow graph.
-  * @throws Exception
-  *   if a target label is not found.
-  */
-def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
-  var blockId = 0
-  val blocks = mutable.Map[Int, BasicBlock[Instr[T]]]()
-  var currentBlock = Seq[Instr[T]]()
-  var leaders = Set(0)
+  /** Computes the dominators for each node in a control flow graph using the
+    * Lengauer-Tarjan algorithm.
+    *
+    * @return
+    *   A map where the keys are node identifiers (integers) and the values are
+    *   sets of node identifiers representing the dominators of the key node.
+    *
+    * The algorithm initializes the dominator sets for each node to include all
+    * nodes, except for the entry node which only includes itself. It then
+    * iteratively updates the dominator sets by intersecting the dominator sets
+    * of each node's predecessors and adding the node itself, until no changes
+    * occur.
+    */
+  def computeDominators(): Map[Int, Set[Int]] = {
+    val entry = blocks.keys.min
+    var dominators = blocks.keys.map(n => n -> blocks.keys.toSet).toMap
+    dominators = dominators.updated(entry, Set(entry))
 
-  // Identify leaders in the instruction sequence
-  for (i <- instrs.indices) {
-    instrs(i) match {
-      case jump: Jump[T] =>
-        leaders += i + 1
-        leaders += instrs.indexWhere {
-          case label: Label[T] => label.n == jump.label.n
-          case _               => false
+    var changed = true
+    while (changed) {
+      changed = false
+      for (node <- blocks.keys if node != entry) {
+        val preds = blocks(node).predecessors.toSet
+        if (preds.nonEmpty) {
+          val newDoms = preds.map(dominators).reduce(_ intersect _) + node
+          if (newDoms != dominators(node)) {
+            dominators = dominators.updated(node, newDoms)
+            changed = true
+          }
         }
-      case Call(label, _) =>
-        leaders += i + 1
-        leaders += instrs.indexWhere {
-          case x: Label[T] => x.n == label.n
-          case _           => false
-        }
-      case label: Label[T] =>
-        leaders += i
-      case _ => ()
+      }
     }
+    dominators
   }
 
-  // Create basic blocks based on leaders
-  for (i <- instrs.indices) {
-    if (leaders.contains(i) && currentBlock.nonEmpty) {
-      blocks(blockId) = BasicBlock[Instr[T]](blockId, currentBlock)
-      blockId += 1
-      currentBlock = Seq()
+  /** Finds loops in a control flow graph (CFG) using dominator information.
+    *
+    * @param dominators
+    *   A map where the key is a block ID and the value is a set of block IDs
+    *   that dominate the key block.
+    * @param isCall
+    *   A function that returns true if an instruction is a call (this cannot be
+    *   a loop).
+    * @return
+    *   A set of sets, where each inner set represents a loop in the CFG.
+    */
+  def findLoops(
+      dominators: Map[Int, Set[Int]],
+      isCall: T => Boolean
+  ): Set[Set[Int]] = {
+    var loops = Set[Set[Int]]()
+
+    for ((blockId, block) <- blocks) {
+      for (succ <- block.successors) {
+        val lastInstr = block.instructions.lastOption
+        lastInstr match {
+          case Some(x) if isCall(x) =>
+          case _ =>
+            if (dominators(blockId).contains(succ)) {
+              val loopBody = mutable.Set[Int](succ)
+
+              val queue = mutable.Queue[Int](blockId)
+              while (queue.nonEmpty) {
+                val current = queue.dequeue()
+                if (!loopBody.contains(current)) {
+                  loopBody.add(current)
+                  queue.enqueueAll(
+                    blocks(current).predecessors.filterNot(loopBody.contains)
+                  )
+                }
+              }
+
+              if (loopBody.forall(b => dominators(b).contains(succ))) {
+                loops += loopBody.toSet
+              }
+            }
+        }
+      }
     }
-    currentBlock = currentBlock :+ instrs(i)
+
+    loops.toSet
   }
 
-  if (currentBlock.nonEmpty) {
-    blocks(blockId) = BasicBlock[Instr[T]](blockId, currentBlock)
-  }
+  /** Computes the post-dominators for each block in the control flow graph.
+    *
+    * @return
+    *   A map where the keys are block identifiers and the values are sets of
+    *   block identifiers that post-dominate the corresponding block.
+    */
+  def computePostDominators(): Map[Int, Set[Int]] = {
+    val blockKeys: Set[Int] = blocks.keys.toSet
+    val postDominators = mutable.Map[Int, Set[Int]]()
 
-  // Set successors and predecessors for each block
-  for ((id, block) <- blocks) {
-    block.instructions.lastOption match {
-      case Some(jump: Jump[T]) =>
-        val targetBlockIdOpt = blocks
-          .find(_._2.instructions.exists {
-            case label: Label[T] => label.n == jump.label.n
-            case _               => false
-          })
-          .map(_._1)
-
-        val successors = jump match {
-          case _: Jmp[T] => targetBlockIdOpt.toSeq
-          case _: Jump[T] =>
-            targetBlockIdOpt.toSeq :+ (id + 1)
-        }
-
-        blocks(id) = block.copy(successors = successors)
-
-        for (succ <- successors) {
-          blocks(succ) =
-            blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
-        }
-      case Some(Call(label, _)) if !label.isInstanceOf[BuiltinLabel[T]] =>
-        val targetBlockId = blocks
-          .find(_._2.instructions.exists {
-            case x: Label[T] => x.n == label.n
-            case _           => false
-          })
-          .map(_._1)
-          .getOrElse(
-            throw new Exception(s"Target label $label not found")
-          )
-
-        val successors = Seq(targetBlockId, id + 1)
-
-        blocks(id) = block.copy(successors = successors)
-
-        for (succ <- successors) {
-          blocks(succ) =
-            blocks(succ).copy(predecessors = blocks(succ).predecessors :+ id)
-        }
-
-      case _ =>
-        if (id + 1 < blocks.size) {
-          blocks(id) = block.copy(successors = Seq(id + 1))
-          blocks(id + 1) = blocks(id + 1)
-            .copy(predecessors = blocks(id + 1).predecessors :+ id)
-        }
+    for (b <- blockKeys) {
+      postDominators(b) = blockKeys
     }
+
+    var changed = true
+    while (changed) {
+      changed = false
+      for (b <- blockKeys) {
+        val newPostDom = (blocks(b).successors
+          .map(postDominators)
+          .reduceOption(_ intersect _)
+          .getOrElse(blockKeys)) + b
+        if (newPostDom != postDominators(b)) {
+          postDominators(b) = newPostDom
+          changed = true
+        }
+      }
+    }
+
+    postDominators.toMap
   }
 
-  ControlFlowGraph[Instr[T]](blocks.toMap)
+  /** Computes the immediate post-dominators for each node in a control flow
+    * graph.
+    *
+    * @param postDominators
+    *   A map where the keys are node identifiers and the values are sets of
+    *   node identifiers representing the post-dominators of the corresponding
+    *   key node.
+    * @return
+    *   A map where the keys are node identifiers and the values are the
+    *   immediate post-dominator of the corresponding key node.
+    */
+  def computeImmediatePostDominators(
+      postDominators: Map[Int, Set[Int]]
+  ): Map[Int, Int] = {
+    val iPostDom = mutable.Map[Int, Int]()
+
+    for ((b, postDomSet) <- postDominators) {
+      val candidates = postDomSet - b
+      if (candidates.nonEmpty) {
+        iPostDom(b) = candidates.minBy(c => postDominators(c).size)
+      }
+    }
+
+    iPostDom.toMap
+  }
+
+  /** Detects and returns a set of tuples representing if-then-else blocks in
+    * the control flow graph. Each tuple contains three integers: the block ID
+    * of the if block, the block ID of the then block, and the block ID of the
+    * else block.
+    *
+    * This method computes the post-dominators and immediate post-dominators of
+    * the blocks in the control flow graph to identify the merge points of the
+    * if-then-else structures.
+    *
+    * @return
+    *   A set of tuples (ifBlockId, thenBlockId, elseBlockId) representing the
+    *   detected if-then-else blocks.
+    */
+  def detectIfThenElse(): Set[(Int, Int, Int)] = {
+    val postDominators = computePostDominators()
+    val immediatePostDominators = computeImmediatePostDominators(postDominators)
+
+    val ifThenElseBlocks = mutable.Set[(Int, Int, Int)]()
+
+    for ((blockId, block) <- blocks) {
+      if (block.successors.size == 2) {
+        val (thenBlock, elseBlock) =
+          (block.successors.head, block.successors(1))
+
+        val immediateMergePoint = immediatePostDominators.get(thenBlock)
+
+        immediateMergePoint match {
+          case Some(mergePoint)
+              if immediatePostDominators.get(elseBlock).contains(mergePoint) =>
+            ifThenElseBlocks += ((blockId, thenBlock, elseBlock))
+          case _ =>
+        }
+      }
+    }
+
+    ifThenElseBlocks.toSet
+  }
+
 }
