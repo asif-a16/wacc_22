@@ -384,6 +384,16 @@ object RealReg {
   case class R15(s: Size = Size.QWORD)
       extends RealReg(s, "r15", "r15d", "r15w", "r15b")
 
+  /** Represents the location of the stack in x86-64 architecture.
+   * 
+   * @param n
+   *    The index of the elem on the stack. 
+   */
+  case class SpillReg(n: Int, s: Size = Size.QWORD)
+      extends RealReg(s, s"spill${n}") {
+        override def getAsm: String = s"[rsp + ${n * s.size}]"
+      }
+
     /** Checks if two registers are equal regardless of their size.
     *
     * @param reg1
