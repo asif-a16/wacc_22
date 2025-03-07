@@ -62,6 +62,8 @@ abstract case class PrintWidget(override val name: String, val format: String*)
       Pop(RBP(QWORD)),
       Ret()
     ))
+
+  override val sideEffects: Boolean = true
 }
 
 /** Class representing a print integer widget.

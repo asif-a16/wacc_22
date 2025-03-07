@@ -12,18 +12,28 @@ import wacc.frontend.ast.AST
   * @return
   *   A sequence of instructions representing the generated code.
   */
-def codegen(ast: AST): Seq[Instr[RealReg]] = {
+def codegen(ast: AST, o1: Boolean, o2: Boolean): Seq[Instr[RealReg]] = {
   given CodegenCtx()
-  val instrs: Seq[Instr[GenericReg]] = codegenProgram(ast)
-  val alloced: Seq[Instr[RealReg]] = RegisterAllocator.allocate(instrs)
-  val optimisedInstrs = chain(alloced, PeepholeOptimisation())
-  preamable ++ optimisedInstrs ++ epilogue
+  val instrs = codegenProgram(ast)
+  val cfg = buildCFG(instrs)
+
+  val s1 = if (o1) chain(instrs, CFAOptimisation(cfg)) else instrs
+  val alloced = RegisterAllocator.allocate(cfg, s1)
+  val s2 =
+    if (o2)
+      chain(
+        alloced,
+        PeepholeOptimisation()
+      )
+    else alloced
+
+  preamable ++ s2 ++ epilogue
 }
 
 /** An abstract class representing an optimisation process for a sequence of
   * instructions.
   */
-abstract class Optimisation {
+abstract class Optimisation[T <: Reg[T]] {
 
   /** Optimises the given sequence of instructions.
     * @param instrs
@@ -31,8 +41,18 @@ abstract class Optimisation {
     * @return
     *   The optimised sequence of instructions.
     */
-  def optimize(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]]
+  def optimise(instrs: Seq[Instr[T]]): Seq[Instr[T]]
 }
+
+/** Abstract class representing a pre-optimization phase. This class is a part
+  * of the backend optimization process and operates on generic registers.
+  */
+abstract class PreOpt extends Optimisation[GenericReg]
+
+/** Abstract class representing a post-optimization phase. This class is a part
+  * of the backend optimization process and operates on real registers.
+  */
+abstract class PostOpt extends Optimisation[RealReg]
 
 /** Chains a sequence of instructions through a series of optimisations.
   *
@@ -40,14 +60,16 @@ abstract class Optimisation {
   *   The initial sequence of instructions to be optimised.
   * @param optimisations
   *   A variable number of optimisation functions to apply to the instructions.
+  * @tparam T
+  *   The type of register to optimise.
   * @return
   *   A sequence of instructions after all optimisations have been applied.
   */
-private def chain(
-    instrs: Seq[Instr[RealReg]],
-    optimisations: Optimisation*
-): Seq[Instr[RealReg]] =
-  optimisations.foldLeft(instrs)((is, o) => o.optimize(is))
+private def chain[T <: Reg[T]](
+    instrs: Seq[Instr[T]],
+    optimisations: Optimisation[T]*
+): Seq[Instr[T]] =
+  optimisations.foldLeft(instrs)((is, o) => o.optimise(is))
 
 /** Generates the preamble of the assembly code.
   * @param ctx
