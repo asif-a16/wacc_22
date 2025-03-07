@@ -13,6 +13,7 @@ import wacc.backend.codegen.codegen
 import wacc.error._
 import wacc.util._
 import wacc.backend.prettyPrint
+import wacc.backend.optimise.Constants.fold
 import java.io.BufferedWriter
 import java.io.FileWriter
 
@@ -96,7 +97,7 @@ private def semantic(
   * @return
   *   The result containing either the AST or a list of errors.
   */
-def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
+def analysis(i: String) = (read ->> parser.parse ->> semantic(i) ->> fold)(i)
 
 /** Compiles the given input string by performing analysis and code generation.
   *
