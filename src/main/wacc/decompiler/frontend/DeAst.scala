@@ -2,11 +2,26 @@ package wacc.decompiler.frontend
 
 import wacc.util.bridges._
 
+/** Represents a position in the source code as a tuple of two integers. The
+  * first integer typically represents the line number, and the second integer
+  * represents the column number.
+  */
 type Pos = (Int, Int)
 
+/** A trait representing a leaf node in the DeAST (Decompiled Abstract Syntax
+  * Tree). It contains a position (`pos`) which defaults to (0, 0).
+  */
 protected trait DeASTLeaf {
   val pos: Pos = (0, 0)
 }
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║               Operands               ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
 
 /** Represents an operand in the decompiler AST.
   */
@@ -88,13 +103,13 @@ object DeMem2 extends ParserBridgePos4[DeReg, DeReg, DeImm, DeImm, DeMem2]
   */
 sealed trait DeInstr extends DeASTLeaf
 
-/** Represents a move instruction.
-  * @param dst
-  *   the destination operand
-  * @param src
-  *   the source operand
-  */
-sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║                Labels                ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
 
 /** Represents a label in the decompiler AST.
   * @param name
@@ -107,6 +122,22 @@ case class DeLabel(name: String)(override val pos: Pos) extends DeInstr
 /** Parser bridge for DeLabel.
   */
 object DeLabel extends ParserBridgePos1[String, DeLabel]
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║            Moves & Loads             ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
+
+/** Represents a move instruction.
+  * @param dst
+  *   the destination operand
+  * @param src
+  *   the source operand
+  */
+sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr
 
 /** Represents a move instruction.
   * @param d
@@ -205,6 +236,14 @@ case class DeLea(d: DeDst, s: DeMem)(override val pos: Pos) extends DeMove(d, s)
 /** Parser bridge for DeLea.
   */
 object DeLea extends ParserBridgePos2[DeDst, DeMem, DeLea]
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║        Arithmetic Operations         ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
 
 /** Represents a binary operation instruction.
   * @param dst
@@ -400,6 +439,14 @@ case class DeNeg(d: DeDst)(override val pos: Pos) extends DeUnOp(d)
   */
 object DeNeg extends ParserBridgePos1[DeDst, DeNeg]
 
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║          Comparison & Test           ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
+
 /** Represents a comparison instruction.
   * @param src1
   *   the first source operand
@@ -437,6 +484,14 @@ case class DeTest(s1: DeOperand, s2: DeOperand)(override val pos: Pos)
 /** Parser bridge for DeTest.
   */
 object DeTest extends ParserBridgePos2[DeOperand, DeOperand, DeTest]
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║                Jumps                 ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
 
 /** Represents a jump instruction.
   * @param label
@@ -588,6 +643,14 @@ case class DeJle(l: String)(override val pos: Pos) extends DeJump(l)
   */
 object DeJle extends ParserBridgePos1[String, DeJle]
 
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║                Flags                 ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
+
 /** Represents a flag setting instruction.
   * @param dst
   *   the destination operand
@@ -618,6 +681,14 @@ case class DeSetz(d: DeDst)(override val pos: Pos) extends Flag(d)
   */
 object DeSetz extends ParserBridgePos1[DeDst, DeSetz]
 
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║              Conversion              ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
+
 /** Represents a conversion instruction.
   * @param pos
   *   the position in the source code
@@ -627,6 +698,14 @@ case class DeConv(override val pos: Pos) extends DeInstr
 /** Parser bridge for DeConv.
   */
 object DeConv extends ParserBridgePos0[DeConv]
+
+/*
+ * ╔══════════════════════════════════════╗
+ * ║                                      ║
+ * ║            Function Calls            ║
+ * ║                                      ║
+ * ╚══════════════════════════════════════╝
+ */
 
 /** Represents a call instruction.
   * @param l

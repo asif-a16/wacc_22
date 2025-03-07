@@ -6,9 +6,13 @@ import parsley.errors.combinator._
 
 import implicits.implicitSymbol
 
+/** Parses a program consisting of a list of instructions.
+  */
 private lazy val program: Parsley[List[DeInstr]] =
   fully(many(instr) <~ eofP)
 
+/** Parses a single instruction.
+  */
 private lazy val instr: Parsley[DeInstr] = DeLabel(label <~ ":") |
   ("mov" | "movzx") ~> DeMov(dst <~ ",", operand) |
   "cmovne" ~> DeCMovNe(dst <~ ",", operand) |
@@ -50,16 +54,30 @@ private lazy val instr: Parsley[DeInstr] = DeLabel(label <~ ":") |
   "call" ~> DeCall(label) |
   DeRet <# "ret"
 
+/** Parses an operand, which can be an immediate value or a destination.
+  */
 private lazy val operand: Parsley[DeOperand] = imm | dst
+
+/** Parses a destination, which can be a register or memory.
+  */
 private lazy val dst: Parsley[DeDst] = reg | mem
+
+/** Parses a memory operand.
+  */
 private lazy val mem: Parsley[DeMem] =
   beginMem ~> memInner <~ endMem
+
+/** Parses the inner part of a memory operand.
+  */
 private lazy val memInner: Parsley[DeMem] =
   DeMem2(reg <~ pm, reg <~ "*", imm <~ pm, imm) |
     DeMem2(reg <~ pm, reg <~ "*", imm, pure[DeImm](DeImm(0))) |
     DeMem2(reg <~ pm, reg, pure[DeImm](DeImm(1)), pure[DeImm](DeImm(0))) |
     DeMem1(reg <~ pm, imm) |
     DeMem1(reg, pure[DeImm](DeImm(0)))
+
+/** Parses a register operand.
+  */
 private lazy val reg: Parsley[DeReg] =
   regMaker("rbp", "ebp", "bp", "bpl") |
     regMaker("rsp", "esp", "sp", "spl") |
@@ -78,15 +96,31 @@ private lazy val reg: Parsley[DeReg] =
     regMaker("r13", "r13d", "r13w", "r13b") |
     regMaker("r14", "r14d", "r14w", "r14b") |
     regMaker("r15", "r15d", "r15w", "r15b")
+
+/** Parses an immediate value operand.
+  */
 private lazy val imm: Parsley[DeImm] = DeImm(int)
 
+/** Creates a register parser for the given register names.
+  * @param name
+  *   the register names
+  */
 private def regMaker(name: String*) =
   DeReg(pure(name.head) <~ name.map(implicitSymbol(_)).reduce(_ | _))
 
+/** Parses a plus or minus sign.
+  */
 private lazy val pm: Parsley[Unit] = "+" | "-"
 
+/** Parses the beginning of a memory access.
+  */
 private lazy val beginMem = "[".explain("memory access must start with '['")
+
+/** Parses the end of a memory access.
+  */
 private lazy val endMem = "]".explain("memory access must end with ']'")
 
+/** Parses the end of the file.
+  */
 private lazy val eofP =
   eof.explain("program incorrectly terminated")
