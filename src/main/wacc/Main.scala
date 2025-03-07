@@ -10,14 +10,11 @@ import wacc.frontend.parser.parser
 import wacc.frontend.symbol.symbol_table.symbol
 import wacc.frontend.typechecking.typecheck
 import wacc.backend.codegen.codegen
-import wacc.backend.Instr
 import wacc.error._
 import wacc.util._
 import wacc.backend.prettyPrint
 import java.io.BufferedWriter
 import java.io.FileWriter
-import wacc.backend.PeepholeOptimisation
-import wacc.backend.RealReg
 
 /** The main entry point for the WACC compiler.
   * @param args

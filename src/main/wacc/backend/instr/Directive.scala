@@ -52,7 +52,7 @@ object Directive {
     *   The alignment value.
     */
   case class Align[T <: Reg[T]](alignment: Int) extends Directive[T] {
-    override def asAsm: String = s"  .align $alignment"
+    override def asAsm: String = s".align $alignment"
   }
 
   /** Represents a byte directive.
@@ -60,7 +60,7 @@ object Directive {
     *   The byte value.
     */
   case class Byte[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def asAsm: String = s"  .byte $value"
+    override def asAsm: String = s".byte $value"
   }
 
   /** Represents a int directive.
@@ -68,7 +68,7 @@ object Directive {
     *   The int value.
     */
   case class IntDir[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def asAsm: String = s"  .int $value"
+    override def asAsm: String = s".int $value"
   }
 
   /** Represents an ascii directive.
@@ -77,7 +77,7 @@ object Directive {
     */
   case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
     override def asAsm: String =
-      s"  .ascii \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
+      s".ascii \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents an asciz directive.
@@ -86,7 +86,7 @@ object Directive {
     */
   case class Asciz[T <: Reg[T]](str: String) extends Directive[T] {
     override def asAsm: String =
-      s"  .asciz \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
+      s".asciz \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents a `.text` directive in assembly language. This class extends

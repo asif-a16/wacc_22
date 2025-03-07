@@ -15,8 +15,8 @@ object PrettyPrinter {
     * @return
     *   A string representing the pretty-printed instruction.
     */
-  def prettyInstr[T <: Reg[T]](i: Instr[T]): String =
-    prettyInstrName(i) + (i match {
+  def prettyInstr[T <: Reg[T]](i: Instr[T]): String = {
+    val instrStr = prettyInstrName(i) + (i match {
       case l: Label[T]     => s"${l.n}:"
       case m: Move[T]      => prettyOpM(m.d, m.s)
       case Push(src)       => prettyOp1(src)
@@ -31,6 +31,8 @@ object PrettyPrinter {
       case d: Directive[?] => d.asAsm
       case _               => ""
     })
+    if (i.isInstanceOf[Label[T]]) instrStr else s"  $instrStr"
+  }
 
   /** Converts an instruction to its pretty-printed string representation.
     *
@@ -97,6 +99,9 @@ object PrettyPrinter {
     // Functions
     case Call(_) => "call"
     case Ret()   => "ret"
+
+    // Directives
+    case Comment(s) => s"# $s"
 
     case _ => ""
   })

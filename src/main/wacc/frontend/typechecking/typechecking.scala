@@ -4,14 +4,8 @@ import wacc.frontend.ast._
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Stmt._
 import wacc.frontend.ast.Expr._
-import wacc.frontend.ast.SymbolTabled
 
 import wacc.error._
-import wacc.error.WaccError._
-import wacc.error.TypeError
-import wacc.error.ScopeError
-import wacc.error.FunctionCallError
-import wacc.error.IllegalReturnError
 
 object typechecking {
 

@@ -17,7 +17,6 @@ object PeepholeOptimisation {
     */
   def optimize(instrs: Seq[Instr[?]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
-    val immValRegsRemoved = mutable.Map.empty[String, Int]
     val operatedRegs = findAllOperatedRegs(instrs)
     
     @scala.annotation.tailrec

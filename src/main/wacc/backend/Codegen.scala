@@ -65,11 +65,11 @@ object codegen {
     val funcs = codegenFuncs(ast.funcs)
     val e = ctx.generateLabel()
     val (main, _) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
-    funcs ++ Seq(MainLabel()) ++ codegenSaves(
+    (Seq(MainLabel()) ++ codegenSaves(
       ctx.getUsedRegs(ast.stmts.table),
       main,
       e
-    ) :+ Ret()
+    ) :+ Ret() :+ Newline()) ++ funcs
   }
 
   /** Generates the code for the given functions.
@@ -85,7 +85,7 @@ object codegen {
       funcs: Seq[Func[SymbolTabled]]
   )(using CodegenCtx): Seq[Instr[GenericReg]] = funcs match {
     case Nil     => Nil
-    case f :: fs => codegenFunc(f) ++ codegenFuncs(fs)
+    case f :: fs => codegenFunc(f) ++ Seq(Newline()) ++ codegenFuncs(fs)
   }
 
   /** Generates the code for the given function.

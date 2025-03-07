@@ -4,7 +4,6 @@ import scala.language.implicitConversions
 
 import wacc.frontend.ast._
 import wacc.error._
-import wacc.error.RedefinitionError
 
 import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Stmt._

@@ -910,4 +910,18 @@ object Instr {
     *   The comment text.
     */
   case class Comment[T <: Reg[T]](comment: String) extends Instr[T]
+
+  /*
+   * ╔══════════════════════════════════════╗
+   * ║                                      ║
+   * ║               Newline                ║
+   * ║                                      ║
+   * ╚══════════════════════════════════════╝
+   */
+
+  /** Represents a NEWLINE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    */
+  case class Newline[T <: Reg[T]]() extends Instr[T]
 }
