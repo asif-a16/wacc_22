@@ -66,18 +66,12 @@ def waccExec(path: String, input: String, data: CompilationData): RunResult = {
     },
     out => {
       // Read standard output
-      scala.io.Source
-        .fromInputStream(out)
-        .getLines()
-        .foreach(outputBuffer.append(_).append("\n"))
+      scala.io.Source.fromInputStream(out).getLines().foreach(outputBuffer.append(_).append("\n"))
       out.close()
     },
     err => {
       // Read standard error
-      scala.io.Source
-        .fromInputStream(err)
-        .getLines()
-        .foreach(errorBuffer.append(_).append("\n"))
+      scala.io.Source.fromInputStream(err).getLines().foreach(errorBuffer.append(_).append("\n"))
       err.close()
     }
   )
@@ -100,9 +94,5 @@ def waccExec(path: String, input: String, data: CompilationData): RunResult = {
     asmFile.delete()
   }
 
-  RunResult(
-    true,
-    outputBuffer.toString.trim + errorBuffer.toString.trim,
-    processExitCode
-  )
+  RunResult(true, outputBuffer.toString.trim + errorBuffer.toString.trim, processExitCode)
 }

@@ -885,7 +885,7 @@ object ast {
       /** A field to say whether this Begin statement was inserted by the symbol
         * tabler, for which symbol.
         */
-      var redefiner: Option[Ident] = None
+      var redefiner: Option[Ident] = None 
     }
 
     object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]
