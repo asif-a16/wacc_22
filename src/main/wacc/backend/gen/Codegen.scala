@@ -19,6 +19,7 @@ import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Ident
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
+import wacc.frontend.ast.Expr.{UnaryOp => ExprUnOp, BinOp => ExprBinOp}
 
 val paramSize = 8
 
@@ -1148,8 +1149,8 @@ private def weight(expr: Expr.Expr): Int = expr match {
   case Expr.CharLiteral(_) => 1
   case Expr.StrLiteral(e)  => 0
   case Expr.Len(e)         => throw new Exception("len weight unimplemented")
-  case Expr.Ord(e)         => weight(e)
-  case Expr.Chr(e)         => weight(e)
+  case u: ExprUnOp         => weight(u.e)
+  case b: ExprBinOp        => binaryWeight(b.left, b.right)
   case Expr.Identifier(e)  => 0
   case Expr.PairLiteral(_) =>
     throw new Exception("pairLiteral weight unimplemented")
@@ -1159,24 +1160,6 @@ private def weight(expr: Expr.Expr): Int = expr match {
   case Expr.ArrayLiter(es)   => listWeight(es)
   case Expr.NewPair(e1, e2) =>
     throw new Exception("newPair weight unimplemented")
-  case Expr.Not(e)            => weight(e)
-  case Expr.Neg(e)            => weight(e)
-  case Expr.Add(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Sub(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Mul(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Div(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Mod(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Greater(e1, e2)   => binaryWeight(e1, e2)
-  case Expr.GreaterEq(e1, e2) => binaryWeight(e1, e2)
-  case Expr.Less(e1, e2)      => binaryWeight(e1, e2)
-  case Expr.LessEq(e1, e2)    => binaryWeight(e1, e2)
-  case Expr.Eq(e1, e2)        => binaryWeight(e1, e2)
-  case Expr.Neq(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.And(e1, e2)       => binaryWeight(e1, e2)
-  case Expr.Or(e1, e2)        => binaryWeight(e1, e2)
-
-  /** for now, has to be from e1 -> en, since thats the order we push the params
-    */
   case Expr.Call(_, es) => listWeight(es)
 
   case _ => throw new Exception("invalid Expression for weight calculation")
