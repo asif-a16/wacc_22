@@ -39,45 +39,12 @@ object Directive {
     override def asAsm: String = s".globl $symbol"
   }
 
-  /** Represents an extern directive.
-    * @param symbol
-    *   The symbol name.
-    */
-  case class Extern[T <: Reg[T]](symbol: String) extends Directive[T] {
-    override def asAsm: String = s".extern $symbol"
-  }
-
-  /** Represents an align directive.
-    * @param alignment
-    *   The alignment value.
-    */
-  case class Align[T <: Reg[T]](alignment: Int) extends Directive[T] {
-    override def asAsm: String = s".align $alignment"
-  }
-
-  /** Represents a byte directive.
-    * @param value
-    *   The byte value.
-    */
-  case class Byte[T <: Reg[T]](value: Int) extends Directive[T] {
-    override def asAsm: String = s".byte $value"
-  }
-
   /** Represents a int directive.
     * @param value
     *   The int value.
     */
   case class IntDir[T <: Reg[T]](value: Int) extends Directive[T] {
     override def asAsm: String = s".int $value"
-  }
-
-  /** Represents an ascii directive.
-    * @param str
-    *   The ASCII string.
-    */
-  case class Ascii[T <: Reg[T]](str: String) extends Directive[T] {
-    override def asAsm: String =
-      s".ascii \"${str.replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
   }
 
   /** Represents an asciz directive.
