@@ -6,7 +6,6 @@ import wacc.backend.Operand._
 import wacc.backend.GenericReg._
 import wacc.backend.Size._
 import wacc.backend.widget._
-import wacc.backend.RealReg._
 
 import wacc.frontend.ast.AST
 import wacc.frontend.ast.Stmt
@@ -95,16 +94,17 @@ private def codegenFunc(
   //   offset += paramSize
   //   res
   // }
-
-  var offset = 0
+  
   func.params.take(6).zipWithIndex.map { case (p, index) =>
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
   if (func.params.size > 6) {
     val overFlowArgs = func.params.size - 6
-    func.params.takeRight(overFlowArgs).zipWithIndex.map { case (p, index) =>
-      ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(40 + offset))))
-      offset += paramSize
+    val stackOffset = (overFlowArgs - 1) * 8
+    var offset = calleeSavedGeneric.size * 8 + stackOffset
+    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map { case (p, index) =>
+      ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(offset))))
+      offset += 8
     }
   }
 
@@ -620,18 +620,38 @@ def codegenExpr(
         }.toList
       }
 
-      println(collectParamTypes(st))
+      val paramSizes = collectParamTypes(st)
 
       val numCallerRegs = 6
       var instrs2: Seq[Instr[GenericReg]] = Seq()
+      var stackSetter: Seq[Instr[GenericReg]] = Seq()
+      var resetStack: Seq[Instr[GenericReg]] = Seq()
+
       if (es.size > numCallerRegs) {
         val overFlowArgs = es.size - numCallerRegs
-        for (i <- 0 until overFlowArgs) {
-          val extraInstr = Seq(
+
+        instrs2 = instrs2 ++ Seq()
+
+        var offset = overFlowArgs * 8
+
+        stackSetter = stackSetter ++ Seq(
           Mov(BasePointer(), StackPointer()),
-          Sub(StackPointer(), Imm(overFlowArgs * 8))
+          Sub(StackPointer(), Imm(offset))
           )
-          instrs2 = instrs2 ++ extraInstr
+
+        resetStack = resetStack ++ Seq(Add(StackPointer(), Imm(offset)))
+
+        offset = offset - 8
+        
+        es.takeRight(overFlowArgs).zipWithIndex.map { case (e, index) =>
+          val (instr, immReg) = codegenExpr(e, st)
+          val movInstr = Mov(MType(MemoryBase(StackPointer(), Imm(offset))), immReg.forceSize(paramSizes.takeRight(overFlowArgs)(index)))
+          val extraInstr = Seq(
+            movInstr
+          )
+
+          offset -= 8
+          instrs2 = instrs2 ++ instr ++ extraInstr
         }
       }
 
@@ -659,7 +679,7 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
 
-      (callerSavedGeneric.map(Push(_)) ++ (instrs2 ++ instrs :+ callInstr :+ loadInstr) ++ callerSavedGeneric.reverse.map(Pop(_)), reg)
+      (callerSavedGeneric.map(Push(_)) ++ (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr) ++ resetStack ++ callerSavedGeneric.reverse.map(Pop(_)), reg)
     case _ => throw new Exception("invalid expression for codegen")
   }
 
@@ -677,6 +697,22 @@ private def codegenLiteral(
 )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
   val reg = ctx.generateReg()
   (List(Mov(reg, Imm(v), Some(DWORD))), reg)
+}
+
+/** Generates the code for a character literal.
+  * @param c
+  *   The character literal.
+  * @param ctx
+  *   The code generation context.
+  * @return
+  *   A tuple containing a sequence of instructions and the destination
+  *   register.
+  */
+private def codegenChar(
+    c: Char
+)(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
+  val reg = ctx.generateReg()
+  (List(Mov(reg, Imm(c.toInt, BYTE), Some(BYTE))), reg)
 }
 
 /** Generates the code for a unary expression.
