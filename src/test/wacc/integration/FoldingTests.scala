@@ -10,8 +10,8 @@ import java.io.File
 
 class FoldingIntegrationTests extends AnyFlatSpec with Matchers {
   
-  val beforeDir = new File("src/test/resources/folding/before")
-  val afterDir = new File("src/test/resources/folding/after")
+  val beforeDir = File("src/test/resources/folding/before")
+  val afterDir = File("src/test/resources/folding/after")
   
   // List all files in the before directory
   val beforeFiles = Option(beforeDir.listFiles).getOrElse(Array.empty[File])
@@ -20,26 +20,28 @@ class FoldingIntegrationTests extends AnyFlatSpec with Matchers {
   // For each file in the before directory
   beforeFiles.foreach { beforeFile =>
     val filename = beforeFile.getName
-    val afterFile = new File(afterDir, filename)
+    val afterFile = File(afterDir, filename)
     
     s"Folding transformation for $filename" should "produce the expected AST" in {
-      // Make sure the corresponding after file exists
-      afterFile.exists() shouldBe true
-      
       // Parse the before file and apply folding
       val beforeAST = (analysis ->> fold)(beforeFile.getPath())
-      
-      // Parse the after file
-      val afterAST = analysis(afterFile.getPath())
 
-      if (beforeAST.isFailure) fail()
+      if (afterFile.exists()) {        
+        // Parse the after file
+        val afterAST = analysis(afterFile.getPath())
 
-      // Assert that both parses were successful
-      beforeAST.isSuccess shouldBe true
-      afterAST.isSuccess shouldBe true
-      
-      // Compare the entire AST, not just statements
-      beforeAST.get shouldEqual afterAST.get
+        if (beforeAST.isFailure) fail()
+
+        // Assert that both parses were successful
+        beforeAST.isSuccess shouldBe true
+        afterAST.isSuccess shouldBe true
+        
+        // Compare the entire AST, not just statements
+        beforeAST.get shouldEqual afterAST.get
+      } else {
+        // We expect some kind of error
+        beforeAST.isFailure shouldBe true
+      }
     }
   }
 }

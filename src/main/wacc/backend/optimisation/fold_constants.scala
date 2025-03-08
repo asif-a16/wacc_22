@@ -8,6 +8,7 @@ import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
 import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
+import wacc.error.WaccError.DivByZeroError
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -138,7 +139,7 @@ object Constants {
     case e @ Div(l, r) =>
       handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
         case (Some(0), true, _) => {
-          // TODO DivBy0 error
+          ctx.errors += DivByZeroError(e.pos, None)
           e
         }
         case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
@@ -153,7 +154,7 @@ object Constants {
               case IntLiteral(0) => true
               case _             => false
             } => {
-          // TODO DivBy0 error
+          ctx.errors += DivByZeroError(e.pos, None)
           e
         }
         case (_, true, _) if b match {
@@ -246,12 +247,16 @@ object Constants {
       op: (T, T) => T,
       original: Expr,
       constructor: (T => Expr)
-  )(specialCases: (Option[T], Boolean, Expr) => Expr)(using FoldCtx): Expr = {
+  )(specialCases: (Option[T], Boolean, Expr) => Expr)(using ctx: FoldCtx): Expr = {
     val (lVal, rVal) = getVals[T](fold(left): Expr, fold(right): Expr)
     val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
 
     if (lKnown && rKnown) {
-      constructor(op(lVal.get, rVal.get))
+      try {
+        constructor(op(lVal.get, rVal.get))
+      } catch (e: ArithmeticException) {
+        ctx.errors += DivByZeroError(right.pos, None)
+      }
     } else if (!lKnown && !rKnown) {
       original
     } else {

@@ -595,10 +595,4 @@ object typechecking {
     })
 
   extension (t1: Type) def !~>(t2: Type): Boolean = !(t1 ~~> t2)
-
-  private def binIntOp(l: Expr, r: Expr)(using TypeCtx, ErrorContext) = {
-    assertType(l, Type.TInt())
-    assertType(r, Type.TInt())
-    Type.TInt()
-  }
 }
