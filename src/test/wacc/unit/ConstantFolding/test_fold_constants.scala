@@ -820,4 +820,91 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
 
     result should be(not)
   }
+
+  "Constants.fold for negation" should "negate integer literals" in {
+    val pos = (0, 0)
+    val intLiteral = IntLiteral(5)(pos)
+    val neg = Neg(intLiteral)(pos)
+
+    val result = Constants.fold(neg)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(-5)
+  }
+
+  it should "convert double negation to the original value" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val doubleNeg = Neg(Neg(x)(pos))(pos)
+
+    val result = Constants.fold(doubleNeg)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(x)
+  }
+
+  it should "convert negation of addition to subtraction" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val add = Add(x, y)(pos)
+    val negAdd = Neg(add)(pos)
+
+    val result = Constants.fold(negAdd)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[Sub])
+    val subResult = result.asInstanceOf[Sub]
+    subResult.left should be(a[Neg])
+    subResult.left.asInstanceOf[Neg].e should be(x)
+    subResult.right should be(y)
+  }
+
+  it should "convert negation of subtraction to reversed subtraction" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val sub = Sub(x, y)(pos)
+    val negSub = Neg(sub)(pos)
+
+    val result = Constants.fold(negSub)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[Sub])
+    val subResult = result.asInstanceOf[Sub]
+    subResult.left should be(y)
+    subResult.right should be(x)
+  }
+
+  it should "handle nested folding in converted expressions" in {
+    val pos = (0, 0)
+    val x = IntLiteral(5)(pos)
+    val y = IntLiteral(3)(pos)
+    val sub = Sub(x, y)(pos)
+    val negSub = Neg(sub)(pos)
+
+    val result = Constants.fold(negSub)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(-2)
+  }
+
+  it should "return negation for unsupported patterns" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val neg = Neg(x)(pos)
+
+    val result = Constants.fold(neg)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(neg)
+  }
 }
