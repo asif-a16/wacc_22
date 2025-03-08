@@ -169,8 +169,8 @@ object Constants {
     case GreaterEq(l, r) => fold_cmp(r, l, true)
     case Less(l, r)      => fold_cmp(l, r, false)
     case LessEq(l, r)    => fold_cmp(l, r, true)
-    case Eq(_, _)        => ???
-    case Neq(_, _)       => ???
+    case Eq(l, r)        => fold_eq(l, r, false)
+    case Neq(l, r)       => fold_eq(l, r, true)
     case Not(_)          => ???
     case Neg(_)          => ???
     case Len(_)          => ???
@@ -269,4 +269,23 @@ object Constants {
       case Sub(x, y) => constructor(y, x)
       case _ => e
   }
+
+  private def fold_eq(l: Expr, r: Expr, negate: Boolean)(using FoldCtx): Expr = {
+    // We follow the same strategy as with <, >, <=, >=
+    val e = fold(Sub(l, r): Expr) // Now it's l-r == 0
+    e match {
+      case IntLiteral(x) => BoolLiteral(x == 0 ^ negate)
+      case _             => denormaliseEq(e, negate)
+    }
+  }
+
+  // (x-y) == 0 -> x == y
+  // -y != 0 -> y != 0
+  private def denormaliseEq(e: Expr, negate: Boolean): Expr =
+    val constructor: (Expr, Expr) => Expr = if (negate) Neq(_,_) else Eq(_,_)
+    e match {
+      case Sub(x, y) => constructor(x, y)
+      case Neg(x)    => constructor(x, IntLiteral(0))
+      case _         => e
+    }
 }
