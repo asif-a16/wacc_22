@@ -317,4 +317,73 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     result shouldBe a[BoolLiteral]
     result.asInstanceOf[BoolLiteral].b should be(false)
   }
+
+  "Constants.fold for logical OR" should "fold OR with two known values" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(true)(pos)
+    val r = BoolLiteral(false)(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(or)
+  }
+
+  it should "simplify to true when first expression is true" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(true)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "simplify to the second expression when first is false" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(false)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(r)
+  }
+
+  it should "simplify to true when second expression is true" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = BoolLiteral(true)(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "simplify to the first expression when second is false" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = BoolLiteral(false)(pos)
+    val or = Or(l, r)(pos)
+    
+    val result = Constants.fold(or)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
 }
