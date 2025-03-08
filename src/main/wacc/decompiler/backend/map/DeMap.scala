@@ -8,9 +8,17 @@ import wacc.frontend.ast.Expr.Expr
 import wacc.frontend.ast.Stmt.Stmt
 import wacc.frontend.ast.Type.TUnknown
 
-class MappingCtx(val isMain: Boolean)
+import scala.collection.mutable
+
+class MappingCtx(val isMain: Boolean) {
+  val varLocations: mutable.Map[DeOperand, Int] = mutable.Map.empty
+
+  def getOrCreateVar(op: DeOperand): Int =
+    varLocations.getOrElseUpdate(op, varLocations.size)
+}
 
 def demap(cfa: CFAFunction): Func[Raw] = {
+  println(cfa)
   given MappingCtx = MappingCtx(cfa.isMain)
   val stmts = demapBlocks(cfa.blocks)
   val ps: List[Param] = List.empty
@@ -22,35 +30,63 @@ def demap(cfa: CFAFunction): Func[Raw] = {
 def demapBlocks(blocks: Seq[CFABlock])(using MappingCtx): List[Stmt[Raw]] =
   blocks match {
     case CFAInstrs(instrs) :: rest =>
-      demapInstrs(instrs) ++ demapBlocks(rest)
-    case Nil => Nil
+      demapInstrs(instrs)._1 ++ demapBlocks(rest)
     case CFAIfElse(cond, ifBlock, elseBlock) :: rest =>
-      val condStmts = demapInstrs(cond.instrs)
-      val ifStmts = demapBlocks(Seq(ifBlock))
-      val elseStmts = demapBlocks(Seq(elseBlock))
-      condStmts ++ ifStmts ++ elseStmts ++ demapBlocks(rest)
+      println("ifelse")
+      val (condStmts, dst) = demapInstrs(cond.instrs)
+      condStmts ++ List(
+        Stmt.If(
+          Expr
+            .Eq(Expr.Identifier(dst.get): Expr, Expr.IntLiteral(0): Expr): Expr,
+          Raw(demapBlocks(Seq(ifBlock))): Raw,
+          Raw(demapBlocks(Seq(elseBlock))): Raw
+        ): Stmt[Raw]
+      ) ++ demapBlocks(rest)
     case CFALoop(pre, cond, body) :: rest =>
-      val preStmts = pre.flatMap {
-        case CFAInstrs(instrs) => demapInstrs(instrs)
-        case _ => Nil
-      }.toList
-      val condStmts = demapInstrs(cond.instrs)
-      val bodyStmts = demapBlocks(body)
-      preStmts ++ condStmts ++ bodyStmts ++ demapBlocks(rest)
+      val preStmts = demapBlocks(pre)
+      val (condStmts, dst) = demapInstrs(cond.instrs)
+      preStmts ++ condStmts ++ List(
+        Stmt.While(
+          Expr
+            .Eq(Expr.Identifier(dst.get): Expr, Expr.IntLiteral(0): Expr): Expr,
+          Raw(demapBlocks(body)): Raw
+        ): Stmt[Raw]
+      ) ++ demapBlocks(rest)
+    case _ => Nil
   }
 
-def demapInstrs(instrs: Seq[DeInstr])(using ctx: MappingCtx): List[Stmt[Raw]] =
+def demapInstrs(
+    instrs: Seq[DeInstr]
+)(using ctx: MappingCtx): (List[Stmt[Raw]], Option[Ident]) =
   instrs match {
-    case DeMov(DeReg(r), DeImm(x)) :: rest =>
-      val variable: Ident = Ident(r)
-      val value: Expr = Expr.IntLiteral(x)
-      Stmt.Declare(Type.TInt(), variable, value) :: demapInstrs(rest)
+    case DeMov(dst, src) :: rest =>
+      (
+        demapInstrs(rest)._1 :+ Stmt.Asgn(demapOperand(dst), demapOperand(src)),
+        Some(getVar(dst))
+      )
     case DeRet(_) :: _ if !ctx.isMain =>
       val ident: Ident = Ident("rax")
       val ret: Expr = Expr.Identifier(ident)
-      List(Stmt.Return(ret))
-    case x :: rest   =>
+      (List(Stmt.Return(ret)), None)
+    case DeAdd(dst, src) :: rest =>
+      val dest: Expr = demapOperand(dst)
+      val source: Expr = Expr.Add(dest, demapOperand(src))
+      (demapInstrs(rest)._1 :+ Stmt.Asgn(dest, source), Some(getVar(dst)))
+    case DeSub(dst, src) :: rest =>
+      val dest: Expr = demapOperand(dst)
+      val source: Expr = Expr.Sub(dest, demapOperand(src))
+      (demapInstrs(rest)._1 :+ Stmt.Asgn(dest, source), Some(getVar(dst)))
+    case x :: rest =>
       println(x)
       demapInstrs(rest)
-    case Nil => Nil
+    case Nil => (Nil, None)
   }
+
+def demapOperand(op: DeOperand)(using ctx: MappingCtx): Expr =
+  op match {
+    case DeImm(x) => Expr.IntLiteral(x)
+    case x        => Expr.Identifier(Ident(s"r${ctx.getOrCreateVar(x)}"): Ident)
+  }
+
+def getVar(op: DeOperand)(using ctx: MappingCtx): Ident =
+  Ident(s"r${ctx.getOrCreateVar(op)}")

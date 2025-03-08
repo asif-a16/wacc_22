@@ -128,7 +128,10 @@ def consumeCFAConversion(
     val body = convertGroupToCFA(cfg, end, newLoops, ifElseBlocks)
     return (
       CFALoop(precond, condition, body),
-      avail.dropWhile(_ != end.last).tail
+      avail.dropWhile(_ != end.last) match {
+        case Nil => Nil
+        case x   => x.tail
+      }
     )
   }
 
@@ -238,6 +241,9 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
       }
     }
   }
+
+  println(loopBodies)
+  println(ifElseBlocks)
 
   val cfaBlocks = convertToCFA(cfg, loopBodies, ifElseBlocks)
 
