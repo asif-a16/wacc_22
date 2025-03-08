@@ -105,7 +105,11 @@ object Constants {
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
     case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
     case Asgn(l, r)         => Asgn(l, fold(r))(stmt.pos).stbled
-    case Read(e)            => Read(fold(e))(stmt.pos).stbled
+    case s@Read(e)            => {
+      val res = Read(fold(e))(s.pos).asInstanceOf[Read]
+      res.t = s.t
+      res
+    }
     case Free(e)            => Free(fold(e))(stmt.pos).stbled
     case Return(e)          => Return(fold(e))(stmt.pos).stbled
     case s @ Print(e) => {
