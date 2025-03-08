@@ -35,6 +35,9 @@ object GenericReg {
   import RealReg._
   import Size._
 
+  val callerSavedGeneric: Seq[GenericReg] = Seq(Count(), Remainder(), SourcePointer(), DestinationIndex(), Temp8(), Temp9())
+  val calleeSavedGeneric: Seq[GenericReg] = Seq(BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
+
   /** Represents a generic register with a given identifier.
     * @param id
     *   The identifier of the generic register.
@@ -78,6 +81,12 @@ object GenericReg {
     */
   case class StackPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSP(_))
+
+  case class Count(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RCX(_))
+
+  case class Base(override val size: Size = QWORD)
+      extends MappedGenericReg(size, RBX(_))
 
   /** Represents the `rdi` destination index register with a specified size.
     * @param size
@@ -124,19 +133,45 @@ object GenericReg {
   case class Temp10(override val size: Size = QWORD)
       extends MappedGenericReg(size, R10(_))
 
-  /** List of caller save registers.
+  /** Represents a temporary register Temp11 with a specified size.
     *
-    * These registers are used for temporary storage and must be saved by the
-    * caller if their values need to be preserved across function calls.
+    * @param size
+    *   The size of the register, default is QWORD.
     */
-  val callerSaveRegisters = Seq(
-    Counter(),
-    Remainder(),
-    SourcePointer(),
-    DestinationIndex(),
-    Temp8(),
-    Temp9()
-  )
+  case class Temp11(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R11(_))
+
+  /** Represents a temporary register Temp12 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp12(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R12(_))
+
+  /** Represents a temporary register Temp13 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp13(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R13(_))
+  
+  /** Represents a temporary register Temp14 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp14(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R14(_))  
+
+  /** Represents a temporary register Temp15 with a specified size.
+    *
+    * @param size
+    *   The size of the register, default is QWORD.
+    */
+  case class Temp15(override val size: Size = QWORD)
+      extends MappedGenericReg(size, R15(_))
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -275,6 +310,9 @@ object RealReg {
     RCX(),
     RBX()
   )
+
+  val callerSaved = Seq(RCX(), RSI(), RDI(), R8(), R9(), R10(), R11())
+  val calleeSaved = Seq(RBP(), RBX(), R12(), R13(), R14(), R15())
 
   /** Represents the base pointer register (RBP).
     *
