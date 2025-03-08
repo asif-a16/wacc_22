@@ -248,4 +248,73 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     
     result should be(sub)
   }
+
+  "Constants.fold for logical AND" should "fold AND with two known values" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(true)(pos)
+    val r = BoolLiteral(false)(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
+
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(and)
+  }
+
+  it should "simplify to the second expression when first is true" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(true)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(r)
+  }
+
+  it should "simplify to false when first expression is false" in {
+    val pos = (0, 0)
+    val l = BoolLiteral(false)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
+
+  it should "simplify to the first expression when second is true" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = BoolLiteral(true)(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
+
+  it should "simplify to false when second expression is false" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = BoolLiteral(false)(pos)
+    val and = And(l, r)(pos)
+    
+    val result = Constants.fold(and)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
 }
