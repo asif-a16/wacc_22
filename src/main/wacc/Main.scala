@@ -138,7 +138,7 @@ def deanalysis(i: String) = (read ->> deparse)(i)
   *   success.
   */
 def compile(i: String, o: Int): Result[List[WaccError], String] =
-  if (o>0) (analysis ->> fold)(i) else analysis(i) match {
+  (if (o>0) (analysis ->> fold)(i) else analysis(i)) match {
     case Success(ast) =>
       Success(prettyPrint(codegen(ast, o > 0, o > 1)))
     case x @ Failure(err) => x
