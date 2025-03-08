@@ -2,7 +2,7 @@ package wacc.backend.optimise
 
 import parsley.{Success, Failure, Result}
 import wacc.error.{WaccError, Errors, ErrorContext, Errorable}
-import wacc.frontend.ast.{AST, Program, SymbolTabled}
+import wacc.frontend.ast.{AST, Program, SymbolTabled, SymbolTable, Raw}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 
@@ -72,20 +72,17 @@ chr:
 // STRATEGY: Perform repeated folds until no changes occur
 
 object Constants {
-    class FoldCtx(val errors: Errors)
+    class FoldCtx(val errors: Errors, var tbl: SymbolTable)
 
     def fold(ast: AST): Result[List[WaccError], AST] = {
-        given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
-        val newStmts = ast.stmts.stmts.map(fold_stmt)
+        given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
+        val newStmts = ast.stmts.stmts.foreach(fold_stmt)
         val errors = ctx.errors.result()
         return if (errors.size > 0) Failure(errors) else Success(ast) 
     }
 
     private def fold_stmt(stmt: Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-        case Declare(_, _, rv) => {
-            // We want to fold the rvalue
-            ???
-        }
+        case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
         case Asgn(_, _) => ???
         case Read(_) => ???
         case Free(_) => ???
@@ -97,5 +94,39 @@ object Constants {
         case x => x
     }
 
-    private def fold(e: Expr): Expr = ???
+    private def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
+        case Mul(_, _) => ???
+        case Div(_, _) => ???
+        case Mod(_, _) => ???
+        case Add(_, _) => ???
+        case Sub(_, _) => ???
+        case And(_, _) => ???
+        case Or(_, _) => ???
+        case Greater(_, _) => ???
+        case GreaterEq(_, _) => ???
+        case Less(_, _) => ???
+        case LessEq(_, _) => ???
+        case Eq(_, _) => ???
+        case Neq(_, _) => ???
+        case Not(_) => ???
+        case Neg(_) => ???
+        case Len(_) => ???
+        case Ord(_) => ???
+        case Chr(_) => ???
+        case _: Literal => ???
+        case Identifier(_) => ???
+        case PairLiteral(_) => ???
+        case ArrayElem(_, _) => ???
+        case Fst(_) => ???
+        case Snd(_) => ???
+        case ArrayLiter(_) => ???
+        case NewPair(_, _) => ???
+        case Call(_, _) => ???
+    }
+
+    /* 
+    Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
+     */
+    extension (stmt: Stmt[Raw])
+        def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
 }
