@@ -262,10 +262,11 @@ object Constants {
   // E.g. -x <= 0 -> x >= 0
   // (x-y) < 0 -> x < y -> y > x
   private def denormaliseCmp(e: Expr, inclusive: Boolean): Expr =
-    val constructor = if (inclusive) GreaterEq(_: Expr,_: Expr) else Greater(_: Expr,_: Expr)
+    val constructor: (Expr, Expr) => Expr
+      = if (inclusive) GreaterEq(_,_) else Greater(_,_)
     e match {
-      case Neg(x) => constructor(x, IntLiteral(0))(e.pos)
-      case Sub(x, y) => constructor(y, x)(e.pos)
+      case Neg(x) => constructor(x, IntLiteral(0))
+      case Sub(x, y) => constructor(y, x)
       case _ => e
   }
 }
