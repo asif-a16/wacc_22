@@ -165,10 +165,10 @@ object Constants {
         case (Some(false), _, unknown) => unknown // false || x = x
         case _                         => e
       }
-    case Greater(_, _)   => ???
-    case GreaterEq(_, _) => ???
-    case Less(_, _)      => ???
-    case LessEq(_, _)    => ???
+    case Greater(l, r)   => fold_cmp(r, l, false) // l > r => r - l < 0
+    case GreaterEq(l, r) => fold_cmp(r, l, true)
+    case Less(l, r)      => fold_cmp(l, r, false)
+    case LessEq(l, r)    => fold_cmp(l, r, true)
     case Eq(_, _)        => ???
     case Neq(_, _)       => ???
     case Not(_)          => ???
@@ -245,4 +245,8 @@ object Constants {
       case _              => None
     }
   )
+  
+  // Considers form e < 0 or e <= 0
+  // Where e = l - r
+  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean): Expr = ???
 }
