@@ -7,18 +7,28 @@ stages:
   - compile
   - test
 
+# Use caching for dependencies and build artifacts
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - $CLASS_PATH
+    - .scala-build
+
 compile:
   stage: compile
   script:
     - scala compile . $SCALA_CLI_OPTS
+  # Cache compiled output for other jobs
+  artifacts:
+    paths:
+      - $CLASS_PATH
+    expire_in: 1 hour
 
 test:
   stage: test
   parallel:
     matrix:
-      - TEST: integration
-      - TEST: golden
-      - TEST: unit
+      - TEST: [integration, golden, unit]  # Run tests in parallel within a single job
   before_script:
     - ./scripts/normalise_test_line_endings.sh
   script:
