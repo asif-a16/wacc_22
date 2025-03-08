@@ -1,4 +1,4 @@
-package wacc.decompiler.backend.cfa
+package wacc.decompiler.backend
 
 import wacc.decompiler.frontend._
 

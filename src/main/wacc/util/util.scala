@@ -47,3 +47,38 @@ def min[T: Ordering](x: T, y: T): T =
   */
 def max[T: Ordering](x: T, y: T): T =
   if summon[Ordering[T]].gt(x, y) then x else y
+
+/** A container class that holds an optional element of type `T`. Provides
+  * methods to push an element into the container and pop an element from it.
+  *
+  * @tparam T
+  *   the type of the element to be stored in the container
+  */
+class OptUnit[T] {
+  private var element: Option[T] = None
+
+  /** Pushes an element onto the optutil.
+    *
+    * @param e
+    *   the element to be pushed onto the stack
+    */
+  def push(e: T): Unit = element = Some(e)
+
+  /** Checks if the element is defined.
+    *
+    * @return
+    *   true if the element is defined, false otherwise.
+    */
+  def exists: Boolean = element.isDefined
+
+  /** Pops an element from the optutil. If the optutil is empty, throws an
+    * exception.
+    *
+    * @return
+    *   the element that was popped from the optutil
+    */
+  def pop(): T = element match {
+    case Some(e) => element = None; e
+    case None    => throw new NoSuchElementException("pop on empty optutil")
+  }
+}

@@ -251,13 +251,13 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   CFAFunction(name, name == "main", cfaBlocks)
 }
 
-/** Converts the given instructions to CFA functions.
-  * @param instrs
-  *   The sequence of instructions.
-  * @return
-  *   The sequence of CFA functions.
-  */
-def cfa(instrs: Seq[DeInstr]): Seq[CFAFunction] = {
-  val funcs = splitFuncs(instrs)
-  funcs.map(extractFuncData)
-}
+// /** Converts the given instructions to CFA functions.
+//   * @param instrs
+//   *   The sequence of instructions.
+//   * @return
+//   *   The sequence of CFA functions.
+//   */
+// def cfa(instrs: Seq[DeInstr]): Seq[CFAFunction] = {
+//   val funcs = splitFuncs(instrs)
+//   funcs.map(extractFuncData)
+// }
