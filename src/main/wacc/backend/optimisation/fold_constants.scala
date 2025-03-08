@@ -6,6 +6,7 @@ import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.annotation.targetName
+import scala.collection.mutable.Stack
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -75,7 +76,16 @@ snd((x,2)) = 2
 // STRATEGY: Perform repeated folds until no changes occur
 
 object Constants {
-  class FoldCtx(val errors: Errors, var tbl: SymbolTable)
+  class FoldCtx(val errors: Errors, table: SymbolTable) {
+    private val stack: Stack[SymbolTable] = Stack(table)
+    def tbl: SymbolTable = stack.top
+    def pop() = stack.pop()
+    def push(table: SymbolTable) = stack.push(table)
+    def replace(table: SymbolTable) = {
+      stack.pop()
+      stack.push(table)
+    }
+  }
 
   def fold(ast: AST): Result[List[WaccError], AST] = {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
@@ -94,8 +104,20 @@ object Constants {
     case Return(e)                  => Return(fold(e))(stmt.pos).stbled
     case Print(e)                   => Print(fold(e))(stmt.pos).stbled
     case Println(e)                 => Println(fold(e))(stmt.pos).stbled
-    case If(cond, lbranch, rbranch) => ???
-    case While(cond, body)          => ???
+    case If[SymbolTabled](cond, l, r) =>
+      val oldTbl = ctx.tbl
+      ctx.push(ctx.tbl)
+      val lStmts = l.stmts.map(fold_stmt(_))
+      ctx.replace(ctx.tbl)
+      val rStmts = r.stmts.map(fold_stmt(_))
+      ctx.pop()
+      If[SymbolTabled](fold(cond), l.copy(lStmts), r.copy(rStmts))(stmt.pos)
+    case While[SymbolTabled](cond, body) => {
+      ctx.push(body.table)
+      val newStmts = body.stmts.map(fold_stmt(_))
+      ctx.pop()
+      While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
+    }
     case x                          => x
   }
 
