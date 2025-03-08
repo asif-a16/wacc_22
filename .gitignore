@@ -9,3 +9,4 @@ PowerShell*
 asm
 *.s
 *.exe
+/*.wacc
