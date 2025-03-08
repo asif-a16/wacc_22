@@ -6,7 +6,7 @@ import scala.collection.mutable
 
 /** Represents a block in the Control Flow Analysis (CFA).
   */
-private sealed trait CFABlock {
+sealed trait CFABlock {
 
   /** Prints the CFA block with the specified indentation.
     * @param indent
@@ -82,6 +82,7 @@ case class CFALoop(
   */
 case class CFAFunction(
     val name: String,
+    val isMain: Boolean,
     val blocks: Seq[CFABlock]
 ) {
 
@@ -239,8 +240,9 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   }
 
   val cfaBlocks = convertToCFA(cfg, loopBodies, ifElseBlocks)
-  CFAFunction(name, cfaBlocks).printCFA()
-  CFAFunction(name, cfaBlocks)
+
+  // TODO: Generic main functions with globl directive
+  CFAFunction(name, name == "main", cfaBlocks)
 }
 
 /** Converts the given instructions to CFA functions.

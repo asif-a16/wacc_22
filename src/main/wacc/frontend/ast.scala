@@ -164,7 +164,7 @@ object ast {
           case BoolLiteral(b)    => b.toString
           case CharLiteral(c)    => s"'$c'"
           case StrLiteral(v)     => s""""$v""""
-          case Identifier(ident) => ident
+          case Identifier(ident) => ident.prettyPrint
           case PairLiteral(_)    => "null"
           case ArrayElem(i, es) =>
             s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
@@ -683,7 +683,8 @@ object ast {
     */
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
-    def prettyPrint(using ident: Int): String = ???
+    def prettyPrint(using indent: Int): String =
+      s"begin\n${funcs.map(_.prettyPrint).mkString("\n")}\n${stmts.prettyPrint}\nend"
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
@@ -709,7 +710,10 @@ object ast {
       stmts: T
   )(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(using indent: Int): String = ???
+    def prettyPrint(using indent: Int): String = {
+      val paramStr = params.map(_.prettyPrint).mkString(", ")
+      s"${t.prettyPrint} ${ident.prettyPrint}($paramStr) is\n${stmts.prettyPrint}"
+    }
   }
   object Func
       extends ParserBridgePos4[Type.Type, Ident, List[Param], Raw, Func[Raw]] {
@@ -744,7 +748,7 @@ object ast {
         ("\t" * indent) + (this match {
           case Skip => "skip"
           case Declare(t, ident, rvalue) =>
-            s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
+            s"${t.prettyPrint} ${ident.prettyPrint} = ${rvalue.prettyPrint}"
           case Asgn(l, r) => s"${l.prettyPrint} = ${r.prettyPrint}"
           case Read(l)    => s"read ${l.prettyPrint}"
           case Free(e)    => s"free ${e.prettyPrint}"
@@ -885,7 +889,7 @@ object ast {
       /** A field to say whether this Begin statement was inserted by the symbol
         * tabler, for which symbol.
         */
-      var redefiner: Option[Ident] = None 
+      var redefiner: Option[Ident] = None
     }
 
     object Declare extends ParserBridgePos3[Type, Ident, Expr, Stmt[Raw]]

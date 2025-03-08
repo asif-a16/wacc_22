@@ -117,7 +117,18 @@ object DeMem2 extends ParserBridgePos4[DeReg, DeReg, DeImm, DeImm, DeMem2]
 
 /** Represents an instruction in the decompiler AST.
   */
-sealed trait DeInstr extends DeASTLeaf
+sealed trait DeInstr extends DeASTLeaf {
+
+  /** @return
+    *   a set of source operands for this instruction.
+    */
+  def srcs: Set[DeOperand] = Set.empty
+
+  /** @return
+    *   a set of destination operands for this instruction.
+    */
+  def dsts: Set[DeDst] = Set.empty
+}
 
 /*
  * ╔══════════════════════════════════════╗
@@ -242,7 +253,10 @@ object DeLabel extends ParserBridgePos1[String, DeLabel]
   * @param src
   *   the source operand
   */
-sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr
+sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a move instruction.
   * @param d
@@ -310,7 +324,9 @@ object DeCMovGe extends ParserBridgePos2[DeDst, DeOperand, DeCMovGe]
   * @param pos
   *   the position in the source code
   */
-case class DePush(src: DeOperand)(override val pos: Pos) extends DeInstr
+case class DePush(src: DeOperand)(override val pos: Pos) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src)
+}
 
 /** Parser bridge for Push.
   */
@@ -322,7 +338,9 @@ object DePush extends ParserBridgePos1[DeOperand, DePush]
   * @param pos
   *   the position in the source code
   */
-case class DePop(dst: DeDst)(override val pos: Pos) extends DeInstr
+case class DePop(dst: DeDst)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Parser bridge for Pop.
   */
@@ -356,13 +374,19 @@ object DeLea extends ParserBridgePos2[DeDst, DeMem, DeLea]
   * @param src
   *   the source operand
   */
-sealed trait DeBinOp(val dst: DeDst, val src: DeOperand) extends DeInstr
+sealed trait DeBinOp(val dst: DeDst, val src: DeOperand) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(dst, src)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a unary operation instruction.
   * @param dst
   *   the destination operand
   */
-sealed trait DeUnOp(val dst: DeDst) extends DeInstr
+sealed trait DeUnOp(val dst: DeDst) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(dst)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents an addition instruction.
   * @param d
@@ -514,7 +538,10 @@ object DeShr extends ParserBridgePos2[DeDst, DeOperand, DeShr]
   * @param pos
   *   the position in the source code
   */
-case class DeIDiv(src: DeOperand)(override val pos: Pos) extends DeInstr
+case class DeIDiv(src: DeOperand)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(DeReg("rax"), DeReg("rdx"))
+  override def srcs: Set[DeOperand] = Set(DeReg("rax"), src)
+}
 
 /** Parser bridge for DeIDiv.
   */
@@ -558,7 +585,10 @@ object DeNeg extends ParserBridgePos1[DeDst, DeNeg]
   * @param src2
   *   the second source operand
   */
-sealed trait DeComapre(val src1: DeOperand, val src2: DeOperand) extends DeInstr
+sealed trait DeComapre(val src1: DeOperand, val src2: DeOperand)
+    extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src1, src2)
+}
 
 /** Represents a compare instruction.
   * @param s1
@@ -760,7 +790,9 @@ object DeJle extends ParserBridgePos1[String, DeJle]
   * @param dst
   *   the destination operand
   */
-sealed trait Flag(val dst: DeDst) extends DeInstr
+sealed trait Flag(val dst: DeDst) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a set if equal instruction.
   * @param d
@@ -818,7 +850,9 @@ object DeConv extends ParserBridgePos0[DeConv]
   * @param pos
   *   the position in the source code
   */
-case class DeCall(l: String)(override val pos: Pos) extends DeInstr
+case class DeCall(l: String)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(DeReg("rax"))
+}
 
 /** Parser bridge for DeCall.
   */
@@ -828,7 +862,9 @@ object DeCall extends ParserBridgePos1[String, DeCall]
   * @param pos
   *   the position in the source code
   */
-case class DeRet(override val pos: Pos) extends DeInstr
+case class DeRet(override val pos: Pos) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(DeReg("rax"))
+}
 
 /** Parser bridge for DeRet.
   */
