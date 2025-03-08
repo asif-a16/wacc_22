@@ -907,4 +907,171 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
 
     result should be(neg)
   }
+
+  "Constants.fold for miscellaneous operations" should "fold nested expressions in Len" in {
+    val pos = (0, 0)
+    val innerExpr = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
+    val len = Len(arrayElem)(pos)
+
+    val result = Constants.fold(len)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Len]
+    val resultLen = result.asInstanceOf[Len]
+    resultLen.e shouldBe a[ArrayElem]
+    val resultArrayElem = resultLen.e.asInstanceOf[ArrayElem]
+    resultArrayElem.es.head shouldBe a[IntLiteral]
+    resultArrayElem.es.head.asInstanceOf[IntLiteral].x should be(3)
+  }
+
+  it should "fold nested expressions in Ord" in {
+    val pos = (0, 0)
+    val innerExpr = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
+    val ord = Ord(arrayElem)(pos)
+
+    val result = Constants.fold(ord)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Ord]
+    val resultOrd = result.asInstanceOf[Ord]
+    resultOrd.e shouldBe a[ArrayElem]
+    val resultArrayElem = resultOrd.e.asInstanceOf[ArrayElem]
+    resultArrayElem.es.head shouldBe a[IntLiteral]
+    resultArrayElem.es.head.asInstanceOf[IntLiteral].x should be(3)
+  }
+
+  it should "fold nested expressions in Chr" in {
+    val pos = (0, 0)
+    val innerExpr = Add(IntLiteral(65)(pos), IntLiteral(1)(pos))(pos)
+    val chr = Chr(innerExpr)(pos)
+
+    val result = Constants.fold(chr)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Chr]
+    val resultChr = result.asInstanceOf[Chr]
+    resultChr.e shouldBe a[IntLiteral]
+    resultChr.e.asInstanceOf[IntLiteral].x should be(66)
+  }
+
+  it should "fold expressions in array elements" in {
+    val pos = (0, 0)
+    val index1 = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val index2 = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
+    val arrayElem = ArrayElem(Ident("arr")(pos), List(index1, index2))(pos)
+
+    val result = Constants.fold(arrayElem)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[ArrayElem]
+    val resultArrayElem = result.asInstanceOf[ArrayElem]
+    resultArrayElem.i.ident should be("arr")
+    resultArrayElem.es.length should be(2)
+    resultArrayElem.es(0) shouldBe a[IntLiteral]
+    resultArrayElem.es(0).asInstanceOf[IntLiteral].x should be(3)
+    resultArrayElem.es(1) shouldBe a[IntLiteral]
+    resultArrayElem.es(1).asInstanceOf[IntLiteral].x should be(5)
+  }
+
+  it should "fold expressions in Fst" in {
+    val pos = (0, 0)
+    val innerExpr = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
+    val fst = Fst(arrayElem)(pos)
+
+    val result = Constants.fold(fst)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Fst]
+    val resultFst = result.asInstanceOf[Fst]
+    resultFst.e shouldBe a[ArrayElem]
+    val resultArrayElem = resultFst.e.asInstanceOf[ArrayElem]
+    resultArrayElem.es.head shouldBe a[IntLiteral]
+    resultArrayElem.es.head.asInstanceOf[IntLiteral].x should be(3)
+  }
+
+  it should "fold expressions in Snd" in {
+    val pos = (0, 0)
+    val innerExpr = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
+    val snd = Snd(arrayElem)(pos)
+
+    val result = Constants.fold(snd)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Snd]
+    val resultSnd = result.asInstanceOf[Snd]
+    resultSnd.e shouldBe a[ArrayElem]
+    val resultArrayElem = resultSnd.e.asInstanceOf[ArrayElem]
+    resultArrayElem.es.head shouldBe a[IntLiteral]
+    resultArrayElem.es.head.asInstanceOf[IntLiteral].x should be(3)
+  }
+
+  it should "fold expressions in array literals" in {
+    val pos = (0, 0)
+    val expr1 = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val expr2 = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
+    val expr3 = Mul(IntLiteral(3)(pos), IntLiteral(4)(pos))(pos)
+    val arrayLiter = ArrayLiter(List(expr1, expr2, expr3))(pos)
+
+    val result = Constants.fold(arrayLiter)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[ArrayLiter]
+    val resultArrayLiter = result.asInstanceOf[ArrayLiter]
+    resultArrayLiter.es.length should be(3)
+    resultArrayLiter.es(0) shouldBe a[IntLiteral]
+    resultArrayLiter.es(0).asInstanceOf[IntLiteral].x should be(3)
+    resultArrayLiter.es(1) shouldBe a[IntLiteral]
+    resultArrayLiter.es(1).asInstanceOf[IntLiteral].x should be(5)
+    resultArrayLiter.es(2) shouldBe a[IntLiteral]
+    resultArrayLiter.es(2).asInstanceOf[IntLiteral].x should be(12)
+  }
+
+  it should "fold expressions in NewPair" in {
+    val pos = (0, 0)
+    val left = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val right = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
+    val newPair = NewPair(left, right)(pos)
+
+    val result = Constants.fold(newPair)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[NewPair]
+    val resultNewPair = result.asInstanceOf[NewPair]
+    resultNewPair.fst shouldBe a[IntLiteral]
+    resultNewPair.fst.asInstanceOf[IntLiteral].x should be(3)
+    resultNewPair.snd shouldBe a[IntLiteral]
+    resultNewPair.snd.asInstanceOf[IntLiteral].x should be(5)
+  }
+
+  it should "fold expressions in function call arguments" in {
+    val pos = (0, 0)
+    val arg1 = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
+    val arg2 = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
+    val call = Call(Ident("func")(pos), List(arg1, arg2))(pos)
+
+    val result = Constants.fold(call)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[Call]
+    val resultCall = result.asInstanceOf[Call]
+    resultCall.ident.ident should be("func")
+    resultCall.args.length should be(2)
+    resultCall.args(0) shouldBe a[IntLiteral]
+    resultCall.args(0).asInstanceOf[IntLiteral].x should be(3)
+    resultCall.args(1) shouldBe a[IntLiteral]
+    resultCall.args(1).asInstanceOf[IntLiteral].x should be(5)
+  }
 }

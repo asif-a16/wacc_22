@@ -99,7 +99,7 @@ object Constants {
     case x                          => x
   }
 
-  private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
+  private[wacc] def fold(expr: Expr)(using ctx: FoldCtx): Expr = expr match {
     case e @ Mul(l, r) =>
       handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
         case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
@@ -187,17 +187,16 @@ object Constants {
       case Neg(x) => x // --x = x
       case x      => Neg(x)
     }
-    case Len(_)          => ???
-    case Ord(_)          => ???
-    case Chr(_)          => ???
-    case PairLiteral(_)  => ???
-    case ArrayElem(_, _) => ???
-    case Fst(_)          => ???
-    case Snd(_)          => ???
-    case ArrayLiter(_)   => ???
-    case NewPair(_, _)   => ???
-    case Call(_, _)      => ???
-    case _               => e
+    case Len(e)          => Len(fold(e)) // E.g. len(a[1+2])
+    case Ord(e)          => Ord(fold(e)) // E.g. ord(a[1+2])
+    case Chr(e)          => Chr(fold(e)) // E.g. chr(a[1+2])
+    case ArrayElem(id, is) => ArrayElem(id, is.map(fold(_)))
+    case Fst(e)          => Fst(fold(e)) // fst(e[1+2])
+    case Snd(e)          => Snd(fold(e))
+    case ArrayLiter(es)  => ArrayLiter(es.map(fold(_)))
+    case NewPair(l, r)   => NewPair(fold(l), fold(r))
+    case Call(id, args)  => Call(id, args.map(fold(_)))
+    case _               => expr
   }
 
   /** Helper for handling binary operations with constant folding
