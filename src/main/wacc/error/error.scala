@@ -300,7 +300,9 @@ object error {
     def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(using
         ctx: ErrorContext
     ) =
-      b.vanilla(None, Some(s"expected ${ex.prettyPrint(using 0)}"), reasons)(using pos)
+      b.vanilla(None, Some(s"expected ${ex.prettyPrint(using 0)}"), reasons)(
+        using pos
+      )
   }
 
   /*  Common error builders for Scope errors. */

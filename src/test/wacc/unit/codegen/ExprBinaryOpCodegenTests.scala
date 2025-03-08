@@ -17,7 +17,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
 
   /** Test that the Add operation generates correct code for two integers.
     */
-  "Add operation" should "generate correct code for two integers" in pending //TODO: Fix this test
+  "Add operation" should "generate correct code for two integers" in pending // TODO: Fix this test
   /*{
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
@@ -94,7 +94,7 @@ class ExprBinaryOpCodegenTests extends AnyFlatSpec with Matchers {
 
   /** Test that the Mod operation generates correct code for two integers.
     */
-  "Mod operation" should "generate correct code for two integers" in pending //TODO: Fix this test
+  "Mod operation" should "generate correct code for two integers" in pending // TODO: Fix this test
   /*{
     given CodegenCtx()
     val (instrs, _) = codegenExpr(

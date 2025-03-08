@@ -136,10 +136,10 @@ enum Size(val size: Int) {
   case BYTE extends Size(1)
 
   /** Converts the size to its corresponding bit value.
-  *
-  * @return
-  *   The size in bits.
-  */
+    *
+    * @return
+    *   The size in bits.
+    */
   def toBytes: Int = this match {
     case QWORD => 8
     case DWORD => 4
@@ -384,7 +384,7 @@ object RealReg {
   case class R15(s: Size = Size.QWORD)
       extends RealReg(s, "r15", "r15d", "r15w", "r15b")
 
-    /** Checks if two registers are equal regardless of their size.
+  /** Checks if two registers are equal regardless of their size.
     *
     * @param reg1
     *   The first register.
@@ -398,11 +398,12 @@ object RealReg {
     getType(reg1) == getType(reg2)
   }
 
-  /**
-   * Retrieves the type of the given register.
-   *
-   * @param reg1 The register from which to get the type.
-   * @return The type of the first register in the list of registers.
-   */
+  /** Retrieves the type of the given register.
+    *
+    * @param reg1
+    *   The register from which to get the type.
+    * @return
+    *   The type of the first register in the list of registers.
+    */
   def getType(reg1: RealReg): String = reg1.regs.head
 }

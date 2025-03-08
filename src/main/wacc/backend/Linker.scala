@@ -148,6 +148,8 @@ object Linker {
     *   A sequence of instructions representing the epilogue.
     */
   def epilogue(using ctx: CodegenCtx): Seq[Instr[RealReg]] = {
-    ctx.collectAllWidgets().flatMap(widget => widget.generate() :+ Newline[RealReg]())
+    ctx
+      .collectAllWidgets()
+      .flatMap(widget => widget.generate() :+ Newline[RealReg]())
   }
 }

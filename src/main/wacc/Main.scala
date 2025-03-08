@@ -109,7 +109,7 @@ def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
   *   success.
   */
 def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
-  case Success(ast)     => 
+  case Success(ast) =>
     Success(prettyPrint(codegen(ast)))
   case x @ Failure(err) => x
 }

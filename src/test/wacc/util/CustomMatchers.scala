@@ -62,14 +62,14 @@ object CustomMatchers {
           right: String | Label[?] | Either[String, Label[?]]
       ): Boolean = {
         val l = left match {
-          case x: Label[?]        => x.n
+          case x: Label[?]                 => x.n
           case x: Either[String, Label[?]] => x.map(_.n).merge
-          case x: String       => x
+          case x: String                   => x
         }
         val r = right match {
-          case x: Label[?]        => x.n
+          case x: Label[?]                 => x.n
           case x: Either[String, Label[?]] => x.map(_.n).merge
-          case x: String       => x
+          case x: String                   => x
         }
         _matchLabels(l, r)
       }
@@ -113,13 +113,13 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Xor(x1, y1), Xor(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (Jg(l1), Jg(l2))   => matchLabels(l1, l2)
-        case (Jz(l1), Jz(l2))   => matchLabels(l1, l2)
-        case (Jl(l1), Jl(l2))   => matchLabels(l1, l2)
-        case (Jnz(l1), Jnz(l2)) => matchLabels(l1, l2)
-        case (Je(l1), Je(l2))   => matchLabels(l1, l2)
-        case (Jne(l1), Jne(l2)) => matchLabels(l1, l2)
-        case (Jmp(l1), Jmp(l2)) => matchLabels(l1, l2)
+        case (Jg(l1), Jg(l2))     => matchLabels(l1, l2)
+        case (Jz(l1), Jz(l2))     => matchLabels(l1, l2)
+        case (Jl(l1), Jl(l2))     => matchLabels(l1, l2)
+        case (Jnz(l1), Jnz(l2))   => matchLabels(l1, l2)
+        case (Je(l1), Je(l2))     => matchLabels(l1, l2)
+        case (Jne(l1), Jne(l2))   => matchLabels(l1, l2)
+        case (Jmp(l1), Jmp(l2))   => matchLabels(l1, l2)
         case (Sete(x1), Sete(x2)) => matchRegs(x1, x2)
         case (Setz(x1), Setz(x2)) => matchRegs(x1, x2)
         case (Conv(x1), Conv(x2)) => matchRegs(x1, x2)
@@ -127,10 +127,11 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Or(x1, y1), Or(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (Push(x1), Push(x2))   => matchRegs(x1, x2)
-        case (Pop(x1), Pop(x2))     => matchRegs(x1, x2)
-        case (Call(l1), Call(l2))   => matchLabels(l1, l2)
-        case (l1: Label[GenericReg], l2: Label[GenericReg]) => matchLabels(l1, l2)
+        case (Push(x1), Push(x2)) => matchRegs(x1, x2)
+        case (Pop(x1), Pop(x2))   => matchRegs(x1, x2)
+        case (Call(l1), Call(l2)) => matchLabels(l1, l2)
+        case (l1: Label[GenericReg], l2: Label[GenericReg]) =>
+          matchLabels(l1, l2)
         case (a, b) =>
           println(s"$a did not equal $b")
           false

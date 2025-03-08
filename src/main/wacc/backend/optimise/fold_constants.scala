@@ -7,7 +7,6 @@ import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.annotation.targetName
 
-
 /*
 The things we can fold are listed below, in order of decreasing precedence
 !:
@@ -22,7 +21,7 @@ ord:
     ""
 chr:
     ""
-*:
+ *:
     4*5 -> 20
     1*x -> x
     0*x -> 0
@@ -71,164 +70,179 @@ chr:
 
 fst((1,x)) = 1
 snd((x,2)) = 2
-*/
+ */
 
 // STRATEGY: Perform repeated folds until no changes occur
 
 object Constants {
-    class FoldCtx(val errors: Errors, var tbl: SymbolTable)
+  class FoldCtx(val errors: Errors, var tbl: SymbolTable)
 
-    def fold(ast: AST): Result[List[WaccError], AST] = {
-        given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
-        val newStmts = ast.stmts.stmts.foreach(fold_stmt)
-        val errors = ctx.errors.result()
-        return if (errors.size > 0) Failure(errors) else Success(ast) 
-    }
+  def fold(ast: AST): Result[List[WaccError], AST] = {
+    given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
+    val newStmts = ast.stmts.stmts.foreach(fold_stmt)
+    val errors = ctx.errors.result()
+    return if (errors.size > 0) Failure(errors) else Success(ast)
+  }
 
-    private def fold_stmt(stmt: Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-        case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
-        case Asgn(l, r) => Asgn(l, fold(r))(stmt.pos).stbled
-        case Read(e) => Read(fold(e))(stmt.pos).stbled
-        case Free(e) => Free(fold(e))(stmt.pos).stbled
-        case Return(e) => Return(fold(e))(stmt.pos).stbled
-        case Print(e) => Print(fold(e))(stmt.pos).stbled
-        case Println(e) => Println(fold(e))(stmt.pos).stbled
-        case If(cond, lbranch, rbranch) => ???
-        case While(cond, body) => ???
-        case x => x
-    }
+  private def fold_stmt(
+      stmt: Stmt[SymbolTabled]
+  )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
+    case Declare(t, id, rv)         => Declare(t, id, fold(rv))(stmt.pos).stbled
+    case Asgn(l, r)                 => Asgn(l, fold(r))(stmt.pos).stbled
+    case Read(e)                    => Read(fold(e))(stmt.pos).stbled
+    case Free(e)                    => Free(fold(e))(stmt.pos).stbled
+    case Return(e)                  => Return(fold(e))(stmt.pos).stbled
+    case Print(e)                   => Print(fold(e))(stmt.pos).stbled
+    case Println(e)                 => Println(fold(e))(stmt.pos).stbled
+    case If(cond, lbranch, rbranch) => ???
+    case While(cond, body)          => ???
+    case x                          => x
+  }
 
-    private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
-        case e@Mul(l, r) => handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
-            case (Some(0), _, _) => IntLiteral(0)  // 0*x = 0
-            case (Some(1), _, unknown) => unknown  // 1*x = x
-            case _ => e
+  private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
+    case e @ Mul(l, r) =>
+      handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
+        case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
+        case (Some(1), _, unknown) => unknown // 1*x = x
+        case _                     => e
+      }
+
+    case e @ Div(l, r) =>
+      handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
+        case (Some(0), true, _) => {
+          // TODO DivBy0 error
+          e
         }
-        
-        case e@Div(l, r) => handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
-            case (Some(0), true, _) => {
-                // TODO DivBy0 error
-                e
-            }
-            case (Some(0), false, _) => IntLiteral(0)  // 0/x = 0
-            case (Some(1), true, unknown) => unknown  // x/1 = x
-            case _ => e
-        }
-        
-        case e@Mod(n, b) => handleBinaryOp[Int](n, b, _ % _, e, IntLiteral(_)) {
-            case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
-            case (_, true, _) if b match {
-                case IntLiteral(0) => true
-                case _ => false
+        case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
+        case (Some(1), true, unknown) => unknown // x/1 = x
+        case _                        => e
+      }
+
+    case e @ Mod(n, b) =>
+      handleBinaryOp[Int](n, b, _ % _, e, IntLiteral(_)) {
+        case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
+        case (_, true, _) if b match {
+              case IntLiteral(0) => true
+              case _             => false
             } => {
-                // TODO DivBy0 error
-                e
-            }
-            case (_, true, _) if b match {
-                case IntLiteral(1) => true
-                case _ => false
-            } => IntLiteral(0)  // x%1 = 0
-            case _ => e
+          // TODO DivBy0 error
+          e
         }
-        
-        case e@Add(l, r) => handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
-            case (Some(0), _, unknown) => unknown  // 0+x = x
-            case _ => e
-        }
-        
-        case e@Sub(l, r) => handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
-            case (_, true, _) if r match {
-                case IntLiteral(0) => true
-                case _ => false
-            } => l  // x-0 = x
-            case (Some(0), false, unknown) => Neg(unknown)  // 0-x = -x
-            case _ => e
-        }
+        case (_, true, _) if b match {
+              case IntLiteral(1) => true
+              case _             => false
+            } =>
+          IntLiteral(0) // x%1 = 0
+        case _ => e
+      }
 
-        case e@And(l, r) => handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
-            case (Some(true), _, unknown) => unknown  // true && x = x
-            case (Some(false), _, _) => BoolLiteral(false)  // false && x = false
-            case _ => e
-        }
-        case e@Or(l, r) => handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
-            case (Some(true), _, _) => BoolLiteral(true) // true || x = true
-            case (Some(false), _, unknown) => unknown // false || x = x
-            case _ => e
-        }
-        case Greater(_, _) => ???
-        case GreaterEq(_, _) => ???
-        case Less(_, _) => ???
-        case LessEq(_, _) => ???
-        case Eq(_, _) => ???
-        case Neq(_, _) => ???
-        case Not(_) => ???
-        case Neg(_) => ???
-        case Len(_) => ???
-        case Ord(_) => ???
-        case Chr(_) => ???
-        case _: Literal => ???
-        case Identifier(_) => ???
-        case PairLiteral(_) => ???
-        case ArrayElem(_, _) => ???
-        case Fst(_) => ???
-        case Snd(_) => ???
-        case ArrayLiter(_) => ???
-        case NewPair(_, _) => ???
-        case Call(_, _) => ???
+    case e @ Add(l, r) =>
+      handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
+        case (Some(0), _, unknown) => unknown // 0+x = x
+        case _                     => e
+      }
+
+    case e @ Sub(l, r) =>
+      handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
+        case (_, true, _) if r match {
+              case IntLiteral(0) => true
+              case _             => false
+            } =>
+          l // x-0 = x
+        case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
+        case _                         => e
+      }
+
+    case e @ And(l, r) =>
+      handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
+        case (Some(true), _, unknown) => unknown // true && x = x
+        case (Some(false), _, _) => BoolLiteral(false) // false && x = false
+        case _                   => e
+      }
+    case e @ Or(l, r) =>
+      handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
+        case (Some(true), _, _)        => BoolLiteral(true) // true || x = true
+        case (Some(false), _, unknown) => unknown // false || x = x
+        case _                         => e
+      }
+    case Greater(_, _)   => ???
+    case GreaterEq(_, _) => ???
+    case Less(_, _)      => ???
+    case LessEq(_, _)    => ???
+    case Eq(_, _)        => ???
+    case Neq(_, _)       => ???
+    case Not(_)          => ???
+    case Neg(_)          => ???
+    case Len(_)          => ???
+    case Ord(_)          => ???
+    case Chr(_)          => ???
+    case _: Literal      => ???
+    case Identifier(_)   => ???
+    case PairLiteral(_)  => ???
+    case ArrayElem(_, _) => ???
+    case Fst(_)          => ???
+    case Snd(_)          => ???
+    case ArrayLiter(_)   => ???
+    case NewPair(_, _)   => ???
+    case Call(_, _)      => ???
+  }
+
+  /** Helper for handling binary operations with constant folding
+    * @param left
+    *   The left expression
+    * @param right
+    *   The right expression
+    * @param op
+    *   The binary operation to apply if both values are known
+    * @param original
+    *   The original expression (for fallback)
+    * @param specialCases
+    *   Function to handle special cases based on (knownValue, isRightKnown,
+    *   unknownExpr)
+    */
+  private def handleBinaryOp[T](
+      left: Expr,
+      right: Expr,
+      op: (T, T) => T,
+      original: Expr,
+      constructor: (T => Expr)
+  )(specialCases: (Option[T], Boolean, Expr) => Expr): Expr = {
+    val (lVal, rVal) = getVals[T](left, right)
+    val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
+
+    if (lKnown && rKnown) {
+      constructor(op(lVal.get, rVal.get))
+    } else if (!lKnown && !rKnown) {
+      original
+    } else {
+      val (knownVal, isRightKnown, unknownExpr) =
+        if (lKnown) (lVal, false, right)
+        else (rVal, true, left)
+
+      specialCases(knownVal, isRightKnown, unknownExpr)
     }
+  }
 
-    /**
-     * Helper for handling binary operations with constant folding
-     * @param left The left expression
-     * @param right The right expression
-     * @param op The binary operation to apply if both values are known
-     * @param original The original expression (for fallback)
-     * @param specialCases Function to handle special cases based on (knownValue, isRightKnown, unknownExpr)
-     */
-    private def handleBinaryOp[T](
-        left: Expr,
-        right: Expr, 
-        op: (T, T) => T,
-        original: Expr,
-        constructor: (T => Expr)
-    )(specialCases: (Option[T], Boolean, Expr) => Expr): Expr = {
-        val (lVal, rVal) = getVals[T](left, right)
-        val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
-        
-        if (lKnown && rKnown) {
-            constructor(op(lVal.get, rVal.get))
-        } else if (!lKnown && !rKnown) {
-            original
-        } else {
-            val (knownVal, isRightKnown, unknownExpr) = 
-                if (lKnown) (lVal, false, right)
-                else (rVal, true, left)
-            
-            specialCases(knownVal, isRightKnown, unknownExpr)
-        }
-    }
-
-        /* 
+  /*
         Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
-        */
-        extension (stmt: Stmt[Raw])
-            def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
-        
-        /* 
+   */
+  extension (stmt: Stmt[Raw]) def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
+
+  /*
         Returns l and r, but if their value is known, then Some(x: Int)
         Otherwise, None
         Also returns the constructor for a literal of that type
-        */
-        def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
-            l match {
-                case IntLiteral(x) => Some(x.asInstanceOf[T])
-                case BoolLiteral(x) => Some(x.asInstanceOf[T])
-                case _             => None
-            },
-            r match {
-                case IntLiteral(y) => Some(y.asInstanceOf[T])
-                case BoolLiteral(x) => Some(x.asInstanceOf[T])
-                case _             => None
-            }
-        )
+   */
+  def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
+    l match {
+      case IntLiteral(x)  => Some(x.asInstanceOf[T])
+      case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case _              => None
+    },
+    r match {
+      case IntLiteral(y)  => Some(y.asInstanceOf[T])
+      case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case _              => None
     }
+  )
+}
