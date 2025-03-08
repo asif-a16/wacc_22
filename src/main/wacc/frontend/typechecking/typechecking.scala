@@ -478,10 +478,9 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
-      case Expr.Add(l, r) => binIntOp(l, r)
-      case Expr.Sub(l, r) => binIntOp(l, r)
-      case Expr.Mul(l, r) => binIntOp(l, r)
-      case Expr.Div(l, r) => binIntOp(l, r)
+      case op: SimpleBinOp => op.expectedType
+      case _: ComparisonBinOp => Type.TBool()
+      case _: EqualityBinOp => Type.TBool()
       case _ => TUnknown(e.pos)
     }
 
