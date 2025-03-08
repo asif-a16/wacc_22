@@ -147,10 +147,14 @@ object Constants {
 
         case e@And(l, r) => handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
             case (Some(true), _, unknown) => unknown
-            case (Some(false), _, unknown) => BoolLiteral(false)
+            case (Some(false), _, _) => BoolLiteral(false)
             case _ => e
         }
-        case Or(_, _) => ???
+        case e@Or(l, r) => handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
+            case (Some(true), _, _) => BoolLiteral(true) // true || x = true
+            case (Some(false), _, unknown) => unknown // false || x = x
+            case _ => e
+        }
         case Greater(_, _) => ???
         case GreaterEq(_, _) => ???
         case Less(_, _) => ???
