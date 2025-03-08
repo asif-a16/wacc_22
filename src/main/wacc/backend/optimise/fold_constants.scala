@@ -154,11 +154,11 @@ object Constants {
     def getNumVals(l: Expr, r: Expr): (Option[Int], Option[Int]) = (
         l match {
             case IntLiteral(x) => Some(x)
-            _                  => None
+            case _                  => None
         },
         r match {
             case IntLiteral(y) => Some(y)
-            _                  => None
+            case _                  => None
         }
     )
 }
