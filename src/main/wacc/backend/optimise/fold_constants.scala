@@ -251,15 +251,9 @@ object Constants {
   private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using FoldCtx): Expr = {
     val e: Expr = fold(Sub(l, r): Expr)
     // Now we have a simplified e, we can compare to 0
-    val known: Option[Int] = e match {
-      case IntLiteral(x) => Some(x)
-      case _             => None
-    }
-    if (known == None) {
-      denormaliseCmp(e, inclusive)
-    } else {
-      // Excellent, we know what it is so we can just evaluate it
-      BoolLiteral(if (inclusive) known.get <= 0 else known.get < 0)
+    e match {
+      case IntLiteral(x) => BoolLiteral(if (inclusive) x <= 0 else x < 0)
+      case _             => denormaliseCmp(e, inclusive)
     }
   }
 
