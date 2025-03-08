@@ -75,6 +75,8 @@ private def codegenFunc(
     func: Func[SymbolTabled]
 )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
   val oldVarLocations = ctx.varLocations.clone()
+  ctx.insideFunc = true
+  ctx.isNested = false
   // Get all params from stack
 
   // var offset = 0
@@ -98,9 +100,13 @@ private def codegenFunc(
   func.params.take(6).zipWithIndex.map { case (p, index) =>
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
-  if (func.params.size > 6) {
-    val overFlowArgs = func.params.size - 6
+
+  val numParams = func.params.size
+
+  if (numParams > 6) {
+    val overFlowArgs = numParams - 6
     val stackOffset = (overFlowArgs - 1) * 8
+    
     var offset = calleeSavedGeneric.size * 8 + stackOffset
     func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map { case (p, index) =>
       ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(offset))))
@@ -112,13 +118,29 @@ private def codegenFunc(
   val (stmts, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
   val label = FuncLabel[GenericReg](func.ident.ident)
 
+  var basePointer: GenericReg = BasePointer()
+  var regsToPush: Seq[GenericReg] = Seq()
+
+  if (ctx.isNested && numParams <= 6) {
+    regsToPush = callerSavedGeneric.take(numParams)
+    basePointer = Temp11()
+
+    // func.params.take(6).zipWithIndex.map { case (p, index) =>
+    //   ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(index * 8))))
+    // }
+
+    // val (stmts2, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
+    // stmts = stmts2
+  }
+
   // Restore old varLocations
   ctx.varLocations = oldVarLocations
 
   Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(Mov(BasePointer(), StackPointer())) ++ codegenSaves(
-    ctx.getUsedRegs(func.stmts.table),
-    Seq(Mov(BasePointer(), StackPointer())) ++ stmts,
-    last
+    regsToPush.reverse,
+    stmts,
+    last,
+    Some(basePointer)
   ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse.map(Pop(_)) :+ Ret()
 }
 
@@ -597,24 +619,9 @@ def codegenExpr(
 
     case Expr.Call(ident, es) =>
       // Push all params onto the heap, using Mov
+      ctx.isNested = true
       var offset = 0
       ctx.funcParamsNum = es.size
-      // val instrs = es.zipWithIndex.flatMap { case (e, idx) =>
-      //   val (instr, immReg) = codegenExpr(e, st)
-      //   var reg = immReg
-      //   val extra = reg match {
-      //     case tmp @ MemoryBase(_, _) =>
-      //       reg = ctx.generateReg()
-      //       Seq(Lea(reg, tmp))
-      //     case _ => Seq()
-      //   }
-      //   val res = instr ++ extra :+ Mov(
-      //     MType(MemoryBase(BasePointer(), Imm(offset))),
-      //     reg
-      //   )
-      //   offset += reg.getSize.size
-      //   res
-      // }
 
       /** Collects the types of all parameters in the symbol table.
       * @param table

@@ -75,6 +75,9 @@ class CodegenCtx() {
   }
 
   var funcParamsNum: Int = 0
+  var isNested: Boolean = false
+  var insideFunc: Boolean = false
+  var funcRegCount: Int = 0
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
