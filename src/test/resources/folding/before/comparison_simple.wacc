@@ -1,0 +1,46 @@
+# Test for comparison constant folding
+# Tests simple comparison operators with constants to check folding logic
+
+begin
+    # Equal comparison
+    bool b1 = 5 == 5;     # should fold to true
+    bool b2 = 5 == 6;     # should fold to false
+    println b1;
+    println b2;
+
+    # Not equal comparison
+    bool b3 = 10 != 10;   # should fold to false
+    bool b4 = 10 != 15;   # should fold to true
+    println b3;
+    println b4;
+
+    # Greater than
+    bool b5 = 20 > 10;    # should fold to true
+    bool b6 = 10 > 20;    # should fold to false
+    println b5;
+    println b6;
+
+    # Less than
+    bool b7 = 5 < 10;     # should fold to true
+    bool b8 = 15 < 10;    # should fold to false
+    println b7;
+    println b8;
+    
+    # Greater than or equal
+    bool b9 = 10 >= 10;   # should fold to true
+    bool b10 = 5 >= 10;   # should fold to false
+    println b9;
+    println b10;
+    
+    # Less than or equal
+    bool b11 = 10 <= 10;  # should fold to true
+    bool b12 = 15 <= 10;  # should fold to false
+    println b11;
+    println b12;
+    
+    # Nested expressions
+    bool b13 = (5 + 5) == (2 * 5);  # should fold to true
+    bool b14 = (10 - 5) > (10 / 5); # should fold to true
+    println b13;
+    println b14
+end

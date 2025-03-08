@@ -285,6 +285,10 @@ object typechecking {
       case op: EqualityBinOp => {
         val cmpType = getExprType(op.left)
         assertType(op.right, cmpType)
+        cmpType match {
+          case TUnknown(_) => throw RuntimeException(s"$op was unknown type")
+          case _ =>
+        }
         op.t = Some(cmpType)
         if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
       }
@@ -474,6 +478,10 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
+      case Expr.Add(l, r) => binIntOp(l, r)
+      case Expr.Sub(l, r) => binIntOp(l, r)
+      case Expr.Mul(l, r) => binIntOp(l, r)
+      case Expr.Div(l, r) => binIntOp(l, r)
       case _ => TUnknown(e.pos)
     }
 
@@ -588,4 +596,10 @@ object typechecking {
     })
 
   extension (t1: Type) def !~>(t2: Type): Boolean = !(t1 ~~> t2)
+
+  private def binIntOp(l: Expr, r: Expr)(using TypeCtx, ErrorContext) = {
+    assertType(l, Type.TInt())
+    assertType(r, Type.TInt())
+    Type.TInt()
+  }
 }

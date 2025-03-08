@@ -325,7 +325,7 @@ object Constants {
         case (Some(false), _, unknown) => Neg(unknown)
         case _ => e
       }
-      case _ => throw RuntimeException("An internal type error occurred")
+      case x => throw RuntimeException(s"An internal type error occurred\nDebug:$x")
     }
   }
 

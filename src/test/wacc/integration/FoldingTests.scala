@@ -8,7 +8,7 @@ import wacc.util._
 
 import java.io.File
 
-class FoldingTests extends AnyFlatSpec with Matchers {
+class FoldingIntegrationTests extends AnyFlatSpec with Matchers {
   
   val beforeDir = new File("src/test/resources/folding/before")
   val afterDir = new File("src/test/resources/folding/after")
@@ -34,7 +34,12 @@ class FoldingTests extends AnyFlatSpec with Matchers {
 
       if (beforeAST.isFailure) fail()
 
-      beforeAST.get.stmts shouldEqual afterAST.get.stmts
+      // Assert that both parses were successful
+      beforeAST.isSuccess shouldBe true
+      afterAST.isSuccess shouldBe true
+      
+      // Compare the entire AST, not just statements
+      beforeAST.get shouldEqual afterAST.get
     }
   }
 }
