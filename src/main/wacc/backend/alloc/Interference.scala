@@ -82,7 +82,12 @@ def colourGraph(
       case Some(color) =>
         colouring += (node -> color)
       case None =>
-        throw new Exception(s"Spilling required for node: $node")
+        throw new Exception("LALALALALALALALALALALLA")
+        // var stackIndex: Int = 0
+        // while (neighbourColors.contains(SpillReg(stackIndex))) {
+        //   stackIndex += 1
+        // }
+        // colouring += (node -> SpillReg(stackIndex))
     }
   }
 

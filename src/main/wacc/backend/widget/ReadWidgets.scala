@@ -53,6 +53,8 @@ abstract case class ReadWidget(
     Pop(RBP(QWORD)),
     Ret()
   )
+
+  override val sideEffects: Boolean = true
 }
 
 /** Class representing a widget for reading integers.

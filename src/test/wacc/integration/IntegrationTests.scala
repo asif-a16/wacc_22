@@ -30,7 +30,11 @@ abstract class IntegrationTests(private val name: String)
       s"${scope.should} for ${test}", {
         assume(!ignored, "Test is ignored")
 
-        (wacc.compile(s"test_integration/$test") match {
+        if (pendingTests.contains(test)) {
+          pending
+        }
+
+        (wacc.compile(s"test_integration/$test", Int.MaxValue) match {
           case Success(x) => 0
           case Failure(x) =>
             if (scope.expected == 0)

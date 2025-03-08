@@ -1,18 +1,22 @@
 package wacc
 
-import scala.io.Source
-import java.io.File
-
 import parsley.{Result, Success, Failure}
 
 import wacc.frontend.ast.{AST, ParseTree}
 import wacc.frontend.parser.parser
 import wacc.frontend.symbol.symbol_table.symbol
 import wacc.frontend.typechecking.typecheck
-import wacc.backend.codegen.codegen
+
+import wacc.backend.codegen
+import wacc.backend.prettyPrint
+
+import wacc.decompiler.frontend.deparse
+
 import wacc.error._
 import wacc.util._
-import wacc.backend.prettyPrint
+
+import scala.io.Source
+import java.io.File
 import java.io.BufferedWriter
 import java.io.FileWriter
 
@@ -21,15 +25,30 @@ import java.io.FileWriter
   *   The command line arguments.
   */
 def main(args: Array[String]): Unit = {
-  args.headOption match {
-    case Some(f) => {
-      compile(f) match {
-        case Success(tree) => writeToFile(destinationFile(f), tree)
-        case Failure(err) =>
-          println(err.map(_.asStr).mkString("\n\n"))
-          System.exit(err(0).code)
+  val (options, files) = args.partition(arg => arg.startsWith("-"))
+
+  files.headOption match {
+    case Some(f) =>
+      val optimizationLevel =
+        if (options.contains("-O1")) 1
+        else if (options.contains("-O0")) 0
+        else 2
+
+      if (options.contains("-d")) {
+        decompile(f) match {
+          case Success(tree) => writeToFile(destinationFile(f), tree)
+          case Failure(err) =>
+            println(err.map(_.asStr).mkString("\n\n"))
+            System.exit(err(0).code)
+        }
+      } else {
+        compile(f, optimizationLevel) match {
+          case Success(tree) => writeToFile(destinationFile(f), tree)
+          case Failure(err) =>
+            println(err.map(_.asStr).mkString("\n\n"))
+            System.exit(err(0).code)
+        }
       }
-    }
     case None => println("No input file provided.")
   }
 }
@@ -98,20 +117,51 @@ private def semantic(
   */
 def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
 
+/** Converts the input file into an abstract syntax tree.
+  * @param input
+  *   The input file path.
+  * @return
+  *   The result containing either the AST or a list of errors.
+  */
+def deanalysis(i: String) = (read ->> deparse)(i)
+
 /** Compiles the given input string by performing analysis and code generation.
   *
   * @param i
   *   The input string to be compiled.
+  * @param o
+  *   The optimization level to use.
   * @return
   *   A Result containing either a list of WaccError objects in case of failure,
   *   or a pretty-printed string representation of the generated code in case of
   *   success.
   */
-def compile(i: String): Result[List[WaccError], String] = analysis(i) match {
-  case Success(ast)     => 
-    Success(prettyPrint(codegen(ast)))
-  case x @ Failure(err) => x
-}
+def compile(i: String, o: Int): Result[List[WaccError], String] =
+  analysis(i) match {
+    case Success(ast) =>
+      Success(prettyPrint(codegen(ast, o > 0, o > 1)))
+    case x @ Failure(err) => x
+  }
+
+/** Decompiles the given input string by performing analysis and converting it
+  * back to source code.
+  *
+  * @param i
+  *   The input string to be decompiled.
+  * @return
+  *   A Result containing either a list of WaccError objects in case of failure,
+  *   or a pretty-printed string representation of the decompiled source code in
+  *   case of success.
+  */
+def decompile(i: String): Result[List[WaccError], String] =
+  deanalysis(i) match {
+    case Success(ast) =>
+      Success(ast.map { x =>
+        println(x)
+        x.toString
+      }.mkString("\n"))
+    case x @ Failure(err) => x
+  }
 
 /** Writes the given content to a file with the specified filename.
   *
