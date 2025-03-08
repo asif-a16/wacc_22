@@ -568,4 +568,137 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     result.asInstanceOf[Greater].left should be(y)
     result.asInstanceOf[Greater].right should be(x)
   }
+
+  "Constants.fold for equality operations" should "fold Eq with two equal known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(5)(pos)
+    val eq = Eq(l, r)(pos)
+
+    val result = Constants.fold(eq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "fold Eq with two different known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(7)(pos)
+    val eq = Eq(l, r)(pos)
+
+    val result = Constants.fold(eq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
+
+  it should "fold Neq with two equal known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(5)(pos)
+    val neq = Neq(l, r)(pos)
+
+    val result = Constants.fold(neq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
+
+  it should "fold Neq with two different known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(7)(pos)
+    val neq = Neq(l, r)(pos)
+
+    val result = Constants.fold(neq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "handle equality with unknown values" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(5)(pos)
+    val eq = Eq(l, r)(pos)
+    
+    val result = Constants.fold(eq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Eq])
+    result.asInstanceOf[Eq].left should be(l)
+    result.asInstanceOf[Eq].right should be(r)
+  }
+
+  it should "correctly denormalize negated equality" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val negx = Neg(x)(pos)
+    val eq = Eq(negx, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(eq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Eq])
+    result.asInstanceOf[Eq].left should be(x)
+    result.asInstanceOf[Eq].right should be(IntLiteral(0)(pos))
+  }
+
+  it should "correctly denormalize subtraction in equality" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val sub = Sub(x, y)(pos)
+    val eq = Eq(sub, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(eq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Eq])
+    result.asInstanceOf[Eq].left should be(x)
+    result.asInstanceOf[Eq].right should be(y)
+  }
+
+  it should "correctly denormalize negated inequality" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val negx = Neg(x)(pos)
+    val neq = Neq(negx, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(neq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Neq])
+    result.asInstanceOf[Neq].left should be(x)
+    result.asInstanceOf[Neq].right should be(IntLiteral(0)(pos))
+  }
+
+  it should "correctly denormalize subtraction in inequality" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val sub = Sub(x, y)(pos)
+    val neq = Neq(sub, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(neq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Neq])
+    result.asInstanceOf[Neq].left should be(x)
+    result.asInstanceOf[Neq].right should be(y)
+  }
 }
