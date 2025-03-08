@@ -171,13 +171,18 @@ object Constants {
     case LessEq(l, r)    => fold_cmp(l, r, true)
     case Eq(l, r)        => fold_eq(l, r, false)
     case Neq(l, r)       => fold_eq(l, r, true)
-    case Not(_)          => ???
+    case Not(e)          => fold(e) match {
+      case Eq(l, r) => fold(Neq(l, r): Expr) // !(x == y) -> (x != y)
+      case Neq(l, r) => fold(Eq(l, r): Expr) // !(x != y) -> (x == y)
+      case BoolLiteral(x) => BoolLiteral(!x)
+      case And(l, r) => fold(Or(Not(l): Expr, Not(r): Expr): Expr) // !(x && y) -> !x || !y
+      case Or(l, r) => fold(And(Not(l): Expr, Not(r): Expr): Expr)
+      case x => Not(x)
+    }
     case Neg(_)          => ???
     case Len(_)          => ???
     case Ord(_)          => ???
     case Chr(_)          => ???
-    case _: Literal      => ???
-    case Identifier(_)   => ???
     case PairLiteral(_)  => ???
     case ArrayElem(_, _) => ???
     case Fst(_)          => ???
@@ -185,6 +190,7 @@ object Constants {
     case ArrayLiter(_)   => ???
     case NewPair(_, _)   => ???
     case Call(_, _)      => ???
+    case _               => e
   }
 
   /** Helper for handling binary operations with constant folding

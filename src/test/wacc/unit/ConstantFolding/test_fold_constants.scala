@@ -701,4 +701,123 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     result.asInstanceOf[Neq].left should be(x)
     result.asInstanceOf[Neq].right should be(y)
   }
+
+  "Constants.fold for logical NOT" should "convert !(x == y) to (x != y)" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val eq = Eq(x, y)(pos)
+    val not = Not(eq)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[Neq])
+    result.asInstanceOf[Neq].left should be(x)
+    result.asInstanceOf[Neq].right should be(y)
+  }
+
+  it should "convert !(x != y) to (x == y)" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val neq = Neq(x, y)(pos)
+    val not = Not(neq)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[Eq])
+    result.asInstanceOf[Eq].left should be(x)
+    result.asInstanceOf[Eq].right should be(y)
+  }
+
+  it should "negate boolean literals" in {
+    val pos = (0, 0)
+    val trueLiteral = BoolLiteral(true)(pos)
+    val falseLiteral = BoolLiteral(false)(pos)
+    
+    val notTrue = Not(trueLiteral)(pos)
+    val notFalse = Not(falseLiteral)(pos)
+
+    val resultNotTrue = Constants.fold(notTrue)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    val resultNotFalse = Constants.fold(notFalse)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    resultNotTrue shouldBe a[BoolLiteral]
+    resultNotTrue.asInstanceOf[BoolLiteral].b should be(false)
+    
+    resultNotFalse shouldBe a[BoolLiteral]
+    resultNotFalse.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "convert !(x && y) to !x || !y" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val and = And(x, y)(pos)
+    val not = Not(and)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[Or])
+    val orResult = result.asInstanceOf[Or]
+    orResult.left should be(a[Not])
+    orResult.left.asInstanceOf[Not].e should be(x)
+    orResult.right should be(a[Not])
+    orResult.right.asInstanceOf[Not].e should be(y)
+  }
+
+  it should "convert !(x || y) to !x && !y" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val or = Or(x, y)(pos)
+    val not = Not(or)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[And])
+    val andResult = result.asInstanceOf[And]
+    andResult.left should be(a[Not])
+    andResult.left.asInstanceOf[Not].e should be(x)
+    andResult.right should be(a[Not])
+    andResult.right.asInstanceOf[Not].e should be(y)
+  }
+
+  it should "also fold nested expressions inside converted expressions" in {
+    val pos = (0, 0)
+    val trueLiteral = BoolLiteral(true)(pos)
+    val falseLiteral = BoolLiteral(false)(pos)
+    val and = And(trueLiteral, falseLiteral)(pos)
+    val not = Not(and)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(a[BoolLiteral])
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "return the original expression for unsupported Not patterns" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val not = Not(x)(pos)
+
+    val result = Constants.fold(not)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result should be(not)
+  }
 }
