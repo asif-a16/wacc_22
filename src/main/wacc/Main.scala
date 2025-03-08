@@ -17,7 +17,6 @@ import wacc.util._
 
 import scala.io.Source
 import java.io.File
-import wacc.backend.optimise.Constants.fold
 import java.io.BufferedWriter
 import java.io.FileWriter
 

@@ -1,4 +1,4 @@
-package wacc.backend.optimise
+package wacc.backend.optimisation
 
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers

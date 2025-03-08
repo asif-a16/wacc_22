@@ -1,4 +1,4 @@
-package wacc.backend.optimise
+package wacc.backend.optimisation
 
 import parsley.{Success, Failure, Result}
 import wacc.error.{WaccError, Errors}
