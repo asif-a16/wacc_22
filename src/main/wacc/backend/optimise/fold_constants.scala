@@ -102,15 +102,15 @@ object Constants {
             val (l, r) = getNumVals(_l, _r)
             val (lKnown, rKnown) = (l == None, r == None)
             if (lKnown && rKnown) IntLiteral(l.get * r.get)(e.pos)
-            
-            if (!lKnown && !rKnown) e
-
-            val known = if (lKnown) (l, _r) else (r,_l)
-            val unknown = if (rKnown) (l,_r) else (r,_l)
-            
-            known match {
-                case (Some(0),_) => IntLiteral(0)
-                case (Some(1),e) => e
+            else if (!lKnown && !rKnown) e
+            else {
+                val known = if (lKnown) (l, _r) else (r,_l)
+                val unknown = if (rKnown) (l,_r) else (r,_l)
+                
+                known match {
+                    case (Some(0),_) => IntLiteral(0)
+                    case (Some(1),e) => e
+                }
             }
         }
         case Div(_, _) => ???
