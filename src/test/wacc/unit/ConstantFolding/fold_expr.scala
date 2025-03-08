@@ -1,6 +1,4 @@
-package wacc.backend.optimisation
 package test.wacc.unit.folding
-
 
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
@@ -9,18 +7,19 @@ import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.{Expr, SymbolTable, Ident}
 import wacc.frontend.ast.Symbol.{Variable, Function}
 import wacc.frontend.ast.Type.TInt
+import wacc.backend.optimisation.Constants._
 
 class FoldConstantsSpec extends AnyFlatSpec with Matchers {
   val tbl = new SymbolTable(Map[Ident, Variable](), Map[Ident, Function]())
 
-  "Constants.fold" should "fold multiplication with two known values" in {
+  "fold" should "fold multiplication with two known values" in {
     val pos = (0, 0)
     val l = IntLiteral(4)(pos)
     val r = IntLiteral(5)(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -33,8 +32,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(mul)
@@ -46,8 +45,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -60,8 +59,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(r)
@@ -73,8 +72,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(0)(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -87,21 +86,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(1)(pos)
     val mul = Mul(l, r)(pos)
 
-    val result = Constants.fold(mul)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(mul)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
   }
 
-  "Constants.fold for division" should "fold division with two known values" in {
+  "fold for division" should "fold division with two known values" in {
     val pos = (0, 0)
     val l = IntLiteral(20)(pos)
     val r = IntLiteral(4)(pos)
     val div = Div(l, r)(pos)
 
-    val result = Constants.fold(div)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(div)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -114,8 +113,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val div = Div(l, r)(pos)
 
-    val result = Constants.fold(div)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(div)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(div)
@@ -127,8 +126,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(1)(pos)
     val div = Div(l, r)(pos)
 
-    val result = Constants.fold(div)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(div)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
@@ -140,8 +139,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val div = Div(l, r)(pos)
 
-    val result = Constants.fold(div)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(div)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -154,21 +153,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(0)(pos)
     val div = Div(l, r)(pos)
 
-    val result = Constants.fold(div)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(div)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(div)
   }
 
-  "Constants.fold for addition" should "fold addition with two known values" in {
+  "fold for addition" should "fold addition with two known values" in {
     val pos = (0, 0)
     val l = IntLiteral(4)(pos)
     val r = IntLiteral(5)(pos)
     val add = Add(l, r)(pos)
 
-    val result = Constants.fold(add)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(add)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -181,8 +180,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val add = Add(l, r)(pos)
 
-    val result = Constants.fold(add)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(add)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(add)
@@ -194,8 +193,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val add = Add(l, r)(pos)
 
-    val result = Constants.fold(add)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(add)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(r)
@@ -207,8 +206,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(0)(pos)
     val add = Add(l, r)(pos)
 
-    val result = Constants.fold(add)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(add)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
@@ -220,21 +219,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(5)(pos)
     val add = Add(l, r)(pos)
 
-    val result = Constants.fold(add)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(add)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(add)
   }
 
-  "Constants.fold for subtraction" should "fold subtraction with two known values" in {
+  "fold for subtraction" should "fold subtraction with two known values" in {
     val pos = (0, 0)
     val l = IntLiteral(10)(pos)
     val r = IntLiteral(4)(pos)
     val sub = Sub(l, r)(pos)
 
-    val result = Constants.fold(sub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(sub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -247,8 +246,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(l, r)(pos)
 
-    val result = Constants.fold(sub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(sub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(sub)
@@ -260,8 +259,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(0)(pos)
     val sub = Sub(l, r)(pos)
 
-    val result = Constants.fold(sub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(sub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
@@ -273,8 +272,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val sub = Sub(l, r)(pos)
 
-    val result = Constants.fold(sub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(sub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Neg]
@@ -287,21 +286,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(5)(pos)
     val sub = Sub(l, r)(pos)
 
-    val result = Constants.fold(sub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(sub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(sub)
   }
 
-  "Constants.fold for logical AND" should "fold AND with two known values" in {
+  "fold for logical AND" should "fold AND with two known values" in {
     val pos = (0, 0)
     val l = BoolLiteral(true)(pos)
     val r = BoolLiteral(false)(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -314,8 +313,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(and)
@@ -327,8 +326,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(r)
@@ -340,8 +339,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -354,8 +353,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = BoolLiteral(true)(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
@@ -367,22 +366,22 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = BoolLiteral(false)(pos)
     val and = And(l, r)(pos)
 
-    val result = Constants.fold(and)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(and)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
     result.asInstanceOf[BoolLiteral].b should be(false)
   }
 
-  "Constants.fold for logical OR" should "fold OR with two known values" in {
+  "fold for logical OR" should "fold OR with two known values" in {
     val pos = (0, 0)
     val l = BoolLiteral(true)(pos)
     val r = BoolLiteral(false)(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -395,8 +394,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("y")(pos))(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(or)
@@ -408,8 +407,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -422,8 +421,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = Identifier(Ident("x")(pos))(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(r)
@@ -435,8 +434,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = BoolLiteral(true)(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -449,21 +448,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = BoolLiteral(false)(pos)
     val or = Or(l, r)(pos)
 
-    val result = Constants.fold(or)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(or)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(l)
   }
 
-  "Constants.fold for comparison operations" should "fold Greater with two known values" in {
+  "fold for comparison operations" should "fold Greater with two known values" in {
     val pos = (0, 0)
     val l = IntLiteral(10)(pos)
     val r = IntLiteral(5)(pos)
     val greater = Greater(l, r)(pos)
 
-    val result = Constants.fold(greater)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(greater)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -476,8 +475,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(5)(pos)
     val greater = Greater(l, r)(pos)
 
-    val result = Constants.fold(greater)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(greater)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -490,8 +489,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(5)(pos)
     val greaterEq = GreaterEq(l, r)(pos)
 
-    val result = Constants.fold(greaterEq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(greaterEq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -504,8 +503,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(7)(pos)
     val less = Less(l, r)(pos)
 
-    val result = Constants.fold(less)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(less)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -518,8 +517,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(7)(pos)
     val lessEq = LessEq(l, r)(pos)
 
-    val result = Constants.fold(lessEq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(lessEq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -532,8 +531,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val r = IntLiteral(5)(pos)
     val greater = Greater(l, r)(pos)
 
-    val result = Constants.fold(greater)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(greater)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Greater])
@@ -547,8 +546,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val negx = Neg(x)(pos)
     val lessEq = LessEq(negx, IntLiteral(0)(pos))(pos)
 
-    val result = Constants.fold(lessEq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(lessEq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[GreaterEq])
@@ -563,8 +562,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val sub = Sub(x, y)(pos)
     val less = Less(sub, IntLiteral(0)(pos))(pos)
 
-    val result = Constants.fold(less)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(less)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Greater])
@@ -572,15 +571,15 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     result.asInstanceOf[Greater].right should be(x)
   }
 
-  "Constants.fold for equality operations" should "fold Eq with two equal known values" in {
+  "fold for equality operations" should "fold Eq with two equal known values" in {
     val pos = (0, 0)
     val l = IntLiteral(5)(pos)
     val r = IntLiteral(5)(pos)
     val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
     eq.t = Some(TInt())
 
-    val result = Constants.fold(eq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(eq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -594,8 +593,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
     eq.t = Some(TInt())
 
-    val result = Constants.fold(eq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(eq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -609,8 +608,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val neq = Neq(l, r)(pos).asInstanceOf[EqualityBinOp]
     neq.t = Some(TInt())
 
-    val result = Constants.fold(neq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -624,8 +623,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val neq = Neq(l, r)(pos).asInstanceOf[EqualityBinOp]
     neq.t = Some(TInt())
 
-    val result = Constants.fold(neq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[BoolLiteral]
@@ -639,8 +638,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
     eq.t = Some(TInt())
 
-    val result = Constants.fold(eq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(eq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Eq])
@@ -655,8 +654,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val eq = Eq(negx, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
     eq.t = Some(TInt())
 
-    val result = Constants.fold(eq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(eq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Eq])
@@ -672,8 +671,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val eq = Eq(sub, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
     eq.t = Some(TInt())
 
-    val result = Constants.fold(eq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(eq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Eq])
@@ -688,8 +687,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val neq = Neq(negx, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
     neq.t = Some(TInt())
 
-    val result = Constants.fold(neq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Neq])
@@ -705,8 +704,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val neq = Neq(sub, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
     neq.t = Some(TInt())
 
-    val result = Constants.fold(neq)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neq)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Neq])
@@ -714,7 +713,7 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     result.asInstanceOf[Neq].right should be(y)
   }
 
-  "Constants.fold for logical NOT" should "convert !(x == y) to (x != y)" in {
+  "fold for logical NOT" should "convert !(x == y) to (x != y)" in {
     val pos = (0, 0)
     val x = Identifier(Ident("x")(pos))(pos)
     val y = Identifier(Ident("y")(pos))(pos)
@@ -722,8 +721,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     eq.t = Some(TInt())
     val not = Not(eq)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Neq])
@@ -739,8 +738,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     neq.t = Some(TInt())
     val not = Not(neq)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Eq])
@@ -756,11 +755,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val notTrue = Not(trueLiteral)(pos)
     val notFalse = Not(falseLiteral)(pos)
 
-    val resultNotTrue = Constants.fold(notTrue)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val resultNotTrue = fold(notTrue)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    val resultNotFalse = Constants.fold(notFalse)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val resultNotFalse = fold(notFalse)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     resultNotTrue shouldBe a[BoolLiteral]
@@ -777,8 +776,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val and = And(x, y)(pos)
     val not = Not(and)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Or])
@@ -796,8 +795,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val or = Or(x, y)(pos)
     val not = Not(or)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[And])
@@ -815,8 +814,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val and = And(trueLiteral, falseLiteral)(pos)
     val not = Not(and)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[BoolLiteral])
@@ -828,20 +827,20 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val not = Not(x)(pos)
 
-    val result = Constants.fold(not)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(not)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(not)
   }
 
-  "Constants.fold for negation" should "negate integer literals" in {
+  "fold for negation" should "negate integer literals" in {
     val pos = (0, 0)
     val intLiteral = IntLiteral(5)(pos)
     val neg = Neg(intLiteral)(pos)
 
-    val result = Constants.fold(neg)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neg)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -853,8 +852,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val doubleNeg = Neg(Neg(x)(pos))(pos)
 
-    val result = Constants.fold(doubleNeg)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(doubleNeg)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(x)
@@ -867,8 +866,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val add = Add(x, y)(pos)
     val negAdd = Neg(add)(pos)
 
-    val result = Constants.fold(negAdd)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(negAdd)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Sub])
@@ -885,8 +884,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val sub = Sub(x, y)(pos)
     val negSub = Neg(sub)(pos)
 
-    val result = Constants.fold(negSub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(negSub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(a[Sub])
@@ -902,8 +901,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val sub = Sub(x, y)(pos)
     val negSub = Neg(sub)(pos)
 
-    val result = Constants.fold(negSub)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(negSub)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[IntLiteral]
@@ -915,21 +914,21 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val neg = Neg(x)(pos)
 
-    val result = Constants.fold(neg)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(neg)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result should be(neg)
   }
 
-  "Constants.fold for miscellaneous operations" should "fold nested expressions in Len" in {
+  "fold for miscellaneous operations" should "fold nested expressions in Len" in {
     val pos = (0, 0)
     val innerExpr = Add(IntLiteral(1)(pos), IntLiteral(2)(pos))(pos)
     val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
     val len = Len(arrayElem)(pos)
 
-    val result = Constants.fold(len)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(len)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Len]
@@ -946,8 +945,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
     val ord = Ord(arrayElem)(pos)
 
-    val result = Constants.fold(ord)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(ord)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Ord]
@@ -963,8 +962,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val innerExpr = Add(IntLiteral(65)(pos), IntLiteral(1)(pos))(pos)
     val chr = Chr(innerExpr)(pos)
 
-    val result = Constants.fold(chr)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(chr)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Chr]
@@ -979,8 +978,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val index2 = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
     val arrayElem = ArrayElem(Ident("arr")(pos), List(index1, index2))(pos)
 
-    val result = Constants.fold(arrayElem)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(arrayElem)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[ArrayElem]
@@ -999,8 +998,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
     val fst = Fst(arrayElem)(pos)
 
-    val result = Constants.fold(fst)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(fst)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Fst]
@@ -1017,8 +1016,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val arrayElem = ArrayElem(Ident("a")(pos), List(innerExpr))(pos)
     val snd = Snd(arrayElem)(pos)
 
-    val result = Constants.fold(snd)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(snd)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Snd]
@@ -1036,8 +1035,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val expr3 = Mul(IntLiteral(3)(pos), IntLiteral(4)(pos))(pos)
     val arrayLiter = ArrayLiter(List(expr1, expr2, expr3))(pos)
 
-    val result = Constants.fold(arrayLiter)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(arrayLiter)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[ArrayLiter]
@@ -1057,8 +1056,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val right = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
     val newPair = NewPair(left, right)(pos)
 
-    val result = Constants.fold(newPair)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(newPair)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[NewPair]
@@ -1075,8 +1074,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val arg2 = Sub(IntLiteral(10)(pos), IntLiteral(5)(pos))(pos)
     val call = Call(Ident("func")(pos), List(arg1, arg2))(pos)
 
-    val result = Constants.fold(call)(using
-      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    val result = fold(call)(using
+      FoldCtx(List.newBuilder[WaccError], tbl)
     )
 
     result shouldBe a[Call]

@@ -100,7 +100,7 @@ object Constants {
     else Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
-  private[wacc] def fold_stmt(
+  def fold_stmt(
       stmt: Stmt[SymbolTabled]
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
     case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
@@ -127,7 +127,7 @@ object Constants {
     case x => x
   }
 
-  private[optimisation] def fold(expr: Expr)(using ctx: FoldCtx): Expr =
+  def fold(expr: Expr)(using ctx: FoldCtx): Expr =
     expr match {
       case e @ Mul(l, r) =>
         handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
