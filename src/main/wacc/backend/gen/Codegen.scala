@@ -146,8 +146,16 @@ private def codegenFunc(
 private def codegenSaves(
     regs: Seq[GenericReg],
     inner: Seq[Instr[GenericReg]],
-    last: Label[GenericReg]
+    last: Label[GenericReg],
+    regToStoreRSP: Option[GenericReg] = None
 )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+  var regToStoreRSPInstr: GenericReg = BasePointer()
+
+  regToStoreRSP match {
+    case Some(reg) => regToStoreRSPInstr = reg
+    case None      => regToStoreRSPInstr = BasePointer()
+  }
+
   val instrs = List.newBuilder[Instr[GenericReg]]
   if (regs.size == 1) {
     instrs += Push(regs.head)
@@ -163,7 +171,7 @@ private def codegenSaves(
       )
       curr += r.size.size
     }
-    instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
+    instrs += Mov(regToStoreRSPInstr, StackPointer(), Some(Size.QWORD))
   }
   // Extra label required for CFA optimisation
   instrs ++= ctx.generateLabel() +: inner :+ last
