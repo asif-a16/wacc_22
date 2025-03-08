@@ -202,7 +202,15 @@ object Constants {
                 case Neg(y) => true
                 case _      => false
               } =>
-            fold(Add(l, r match { case Neg(y) => y case _ => e}): Expr) // x-(-y) = x+y
+            fold(
+              Add(
+                l,
+                r match {
+                  case Neg(y) => y
+                  case _      => e
+                }
+              ): Expr
+            ) // x-(-y) = x+y
           case _ =>
             // Check for pattern ax-bx=(a-b)x
             (l, r) match {
