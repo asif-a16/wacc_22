@@ -86,13 +86,25 @@ private def codegenFunc(
   //   res
   // }
 
+  // var offset = 0
+  // val popParams = func.params.zipWithIndex.map { case (p, index) =>
+  //   val loc = ctx.generateReg()
+  //   ctx.varLocations += (p.ident -> GenericReg.callerSaveRegisters(index))
+  //   val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
+  //   offset += paramSize
+  //   res
+  // }
+
   var offset = 0
-  val popParams = func.params.zipWithIndex.map { case (p, index) =>
-    val loc = ctx.generateReg()
+  func.params.take(6).zipWithIndex.map { case (p, index) =>
     ctx.varLocations += (p.ident -> GenericReg.callerSaveRegisters(index))
-    val res = Mov(loc, MemoryBase(BasePointer(), Imm(offset)))
-    offset += paramSize
-    res
+  }
+  if (func.params.size > 6) {
+    val overFlowArgs = func.params.size - 6
+    func.params.takeRight(overFlowArgs).zipWithIndex.map { case (p, index) =>
+      ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(40 + offset))))
+      offset += paramSize
+    }
   }
 
   val last = ctx.generateLabel()
@@ -104,7 +116,7 @@ private def codegenFunc(
 
   Seq(label) ++ codegenSaves(
     ctx.getUsedRegs(func.stmts.table),
-    stmts,
+    Seq(Mov(BasePointer(), StackPointer())) ++ stmts,
     last
   ) :+ Ret()
 }
@@ -534,6 +546,11 @@ def codegenExpr(
       (Seq(Mov(reg, Imm(0))), reg)
     case Expr.Identifier(i) =>
       ctx.varLocations(i) match {
+        // TODO for memory loading into regs
+        case x: MType[_] => 
+          val size = getTypeSize(st._1(i).ty)
+          val loc = ctx.generateReg()
+          (Seq(Mov(loc, x.asInstanceOf[MType[GenericReg]], Some(size))), loc)
         case x: Generic =>
           val loc = ctx.generateReg()
           (Seq(Mov(loc, x)), loc)
@@ -592,15 +609,34 @@ def codegenExpr(
       //   res
       // }
 
-      if (es.size > 6) {
-        val overFlowArgs = es.size - 6
-        val extraInstr = Seq(
-          Mov(BasePointer(), StackPointer()),
-          Sub(StackPointer(), Imm(overFlowArgs * 8))
-        )
+      /** Collects the types of all parameters in the symbol table.
+      * @param table
+      *   The symbol table to collect parameter types from.
+      * @return
+      *   A list of types of all parameters.
+      */
+      def collectParamTypes(table: SymbolTable): List[Size] = {
+        table._2.flatMap { case (_, function) =>
+          function.params.map(getTypeSize(_))
+        }.toList
       }
 
-      val instrs = es.zipWithIndex.flatMap { case (e, idx) =>
+      println(collectParamTypes(st))
+
+      val numCallerRegs = 6
+      var instrs2: Seq[Instr[GenericReg]] = Seq()
+      if (es.size > numCallerRegs) {
+        val overFlowArgs = es.size - numCallerRegs
+        for (i <- 0 until overFlowArgs) {
+          val extraInstr = Seq(
+          Mov(BasePointer(), StackPointer()),
+          Sub(StackPointer(), Imm(overFlowArgs * 8))
+          )
+          instrs2 = instrs2 ++ extraInstr
+        }
+      }
+
+      val instrs = es.zipWithIndex.take(6).flatMap { case (e, idx) =>
         val (instr, immReg) = codegenExpr(e, st)
         var reg = immReg
         val extra = reg match {
@@ -624,7 +660,7 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
 
-      (instrs :+ callInstr :+ loadInstr, reg)
+      (instrs2 ++ instrs :+ callInstr :+ loadInstr, reg)
     case _ => throw new Exception("invalid expression for codegen")
   }
 
