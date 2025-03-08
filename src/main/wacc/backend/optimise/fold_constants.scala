@@ -97,19 +97,19 @@ object Constants {
         case x => x
     }
 
-    private def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
+    private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
         case e@Mul(_l, _r) => {
             val (l, r) = getNumVals(_l, _r)
-            val (lKnown, rKnown) = (l == None, r == None)
+            val (lKnown, rKnown) = (l != None, r != None)
             if (lKnown && rKnown) IntLiteral(l.get * r.get)(e.pos)
             else if (!lKnown && !rKnown) e
             else {
-                val known = if (lKnown) (l, _r) else (r,_l)
-                val unknown = if (rKnown) (l,_r) else (r,_l)
+                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
                 
                 known match {
-                    case (Some(0),_) => IntLiteral(0)
-                    case (Some(1),e) => e
+                    case Some(0) => IntLiteral(0)
+                    case Some(1) => unknown
+                    case _       => e
                 }
             }
         }
