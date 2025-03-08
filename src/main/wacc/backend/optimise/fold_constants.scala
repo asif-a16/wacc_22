@@ -98,85 +98,43 @@ object Constants {
     }
 
     private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
-        case e@Mul(_l, _r) => {
-            val (l, r) = getNumVals(_l, _r)
-            val (lKnown, rKnown) = (l != None, r != None)
-            if (lKnown && rKnown) IntLiteral(l.get * r.get)(e.pos)
-            else if (!lKnown && !rKnown) e
-            else {
-                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
-                
-                known match {
-                    case Some(0) => IntLiteral(0)
-                    case Some(1) => unknown
-                    case _       => e
-                }
-            }
-            // TODO: Complicated cases
+        case e@Mul(_l, _r) => handleBinaryOp(_l, _r, _ * _, e) {
+            case (Some(0), _, _) => IntLiteral(0)
+            case (Some(1), _, unknown) => unknown
+            case _ => e
         }
-        case Div(_l, _r) => {
-            val (l, r) = getNumVals(_l, _r)
-            val (lKnown, rKnown) = (l != None, r != None)
-            if (lKnown && rKnown) IntLiteral(l.get / r.get) // We only have ints
-            else if (!lKnown && !rKnown) e 
-            else {
-                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
-                known match {
-                    case Some(0) => {
-                        if (rKnown) {
-                            // TODO DivBy0 error
-                            e
-                        } else IntLiteral(0)
-                    }
-                    case Some(1) if rKnown => unknown
-                    case _       => e
-                }
+        
+        case e@Div(_l, _r) => handleBinaryOp(_l, _r, _ / _, e) {
+            case (Some(0), true, _) => {
+                // TODO DivBy0 error
+                e
             }
-            // TODO: Complicated cases, e.g. (10*x)/10
+            case (Some(0), false, _) => IntLiteral(0)
+            case (Some(1), true, unknown) => unknown
+            case _ => e
         }
-        case Mod(_n, _b) => {
-            val (n, b) = getNumVals(_n, _b)
-            val (nKnown, bKnown) = (n != None, b != None)
-            if (nKnown && bKnown) IntLiteral(n.get % b.get)
-            else if (!nKnown && !bKnown) e
-            else {
-                if (nKnown) n match {
-                    case Some(0) => IntLiteral(0) // 0%x = 0
-                    case _       => e
-                } else b match {
-                    case Some(0) => {
-                        // TODO DivBy0 error
-                        e
-                    }
-                    case Some(1) => IntLiteral(0)
-                    case _       => e
-                }
+        
+        case e@Mod(_n, _b) => handleBinaryOp(_n, _b, _ % _, e) {
+            case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
+            case (_, true, _) if _b match {
+                case IntLiteral(0) => true
+                case _ => false
+            } => {
+                // TODO DivBy0 error
+                e
             }
-            // (a+x)%b = a%b + x%b
-            // => (a*x)%b = (a%b)*(x%b)
-            // Perhaps division+subtraction is similar
+            case (_, true, _) if _b match {
+                case IntLiteral(1) => true
+                case _ => false
+            } => IntLiteral(0)
+            case _ => e
         }
-        case Add(_l, _r) => {
-            val (l, r) = getNumVals(_l, _r)
-            val (lKnown, rKnown) = (l != None, r != None)
-            if (lKnown && rKnown) IntLiteral(l.get + r.get)
-            else if (!lKnown && !rKnown) e
-            else {
-                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
-                known match {
-                    case Some(0) => unknown
-                    case _       => e
-                }
-            }
-            // TODO: Complicated casees, e.g.
-            // x + x = 2*x => ax + bx = (a+b)x
-            // x + -x = x - x I would hope the parser can fix this
-            // What about the following program:
-            // y = rand()
-            // x = -y
-            // z = x + y (=0)
-            // So we should always replace x with its definition (for later)
+        
+        case e@Add(_l, _r) => handleBinaryOp(_l, _r, _ + _, e) {
+            case (Some(0), _, unknown) => unknown
+            case _ => e
         }
+        
         case Sub(_, _) => ???
         case And(_, _) => ???
         case Or(_, _) => ???
@@ -202,24 +160,54 @@ object Constants {
         case Call(_, _) => ???
     }
 
-    /* 
-    Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
+    /**
+     * Helper for handling binary operations with constant folding
+     * @param left The left expression
+     * @param right The right expression
+     * @param op The binary operation to apply if both values are known
+     * @param original The original expression (for fallback)
+     * @param specialCases Function to handle special cases based on (knownValue, isRightKnown, unknownExpr)
      */
-    extension (stmt: Stmt[Raw])
-        def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
-    
-    /* 
-    Returns l and r, but if their value is known, then Some(x: Int)
-    Otherwise, None
-     */
-    def getNumVals(l: Expr, r: Expr): (Option[Int], Option[Int]) = (
-        l match {
-            case IntLiteral(x) => Some(x)
-            case _                  => None
-        },
-        r match {
-            case IntLiteral(y) => Some(y)
-            case _                  => None
+    private def handleBinaryOp(
+        left: Expr, 
+        right: Expr, 
+        op: (Int, Int) => Int,
+        original: Expr
+    )(specialCases: (Option[Int], Boolean, Expr) => Expr): Expr = {
+        val (lVal, rVal) = getNumVals(left, right)
+        val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
+        
+        if (lKnown && rKnown) {
+            IntLiteral(op(lVal.get, rVal.get))
+        } else if (!lKnown && !rKnown) {
+            original
+        } else {
+            val (knownVal, isRightKnown, unknownExpr) = 
+                if (lKnown) (lVal, false, right)
+                else (rVal, true, left)
+            
+            specialCases(knownVal, isRightKnown, unknownExpr)
         }
-    )
-}
+    }
+
+        /* 
+        Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
+        */
+        extension (stmt: Stmt[Raw])
+            def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
+        
+        /* 
+        Returns l and r, but if their value is known, then Some(x: Int)
+        Otherwise, None
+        */
+        def getNumVals(l: Expr, r: Expr): (Option[Int], Option[Int]) = (
+            l match {
+                case IntLiteral(x) => Some(x)
+                case _                  => None
+            },
+            r match {
+                case IntLiteral(y) => Some(y)
+                case _                  => None
+            }
+        )
+    }
