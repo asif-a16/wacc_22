@@ -191,4 +191,61 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     
     result should be(add)
   }
+
+  "Constants.fold for subtraction" should "fold subtraction with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(10)(pos)
+    val r = IntLiteral(4)(pos)
+    val sub = Sub(l, r)(pos)
+    
+    val result = Constants.fold(sub)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(6)
+  }
+
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val sub = Sub(l, r)(pos)
+    
+    val result = Constants.fold(sub)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(sub)
+  }
+
+  it should "remove subtraction of 0" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(0)(pos)
+    val sub = Sub(l, r)(pos)
+    
+    val result = Constants.fold(sub)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
+
+  it should "convert 0 - x to -x" in {
+    val pos = (0, 0)
+    val l = IntLiteral(0)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val sub = Sub(l, r)(pos)
+    
+    val result = Constants.fold(sub)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[Neg]
+    result.asInstanceOf[Neg].e should be(r)
+  }
+
+  it should "not optimize subtraction of non-zero constants" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(5)(pos)
+    val sub = Sub(l, r)(pos)
+    
+    val result = Constants.fold(sub)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(sub)
+  }
 }
