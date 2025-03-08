@@ -138,13 +138,13 @@ object CFG {
       *   A function that returns true if an instruction is a call (this cannot
       *   be a loop).
       * @return
-      *   A set of sets, where each inner set represents a loop in the CFG.
+      *   A set of lists, where each inner list represents a loop in the CFG.
       */
     def findLoops(
         dominators: Map[Int, Set[Int]],
         isCall: T => Boolean
-    ): Set[Set[Int]] = {
-      var loops = Set[Set[Int]]()
+    ): Set[List[Int]] = {
+      var loops = Set[List[Int]]()
 
       for ((blockId, block) <- blocks) {
         for (succ <- block.successors) {
@@ -153,13 +153,13 @@ object CFG {
             case Some(x) if isCall(x) =>
             case _ =>
               if (dominators(blockId).contains(succ)) {
-                val loopBody = mutable.Set[Int](succ)
+                val loopBody = mutable.ListBuffer[Int](succ)
 
                 val queue = mutable.Queue[Int](blockId)
                 while (queue.nonEmpty) {
                   val current = queue.dequeue()
                   if (!loopBody.contains(current)) {
-                    loopBody.add(current)
+                    loopBody.addOne(current)
                     queue.enqueueAll(
                       blocks(current).predecessors.filterNot(loopBody.contains)
                     )
@@ -167,7 +167,7 @@ object CFG {
                 }
 
                 if (loopBody.forall(b => dominators(b).contains(succ))) {
-                  loops += loopBody.toSet
+                  loops += loopBody.result()
                 }
               }
           }
@@ -175,6 +175,37 @@ object CFG {
       }
 
       loops.toSet
+    }
+
+    /** Orders the blocks in a loop based on their dependencies.
+      *
+      * This method takes a list of block identifiers representing a loop and
+      * returns a list of the same identifiers ordered such that each block
+      * appears before any of its successors.
+      *
+      * @param loop
+      *   A list of integers representing the block identifiers in the loop.
+      * @return
+      *   A list of integers representing the block identifiers ordered by their
+      *   dependencies.
+      */
+    def orderLoopBlocks(loop: List[Int]): List[Int] = {
+      val orderedBlocks = mutable.ListBuffer[Int]()
+      val visited = mutable.Set[Int]()
+      val queue = mutable.Queue[Int](loop.min)
+
+      while (queue.nonEmpty) {
+        val block = queue.dequeue()
+        if (!visited.contains(block)) {
+          visited.add(block)
+          orderedBlocks.append(block)
+          queue.enqueueAll(
+            blocks(block).successors.filter(loop.contains).sorted
+          )
+        }
+      }
+
+      orderedBlocks.toList
     }
 
     /** Computes the post-dominators for each block in the control flow graph.
