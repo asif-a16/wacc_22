@@ -233,7 +233,7 @@ object Constants {
         Otherwise, None
         Also returns the constructor for a literal of that type
    */
-  def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
+  private def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
     l match {
       case IntLiteral(x)  => Some(x.asInstanceOf[T])
       case BoolLiteral(x) => Some(x.asInstanceOf[T])
