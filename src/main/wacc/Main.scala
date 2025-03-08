@@ -97,7 +97,7 @@ private def semantic(
   * @return
   *   The result containing either the AST or a list of errors.
   */
-def analysis(i: String) = (read ->> parser.parse ->> semantic(i) ->> fold)(i)
+def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
 
 /** Compiles the given input string by performing analysis and code generation.
   *
