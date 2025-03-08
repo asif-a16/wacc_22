@@ -248,5 +248,30 @@ object Constants {
   
   // Considers form e < 0 or e <= 0
   // Where e = l - r
-  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean): Expr = ???
+  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using FoldCtx): Expr = {
+    val e: Expr = fold(Sub(l, r): Expr)
+    // Now we have a simplified e, we can compare to 0
+    val known: Option[Int] = e match {
+      case IntLiteral(x) => Some(x)
+      case _             => None
+    }
+    if (known == None) {
+      denormaliseCmp(e, inclusive)
+    } else {
+      // Excellent, we know what it is so we can just evaluate it
+      BoolLiteral(if (inclusive) known.get <= 0 else known.get < 0)
+    }
+  }
+
+  // Take comparison of form e < 0 or e <= 0
+  // And "denormalise" it
+  // E.g. -x <= 0 -> x >= 0
+  // (x-y) < 0 -> x < y -> y > x
+  private def denormaliseCmp(e: Expr, inclusive: Boolean): Expr =
+    val constructor = if (inclusive) GreaterEq(_: Expr,_: Expr) else Greater(_: Expr,_: Expr)
+    e match {
+      case Neg(x) => constructor(x, IntLiteral(0))(e.pos)
+      case Sub(x, y) => constructor(y, x)(e.pos)
+      case _ => e
+  }
 }
