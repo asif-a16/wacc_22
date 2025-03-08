@@ -1,8 +1,8 @@
 package wacc.backend.optimise
 
 import parsley.{Success, Failure, Result}
-import wacc.error.{WaccError, Errors, ErrorContext, Errorable}
-import wacc.frontend.ast.{AST, Program, SymbolTabled, SymbolTable, Raw}
+import wacc.error.{WaccError, Errors}
+import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 
@@ -67,6 +67,9 @@ chr:
     false || x -> x
     x || x -> x
     x || (!x) -> true
+
+fst((1,x)) = 1
+snd((x,2)) = 2
 */
 
 // STRATEGY: Perform repeated folds until no changes occur
@@ -83,19 +86,33 @@ object Constants {
 
     private def fold_stmt(stmt: Stmt[SymbolTabled])(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
         case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
-        case Asgn(_, _) => ???
-        case Read(_) => ???
-        case Free(_) => ???
-        case Return(_) => ???
-        case Print(_) => ???
-        case Println(_) => ???
-        case If(_, _, _) => ???
-        case While(_, _) => ???
+        case Asgn(l, r) => Asgn(l, fold(r))(stmt.pos).stbled
+        case Read(e) => Read(fold(e))(stmt.pos).stbled
+        case Free(e) => Free(fold(e))(stmt.pos).stbled
+        case Return(e) => Return(fold(e))(stmt.pos).stbled
+        case Print(e) => Print(fold(e))(stmt.pos).stbled
+        case Println(e) => Println(fold(e))(stmt.pos).stbled
+        case If(cond, lbranch, rbranch) => ???
+        case While(cond, body) => ???
         case x => x
     }
 
     private def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
-        case Mul(_, _) => ???
+        case e@Mul(_l, _r) => {
+            val (l, r) = getNumVals(_l, _r)
+            val (lKnown, rKnown) = (l == None, r == None)
+            if (lKnown && rKnown) IntLiteral(l.get * r.get)(e.pos)
+            
+            if (!lKnown && !rKnown) e
+
+            val known = if (lKnown) (l, _r) else (r,_l)
+            val unknown = if (rKnown) (l,_r) else (r,_l)
+            
+            known match {
+                case (Some(0),_) => IntLiteral(0)
+                case (Some(1),e) => e
+            }
+        }
         case Div(_, _) => ???
         case Mod(_, _) => ???
         case Add(_, _) => ???
@@ -129,4 +146,19 @@ object Constants {
      */
     extension (stmt: Stmt[Raw])
         def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
+    
+    /* 
+    Returns l and r, but if their value is known, then Some(x: Int)
+    Otherwise, None
+     */
+    def getNumVals(l: Expr, r: Expr): (Option[Int], Option[Int]) = (
+        l match {
+            case IntLiteral(x) => Some(x)
+            _                  => None
+        },
+        r match {
+            case IntLiteral(y) => Some(y)
+            _                  => None
+        }
+    )
 }
