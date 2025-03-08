@@ -100,8 +100,8 @@ object Constants {
 
     private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
         case e@Mul(l, r) => handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
-            case (Some(0), _, _) => IntLiteral(0)
-            case (Some(1), _, unknown) => unknown
+            case (Some(0), _, _) => IntLiteral(0)  // 0*x = 0
+            case (Some(1), _, unknown) => unknown  // 1*x = x
             case _ => e
         }
         
@@ -110,8 +110,8 @@ object Constants {
                 // TODO DivBy0 error
                 e
             }
-            case (Some(0), false, _) => IntLiteral(0)
-            case (Some(1), true, unknown) => unknown
+            case (Some(0), false, _) => IntLiteral(0)  // 0/x = 0
+            case (Some(1), true, unknown) => unknown  // x/1 = x
             case _ => e
         }
         
@@ -127,12 +127,12 @@ object Constants {
             case (_, true, _) if b match {
                 case IntLiteral(1) => true
                 case _ => false
-            } => IntLiteral(0)
+            } => IntLiteral(0)  // x%1 = 0
             case _ => e
         }
         
         case e@Add(l, r) => handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
-            case (Some(0), _, unknown) => unknown
+            case (Some(0), _, unknown) => unknown  // 0+x = x
             case _ => e
         }
         
@@ -140,14 +140,14 @@ object Constants {
             case (_, true, _) if r match {
                 case IntLiteral(0) => true
                 case _ => false
-            } => l  // x - 0 = x
-            case (Some(0), false, unknown) => Neg(unknown)  // 0 - x = -x
+            } => l  // x-0 = x
+            case (Some(0), false, unknown) => Neg(unknown)  // 0-x = -x
             case _ => e
         }
 
         case e@And(l, r) => handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
-            case (Some(true), _, unknown) => unknown
-            case (Some(false), _, _) => BoolLiteral(false)
+            case (Some(true), _, unknown) => unknown  // true && x = x
+            case (Some(false), _, _) => BoolLiteral(false)  // false && x = false
             case _ => e
         }
         case e@Or(l, r) => handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
