@@ -98,7 +98,7 @@ private def codegenFunc(
 
   var offset = 0
   func.params.take(6).zipWithIndex.map { case (p, index) =>
-    ctx.varLocations += (p.ident -> GenericReg.callerSaveRegisters(index))
+    ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
   if (func.params.size > 6) {
     val overFlowArgs = func.params.size - 6
