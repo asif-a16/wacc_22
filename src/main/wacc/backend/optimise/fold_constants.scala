@@ -98,13 +98,13 @@ object Constants {
     }
 
     private[wacc] def fold(e: Expr)(using ctx: FoldCtx): Expr = e match {
-        case e@Mul(_l, _r) => handleBinaryOp(_l, _r, _ * _, e) {
+        case e@Mul(l, r) => handleBinaryOp(l, r, _ * _, e) {
             case (Some(0), _, _) => IntLiteral(0)
             case (Some(1), _, unknown) => unknown
             case _ => e
         }
         
-        case e@Div(_l, _r) => handleBinaryOp(_l, _r, _ / _, e) {
+        case e@Div(l, r) => handleBinaryOp(l, r, _ / _, e) {
             case (Some(0), true, _) => {
                 // TODO DivBy0 error
                 e
@@ -114,28 +114,36 @@ object Constants {
             case _ => e
         }
         
-        case e@Mod(_n, _b) => handleBinaryOp(_n, _b, _ % _, e) {
+        case e@Mod(n, b) => handleBinaryOp(n, b, _ % _, e) {
             case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
-            case (_, true, _) if _b match {
+            case (_, true, _) if b match {
                 case IntLiteral(0) => true
                 case _ => false
             } => {
                 // TODO DivBy0 error
                 e
             }
-            case (_, true, _) if _b match {
+            case (_, true, _) if b match {
                 case IntLiteral(1) => true
                 case _ => false
             } => IntLiteral(0)
             case _ => e
         }
         
-        case e@Add(_l, _r) => handleBinaryOp(_l, _r, _ + _, e) {
+        case e@Add(l, r) => handleBinaryOp(l, r, _ + _, e) {
             case (Some(0), _, unknown) => unknown
             case _ => e
         }
         
-        case Sub(_, _) => ???
+        case e@Sub(l, r) => handleBinaryOp(l, r, _ - _, e) {
+            case (_, true, _) if r match {
+                case IntLiteral(0) => true
+                case _ => false
+            } => l  // x - 0 = x
+            case (Some(0), false, unknown) => Neg(unknown)  // 0 - x = -x
+            case _ => e
+        }
+        
         case And(_, _) => ???
         case Or(_, _) => ???
         case Greater(_, _) => ???
