@@ -13,7 +13,9 @@ def decodegen(instrs: Seq[DeInstr]): String = {
 
   // Split funcs into main and other functions (if any)
   val main: Raw = funcs.find(_.ident.ident == "main").get.stmts
-  val others: List[Func[Raw]] = funcs.filter(_.ident.ident != "main").toList
+  // val others: List[Func[Raw]] = funcs.filter(_.ident.ident != "main").toList
+  val others: List[Func[Raw]] = List()
+
 
   // Construct program
   val program = Program(others, main)

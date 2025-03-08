@@ -24,7 +24,19 @@ def demapBlocks(blocks: Seq[CFABlock])(using MappingCtx): List[Stmt[Raw]] =
     case CFAInstrs(instrs) :: rest =>
       demapInstrs(instrs) ++ demapBlocks(rest)
     case Nil => Nil
-    case _   => ???
+    case CFAIfElse(cond, ifBlock, elseBlock) :: rest =>
+      val condStmts = demapInstrs(cond.instrs)
+      val ifStmts = demapBlocks(Seq(ifBlock))
+      val elseStmts = demapBlocks(Seq(elseBlock))
+      condStmts ++ ifStmts ++ elseStmts ++ demapBlocks(rest)
+    case CFALoop(pre, cond, body) :: rest =>
+      val preStmts = pre.flatMap {
+        case CFAInstrs(instrs) => demapInstrs(instrs)
+        case _ => Nil
+      }.toList
+      val condStmts = demapInstrs(cond.instrs)
+      val bodyStmts = demapBlocks(body)
+      preStmts ++ condStmts ++ bodyStmts ++ demapBlocks(rest)
   }
 
 def demapInstrs(instrs: Seq[DeInstr])(using ctx: MappingCtx): List[Stmt[Raw]] =
