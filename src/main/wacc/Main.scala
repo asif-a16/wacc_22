@@ -156,10 +156,14 @@ def compile(i: String, o: Int): Result[List[WaccError], String] =
 def decompile(i: String): Result[List[WaccError], String] =
   deanalysis(i) match {
     case Success(ast) =>
-      Success(ast.map { x =>
-        println(x)
-        x.toString
-      }.mkString("\n"))
+      Success(
+        ast
+          .map { x =>
+            println(x)
+            x.toString
+          }
+          .mkString("\n")
+      )
     case x @ Failure(err) => x
   }
 

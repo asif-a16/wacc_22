@@ -36,13 +36,19 @@ class PeepholeOptimisation extends PostOpt {
     ): List[Instr[?]] = {
       remaining match {
 
-        case (Push(reg) :: rest) if (allRealRegs(reg) && 
-        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+        case (Push(reg) :: rest)
+            if (allRealRegs(reg) &&
+              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
+                reg.asInstanceOf[RealReg].regs.head
+              )) =>
           // Remove push instructions for caller-save registers
           processInstructionsPushPop(rest, optimized)
 
-        case (Pop(reg) :: rest) if (allRealRegs(reg) && 
-        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+        case (Pop(reg) :: rest)
+            if (allRealRegs(reg) &&
+              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
+                reg.asInstanceOf[RealReg].regs.head
+              )) =>
           // Remove push instructions for caller-save registers
           processInstructionsPushPop(rest, optimized)
 
@@ -207,7 +213,8 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
+    val passTwo =
+      processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }

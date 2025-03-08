@@ -94,7 +94,7 @@ private def codegenFunc(
   //   offset += paramSize
   //   res
   // }
-  
+
   func.params.take(6).zipWithIndex.map { case (p, index) =>
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
@@ -102,9 +102,12 @@ private def codegenFunc(
     val overFlowArgs = func.params.size - 6
     val stackOffset = (overFlowArgs - 1) * 8
     var offset = calleeSavedGeneric.size * 8 + stackOffset
-    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map { case (p, index) =>
-      ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(offset))))
-      offset += 8
+    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map {
+      case (p, index) =>
+        ctx.varLocations += (p.ident -> MType(
+          MemoryBase(BasePointer(), Imm(offset))
+        ))
+        offset += 8
     }
   }
 
@@ -115,11 +118,14 @@ private def codegenFunc(
   // Restore old varLocations
   ctx.varLocations = oldVarLocations
 
-  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(Mov(BasePointer(), StackPointer())) ++ codegenSaves(
+  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(
+    Mov(BasePointer(), StackPointer())
+  ) ++ codegenSaves(
     ctx.getUsedRegs(func.stmts.table),
     Seq(Mov(BasePointer(), StackPointer())) ++ stmts,
     last
-  ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse.map(Pop(_)) :+ Ret()
+  ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse
+    .map(Pop(_)) :+ Ret()
 }
 
 /** Generates a sequence of instructions to save and restore the state of the
@@ -263,7 +269,12 @@ private def codegenStmts(
     case (p: Stmt.Println) :: stmts =>
       val instrs = codegenPrint(p.t, p.e, st)
       val (restInstrs, restReg) = codegenStmts(stmts, st, last, stack)
-      ((instrs ++ callerSavedGeneric.map(Push(_)):+ Call(PrintlnWidget())) ++ callerSavedGeneric.reverse.map(Pop(_)) ++ restInstrs, restReg)
+      (
+        (instrs ++ callerSavedGeneric.map(Push(_)) :+ Call(
+          PrintlnWidget()
+        )) ++ callerSavedGeneric.reverse.map(Pop(_)) ++ restInstrs,
+        restReg
+      )
 
     case (r: Stmt.Read) :: stmts =>
       val (instr, reg) = r.t match {
@@ -446,7 +457,10 @@ def codegenBuiltin(
       codegenBuiltin(Expr.StrLiteral("(nil)"), builtin, QWORD, st)
     case _ => {
       val (instrs, reg) = codegenExpr(e, st)
-      instrs ++ (callerSavedGeneric.map(Push(_)) :+ codegenLoadToReg(DestinationIndex(size), reg) :+ Call(builtin)) ++ callerSavedGeneric.reverse.map(Pop(_))
+      instrs ++ (callerSavedGeneric.map(Push(_)) :+ codegenLoadToReg(
+        DestinationIndex(size),
+        reg
+      ) :+ Call(builtin)) ++ callerSavedGeneric.reverse.map(Pop(_))
     }
   }
 
@@ -546,7 +560,7 @@ def codegenExpr(
     case Expr.Identifier(i) =>
       ctx.varLocations(i) match {
         // TODO for memory loading into regs
-        case x: MType[_] => 
+        case x: MType[_] =>
           val size = getTypeSize(st._1(i).ty)
           val loc = ctx.generateReg()
           (Seq(Mov(loc, x.asInstanceOf[MType[GenericReg]], Some(size))), loc)
@@ -609,11 +623,11 @@ def codegenExpr(
       // }
 
       /** Collects the types of all parameters in the symbol table.
-      * @param table
-      *   The symbol table to collect parameter types from.
-      * @return
-      *   A list of types of all parameters.
-      */
+        * @param table
+        *   The symbol table to collect parameter types from.
+        * @return
+        *   A list of types of all parameters.
+        */
       def collectParamTypes(table: SymbolTable): List[Size] = {
         table._2.flatMap { case (_, function) =>
           function.params.map(getTypeSize(_))
@@ -637,15 +651,18 @@ def codegenExpr(
         stackSetter = stackSetter ++ Seq(
           Mov(BasePointer(), StackPointer()),
           Sub(StackPointer(), Imm(offset))
-          )
+        )
 
         resetStack = resetStack ++ Seq(Add(StackPointer(), Imm(offset)))
 
         offset = offset - 8
-        
+
         es.takeRight(overFlowArgs).zipWithIndex.map { case (e, index) =>
           val (instr, immReg) = codegenExpr(e, st)
-          val movInstr = Mov(MType(MemoryBase(StackPointer(), Imm(offset))), immReg.forceSize(paramSizes.takeRight(overFlowArgs)(index)))
+          val movInstr = Mov(
+            MType(MemoryBase(StackPointer(), Imm(offset))),
+            immReg.forceSize(paramSizes.takeRight(overFlowArgs)(index))
+          )
           val extraInstr = Seq(
             movInstr
           )
@@ -679,7 +696,13 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
 
-      (callerSavedGeneric.map(Push(_)) ++ (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr) ++ resetStack ++ callerSavedGeneric.reverse.map(Pop(_)), reg)
+      (
+        callerSavedGeneric.map(
+          Push(_)
+        ) ++ (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr) ++ resetStack ++ callerSavedGeneric.reverse
+          .map(Pop(_)),
+        reg
+      )
     case _ => throw new Exception("invalid expression for codegen")
   }
 

@@ -528,11 +528,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val l = Identifier(Ident("x")(pos))(pos)
     val r = IntLiteral(5)(pos)
     val greater = Greater(l, r)(pos)
-    
+
     val result = Constants.fold(greater)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Greater])
     result.asInstanceOf[Greater].left should be(l)
     result.asInstanceOf[Greater].right should be(r)
@@ -543,11 +543,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val negx = Neg(x)(pos)
     val lessEq = LessEq(negx, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(lessEq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[GreaterEq])
     result.asInstanceOf[GreaterEq].left should be(x)
     result.asInstanceOf[GreaterEq].right should be(IntLiteral(0)(pos))
@@ -559,11 +559,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val y = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(x, y)(pos)
     val less = Less(sub, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(less)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Greater])
     result.asInstanceOf[Greater].left should be(y)
     result.asInstanceOf[Greater].right should be(x)
@@ -630,11 +630,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val l = Identifier(Ident("x")(pos))(pos)
     val r = IntLiteral(5)(pos)
     val eq = Eq(l, r)(pos)
-    
+
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Eq])
     result.asInstanceOf[Eq].left should be(l)
     result.asInstanceOf[Eq].right should be(r)
@@ -645,11 +645,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val negx = Neg(x)(pos)
     val eq = Eq(negx, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Eq])
     result.asInstanceOf[Eq].left should be(x)
     result.asInstanceOf[Eq].right should be(IntLiteral(0)(pos))
@@ -661,11 +661,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val y = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(x, y)(pos)
     val eq = Eq(sub, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Eq])
     result.asInstanceOf[Eq].left should be(x)
     result.asInstanceOf[Eq].right should be(y)
@@ -676,11 +676,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val negx = Neg(x)(pos)
     val neq = Neq(negx, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Neq])
     result.asInstanceOf[Neq].left should be(x)
     result.asInstanceOf[Neq].right should be(IntLiteral(0)(pos))
@@ -692,11 +692,11 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val y = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(x, y)(pos)
     val neq = Neq(sub, IntLiteral(0)(pos))(pos)
-    
+
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
     )
-    
+
     result should be(a[Neq])
     result.asInstanceOf[Neq].left should be(x)
     result.asInstanceOf[Neq].right should be(y)
@@ -738,7 +738,7 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val trueLiteral = BoolLiteral(true)(pos)
     val falseLiteral = BoolLiteral(false)(pos)
-    
+
     val notTrue = Not(trueLiteral)(pos)
     val notFalse = Not(falseLiteral)(pos)
 
@@ -751,7 +751,7 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
 
     resultNotTrue shouldBe a[BoolLiteral]
     resultNotTrue.asInstanceOf[BoolLiteral].b should be(false)
-    
+
     resultNotFalse shouldBe a[BoolLiteral]
     resultNotFalse.asInstanceOf[BoolLiteral].b should be(true)
   }

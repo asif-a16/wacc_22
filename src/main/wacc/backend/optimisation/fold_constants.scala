@@ -105,13 +105,13 @@ object Constants {
   private[wacc] def fold_stmt(
       stmt: Stmt[SymbolTabled]
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-    case Declare(t, id, rv)         => Declare(t, id, fold(rv))(stmt.pos).stbled
-    case Asgn(l, r)                 => Asgn(l, fold(r))(stmt.pos).stbled
-    case Read(e)                    => Read(fold(e))(stmt.pos).stbled
-    case Free(e)                    => Free(fold(e))(stmt.pos).stbled
-    case Return(e)                  => Return(fold(e))(stmt.pos).stbled
-    case Print(e)                   => Print(fold(e))(stmt.pos).stbled
-    case Println(e)                 => Println(fold(e))(stmt.pos).stbled
+    case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
+    case Asgn(l, r)         => Asgn(l, fold(r))(stmt.pos).stbled
+    case Read(e)            => Read(fold(e))(stmt.pos).stbled
+    case Free(e)            => Free(fold(e))(stmt.pos).stbled
+    case Return(e)          => Return(fold(e))(stmt.pos).stbled
+    case Print(e)           => Print(fold(e))(stmt.pos).stbled
+    case Println(e)         => Println(fold(e))(stmt.pos).stbled
     case If[SymbolTabled](cond, l, r) =>
       ctx.push(ctx.tbl)
       val lStmts = l.stmts.map(fold_stmt)
@@ -125,108 +125,112 @@ object Constants {
       ctx.pop()
       While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
     }
-    case x                          => x
+    case x => x
   }
 
-  private[optimisation] def fold(expr: Expr)(using ctx: FoldCtx): Expr = expr match {
-    case e @ Mul(l, r) =>
-      handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
-        case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
-        case (Some(1), _, unknown) => unknown // 1*x = x
-        case _                     => e
-      }
-
-    case e @ Div(l, r) =>
-      handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
-        case (Some(0), true, _) => {
-          ctx.errors += DivByZeroError(e.pos, None)
-          e
+  private[optimisation] def fold(expr: Expr)(using ctx: FoldCtx): Expr =
+    expr match {
+      case e @ Mul(l, r) =>
+        handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
+          case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
+          case (Some(1), _, unknown) => unknown // 1*x = x
+          case _                     => e
         }
-        case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
-        case (Some(1), true, unknown) => unknown // x/1 = x
-        case _                        => e
-      }
 
-    case e @ Mod(n, b) =>
-      handleBinaryOp[Int](n, b, _ % _, e, IntLiteral(_)) {
-        case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
-        case (_, true, _) if b match {
-              case IntLiteral(0) => true
-              case _             => false
-            } => {
-          ctx.errors += DivByZeroError(e.pos, None)
-          e
+      case e @ Div(l, r) =>
+        handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
+          case (Some(0), true, _) => {
+            ctx.errors += DivByZeroError(e.pos, None)
+            e
+          }
+          case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
+          case (Some(1), true, unknown) => unknown // x/1 = x
+          case _                        => e
         }
-        case (_, true, _) if b match {
-              case IntLiteral(1) => true
-              case _             => false
-            } =>
-          IntLiteral(0) // x%1 = 0
-        case _ => e
-      }
 
-    case e @ Add(l, r) =>
-      handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
-        case (Some(0), _, unknown) => unknown // 0+x = x
-        case _                     => e
-      }
+      case e @ Mod(n, b) =>
+        handleBinaryOp[Int](n, b, _ % _, e, IntLiteral(_)) {
+          case (Some(0), _, _) => IntLiteral(0) // 0%x = 0
+          case (_, true, _) if b match {
+                case IntLiteral(0) => true
+                case _             => false
+              } => {
+            ctx.errors += DivByZeroError(e.pos, None)
+            e
+          }
+          case (_, true, _) if b match {
+                case IntLiteral(1) => true
+                case _             => false
+              } =>
+            IntLiteral(0) // x%1 = 0
+          case _ => e
+        }
 
-    case e @ Sub(l, r) =>
-      handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
-        case (_, true, _) if r match {
-              case IntLiteral(0) => true
-              case _             => false
-            } =>
-          l // x-0 = x
-        case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
-        case _                         => e
-        // TODO: x-(-y) = x+y
-      }
+      case e @ Add(l, r) =>
+        handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
+          case (Some(0), _, unknown) => unknown // 0+x = x
+          case _                     => e
+        }
 
-    case e @ And(l, r) =>
-      handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
-        case (Some(true), _, unknown) => unknown // true && x = x
-        case (Some(false), _, _) => BoolLiteral(false) // false && x = false
-        case _                   => e
-      }
-    case e @ Or(l, r) =>
-      handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
-        case (Some(true), _, _)        => BoolLiteral(true) // true || x = true
-        case (Some(false), _, unknown) => unknown // false || x = x
-        case _                         => e
-      }
-    case Greater(l, r)   => fold_cmp(r, l, false) // l > r => r - l < 0
-    case GreaterEq(l, r) => fold_cmp(r, l, true)
-    case Less(l, r)      => fold_cmp(l, r, false)
-    case LessEq(l, r)    => fold_cmp(l, r, true)
-    case x@Eq(l, r)        => fold_eq(l, r, false, x)
-    case x@Neq(l, r)       => fold_eq(l, r, true, x)
-    case Not(e)          => fold(e) match {
-      case Eq(l, r) => fold(Neq(l, r): Expr) // !(x == y) -> (x != y)
-      case Neq(l, r) => fold(Eq(l, r): Expr) // !(x != y) -> (x == y)
-      case BoolLiteral(x) => BoolLiteral(!x)
-      case And(l, r) => fold(Or(Not(l): Expr, Not(r): Expr): Expr) // !(x && y) -> !x || !y
-      case Or(l, r) => fold(And(Not(l): Expr, Not(r): Expr): Expr)
-      case x => Not(x)
+      case e @ Sub(l, r) =>
+        handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
+          case (_, true, _) if r match {
+                case IntLiteral(0) => true
+                case _             => false
+              } =>
+            l // x-0 = x
+          case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
+          case _                         => e
+          // TODO: x-(-y) = x+y
+        }
+
+      case e @ And(l, r) =>
+        handleBinaryOp[Boolean](l, r, _ && _, e, BoolLiteral(_)) {
+          case (Some(true), _, unknown) => unknown // true && x = x
+          case (Some(false), _, _) => BoolLiteral(false) // false && x = false
+          case _                   => e
+        }
+      case e @ Or(l, r) =>
+        handleBinaryOp[Boolean](l, r, _ || _, e, BoolLiteral(_)) {
+          case (Some(true), _, _) => BoolLiteral(true) // true || x = true
+          case (Some(false), _, unknown) => unknown // false || x = x
+          case _                         => e
+        }
+      case Greater(l, r)   => fold_cmp(r, l, false) // l > r => r - l < 0
+      case GreaterEq(l, r) => fold_cmp(r, l, true)
+      case Less(l, r)      => fold_cmp(l, r, false)
+      case LessEq(l, r)    => fold_cmp(l, r, true)
+      case x @ Eq(l, r)    => fold_eq(l, r, false, x)
+      case x @ Neq(l, r)   => fold_eq(l, r, true, x)
+      case Not(e) =>
+        fold(e) match {
+          case Eq(l, r)       => fold(Neq(l, r): Expr) // !(x == y) -> (x != y)
+          case Neq(l, r)      => fold(Eq(l, r): Expr) // !(x != y) -> (x == y)
+          case BoolLiteral(x) => BoolLiteral(!x)
+          case And(l, r) =>
+            fold(Or(Not(l): Expr, Not(r): Expr): Expr) // !(x && y) -> !x || !y
+          case Or(l, r) => fold(And(Not(l): Expr, Not(r): Expr): Expr)
+          case x        => Not(x)
+        }
+      case Neg(e) =>
+        fold(e) match {
+          case IntLiteral(n) => IntLiteral(n * -1) // Theoretically impossible?
+          case Add(l, r) => fold(Sub(Neg(l): Expr, r): Expr) // -(x+y) = (-x)-y
+          case Sub(l, r) => fold(Sub(r, l): Expr) // -(x-y) = y-x
+          case Neg(x)    => x // --x = x
+          case x         => Neg(x)
+        }
+      case Len(e)            => Len(fold(e)) // E.g. len(a[1+2])
+      case Ord(e)            => Ord(fold(e)) // E.g. ord(a[1+2])
+      case Chr(e)            => Chr(fold(e)) // E.g. chr(a[1+2])
+      case ArrayElem(id, is) => ArrayElem(id, is.map(fold))
+      case Fst(e)            => Fst(fold(e)) // fst(e[1+2])
+      case Snd(e)            => Snd(fold(e))
+      case ArrayLiter(es)    => ArrayLiter(es.map(fold))
+      case NewPair(l, r)     => NewPair(fold(l), fold(r))
+      case Call(id, args)    => Call(id, args.map(fold))
+      case _                 => expr
     }
-    case Neg(e)          => fold(e) match {
-      case IntLiteral(n) => IntLiteral(n* -1) // Theoretically impossible?
-      case Add(l, r) => fold(Sub(Neg(l): Expr, r): Expr) // -(x+y) = (-x)-y
-      case Sub(l, r) => fold(Sub(r, l): Expr) // -(x-y) = y-x 
-      case Neg(x) => x // --x = x
-      case x      => Neg(x)
-    }
-    case Len(e)          => Len(fold(e)) // E.g. len(a[1+2])
-    case Ord(e)          => Ord(fold(e)) // E.g. ord(a[1+2])
-    case Chr(e)          => Chr(fold(e)) // E.g. chr(a[1+2])
-    case ArrayElem(id, is) => ArrayElem(id, is.map(fold))
-    case Fst(e)          => Fst(fold(e)) // fst(e[1+2])
-    case Snd(e)          => Snd(fold(e))
-    case ArrayLiter(es)  => ArrayLiter(es.map(fold))
-    case NewPair(l, r)   => NewPair(fold(l), fold(r))
-    case Call(id, args)  => Call(id, args.map(fold))
-    case _               => expr
-  }
 
   /** Helper for handling binary operations with constant folding
     * @param left
@@ -247,16 +251,19 @@ object Constants {
       op: (T, T) => T,
       original: Expr,
       constructor: (T => Expr)
-  )(specialCases: (Option[T], Boolean, Expr) => Expr)(using ctx: FoldCtx): Expr = {
+  )(
+      specialCases: (Option[T], Boolean, Expr) => Expr
+  )(using ctx: FoldCtx): Expr = {
     val (lVal, rVal) = getVals[T](fold(left): Expr, fold(right): Expr)
     val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
 
     if (lKnown && rKnown) {
       try {
         constructor(op(lVal.get, rVal.get))
-      } catch (e: ArithmeticException) {
-        ctx.errors += DivByZeroError(right.pos, None)
-      }
+      } catch
+        (e: ArithmeticException) {
+          ctx.errors += DivByZeroError(right.pos, None)
+        }
     } else if (!lKnown && !rKnown) {
       original
     } else {
@@ -290,10 +297,12 @@ object Constants {
       case _              => None
     }
   )
-  
+
   // Considers form e < 0 or e <= 0
   // Where e = l - r
-  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using FoldCtx): Expr = {
+  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using
+      FoldCtx
+  ): Expr = {
     val e: Expr = fold(Sub(l, r): Expr)
     // Now we have a simplified e, we can compare to 0
     e match {
@@ -307,15 +316,17 @@ object Constants {
   // E.g. -x <= 0 -> x >= 0
   // (x-y) < 0 -> x < y -> y > x
   private def denormaliseCmp(e: Expr, inclusive: Boolean): Expr =
-    val constructor: (Expr, Expr) => Expr
-      = if (inclusive) GreaterEq(_,_) else Greater(_,_)
+    val constructor: (Expr, Expr) => Expr =
+      if (inclusive) GreaterEq(_, _) else Greater(_, _)
     e match {
-      case Neg(x) => constructor(x, IntLiteral(0))
+      case Neg(x)    => constructor(x, IntLiteral(0))
       case Sub(x, y) => constructor(y, x)
-      case _ => e
-  }
+      case _         => e
+    }
 
-  private def fold_eq(l: Expr, r: Expr, negate: Boolean, e: EqualityBinOp)(using FoldCtx): Expr = {
+  private def fold_eq(l: Expr, r: Expr, negate: Boolean, e: EqualityBinOp)(using
+      FoldCtx
+  ): Expr = {
     e.t.get match {
       case TInt(_) => {
         // We follow the same strategy as with <, >, <=, >=
@@ -325,11 +336,12 @@ object Constants {
           case _             => denormaliseEq(e, negate)
         }
       }
-      case TBool(_) => handleBinaryOp[Boolean](l, r, _ ^ _, e, BoolLiteral(_)) {
-        case (Some(true), _, unknown) => unknown
-        case (Some(false), _, unknown) => Neg(unknown)
-        case _ => e
-      }
+      case TBool(_) =>
+        handleBinaryOp[Boolean](l, r, _ ^ _, e, BoolLiteral(_)) {
+          case (Some(true), _, unknown)  => unknown
+          case (Some(false), _, unknown) => Neg(unknown)
+          case _                         => e
+        }
       case x => throw RuntimeException(s"An internal type error occurred")
     }
   }
@@ -337,7 +349,7 @@ object Constants {
   // (x-y) == 0 -> x == y
   // -y != 0 -> y != 0
   private def denormaliseEq(e: Expr, negate: Boolean): Expr =
-    val constructor: (Expr, Expr) => Expr = if (negate) Neq(_,_) else Eq(_,_)
+    val constructor: (Expr, Expr) => Expr = if (negate) Neq(_, _) else Eq(_, _)
     e match {
       case Sub(x, y) => constructor(x, y)
       case Neg(x)    => constructor(x, IntLiteral(0))

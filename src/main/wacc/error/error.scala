@@ -187,10 +187,9 @@ object error {
       */
     case class IllegalReturnError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
-    
-    /**
-      * Represents a DivBy0 error in the WACC language. This occurs
-      * when a (x/0) or (x%0) expression is used.
+
+    /** Represents a DivBy0 error in the WACC language. This occurs when a (x/0)
+      * or (x%0) expression is used.
       * @param pos
       *   The position of the error
       * @param src

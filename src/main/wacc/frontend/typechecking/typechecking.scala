@@ -287,7 +287,7 @@ object typechecking {
         assertType(op.right, cmpType)
         cmpType match {
           case TUnknown(_) => throw RuntimeException(s"$op was unknown type")
-          case _ =>
+          case _           =>
         }
         op.t = Some(cmpType)
         if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
@@ -478,10 +478,10 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
-      case op: SimpleBinOp => op.expectedType
+      case op: SimpleBinOp    => op.expectedType
       case _: ComparisonBinOp => Type.TBool()
-      case _: EqualityBinOp => Type.TBool()
-      case _ => TUnknown(e.pos)
+      case _: EqualityBinOp   => Type.TBool()
+      case _                  => TUnknown(e.pos)
     }
 
   /** Reduces the type of an array by the given number of dimensions.

@@ -83,11 +83,11 @@ def colourGraph(
         colouring += (node -> color)
       case None =>
         throw new Exception("LALALALALALALALALALALLA")
-        // var stackIndex: Int = 0
-        // while (neighbourColors.contains(SpillReg(stackIndex))) {
-        //   stackIndex += 1
-        // }
-        // colouring += (node -> SpillReg(stackIndex))
+      // var stackIndex: Int = 0
+      // while (neighbourColors.contains(SpillReg(stackIndex))) {
+      //   stackIndex += 1
+      // }
+      // colouring += (node -> SpillReg(stackIndex))
     }
   }
 
