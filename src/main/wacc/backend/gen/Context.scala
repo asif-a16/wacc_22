@@ -78,6 +78,15 @@ class CodegenCtx() {
   var isNested: Boolean = false
   var insideFunc: Boolean = false
   var funcRegCount: Int = 0
+  var nestedVarLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
+
+  /** Prints the nested variable locations to the console.
+    */
+  def printNestedVarLocations(): Unit = {
+    nestedVarLocations.foreach { case (ident, dst) =>
+      println(s"Ident: ${ident}, Dst: ${dst.toString}")
+    }
+  }
 
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
