@@ -108,8 +108,16 @@ object Constants {
     case Read(e)            => Read(fold(e))(stmt.pos).stbled
     case Free(e)            => Free(fold(e))(stmt.pos).stbled
     case Return(e)          => Return(fold(e))(stmt.pos).stbled
-    case Print(e)           => Print(fold(e))(stmt.pos).stbled
-    case Println(e)         => Println(fold(e))(stmt.pos).stbled
+    case s @ Print(e) => {
+      val res = Print(fold(e))(s.pos).asInstanceOf[Print]
+      res.t = s.t
+      res
+    }
+    case s @ Println(e) => {
+      val res = Println(fold(e))(s.pos).asInstanceOf[Println]
+      res.t = s.t
+      res
+    }
     case ifStmt: If[_] =>
       val If(cond, l, r) = ifStmt
       ctx.push(ctx.tbl)
@@ -240,12 +248,12 @@ object Constants {
       case x @ Neq(l, r)   => fold_eq(l, r, true, x)
       case Not(e) =>
         fold(e) match {
-          case x@Eq(l, r)       => {
+          case x @ Eq(l, r) => {
             val neq = Neq(l, r)(x.pos).asInstanceOf[EqualityBinOp]
             neq.t = x.t // pass on the equality type
             fold(neq) // !(x == y) -> (x != y)
           }
-          case x@Neq(l, r)      => {
+          case x @ Neq(l, r) => {
             val eq = Eq(l, r)(x.pos).asInstanceOf[EqualityBinOp]
             eq.t = x.t // pass on the equality type
             fold(eq) // !(x != y) -> (x == y)
@@ -402,11 +410,11 @@ object Constants {
         res.t = Some(TInt())
         res
       }
-      case Neg(x)    => {
+      case Neg(x) => {
         val res = constructor(x, IntLiteral(0)).asInstanceOf[EqualityBinOp]
         res.t = Some(TInt())
         res
       }
-      case _         => e
+      case _ => e
     }
 }
