@@ -110,19 +110,20 @@ object Constants {
     case Return(e)          => Return(fold(e))(stmt.pos).stbled
     case Print(e)           => Print(fold(e))(stmt.pos).stbled
     case Println(e)         => Println(fold(e))(stmt.pos).stbled
-    case If[SymbolTabled](cond, l, r) =>
+    case ifStmt: If[_] =>
+      val If(cond, l, r) = ifStmt
       ctx.push(ctx.tbl)
       val lStmts = l.stmts.map(fold_stmt)
       ctx.replace(ctx.tbl)
       val rStmts = r.stmts.map(fold_stmt)
       ctx.pop()
       If[SymbolTabled](fold(cond), l.copy(lStmts), r.copy(rStmts))(stmt.pos)
-    case While[SymbolTabled](cond, body) => {
+    case w: While[_] =>
+      val While(cond, body) = w
       ctx.push(body.table)
       val newStmts = body.stmts.map(fold_stmt)
       ctx.pop()
       While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
-    }
     case x => x
   }
 
@@ -201,7 +202,7 @@ object Constants {
                 case Neg(y) => true
                 case _      => false
               } =>
-            fold(Add(l, r match { case Neg(y) => y }): Expr) // x-(-y) = x+y
+            fold(Add(l, r match { case Neg(y) => y case _ => e}): Expr) // x-(-y) = x+y
           case _ =>
             // Check for pattern ax-bx=(a-b)x
             (l, r) match {
