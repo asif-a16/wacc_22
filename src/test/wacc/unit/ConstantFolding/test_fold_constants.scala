@@ -452,4 +452,120 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
 
     result should be(l)
   }
+
+  "Constants.fold for comparison operations" should "fold Greater with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(10)(pos)
+    val r = IntLiteral(5)(pos)
+    val greater = Greater(l, r)(pos)
+
+    val result = Constants.fold(greater)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "fold Greater with two equal known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(5)(pos)
+    val greater = Greater(l, r)(pos)
+
+    val result = Constants.fold(greater)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(false)
+  }
+
+  it should "fold GreaterEq with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(5)(pos)
+    val r = IntLiteral(5)(pos)
+    val greaterEq = GreaterEq(l, r)(pos)
+
+    val result = Constants.fold(greaterEq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "fold Less with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(3)(pos)
+    val r = IntLiteral(7)(pos)
+    val less = Less(l, r)(pos)
+
+    val result = Constants.fold(less)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "fold LessEq with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(7)(pos)
+    val r = IntLiteral(7)(pos)
+    val lessEq = LessEq(l, r)(pos)
+
+    val result = Constants.fold(lessEq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+
+    result shouldBe a[BoolLiteral]
+    result.asInstanceOf[BoolLiteral].b should be(true)
+  }
+
+  it should "handle comparison with unknown values" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(5)(pos)
+    val greater = Greater(l, r)(pos)
+    
+    val result = Constants.fold(greater)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Greater])
+    result.asInstanceOf[Greater].left should be(l)
+    result.asInstanceOf[Greater].right should be(r)
+  }
+
+  it should "correctly denormalize negated comparison" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val negx = Neg(x)(pos)
+    val lessEq = LessEq(negx, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(lessEq)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[GreaterEq])
+    result.asInstanceOf[GreaterEq].left should be(x)
+    result.asInstanceOf[GreaterEq].right should be(IntLiteral(0)(pos))
+  }
+
+  it should "correctly denormalize subtraction in comparison" in {
+    val pos = (0, 0)
+    val x = Identifier(Ident("x")(pos))(pos)
+    val y = Identifier(Ident("y")(pos))(pos)
+    val sub = Sub(x, y)(pos)
+    val less = Less(sub, IntLiteral(0)(pos))(pos)
+    
+    val result = Constants.fold(less)(using
+      Constants.FoldCtx(List.newBuilder[WaccError], tbl)
+    )
+    
+    result should be(a[Greater])
+    result.asInstanceOf[Greater].left should be(y)
+    result.asInstanceOf[Greater].right should be(x)
+  }
 }
