@@ -5,7 +5,6 @@ import wacc.error.{WaccError, Errors}
 import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
-import scala.annotation.targetName
 import scala.collection.mutable.Stack
 
 /*
@@ -100,7 +99,7 @@ object Constants {
     else Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
-  private def fold_stmt(
+  private[wacc] def fold_stmt(
       stmt: Stmt[SymbolTabled]
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
     case Declare(t, id, rv)         => Declare(t, id, fold(rv))(stmt.pos).stbled
