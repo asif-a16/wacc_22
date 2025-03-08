@@ -64,7 +64,7 @@ chr:
     true && x -> x
     false && x -> false
     x && x -> x
-    x && (!x) -> true
+    x && (!x) -> x
 ||:
     true || x -> true
     false || x -> x
@@ -74,8 +74,6 @@ chr:
 fst((1,x)) = 1
 snd((x,2)) = 2
  */
-
-// STRATEGY: Perform repeated folds until no changes occur
 
 object Constants {
   class FoldCtx(val errors: Errors, table: SymbolTable) {
@@ -169,23 +167,48 @@ object Constants {
       case e @ Add(l, r) =>
         handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
           case (Some(0), _, unknown) => unknown // 0+x = x
-          case _                     => e
+          case (_, false, unknown) if r match {
+                case Neg(y) => true
+                case _      => false
+              } =>
+            fold(
+              Sub(
+                l,
+                r match {
+                  case Neg(y) => y
+                  case _      => e
+                }
+              ): Expr
+            ) // x+(-y) = x-y
+          case _ =>
+            // Check for pattern ax+bx=(a+b)x
+            (l, r) match {
+              case (Mul(a, x1), Mul(b, x2)) if x1 == x2 =>
+                fold(Mul(Add(a, b): Expr, x1): Expr) // ax+bx = (a+b)x
+              case _ => e
+            }
         }
 
       case e @ Sub(l, r) =>
         handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
           case (_, true, _) if r match {
-          case IntLiteral(0) => true
-          case _             => false
+                case IntLiteral(0) => true
+                case _             => false
               } =>
             l // x-0 = x
           case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
           case (_, false, unknown) if r match {
-          case Neg(y) => true
-          case _      => false
-              } => 
+                case Neg(y) => true
+                case _      => false
+              } =>
             fold(Add(l, r match { case Neg(y) => y }): Expr) // x-(-y) = x+y
-          case _                         => e
+          case _ =>
+            // Check for pattern ax-bx=(a-b)x
+            (l, r) match {
+              case (Mul(a, x1), Mul(b, x2)) if x1 == x2 =>
+                fold(Mul(Sub(a, b): Expr, x1): Expr) // ax-bx = (a-b)x
+              case _ => e
+            }
         }
 
       case e @ And(l, r) =>
