@@ -175,13 +175,17 @@ object Constants {
       case e @ Sub(l, r) =>
         handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
           case (_, true, _) if r match {
-                case IntLiteral(0) => true
-                case _             => false
+          case IntLiteral(0) => true
+          case _             => false
               } =>
             l // x-0 = x
           case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
+          case (_, false, unknown) if r match {
+          case Neg(y) => true
+          case _      => false
+              } => 
+            fold(Add(l, r match { case Neg(y) => y }): Expr) // x-(-y) = x+y
           case _                         => e
-          // TODO: x-(-y) = x+y
         }
 
       case e @ And(l, r) =>
@@ -260,10 +264,12 @@ object Constants {
     if (lKnown && rKnown) {
       try {
         constructor(op(lVal.get, rVal.get))
-      } catch
-        (e: ArithmeticException) {
+      } catch {
+        case _: ArithmeticException => {
           ctx.errors += DivByZeroError(right.pos, None)
+          original
         }
+      }
     } else if (!lKnown && !rKnown) {
       original
     } else {
