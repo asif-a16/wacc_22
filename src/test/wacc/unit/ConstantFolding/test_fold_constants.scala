@@ -1,0 +1,81 @@
+package wacc.backend.optimise
+
+import org.scalatest.flatspec.AnyFlatSpec
+import org.scalatest.matchers.should.Matchers
+import wacc.error.{WaccError}
+import wacc.frontend.ast.Expr._
+import wacc.frontend.ast.{Expr, SymbolTable, Ident}
+import wacc.frontend.ast.Symbol.{Variable, Function}
+
+class FoldConstantsSpec extends AnyFlatSpec with Matchers {
+  val tbl = new SymbolTable(Map[Ident, Variable](), Map[Ident, Function]())
+  
+  "Constants.fold" should "fold multiplication with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(4)(pos)
+    val r = IntLiteral(5)(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result `shouldBe` a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x `should` be(20)
+  }
+  
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(mul)
+  }
+  
+  it should "replace multiplication by 0 with 0" in {
+    val pos = (0, 0)
+    val l = IntLiteral(0)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(0)
+  }
+  
+  it should "remove multiplication by 1" in {
+    val pos = (0, 0)
+    val l = IntLiteral(1)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(r)
+  }
+  
+  it should "handle multiplication by 0 regardless of order" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(0)(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(0)
+  }
+  
+  it should "handle multiplication by 1 regardless of order" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(1)(pos)
+    val mul = Mul(l, r)(pos)
+    
+    val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
+}
