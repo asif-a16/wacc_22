@@ -135,4 +135,60 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     
     result should be(div)
   }
+
+  "Constants.fold for addition" should "fold addition with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(4)(pos)
+    val r = IntLiteral(5)(pos)
+    val add = Add(l, r)(pos)
+    
+    val result = Constants.fold(add)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(9)
+  }
+
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val add = Add(l, r)(pos)
+    
+    val result = Constants.fold(add)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(add)
+  }
+
+  it should "remove addition of 0" in {
+    val pos = (0, 0)
+    val l = IntLiteral(0)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val add = Add(l, r)(pos)
+    
+    val result = Constants.fold(add)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(r)
+  }
+
+  it should "handle addition of 0 regardless of order" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(0)(pos)
+    val add = Add(l, r)(pos)
+    
+    val result = Constants.fold(add)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
+
+  it should "not optimize addition of non-zero constants" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(5)(pos)
+    val add = Add(l, r)(pos)
+    
+    val result = Constants.fold(add)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(add)
+  }
 }
