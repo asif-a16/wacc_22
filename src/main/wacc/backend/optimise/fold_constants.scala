@@ -151,6 +151,7 @@ object Constants {
           l // x-0 = x
         case (Some(0), false, unknown) => Neg(unknown) // 0-x = -x
         case _                         => e
+        // TODO: x-(-y) = x+y
       }
 
     case e @ And(l, r) =>
@@ -179,7 +180,13 @@ object Constants {
       case Or(l, r) => fold(And(Not(l): Expr, Not(r): Expr): Expr)
       case x => Not(x)
     }
-    case Neg(_)          => ???
+    case Neg(e)          => fold(e) match {
+      case IntLiteral(n) => IntLiteral(n* -1) // Theoretically impossible?
+      case Add(l, r) => fold(Sub(Neg(l): Expr, r): Expr) // -(x+y) = (-x)-y
+      case Sub(l, r) => fold(Sub(r, l): Expr) // -(x-y) = y-x 
+      case Neg(x) => x // --x = x
+      case x      => Neg(x)
+    }
     case Len(_)          => ???
     case Ord(_)          => ???
     case Chr(_)          => ???
@@ -212,8 +219,8 @@ object Constants {
       op: (T, T) => T,
       original: Expr,
       constructor: (T => Expr)
-  )(specialCases: (Option[T], Boolean, Expr) => Expr): Expr = {
-    val (lVal, rVal) = getVals[T](left, right)
+  )(specialCases: (Option[T], Boolean, Expr) => Expr)(using FoldCtx): Expr = {
+    val (lVal, rVal) = getVals[T](fold(left): Expr, fold(right): Expr)
     val (lKnown, rKnown) = (lVal.isDefined, rVal.isDefined)
 
     if (lKnown && rKnown) {
