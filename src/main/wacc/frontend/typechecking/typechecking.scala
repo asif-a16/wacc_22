@@ -287,9 +287,8 @@ object typechecking {
         assertType(op.right, cmpType)
         cmpType match {
           case TUnknown(_) => throw RuntimeException(s"$op was unknown type")
-          case _           =>
+          case _           => op.t = Some(cmpType)
         }
-        op.t = Some(cmpType)
         if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
       }
 

@@ -240,8 +240,16 @@ object Constants {
       case x @ Neq(l, r)   => fold_eq(l, r, true, x)
       case Not(e) =>
         fold(e) match {
-          case Eq(l, r)       => fold(Neq(l, r): Expr) // !(x == y) -> (x != y)
-          case Neq(l, r)      => fold(Eq(l, r): Expr) // !(x != y) -> (x == y)
+          case x@Eq(l, r)       => {
+            val neq = Neq(l, r)(x.pos).asInstanceOf[EqualityBinOp]
+            neq.t = x.t // pass on the equality type
+            fold(neq) // !(x == y) -> (x != y)
+          }
+          case x@Neq(l, r)      => {
+            val eq = Eq(l, r)(x.pos).asInstanceOf[EqualityBinOp]
+            eq.t = x.t // pass on the equality type
+            fold(eq) // !(x != y) -> (x == y)
+          }
           case BoolLiteral(x) => BoolLiteral(!x)
           case And(l, r) =>
             fold(Or(Not(l): Expr, Not(r): Expr): Expr) // !(x && y) -> !x || !y
@@ -389,8 +397,16 @@ object Constants {
   private def denormaliseEq(e: Expr, negate: Boolean): Expr =
     val constructor: (Expr, Expr) => Expr = if (negate) Neq(_, _) else Eq(_, _)
     e match {
-      case Sub(x, y) => constructor(x, y)
-      case Neg(x)    => constructor(x, IntLiteral(0))
+      case Sub(x, y) => {
+        val res = constructor(x, y).asInstanceOf[EqualityBinOp]
+        res.t = Some(TInt())
+        res
+      }
+      case Neg(x)    => {
+        val res = constructor(x, IntLiteral(0)).asInstanceOf[EqualityBinOp]
+        res.t = Some(TInt())
+        res
+      }
       case _         => e
     }
 }

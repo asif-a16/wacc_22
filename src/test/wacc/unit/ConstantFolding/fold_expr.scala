@@ -8,6 +8,7 @@ import wacc.error.{WaccError}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.{Expr, SymbolTable, Ident}
 import wacc.frontend.ast.Symbol.{Variable, Function}
+import wacc.frontend.ast.Type.TInt
 
 class FoldConstantsSpec extends AnyFlatSpec with Matchers {
   val tbl = new SymbolTable(Map[Ident, Variable](), Map[Ident, Function]())
@@ -575,7 +576,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val l = IntLiteral(5)(pos)
     val r = IntLiteral(5)(pos)
-    val eq = Eq(l, r)(pos)
+    val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
 
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -589,7 +591,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val l = IntLiteral(5)(pos)
     val r = IntLiteral(7)(pos)
-    val eq = Eq(l, r)(pos)
+    val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
 
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -603,7 +606,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val l = IntLiteral(5)(pos)
     val r = IntLiteral(5)(pos)
-    val neq = Neq(l, r)(pos)
+    val neq = Neq(l, r)(pos).asInstanceOf[EqualityBinOp]
+    neq.t = Some(TInt())
 
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -617,7 +621,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val l = IntLiteral(5)(pos)
     val r = IntLiteral(7)(pos)
-    val neq = Neq(l, r)(pos)
+    val neq = Neq(l, r)(pos).asInstanceOf[EqualityBinOp]
+    neq.t = Some(TInt())
 
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -631,7 +636,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val l = Identifier(Ident("x")(pos))(pos)
     val r = IntLiteral(5)(pos)
-    val eq = Eq(l, r)(pos)
+    val eq = Eq(l, r)(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
 
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -646,7 +652,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val x = Identifier(Ident("x")(pos))(pos)
     val negx = Neg(x)(pos)
-    val eq = Eq(negx, IntLiteral(0)(pos))(pos)
+    val eq = Eq(negx, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
 
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -662,7 +669,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val y = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(x, y)(pos)
-    val eq = Eq(sub, IntLiteral(0)(pos))(pos)
+    val eq = Eq(sub, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
 
     val result = Constants.fold(eq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -677,7 +685,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val x = Identifier(Ident("x")(pos))(pos)
     val negx = Neg(x)(pos)
-    val neq = Neq(negx, IntLiteral(0)(pos))(pos)
+    val neq = Neq(negx, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
+    neq.t = Some(TInt())
 
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -693,7 +702,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val x = Identifier(Ident("x")(pos))(pos)
     val y = Identifier(Ident("y")(pos))(pos)
     val sub = Sub(x, y)(pos)
-    val neq = Neq(sub, IntLiteral(0)(pos))(pos)
+    val neq = Neq(sub, IntLiteral(0)(pos))(pos).asInstanceOf[EqualityBinOp]
+    neq.t = Some(TInt())
 
     val result = Constants.fold(neq)(using
       Constants.FoldCtx(List.newBuilder[WaccError], tbl)
@@ -708,7 +718,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val x = Identifier(Ident("x")(pos))(pos)
     val y = Identifier(Ident("y")(pos))(pos)
-    val eq = Eq(x, y)(pos)
+    val eq = Eq(x, y)(pos).asInstanceOf[EqualityBinOp]
+    eq.t = Some(TInt())
     val not = Not(eq)(pos)
 
     val result = Constants.fold(not)(using
@@ -724,7 +735,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val pos = (0, 0)
     val x = Identifier(Ident("x")(pos))(pos)
     val y = Identifier(Ident("y")(pos))(pos)
-    val neq = Neq(x, y)(pos)
+    val neq = Neq(x, y)(pos).asInstanceOf[EqualityBinOp]
+    neq.t = Some(TInt())
     val not = Not(neq)(pos)
 
     val result = Constants.fold(not)(using
