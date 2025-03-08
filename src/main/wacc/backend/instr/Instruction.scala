@@ -1,5 +1,6 @@
 package wacc.backend
 
+import wacc.backend.gen.CodegenCtx
 import wacc.backend.Operand.MemoryBase
 import wacc.backend.Operand.MemoryBaseIndex
 import wacc.backend.widget.Widget
@@ -34,6 +35,20 @@ trait Instr[T <: Reg[T]] extends ASM[T] {
 }
 
 object Instr {
+
+  /*
+   * ╔══════════════════════════════════════╗
+   * ║                                      ║
+   * ║             Extra Types              ║
+   * ║                                      ║
+   * ╚══════════════════════════════════════╝
+   */
+
+  /** A sealed trait representing instructions that are preserved during Control
+    * Flow Analysis (CFA) optimization.
+    */
+  sealed trait CFAPreservative
+
   /*
    * ╔══════════════════════════════════════╗
    * ║                                      ║
@@ -48,7 +63,9 @@ object Instr {
     * @param n
     *   The name of the label.
     */
-  sealed trait Label[T <: Reg[T]](val n: String) extends Instr[T]
+  sealed trait Label[T <: Reg[T]](val n: String)
+      extends Instr[T]
+      with CFAPreservative
 
   /** Represents a label for a string with a specific identifier.
     * @tparam T
@@ -459,8 +476,10 @@ object Instr {
     */
   abstract class Jump[T <: Reg[T]](val label: Label[T], val jump: String)
       extends Instr[T]
+      with CFAPreservative {
+    val sideEffect: Boolean = false
+  }
 
-  // Control Flow with Labels
   /** Represents a JMP instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
@@ -485,7 +504,9 @@ object Instr {
       *   a new Jmp instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jmp[T] =
-      new Jmp[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jmp[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JZ instruction.
@@ -512,7 +533,9 @@ object Instr {
       *   a new Jz instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jz[T] =
-      new Jz[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jz[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JNZ instruction.
@@ -539,7 +562,9 @@ object Instr {
       *   a new Jnz instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jnz[T] =
-      new Jnz[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jnz[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JO (Jump if Overflow) instruction.
@@ -566,7 +591,9 @@ object Instr {
       *   a new Jo instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jo[T] =
-      new Jo[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jo[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JG instruction.
@@ -593,7 +620,9 @@ object Instr {
       *   a new Jg instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jg[T] =
-      new Jg[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jg[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JL instruction.
@@ -620,7 +649,9 @@ object Instr {
       *   a new Jl instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jl[T] =
-      new Jl[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jl[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JA instruction.
@@ -647,7 +678,9 @@ object Instr {
       *   a new Ja instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Ja[T] =
-      new Ja[T](BuiltinLabel(ctx.addWidget(w)))
+      new Ja[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JB instruction.
@@ -674,7 +707,9 @@ object Instr {
       *   a new Jb instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jb[T] =
-      new Jb[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jb[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JNE instruction.
@@ -701,7 +736,9 @@ object Instr {
       *   a new Jne instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jne[T] =
-      new Jne[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jne[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a JE instruction.
@@ -728,7 +765,9 @@ object Instr {
       *   a new Je instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Je[T] =
-      new Je[T](BuiltinLabel(ctx.addWidget(w)))
+      new Je[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a jump if greater than or equal to instruction.
@@ -755,7 +794,9 @@ object Instr {
       *   a new Jge instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jge[T] =
-      new Jge[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jge[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /** Represents a jump if less than or equal to instruction.
@@ -782,7 +823,9 @@ object Instr {
       *   a new Jle instance
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Jle[T] =
-      new Jle[T](BuiltinLabel(ctx.addWidget(w)))
+      new Jle[T](BuiltinLabel(ctx.addWidget(w))) {
+        override val sideEffect: Boolean = w.getSideEffects()
+      }
   }
 
   /*
@@ -850,7 +893,9 @@ object Instr {
     * @param func
     *   a label representing the function to call
     */
-  case class Call[T <: Reg[T]](func: Label[T]) extends Instr[T] {
+  case class Call[T <: Reg[T]](func: Label[T], val IO: Boolean = false)
+      extends Instr[T]
+      with CFAPreservative {
     override val dsts = Seq(GenericReg.Return(Size.QWORD).asInstanceOf[Dst[T]])
   }
 
@@ -870,7 +915,7 @@ object Instr {
       *   A new instance of `Call[T]` with the widget added to the context.
       */
     def apply[T <: Reg[T]](w: Widget)(using ctx: CodegenCtx): Call[T] =
-      new Call[T](BuiltinLabel(ctx.addWidget(w)))
+      new Call[T](BuiltinLabel(ctx.addWidget(w)), w.getSideEffects())
 
     /** Creates a new `Call` instruction with the given function name.
       *

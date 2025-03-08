@@ -1,7 +1,7 @@
 package wacc.frontend
 
 import scala.language.implicitConversions
-import wacc.frontend.parser.bridges._
+import wacc.util.bridges._
 import parsley.generic._
 
 /** Contains the abstract syntax tree (AST) definitions for the WACC language.

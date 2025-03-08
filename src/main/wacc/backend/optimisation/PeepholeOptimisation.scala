@@ -1,14 +1,22 @@
-package wacc.backend
+package wacc.backend.optimisation
 
+import wacc.backend._
 import wacc.backend.Instr._
 import wacc.backend.Size._
 import wacc.backend.PrettyPrinter._
 import wacc.backend.RealReg.areEqual
 import wacc.backend.RealReg.getType
 import wacc.backend.Operand._
+
 import scala.collection.mutable
 
-object PeepholeOptimisation {
+/** The `PeepholeOptimisation` class extends the `Optimisation` class and
+  * implements peephole optimization techniques for the backend of the WACC
+  * compiler. Peephole optimization is a method of improving the performance of
+  * generated code by making small local changes to a short sequence of
+  * instructions.
+  */
+class PeepholeOptimisation extends PostOpt {
 
   /** Performs peephole optimizations on a sequence of `Instr` objects.
     *
@@ -17,9 +25,35 @@ object PeepholeOptimisation {
     * @return
     *   A sequence of optimized `Instr` objects.
     */
-  def optimize(instrs: Seq[Instr[?]]): Seq[Instr[RealReg]] = {
+  override def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
+
+    @scala.annotation.tailrec
+    def processInstructionsPushPop(
+        remaining: List[Instr[?]],
+        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
+    ): List[Instr[?]] = {
+      remaining match {
+
+        case (Push(reg) :: rest) if (allRealRegs(reg) && 
+        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+          // Remove push instructions for caller-save registers
+          processInstructionsPushPop(rest, optimized)
+
+        case (Pop(reg) :: rest) if (allRealRegs(reg) && 
+        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+          // Remove push instructions for caller-save registers
+          processInstructionsPushPop(rest, optimized)
+
+        case (instr :: rest) =>
+          processInstructionsPushPop(rest, optimized += instr)
+
+        case _ =>
+          optimized.result()
+
+      }
+    }
 
     @scala.annotation.tailrec
     def processInstructions(
@@ -80,7 +114,7 @@ object PeepholeOptimisation {
           }
           processInstructions(rest, optimized)
 
-        case (Mov(src1, Imm(value, _), _) ::
+        case (Mov(src1, Imm(value, size), s) ::
             Mov(dst, src2, _) :: rest)
             if (allRealRegs(src1, src2, dst) &&
               areEqual(
@@ -90,12 +124,12 @@ object PeepholeOptimisation {
               !operatedRegs.contains(src1.asInstanceOf[RealReg])) =>
           // Replace immediate value mov with a single mov instruction
           val newMov =
-            Mov(dst.forceSize(src1.getSize), Imm(value, src1.getSize))
+            Mov(dst.forceSize(src1.getSize), Imm(value, size), s)
           regsReplaced += (getType(src1.asInstanceOf[RealReg]) -> dst
             .asInstanceOf[RealReg])
           processInstructions(rest, optimized += newMov)
 
-        case (Mov(src1, Imm(value, _), s) ::
+        case (Mov(src1, Imm(value, litSize), s) ::
             Mov(dst, src2, _) :: rest)
             if (src1.isInstanceOf[RealReg] &&
               src2.isInstanceOf[RealReg] &&
@@ -104,16 +138,16 @@ object PeepholeOptimisation {
                 src2.asInstanceOf[RealReg]
               )) =>
           // Replace immediate value mov with a single mov instruction with QWORD size
-          // Moving immediate value to memory location
-          val newMov = Mov(dst, Imm(value, QWORD))
+          // Moving immediate value to memory location dst
+          val newMov = Mov(dst, Imm(value, src2.getSize), s)
           processInstructions(rest, optimized += newMov)
 
-        case (Mov(dst1, src1, _) :: Mov(dst2, src2, _) :: rest)
+        case (Mov(dst1, src1, s) :: Mov(dst2, src2, _) :: rest)
             if prettyOp1(dst1) == prettyOp1(dst2) && prettyOp1(
               src1
             ) == prettyOp1(src2) =>
           // Remove redundant mov instructions (e.g., mov r1, r2; mov r1, r2)
-          processInstructions(rest, optimized)
+          processInstructions(rest, optimized += Mov(dst1, src1, s))
 
         case (Mov(dst, src, _) :: rest) if prettyOp1(dst) == prettyOp1(src) =>
           // Remove identity moves (e.g., mov r1, r1)
@@ -173,6 +207,7 @@ object PeepholeOptimisation {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
+    val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }
@@ -196,8 +231,6 @@ object PeepholeOptimisation {
       }
     }
   }
-
-  // def buildScopes(instrs: Seq[Instr[?]]): Map[Label,]
 
   /** Checks if all provided registers are instances of `RealReg`.
     *

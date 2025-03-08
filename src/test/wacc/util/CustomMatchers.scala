@@ -127,9 +127,9 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Or(x1, y1), Or(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (Push(x1), Push(x2)) => matchRegs(x1, x2)
-        case (Pop(x1), Pop(x2))   => matchRegs(x1, x2)
-        case (Call(l1), Call(l2)) => matchLabels(l1, l2)
+        case (Push(x1), Push(x2))       => matchRegs(x1, x2)
+        case (Pop(x1), Pop(x2))         => matchRegs(x1, x2)
+        case (Call(l1, _), Call(l2, _)) => matchLabels(l1, l2)
         case (l1: Label[GenericReg], l2: Label[GenericReg]) =>
           matchLabels(l1, l2)
         case (a, b) =>

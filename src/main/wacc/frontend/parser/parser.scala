@@ -22,6 +22,7 @@ import wacc.frontend.ast.Type._
 
 import wacc.error.WaccError
 import wacc.error.WaccError.IOError
+import scala.util.Success
 
 object parser {
 
@@ -34,8 +35,8 @@ object parser {
     */
   def parse(file: File): Result[List[WaccError], ParseTree] =
     parser.parseFile[List[WaccError]](file) match {
-      case scala.util.Success(y) => y
-      case _ => Failure(List(IOError("Failed to parse file")))
+      case Success(y) => y
+      case _          => Failure(List(IOError("Failed to parse file")))
     }
   private lazy val parser = fully(program)
 

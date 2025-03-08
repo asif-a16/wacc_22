@@ -5,11 +5,10 @@ import org.scalatest.flatspec.AnyFlatSpec
 import test.wacc.util.CustomMatchers._
 
 import wacc.frontend.ast.Expr
-import wacc.backend.codegen._
+import wacc.backend.gen._
 import wacc.backend.Instr._
 import wacc.backend.GenericReg._
 import wacc.backend.Operand._
-import wacc.backend.CodegenCtx
 
 /** Test suite for code generation of binary operations.
   */
