@@ -18,8 +18,8 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     
     val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
     
-    result `shouldBe` a[IntLiteral]
-    result.asInstanceOf[IntLiteral].x `should` be(20)
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(20)
   }
   
   it should "return the original expression when both operands are unknown" in {
@@ -77,5 +77,62 @@ class FoldConstantsSpec extends AnyFlatSpec with Matchers {
     val result = Constants.fold(mul)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
     
     result should be(l)
+  }
+
+  "Constants.fold for division" should "fold division with two known values" in {
+    val pos = (0, 0)
+    val l = IntLiteral(20)(pos)
+    val r = IntLiteral(4)(pos)
+    val div = Div(l, r)(pos)
+    
+    val result = Constants.fold(div)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(5)
+  }
+
+  it should "return the original expression when both operands are unknown" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = Identifier(Ident("y")(pos))(pos)
+    val div = Div(l, r)(pos)
+    
+    val result = Constants.fold(div)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(div)
+  }
+
+  it should "replace division by 1 with the numerator" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(1)(pos)
+    val div = Div(l, r)(pos)
+    
+    val result = Constants.fold(div)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(l)
+  }
+
+  it should "return 0 when 0 is divided by a non-zero value" in {
+    val pos = (0, 0)
+    val l = IntLiteral(0)(pos)
+    val r = Identifier(Ident("x")(pos))(pos)
+    val div = Div(l, r)(pos)
+    
+    val result = Constants.fold(div)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result shouldBe a[IntLiteral]
+    result.asInstanceOf[IntLiteral].x should be(0)
+  }
+
+  it should "not fold division by 0" in {
+    val pos = (0, 0)
+    val l = Identifier(Ident("x")(pos))(pos)
+    val r = IntLiteral(0)(pos)
+    val div = Div(l, r)(pos)
+    
+    val result = Constants.fold(div)(using Constants.FoldCtx(List.newBuilder[WaccError], tbl))
+    
+    result should be(div)
   }
 }
