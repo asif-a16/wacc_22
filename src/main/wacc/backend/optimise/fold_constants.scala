@@ -112,8 +112,28 @@ object Constants {
                     case _       => e
                 }
             }
+            // TODO: Complicated cases
         }
-        case Div(_, _) => ???
+        case Div(_l, _r) => {
+            val (l, r) = getNumVals(_l, _r)
+            val (lKnown, rKnown) = (l != None, r != None)
+            if (lKnown && rKnown) IntLiteral(l.get / r.get) // We only have ints
+            else if (!lKnown && !rKnown) e 
+            else {
+                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
+                known match {
+                    case Some(0) => {
+                        if (rKnown) {
+                            // TODO DivBy0 error
+                            e
+                        } else IntLiteral(0)
+                    }
+                    case Some(1) if rKnown => unknown
+                    case _       => e
+                }
+            }
+            // TODO: Complicated cases, e.g. (10*x)/10
+        }
         case Mod(_, _) => ???
         case Add(_, _) => ???
         case Sub(_, _) => ???
