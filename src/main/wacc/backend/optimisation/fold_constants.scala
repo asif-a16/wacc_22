@@ -89,9 +89,15 @@ object Constants {
 
   def fold(ast: AST): Result[List[WaccError], AST] = {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
-    val newStmts = ast.stmts.stmts.foreach(fold_stmt)
+    val newStmts = ast.stmts.stmts.map(fold_stmt)
+    ast.funcs.map(f => {
+      ctx.replace(f.stmts.table)
+      val newStmts = f.stmts.stmts.map(fold_stmt)
+      f.copy(stmts = f.stmts.copy(newStmts))
+    })
     val errors = ctx.errors.result()
-    return if (errors.size > 0) Failure(errors) else Success(ast)
+    return if (errors.size > 0) Failure(errors)
+    else Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
   private def fold_stmt(
@@ -105,16 +111,15 @@ object Constants {
     case Print(e)                   => Print(fold(e))(stmt.pos).stbled
     case Println(e)                 => Println(fold(e))(stmt.pos).stbled
     case If[SymbolTabled](cond, l, r) =>
-      val oldTbl = ctx.tbl
       ctx.push(ctx.tbl)
-      val lStmts = l.stmts.map(fold_stmt(_))
+      val lStmts = l.stmts.map(fold_stmt)
       ctx.replace(ctx.tbl)
-      val rStmts = r.stmts.map(fold_stmt(_))
+      val rStmts = r.stmts.map(fold_stmt)
       ctx.pop()
       If[SymbolTabled](fold(cond), l.copy(lStmts), r.copy(rStmts))(stmt.pos)
     case While[SymbolTabled](cond, body) => {
       ctx.push(body.table)
-      val newStmts = body.stmts.map(fold_stmt(_))
+      val newStmts = body.stmts.map(fold_stmt)
       ctx.pop()
       While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
     }
@@ -212,12 +217,12 @@ object Constants {
     case Len(e)          => Len(fold(e)) // E.g. len(a[1+2])
     case Ord(e)          => Ord(fold(e)) // E.g. ord(a[1+2])
     case Chr(e)          => Chr(fold(e)) // E.g. chr(a[1+2])
-    case ArrayElem(id, is) => ArrayElem(id, is.map(fold(_)))
+    case ArrayElem(id, is) => ArrayElem(id, is.map(fold))
     case Fst(e)          => Fst(fold(e)) // fst(e[1+2])
     case Snd(e)          => Snd(fold(e))
-    case ArrayLiter(es)  => ArrayLiter(es.map(fold(_)))
+    case ArrayLiter(es)  => ArrayLiter(es.map(fold))
     case NewPair(l, r)   => NewPair(fold(l), fold(r))
-    case Call(id, args)  => Call(id, args.map(fold(_)))
+    case Call(id, args)  => Call(id, args.map(fold))
     case _               => expr
   }
 
