@@ -134,8 +134,49 @@ object Constants {
             }
             // TODO: Complicated cases, e.g. (10*x)/10
         }
-        case Mod(_, _) => ???
-        case Add(_, _) => ???
+        case Mod(_n, _b) => {
+            val (n, b) = getNumVals(_n, _b)
+            val (nKnown, bKnown) = (n != None, b != None)
+            if (nKnown && bKnown) IntLiteral(n.get % b.get)
+            else if (!nKnown && !bKnown) e
+            else {
+                if (nKnown) n match {
+                    case Some(0) => IntLiteral(0) // 0%x = 0
+                    case _       => e
+                } else b match {
+                    case Some(0) => {
+                        // TODO DivBy0 error
+                        e
+                    }
+                    case Some(1) => IntLiteral(0)
+                    case _       => e
+                }
+            }
+            // (a+x)%b = a%b + x%b
+            // => (a*x)%b = (a%b)*(x%b)
+            // Perhaps division+subtraction is similar
+        }
+        case Add(_l, _r) => {
+            val (l, r) = getNumVals(_l, _r)
+            val (lKnown, rKnown) = (l != None, r != None)
+            if (lKnown && rKnown) IntLiteral(l.get + r.get)
+            else if (!lKnown && !rKnown) e
+            else {
+                val (known, unknown) = if (lKnown) (l, _r) else (r, _l)
+                known match {
+                    case Some(0) => unknown
+                    case _       => e
+                }
+            }
+            // TODO: Complicated casees, e.g.
+            // x + x = 2*x => ax + bx = (a+b)x
+            // x + -x = x - x I would hope the parser can fix this
+            // What about the following program:
+            // y = rand()
+            // x = -y
+            // z = x + y (=0)
+            // So we should always replace x with its definition (for later)
+        }
         case Sub(_, _) => ???
         case And(_, _) => ???
         case Or(_, _) => ???
