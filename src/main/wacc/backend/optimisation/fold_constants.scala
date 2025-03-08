@@ -2,10 +2,12 @@ package wacc.backend.optimisation
 
 import parsley.{Success, Failure, Result}
 import wacc.error.{WaccError, Errors}
-import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw}
+import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw, Type}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
+import wacc.frontend.ast.Type.TInt
+import wacc.frontend.ast.Type.TBool
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -125,7 +127,7 @@ object Constants {
     case x                          => x
   }
 
-  private[wacc] def fold(expr: Expr)(using ctx: FoldCtx): Expr = expr match {
+  private[optimisation] def fold(expr: Expr)(using ctx: FoldCtx): Expr = expr match {
     case e @ Mul(l, r) =>
       handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
         case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
@@ -196,8 +198,8 @@ object Constants {
     case GreaterEq(l, r) => fold_cmp(r, l, true)
     case Less(l, r)      => fold_cmp(l, r, false)
     case LessEq(l, r)    => fold_cmp(l, r, true)
-    case Eq(l, r)        => fold_eq(l, r, false)
-    case Neq(l, r)       => fold_eq(l, r, true)
+    case x@Eq(l, r)        => fold_eq(l, r, false, x)
+    case x@Neq(l, r)       => fold_eq(l, r, true, x)
     case Not(e)          => fold(e) match {
       case Eq(l, r) => fold(Neq(l, r): Expr) // !(x == y) -> (x != y)
       case Neq(l, r) => fold(Eq(l, r): Expr) // !(x != y) -> (x == y)
@@ -308,12 +310,22 @@ object Constants {
       case _ => e
   }
 
-  private def fold_eq(l: Expr, r: Expr, negate: Boolean)(using FoldCtx): Expr = {
-    // We follow the same strategy as with <, >, <=, >=
-    val e = fold(Sub(l, r): Expr) // Now it's l-r == 0
-    e match {
-      case IntLiteral(x) => BoolLiteral(x == 0 ^ negate)
-      case _             => denormaliseEq(e, negate)
+  private def fold_eq(l: Expr, r: Expr, negate: Boolean, e: EqualityBinOp)(using FoldCtx): Expr = {
+    e.t.get match {
+      case TInt(_) => {
+        // We follow the same strategy as with <, >, <=, >=
+        val e = fold(Sub(l, r): Expr) // Now it's l-r == 0
+        e match {
+          case IntLiteral(x) => BoolLiteral(x == 0 ^ negate)
+          case _             => denormaliseEq(e, negate)
+        }
+      }
+      case TBool(_) => handleBinaryOp[Boolean](l, r, _ ^ _, e, BoolLiteral(_)) {
+        case (Some(true), _, unknown) => unknown
+        case (Some(false), _, unknown) => Neg(unknown)
+        case _ => e
+      }
+      case _ => throw RuntimeException("An internal type error occurred")
     }
   }
 

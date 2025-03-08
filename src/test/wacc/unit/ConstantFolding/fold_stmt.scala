@@ -76,7 +76,8 @@ class ConstantFoldingSpec extends AnyFlatSpec with Matchers {
   it should "fold expressions in while conditions" in {
     val ctx = new Constants.FoldCtx(List.newBuilder[WaccError], emptyTable)
     
-    val cond = Eq(IntLiteral(5)(dummyPos), IntLiteral(5)(dummyPos))(dummyPos)
+    val cond: EqualityBinOp = Eq(IntLiteral(5)(dummyPos), IntLiteral(5)(dummyPos))(dummyPos).asInstanceOf[EqualityBinOp]
+    cond.t = Some(TInt(dummyPos))
     val body = SymbolTabled(List(), emptyTable)
     val stmt = While[SymbolTabled](cond, body)(dummyPos)
     

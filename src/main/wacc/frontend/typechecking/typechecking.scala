@@ -283,7 +283,9 @@ object typechecking {
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
       case op: EqualityBinOp => {
-        assertType(op.right, getExprType(op.left))
+        val cmpType = getExprType(op.left)
+        assertType(op.right, cmpType)
+        op.t = Some(cmpType)
         if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
       }
 

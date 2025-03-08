@@ -1,0 +1,8 @@
+begin
+  bool b = true;
+  if b then
+    println "Correct"
+  else
+    println "Wrong"
+  fi
+end
