@@ -62,18 +62,25 @@ class RegisterFile {
   }
 }
 
+val builtins: Map[String, (RegisterFile => AETInstr)] = Map(
+  "_exit" -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0))))
+)
+
 object Converter {
-  def processFunction(func: CFAFunction): Seq[AETNode] = {
+  def processFunction(func: CFAFunction): Seq[AETInstr] = {
+    if (builtins.contains(func.name)) {
+      return Nil
+    }
     val state = new RegisterFile
-    func.blocks.flatMap(processBlock(_, state))
+    func.blocks.flatMap(processBlock(_, state)._1)
   }
 
-  def processBlock(block: CFABlock, state: RegisterFile): Seq[AETNode] = {
+  def processBlock(block: CFABlock, state: RegisterFile): (Seq[AETInstr], Option[AETExpr]) = {
     block match {
       case CFAInstrs(instrs) =>
-        val builder = mutable.ListBuffer[AETNode]()
+        val builder = mutable.ListBuffer[AETInstr]()
         instrs.foreach(processInstr(_, state, builder))
-        builder.result()
+        (builder.result(), state.finalExpr("rax"))
 
       case CFAIfElse(conditionBlock, ifBlock, elseBlock) =>
         val condState = state.copy()
@@ -90,28 +97,28 @@ object Converter {
         ifState.dump()
         println(">>> ELSE branch")
         elseState.dump()
-        Seq(AET.IfElse(i1, i2, i3))
+        (Seq(AET.IfElse(i1._2.get, i2._1, i3._1)), None)
 
       case CFALoop(preconditions, conditionBlock, bodyBlocks) =>
         val preState = state.copy()
-        val i1s = preconditions.map(processBlock(_, preState))
+        val i1s = preconditions.map(processBlock(_, preState)._1)
 
         val condState = preState.copy()
         val i2 = processBlock(conditionBlock, condState)
 
         val bodyState = condState.copy()
-        val i3 = bodyBlocks.map(processBlock(_, bodyState))
+        val i3 = bodyBlocks.map(processBlock(_, bodyState)._1)
 
         println(">>> LOOP body state:")
         bodyState.dump()
-        Seq(AET.While(i1s.flatten ++ i2, i3.flatten))
+        (i1s.flatten ++ Seq(AET.While(i2._2.get, i3.flatten)), None)
     }
   }
 
   def processInstr(
       instr: DeInstr,
       regs: RegisterFile,
-      nodes: mutable.ListBuffer[AETNode]
+      nodes: mutable.ListBuffer[AETInstr]
   ) = instr match {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
     case DeLea(d, s) => regs.write(d.repr, AET.Var(s.repr))
@@ -135,23 +142,30 @@ object Converter {
         else AET.Var("undefined")
       regs.write(d.repr, expr)
 
-    case DeJmp(label) =>
-      nodes += AET.Jump(label, AET.Imm(1))
 
-    case DeJe(label) =>
-      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Eq(_, _), true))
+    // The following cases are rather fake.
 
-    case DeJne(label) =>
-      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Neq(_, _), true))
+    // case DeJmp(label) =>
+    //   nodes += AET.Jump(label, AET.Imm(1))
 
-    case DeJg(label) =>
-      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Gt(_, _), false))
+    // case DeJe(label) =>
+    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Eq(_, _), true))
 
-    case DeLabel(name) =>
-      nodes += AET.Label(name)
+    // case DeJne(label) =>
+    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Neq(_, _), true))
+
+    // case DeJg(label) =>
+    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Gt(_, _), false))
+
+    // case DeLabel(name) =>
+    //   nodes += AET.Label(name)
 
     case DeCall(label) =>
-      nodes += AET.Call(label, Seq())
+      if (builtins.contains(label)) {
+        nodes += builtins(label)(regs)
+      } else {
+        nodes += AET.Call(label, Seq())
+      }
 
     case x : DeIgnore => ()
 

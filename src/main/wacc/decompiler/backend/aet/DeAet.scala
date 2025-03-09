@@ -4,6 +4,8 @@ sealed trait AETNode
 
 sealed trait AETExpr extends AETNode
 
+sealed trait AETInstr extends AETNode
+
 sealed trait UnaryAETExpr extends AETExpr {
   val expr: AETExpr
 }
@@ -35,10 +37,9 @@ object AET {
   case class Or(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
   case class Xor(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
 
-  case class Asgn(val v: Var, val expr: AETExpr) extends AETNode
-  case class Label(val id: String) extends AETNode
-  case class Jump(val id: String, val cond: AETExpr) extends AETNode
-  case class IfElse(val cond: Seq[AETNode], val ifBlock: Seq[AETNode], val elseBlock: Seq[AETNode]) extends AETNode
-  case class While(val cond: Seq[AETNode], val body: Seq[AETNode]) extends AETNode
-  case class Call(val id: String, val args: Seq[AETExpr]) extends AETNode
+  case class Asgn(val v: Var, val expr: AETExpr) extends AETInstr
+  case class IfElse(val cond: AETExpr, val ifBlock: Seq[AETInstr], val elseBlock: Seq[AETInstr]) extends AETInstr
+  case class While(val cond: AETExpr, val body: Seq[AETInstr]) extends AETInstr
+  case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
+  case class Exit(val expr: AETExpr) extends AETInstr
 }
