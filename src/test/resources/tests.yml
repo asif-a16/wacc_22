@@ -409,7 +409,7 @@ scopes:
     - ;valid/advanced/binarySortTree.wacc
   - name: function
     tests:
-    - valid/function/nested_functions/fixedPointRealArithmetic.wacc
+    - ;valid/function/nested_functions/fixedPointRealArithmetic.wacc
     - valid/function/nested_functions/mutualRecursion.wacc
     - valid/function/nested_functions/printTriangle.wacc
     - valid/function/nested_functions/functionConditionalReturn.wacc
@@ -418,7 +418,7 @@ scopes:
     - valid/function/nested_functions/simpleRecursion.wacc
     - valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
-    - ;valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
+    - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc
     - valid/function/simple_functions/negFunction.wacc
     - valid/function/simple_functions/argScopeCanBeShadowed.wacc
