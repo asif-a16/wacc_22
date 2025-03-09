@@ -143,6 +143,7 @@ object parser {
         ifElse ~> stmts("else")
       ) <~ ifFi
       | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
+      | Begin(stmts("scope"))
       | "begin" ~> Begin(stmts("scope")) <~ endS
   ).label("statement")
 

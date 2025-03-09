@@ -874,7 +874,7 @@ object ast {
         override val pos: Pos
     ) extends Stmt[T]
 
-    /** Represents a contunue statement in the AST.
+    /** Represents a continue statement in the AST.
       */
     case object Continue extends Stmt[Nothing]
 

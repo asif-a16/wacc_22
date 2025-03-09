@@ -187,6 +187,18 @@ object error {
       */
     case class IllegalReturnError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
+      
+    /** Represents an illegal continue error in the WACC language. This occurs
+      * when a continue statement is used outside of a loop.
+      * @param pos
+      *   The position of the error.
+      * @param src
+      *   The source of the error.
+      * @param error
+      *   The error message.
+      */
+    case class IllegalContinueError(pos: Pos, src: Option[String], error: String)
+        extends SemanticError("Illegal continue", src, pos, error)
   }
 
   given ErrorBuilder[List[WaccError.SyntaxError]] =
@@ -479,6 +491,26 @@ object error {
       None,
       None,
       Seq("return outside of function is not allowed")
+    )(using pos)
+  }
+
+  /*  Common error builders for IllegalContinue errors. */
+  object IllegalContinueError {
+    var b = IllegalContinueErrorBuilder()
+
+    /** Creates an illegal continue error. This is used when a continue statement is
+      * used outside of a loop.
+      * @param pos
+      *   The position of the error.
+      * @param ctx
+      *   The error context.
+      * @return
+      *   A list of illegal continue errors.
+      */
+    def basic(pos: Pos)(using ctx: ErrorContext) = b.vanilla(
+      None,
+      None,
+      Seq("continue outside of loop is not allowed")
     )(using pos)
   }
 }

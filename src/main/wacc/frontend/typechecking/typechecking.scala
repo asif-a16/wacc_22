@@ -20,7 +20,8 @@ object typechecking {
   case class TypeCtx(
       errors: Errors,
       tbl: SymbolTable,
-      ret: Option[Type] = None
+      ret: Option[Type] = None,
+      loop: Boolean = false
   )
 
   /** Type checks the given AST.
@@ -174,6 +175,12 @@ object typechecking {
       case Stmt.While(e, stmts) =>
         assertType(e, TBool())
         checkStmts(stmts)
+
+      // Continue statement: check that the statement is within a loop
+      case Stmt.Continue =>
+        if (!ctx.loop) {
+          ctx.errors ++= IllegalContinueError.basic(stmt.pos)
+        }
     }
   }
 
