@@ -20,6 +20,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
   val blocks = mutable.Map[Int, BasicBlock[Instr[T]]]()
   var currentBlock = Seq[Instr[T]]()
   var leaders = Set(0)
+  var seenFirstReturn = false
 
   // Identify leaders in the instruction sequence
   for (i <- instrs.indices) {
@@ -101,9 +102,20 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
 
       case _ =>
         if (id + 1 < blocks.size) {
-          blocks(id) = block.copy(successors = Seq(id + 1))
-          blocks(id + 1) = blocks(id + 1)
+          val isRetBlock = block.instructions.takeRight(2).exists {
+            case _: Ret[T] => true
+            case _         => false
+          }
+
+          if (!seenFirstReturn && isRetBlock) {
+            // End of main function should have no successor
+            seenFirstReturn = true
+            blocks(id) = block.copy(successors = Seq())
+          } else {
+            blocks(id) = block.copy(successors = Seq(id + 1))
+            blocks(id + 1) = blocks(id + 1)
             .copy(predecessors = blocks(id + 1).predecessors :+ id)
+          }
         }
     }
   }
