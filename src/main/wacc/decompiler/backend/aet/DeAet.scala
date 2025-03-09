@@ -38,8 +38,15 @@ object AET {
   case class Xor(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
 
   case class Asgn(val v: Var, val expr: AETExpr) extends AETInstr
-  case class IfElse(val cond: AETExpr, val ifBlock: Seq[AETInstr], val elseBlock: Seq[AETInstr]) extends AETInstr
+  case class IfElse(
+      val cond: AETExpr,
+      val ifBlock: Seq[AETInstr],
+      val elseBlock: Seq[AETInstr]
+  ) extends AETInstr
   case class While(val cond: AETExpr, val body: Seq[AETInstr]) extends AETInstr
   case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
+  case class Read(val v: Var) extends AETInstr
+  case class Print(val expr: AETExpr) extends AETInstr
+  case class Println() extends AETInstr
   case class Exit(val expr: AETExpr) extends AETInstr
 }

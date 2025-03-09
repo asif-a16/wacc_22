@@ -220,29 +220,24 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
 
   val controlDependencies: Set[(Int, Int, Int)] = cfg.detectIfThenElse()
 
-  var ifElseBlocks = Set[(Int, Int, Int)]()
+  var ifElseBlocks = controlDependencies
   var loopBodies = Set[(Seq[Int], Int, Seq[Int])]()
   for (loop <- loops) {
     val next = loop.last + 1
     for ((a, b, c) <- controlDependencies) {
-      var isLoopDep = false
       if (loop.contains(a)) {
         if (loop.contains(b) && c == next) {
           loopBodies += ((loop, a, loop.dropWhile(_ != b)))
-          isLoopDep = true
+          // ifElseBlocks -= ((a, b, c))
         }
         if (loop.contains(c) && b == next) {
           loopBodies += ((loop, a, loop.dropWhile(_ != c)))
-          isLoopDep = true
+          // ifElseBlocks -= ((a, b, c))
         }
-      }
-      if (!isLoopDep) {
-        ifElseBlocks += ((a, b, c))
       }
     }
   }
 
-  println(loopBodies)
   println(ifElseBlocks)
 
   val cfaBlocks = convertToCFA(cfg, loopBodies, ifElseBlocks)
@@ -257,5 +252,6 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   * @return
   *   The sequence of CFA functions.
   */
-def cfa(funcs: Seq[Seq[DeInstr]]): Seq[CFAFunction] =
+def cfa(funcs: Seq[Seq[DeInstr]]): Seq[CFAFunction] = {
   funcs.map(extractFuncData)
+}

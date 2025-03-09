@@ -11,26 +11,13 @@ import wacc.frontend.ast.Raw
 def decodegen(instrs: Seq[DeInstr]): String = {
   val funcs = splitFuncs(instrs)
   val cfafuncs = cfa(funcs)
-  val aets = cfafuncs.map(aet.Converter.processFunction(_))
-  val stms = aets.map(aet => map.mapInstrs(aet.toList))
-  val fs = stms.map(s => Func(Type.TUnknown(), Ident("main"): Ident, Nil: List[Param], Raw(s): Raw): Func[Raw])
-  given indent: Int = 0
-  fs.foreach(f => println(f.prettyPrint))
+  val fs = cfafuncs.map(f => {
+    val procced = aet.Converter.processFunction(f)
+    val stmts = map.mapInstrs(procced.toList)
+    Func(Type.TUnknown(), Ident(f.name): Ident, Nil: List[Param], Raw(stmts): Raw): Func[Raw]
+  })
+  fs.foreach(f => println(f.prettyPrint(0)))
 
 
   ""
-
-  // // Split funcs into main and other functions (if any)
-  // val main: Raw = funcs.find(_.ident.ident == "main").get.stmts
-  // // val others: List[Func[Raw]] = funcs.filter(_.ident.ident != "main").toList
-  // val others: List[Func[Raw]] = List()
-
-
-  // // Construct program
-  // val program = Program(others, main)
-
-
-  // given ident: Int = 0
-  // println(program.prettyPrint)
-  // ""
 }

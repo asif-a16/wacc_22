@@ -5,12 +5,14 @@ import wacc.decompiler.frontend._
 import wacc.util.OptUnit
 
 import scala.collection.mutable
+import scala.util.matching.Regex
 
 class RegisterFile {
   private val regVersions = mutable.Map[String, Int]().withDefaultValue(0)
   private val state = mutable.Map[String, AETExpr]()
   val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
+  var jumpCond: AETExpr = AET.Imm(0)
 
   def copy(): RegisterFile = {
     val newRF = new RegisterFile
@@ -62,29 +64,34 @@ class RegisterFile {
   }
 }
 
-val builtins: Map[String, (RegisterFile => AETInstr)] = Map(
-  "_exit" -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0))))
+val builtins: Map[Regex, (RegisterFile => AETInstr)] = Map(
+  "_exit".r -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_read[ic]".r -> (_ => AET.Read(AET.Var(DeReg("rax")((0, 0)).repr))),
+  "_print[ibsc]".r -> (r => AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_println".r -> (_ => AET.Println())
 )
 
 object Converter {
   def processFunction(func: CFAFunction): Seq[AETInstr] = {
-    if (builtins.contains(func.name)) {
+    if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = new RegisterFile
-    func.blocks.flatMap(processBlock(_, state)._1)
+    func.blocks.flatMap(processBlock(_, state))
   }
 
-  def processBlock(block: CFABlock, state: RegisterFile): (Seq[AETInstr], Option[AETExpr]) = {
+  def processBlock(block: CFABlock, state: RegisterFile): Seq[AETInstr] = {
     block match {
       case CFAInstrs(instrs) =>
         val builder = mutable.ListBuffer[AETInstr]()
         instrs.foreach(processInstr(_, state, builder))
-        (builder.result(), state.finalExpr("rax"))
+        builder.result()
 
       case CFAIfElse(conditionBlock, ifBlock, elseBlock) =>
         val condState = state.copy()
         val i1 = processBlock(conditionBlock, condState)
+
+        println(i1)
 
         val ifState = state.copy()
         val i2 = processBlock(ifBlock, ifState)
@@ -93,25 +100,25 @@ object Converter {
         val i3 = processBlock(elseBlock, elseState)
 
         // Naive merge: dump all paths for now
-        println(">>> IF branch")
-        ifState.dump()
-        println(">>> ELSE branch")
-        elseState.dump()
-        (Seq(AET.IfElse(i1._2.get, i2._1, i3._1)), None)
+        // println(">>> IF branch")
+        // ifState.dump()
+        // println(">>> ELSE branch")
+        // elseState.dump()
+        Seq(AET.IfElse(condState.jumpCond, i2, i3))
 
       case CFALoop(preconditions, conditionBlock, bodyBlocks) =>
         val preState = state.copy()
-        val i1s = preconditions.map(processBlock(_, preState)._1)
+        val i1s = preconditions.map(processBlock(_, preState))
 
         val condState = preState.copy()
         val i2 = processBlock(conditionBlock, condState)
 
         val bodyState = condState.copy()
-        val i3 = bodyBlocks.map(processBlock(_, bodyState)._1)
+        val i3 = bodyBlocks.map(processBlock(_, bodyState))
 
-        println(">>> LOOP body state:")
-        bodyState.dump()
-        (i1s.flatten ++ Seq(AET.While(i2._2.get, i3.flatten)), None)
+        // println(">>> LOOP body state:")
+        // bodyState.dump()
+        i1s.flatten ++ Seq(AET.While(condState.jumpCond, i3.flatten))
     }
   }
 
@@ -142,29 +149,26 @@ object Converter {
         else AET.Var("undefined")
       regs.write(d.repr, expr)
 
+    case DeJmp(_) =>
+      regs.jumpCond = AET.Imm(1)
 
-    // The following cases are rather fake.
+    case DeJe(_) =>
+      regs.jumpCond = regs.cmpUnitOr(AET.Eq(_, _), true)
 
-    // case DeJmp(label) =>
-    //   nodes += AET.Jump(label, AET.Imm(1))
+    case DeJne(_) =>
+      regs.jumpCond = regs.cmpUnitOr(AET.Neq(_, _), true)
 
-    // case DeJe(label) =>
-    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Eq(_, _), true))
-
-    // case DeJne(label) =>
-    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Neq(_, _), true))
-
-    // case DeJg(label) =>
-    //   nodes += AET.Jump(label, regs.cmpUnitOr(AET.Gt(_, _), false))
-
-    // case DeLabel(name) =>
-    //   nodes += AET.Label(name)
+    case DeJg(_) =>
+      regs.jumpCond = regs.cmpUnitOr(AET.Gt(_, _), false)
 
     case DeCall(label) =>
-      if (builtins.contains(label)) {
-        nodes += builtins(label)(regs)
-      } else {
+      val matches = builtins.keySet.filter(_.matches(label))
+      if (matches.size > 1) {
+        println(s"[WARNING] Multiple matches for $label: $matches")
+      } else if (matches.isEmpty) {
         nodes += AET.Call(label, Seq())
+      } else {
+        nodes += builtins(matches.head)(regs)
       }
 
     case x : DeIgnore => ()
