@@ -8,9 +8,8 @@ import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
 import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
-import wacc.error.WaccError.DivByZeroError
+//import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
-import annotation.unused
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
