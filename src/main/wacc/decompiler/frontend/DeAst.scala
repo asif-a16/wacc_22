@@ -28,12 +28,15 @@ protected trait DeASTLeaf {
 sealed trait DeOperand extends DeASTLeaf
 
 /** Represents a destination operand in the decompiler AST.
+  *
+  * @param repr
+  *   the string representation of the operand
   */
-sealed trait DeDst extends DeOperand
+sealed trait DeDst(val repr: String) extends DeOperand
 
 /** Represents a memory operand in the decompiler AST.
   */
-sealed trait DeMem extends DeDst
+abstract class DeMem(repr: String) extends DeDst(s"[${repr}]")
 
 /** Represents an immediate value operand.
   * @param value
@@ -53,7 +56,7 @@ object DeImm extends ParserBridgePos1[Int, DeImm]
   * @param pos
   *   the position in the source code
   */
-case class DeReg(name: String)(override val pos: Pos) extends DeDst
+case class DeReg(name: String)(override val pos: Pos) extends DeDst(name)
 
 /** Parser bridge for DeReg.
   */
@@ -69,7 +72,7 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   *   The position information for this operand.
   */
 case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
-    extends DeMem
+    extends DeMem(s"${reg.repr} + ${offset.value}")
 
 /** Parser bridge for DeMem.
   */
@@ -85,7 +88,7 @@ object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
   *   The position information.
   */
 case class DMemLabel(reg: DeReg, label: String)(override val pos: Pos)
-    extends DeMem
+    extends DeMem(s"${reg.repr} + ${label}")
 
 /** Parser bridge for DeMemLabel.
   */
@@ -109,7 +112,9 @@ case class DeMem2(
     scale: DeImm,
     offset: DeImm
 )(override val pos: Pos)
-    extends DeMem
+    extends DeMem(
+      s"${reg.repr} + ${index.repr} * ${scale.value} + ${offset.value}"
+    )
 
 /** Parser bridge for DeMem.
   */

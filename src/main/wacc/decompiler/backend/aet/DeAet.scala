@@ -15,7 +15,7 @@ sealed trait BinaryAETExpr extends AETExpr {
 
 object AET {
   case class Imm(val value: Int) extends AETExpr
-  case class Var(val id: Int) extends AETExpr
+  case class Var(val id: String) extends AETExpr
 
   case class Add(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
   case class Sub(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
@@ -38,4 +38,6 @@ object AET {
   case class Asgn(val v: Var, val expr: AETExpr) extends AETNode
   case class Label(val id: String) extends AETNode
   case class Jump(val id: String, val cond: AETExpr) extends AETNode
+  case class IfElse(val cond: Seq[AETNode], val ifBlock: Seq[AETNode], val elseBlock: Seq[AETNode]) extends AETNode
+  case class While(val cond: Seq[AETNode], val body: Seq[AETNode]) extends AETNode
 }

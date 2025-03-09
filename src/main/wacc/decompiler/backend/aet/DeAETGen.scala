@@ -1,71 +1,127 @@
 package wacc.decompiler.backend.aet
 
+import wacc.decompiler.backend.cfa._
 import wacc.decompiler.frontend._
-import scala.collection.mutable.Stack
 import wacc.util.OptUnit
 
-def convertToAETNodes(instructions: Seq[DeInstr]): Seq[AETNode] = {
-  val stack = Stack[AETExpr]()
-  val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
-  val nodes = List.newBuilder[AETNode]
-  var varCounter = 0
+import scala.collection.mutable
 
-  def nextVar(): AET.Var = {
-    val v = AET.Var(varCounter)
-    varCounter += 1
-    v
+class RegisterFile {
+  private val regVersions = mutable.Map[String, Int]().withDefaultValue(0)
+  private val state = mutable.Map[String, AETExpr]()
+  val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
+
+  def copy(): RegisterFile = {
+    val newRF = new RegisterFile
+    regVersions.foreach { case (k, v) => newRF.regVersions(k) = v }
+    state.foreach { case (k, v) => newRF.state(k) = v }
+    newRF
   }
 
-  def cmpStackOr(cons: (AETExpr, AETExpr) => AETExpr, default: Boolean) =
+  def write(reg: String, expr: AETExpr): Unit = {
+    val ver = regVersions(reg) + 1
+    regVersions(reg) = ver
+    val versioned = s"${reg}_$ver"
+    state(versioned) = expr
+  }
+
+  def read(reg: String): AETExpr = {
+    val ver = regVersions(reg)
+    val versioned = s"${reg}_$ver"
+    state.getOrElse(versioned, AET.Var(s"${reg}_$ver"))
+  }
+
+  def get(op: DeOperand): AETExpr = op match {
+    case DeImm(imm) => AET.Imm(imm)
+    case r: DeDst => read(r.repr)
+  }
+
+  def dump(): Unit = {
+    println("=== Final Register State ===")
+    state.foreach { case (reg, expr) =>
+      println(s"$reg = ${expr}")
+    }
+  }
+
+  def finalExpr(reg: String): Option[AETExpr] = {
+    val ver = regVersions(reg)
+    state.get(s"${reg}_$ver")
+  }
+
+  def cmpUnitOr(cons: (AETExpr, AETExpr) => AETExpr, default: Boolean): AETExpr = {
     if (cmpUnit.exists) {
       val (lhs, rhs) = cmpUnit.pop()
       cons(lhs, rhs)
     } else {
       AET.Imm(if default then 1 else 0)
     }
+  }
+}
 
-  instructions.foreach {
-    case DeMov(d: DeReg, s: DeImm) =>
-      val variable = nextVar()
-      nodes += AET.Asgn(variable, AET.Imm(s.value))
-      stack.push(variable)
+object Converter {
+  def processFunction(func: CFAFunction): Seq[AETNode] = {
+    val state = new RegisterFile
+    func.blocks.flatMap(processBlock(_, state))
+  }
 
-    case DeMov(d: DeReg, s: DeReg) =>
-      val variable = nextVar()
-      nodes += AET.Asgn(variable, AET.Var(varCounter))
-      stack.push(variable)
+  def processBlock(block: CFABlock, state: RegisterFile): Seq[AETNode] = {
+    block match {
+      case CFAInstrs(instrs) =>
+        val builder = mutable.ListBuffer[AETNode]()
+        instrs.foreach(processInstr(_, state, builder))
+        builder.result()
 
-    case DeAdd(d: DeReg, s: DeOperand) =>
-      val rhs = stack.pop()
-      val lhs = stack.pop()
-      stack.push(AET.Add(lhs, rhs))
+      case CFAIfElse(conditionBlock, ifBlock, elseBlock) =>
+        val condState = state.copy()
+        val i1 = processBlock(conditionBlock, condState)
 
-    case DeSub(d: DeReg, s: DeOperand) =>
-      val rhs = stack.pop()
-      val lhs = stack.pop()
-      stack.push(AET.Sub(lhs, rhs))
+        val ifState = state.copy()
+        val i2 = processBlock(ifBlock, ifState)
 
-    case DeIMul(d: DeReg, s: DeOperand) =>
-      val rhs = stack.pop()
-      val lhs = stack.pop()
-      stack.push(AET.Mul(lhs, rhs))
+        val elseState = state.copy()
+        val i3 = processBlock(elseBlock, elseState)
 
-    case DeCmp(s1: DeOperand, s2: DeOperand) =>
-      val rhs = stack.pop()
-      val lhs = stack.pop()
-      cmpUnit.push((lhs, rhs))
+        // Naive merge: dump all paths for now
+        println(">>> IF branch")
+        ifState.dump()
+        println(">>> ELSE branch")
+        elseState.dump()
+        Seq(AET.IfElse(i1, i2, i3))
+
+      case CFALoop(preconditions, conditionBlock, bodyBlocks) =>
+        val preState = state.copy()
+        val i1s = preconditions.map(processBlock(_, preState))
+
+        val condState = preState.copy()
+        val i2 = processBlock(conditionBlock, condState)
+
+        val bodyState = condState.copy()
+        val i3 = bodyBlocks.map(processBlock(_, bodyState))
+
+        println(">>> LOOP body state:")
+        bodyState.dump()
+        Seq(AET.While(i1s.flatten ++ i2, i3.flatten))
+    }
+  }
+
+  def processInstr(instr: DeInstr, regs: RegisterFile, nodes: mutable.ListBuffer[AETNode]) = instr match {
+    case DeMov(d, s) => regs.write(d.repr, regs.get(s))
+    case DeAdd(d, s) => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+    case DeSub(d, s) => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+    case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+    case DeCmp(s1, s2) => regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
     case DeJmp(label) =>
       nodes += AET.Jump(label, AET.Imm(1))
 
     case DeJe(label) =>
-      nodes += AET.Jump(label, cmpStackOr(AET.Eq(_, _), true))
+      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Eq(_, _), true))
 
     case DeJne(label) =>
-      nodes += AET.Jump(label, cmpStackOr(AET.Neq(_, _), true))
+      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Neq(_, _), true))
 
     case DeJg(label) =>
-      nodes += AET.Jump(label, cmpStackOr(AET.Gt(_, _), false))
+      nodes += AET.Jump(label, regs.cmpUnitOr(AET.Gt(_, _), false))
 
     case DeLabel(name) =>
       nodes += AET.Label(name)
@@ -73,5 +129,5 @@ def convertToAETNodes(instructions: Seq[DeInstr]): Seq[AETNode] = {
     case x => println(s"Unimplemented: $x")
   }
 
-  nodes.result()
 }
+
