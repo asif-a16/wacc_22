@@ -93,7 +93,7 @@ private def codegenFunc(
     val stackOffset = (overFlowArgs - 1) * 8
     
     var offset = calleeSavedGeneric.size * 8 + stackOffset
-    func.params.takeRight(overFlowArgs).zipWithIndex.map { case (p, index) =>
+    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map { case (p, index) =>
       ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(offset))))
       offset += 8
     }
