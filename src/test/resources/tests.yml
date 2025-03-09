@@ -413,12 +413,12 @@ scopes:
     - valid/function/nested_functions/mutualRecursion.wacc
     - valid/function/nested_functions/printTriangle.wacc
     - valid/function/nested_functions/functionConditionalReturn.wacc
-    - ;valid/function/nested_functions/fibonacciFullRec.wacc
-    - ;valid/function/nested_functions/fibonacciRecursive.wacc
+    - valid/function/nested_functions/fibonacciFullRec.wacc
+    - valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
     - valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
-    - ;valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
+    - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc
     - valid/function/simple_functions/negFunction.wacc
     - valid/function/simple_functions/argScopeCanBeShadowed.wacc
