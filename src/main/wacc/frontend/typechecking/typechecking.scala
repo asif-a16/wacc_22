@@ -16,13 +16,16 @@ object typechecking {
     *   The symbol table.
     * @param ret
     *   The return type of the current function, if any.
+    * @param loop
+    *   The boolean for whether the current statement is within a loop.
     */
   case class TypeCtx(
       errors: Errors,
       tbl: SymbolTable,
-      ret: Option[Type] = None,
-      loop: Boolean = false
-  )
+      ret: Option[Type] = None
+  ) {
+    var loop: Boolean = false
+  }
 
   /** Type checks the given AST.
     * @param err
@@ -173,8 +176,12 @@ object typechecking {
 
       // While statement: check that the condition expression is of type TBool, and type check the body of the while loop
       case Stmt.While(e, stmts) =>
+        // there could be a while loop inside a while loop
+        val oldLoop = ctx.loop
+        ctx.loop = true
         assertType(e, TBool())
         checkStmts(stmts)
+        ctx.loop = oldLoop
 
       // Continue statement: check that the statement is within a loop
       case Stmt.Continue =>
