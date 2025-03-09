@@ -19,7 +19,10 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Not operation" should "generate correct code for true" in {
     given CodegenCtx()
     val (instrs, _) =
-      codegenExpr(Expr.Not(Expr.BoolLiteral(true): Expr.Expr), (Map.empty, Map.empty))
+      codegenExpr(
+        Expr.Not(Expr.BoolLiteral(true): Expr.Expr),
+        (Map.empty, Map.empty)
+      )
     instrs should matchInstrSeq(
       List(Mov(Generic(0), Imm(1), None), Xor(Generic(0), Imm(1)))
     )
@@ -30,7 +33,8 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   it should "generate correct code for false" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Not(Expr.BoolLiteral(false): Expr.Expr), (Map.empty, Map.empty)
+      Expr.Not(Expr.BoolLiteral(false): Expr.Expr),
+      (Map.empty, Map.empty)
     )
     instrs should matchInstrSeq(
       List(Mov(Generic(0), Imm(0), None), Xor(Generic(0), Imm(1)))
@@ -42,7 +46,8 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   it should "handle nested operations correctly" in {
     given CodegenCtx()
     val (instrs, _) = codegenExpr(
-      Expr.Not(Expr.Not(Expr.BoolLiteral(true): Expr.Expr): Expr.Expr), (Map.empty, Map.empty)
+      Expr.Not(Expr.Not(Expr.BoolLiteral(true): Expr.Expr): Expr.Expr),
+      (Map.empty, Map.empty)
     )
     instrs should matchInstrSeq(
       List(
@@ -58,7 +63,10 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   "Neg operation" should "generate correct code for positive integer" in {
     given CodegenCtx()
     val (instrs, _) =
-      codegenExpr(Expr.Neg(Expr.IntLiteral(5): Expr.Expr), (Map.empty, Map.empty))
+      codegenExpr(
+        Expr.Neg(Expr.IntLiteral(5): Expr.Expr),
+        (Map.empty, Map.empty)
+      )
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(5)), Neg(Generic(0))))
   }
 
@@ -67,13 +75,16 @@ class ExprUnaryOpCodegenTests extends AnyFlatSpec with Matchers {
   it should "generate correct code for negative integer" in {
     given CodegenCtx()
     val (instrs, _) =
-      codegenExpr(Expr.Neg(Expr.IntLiteral(-5): Expr.Expr), (Map.empty, Map.empty))
+      codegenExpr(
+        Expr.Neg(Expr.IntLiteral(-5): Expr.Expr),
+        (Map.empty, Map.empty)
+      )
     instrs should matchInstrSeq(List(Mov(Generic(0), Imm(-5)), Neg(Generic(0))))
   }
 
   /** Test that the Neg operation handles nested operations correctly.
     */
-  it should "handle nested operations correctly" in pending //TODO: Fix this test
+  it should "handle nested operations correctly" in pending // TODO: Fix this test
   /*{
     given CodegenCtx()
     val (instrs, _) = codegenExpr(

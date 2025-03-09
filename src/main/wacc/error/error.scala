@@ -187,6 +187,17 @@ object error {
       */
     case class IllegalReturnError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
+
+    /** Represents a DivBy0 error in the WACC language. This occurs when a (x/0)
+      * or (x%0) expression is used.
+      * @param pos
+      *   The position of the error
+      * @param src
+      *   The source of the error
+      * @param error
+      */
+    case class DivByZeroError(pos: Pos, src: Option[String])
+        extends SemanticError("DivBy0", src, pos, "Division or Modulo by 0")
   }
 
   given ErrorBuilder[List[WaccError.SyntaxError]] =

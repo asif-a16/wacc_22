@@ -65,7 +65,8 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
-  ) extends MemoryOperand[T] with Dst[T]
+  ) extends MemoryOperand[T]
+      with Dst[T]
 
   /** The `MemoryBase` object provides factory methods to create instances of
     * `MemoryBase`.
@@ -124,5 +125,6 @@ object Operand {
       index: T,
       scale: Imm[T] = Imm[T](1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
-  ) extends MemoryOperand[T] with Dst[T]
+  ) extends MemoryOperand[T]
+      with Dst[T]
 }

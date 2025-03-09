@@ -217,7 +217,9 @@ object ast {
 
     /** Represents an equality binary operation in the AST.
       */
-    sealed trait EqualityBinOp extends BinOp
+    sealed trait EqualityBinOp extends BinOp {
+      var t: Option[Type.Type] = None
+    }
 
     /** Represents a unary operation in the AST.
       */
