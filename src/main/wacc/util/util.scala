@@ -82,4 +82,3 @@ class OptUnit[T] {
     case None    => throw new NoSuchElementException("pop on empty optutil")
   }
 }
->>>>>>> master
