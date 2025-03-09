@@ -20,7 +20,7 @@ def codegen(ast: AST, o1: Boolean, o2: Boolean): Seq[Instr[RealReg]] = {
   val s1 = if (o1) chain(instrs, CFAOptimisation(cfg)) else instrs
   val alloced = RegisterAllocator.allocate(cfg, s1)
   val s2 =
-    if (o2)
+    if (false)
       chain(
         alloced,
         PeepholeOptimisation()

@@ -83,7 +83,17 @@ class CodegenCtx() {
   /** Prints the nested variable locations to the console.
     */
   def printNestedVarLocations(): Unit = {
+    print("Nested var locations: \n")
     nestedVarLocations.foreach { case (ident, dst) =>
+      println(s"Ident: ${ident}, Dst: ${dst.toString}")
+    }
+  }
+
+  /** Prints the nested variable locations to the console.
+    */
+  def printVarLocations(): Unit = {
+    print("Var locations: \n")
+    varLocations.foreach { case (ident, dst) =>
       println(s"Ident: ${ident}, Dst: ${dst.toString}")
     }
   }
