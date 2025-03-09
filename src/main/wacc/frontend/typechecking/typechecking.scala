@@ -364,7 +364,7 @@ object typechecking {
                 t,
                 Seq(
                   "array literal mismatch",
-                  s"literal contains mix of ${alltypes.map(_.prettyPrint(using 0)).mkString(" and ")}"
+                  s"literal contains mix of ${alltypes.map(_.prettyPrint(0)).mkString(" and ")}"
                 )
               )
             }

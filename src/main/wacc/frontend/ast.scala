@@ -63,12 +63,12 @@ object ast {
   protected sealed trait ASTLeaf {
 
     /** Pretty prints the node.
-      * @param indent
+      * @param i
       *   The indentation level.
       * @return
       *   The pretty printed string.
       */
-    def prettyPrint(using indent: Int): String
+    def prettyPrint(i: Int): String
 
     val pos: Pos = (0, 0)
   }
@@ -82,8 +82,8 @@ object ast {
       */
     val stmts: List[Stmt.Stmt[StmtType]]
 
-    def prettyPrint(using indent: Int): String =
-      stmts.map(_.prettyPrint).mkString("\n")
+    def prettyPrint(i: Int): String =
+      stmts.map(_.prettyPrint(i)).mkString("\n")
   }
 
   /** Represents a raw AST node. This node does not contain a symbol table.
@@ -131,7 +131,7 @@ object ast {
     *   The position of the identifier.
     */
   case class Ident(ident: String)(override val pos: Pos) extends ASTLeaf {
-    override def prettyPrint(using indent: Int): String = ident
+    override def prettyPrint(i: Int): String = ident
   }
   object Ident extends ParserBridgePos1[String, Ident]
 
@@ -140,41 +140,42 @@ object ast {
     /** Represents an expression in the AST.
       */
     sealed trait Expr extends ASTLeaf {
-      def prettyPrint(using indent: Int): String =
-        ("\t" * indent) + (this match {
-          case Not(e)            => s"!(${e.prettyPrint})"
-          case Neg(e)            => s"-(${e.prettyPrint})"
-          case Len(e)            => s"len ${e.prettyPrint}"
-          case Ord(e)            => s"ord ${e.prettyPrint}"
-          case Chr(e)            => s"chr ${e.prettyPrint}"
-          case Mul(x, y)         => s"(${x.prettyPrint} * ${y.prettyPrint})"
-          case Div(x, y)         => s"(${x.prettyPrint} / ${y.prettyPrint})"
-          case Mod(x, y)         => s"(${x.prettyPrint} % ${y.prettyPrint})"
-          case Add(x, y)         => s"(${x.prettyPrint} + ${y.prettyPrint})"
-          case Sub(x, y)         => s"(${x.prettyPrint} - ${y.prettyPrint})"
-          case Greater(x, y)     => s"(${x.prettyPrint} > ${y.prettyPrint})"
-          case GreaterEq(x, y)   => s"(${x.prettyPrint} >= ${y.prettyPrint})"
-          case Less(x, y)        => s"(${x.prettyPrint} < ${y.prettyPrint})"
-          case LessEq(x, y)      => s"(${x.prettyPrint} <= ${y.prettyPrint})"
-          case Eq(x, y)          => s"(${x.prettyPrint} == ${y.prettyPrint})"
-          case Neq(x, y)         => s"(${x.prettyPrint} != ${y.prettyPrint})"
-          case And(x, y)         => s"(${x.prettyPrint} && ${y.prettyPrint})"
-          case Or(x, y)          => s"(${x.prettyPrint} || ${y.prettyPrint})"
-          case IntLiteral(x)     => x.toString
-          case BoolLiteral(b)    => b.toString
-          case CharLiteral(c)    => s"'$c'"
-          case StrLiteral(v)     => s""""$v""""
-          case Identifier(ident) => ident
+      def prettyPrint(i: Int): String =
+        ("\t" * i) + (this match {
+          case Not(e)        => s"!(${e.prettyPrint(i)})"
+          case Neg(e)        => s"-(${e.prettyPrint(i)})"
+          case Len(e)        => s"len ${e.prettyPrint(i)}"
+          case Ord(e)        => s"ord ${e.prettyPrint(i)}"
+          case Chr(e)        => s"chr ${e.prettyPrint(i)}"
+          case Mul(x, y)     => s"(${x.prettyPrint(i)} * ${y.prettyPrint(i)})"
+          case Div(x, y)     => s"(${x.prettyPrint(i)} / ${y.prettyPrint(i)})"
+          case Mod(x, y)     => s"(${x.prettyPrint(i)} % ${y.prettyPrint(i)})"
+          case Add(x, y)     => s"(${x.prettyPrint(i)} + ${y.prettyPrint(i)})"
+          case Sub(x, y)     => s"(${x.prettyPrint(i)} - ${y.prettyPrint(i)})"
+          case Greater(x, y) => s"(${x.prettyPrint(i)} > ${y.prettyPrint(i)})"
+          case GreaterEq(x, y) =>
+            s"(${x.prettyPrint(i)} >= ${y.prettyPrint(i)})"
+          case Less(x, y)     => s"(${x.prettyPrint(i)} < ${y.prettyPrint(i)})"
+          case LessEq(x, y)   => s"(${x.prettyPrint(i)} <= ${y.prettyPrint(i)})"
+          case Eq(x, y)       => s"(${x.prettyPrint(i)} == ${y.prettyPrint(i)})"
+          case Neq(x, y)      => s"(${x.prettyPrint(i)} != ${y.prettyPrint(i)})"
+          case And(x, y)      => s"(${x.prettyPrint(i)} && ${y.prettyPrint(i)})"
+          case Or(x, y)       => s"(${x.prettyPrint(i)} || ${y.prettyPrint(i)})"
+          case IntLiteral(x)  => x.toString
+          case BoolLiteral(b) => b.toString
+          case CharLiteral(c) => s"'$c'"
+          case StrLiteral(v)  => s""""$v""""
+          case Identifier(ident) => ident.prettyPrint(i)
           case PairLiteral(_)    => "null"
-          case ArrayElem(i, es) =>
-            s"$i[${es.map(_.prettyPrint).mkString(", ")}]"
-          case Fst(e)         => s"fst ${e.prettyPrint}"
-          case Snd(e)         => s"snd ${e.prettyPrint}"
-          case ArrayLiter(es) => s"[${es.map(_.prettyPrint).mkString(", ")}]"
+          case ArrayElem(x, es) =>
+            s"$x[${es.map(_.prettyPrint(i)).mkString(", ")}]"
+          case Fst(e)         => s"fst ${e.prettyPrint(i)}"
+          case Snd(e)         => s"snd ${e.prettyPrint(i)}"
+          case ArrayLiter(es) => s"[${es.map(_.prettyPrint(i)).mkString(", ")}]"
           case NewPair(fst, snd) =>
-            s"newpair (${fst.prettyPrint}, ${snd.prettyPrint})"
+            s"newpair (${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
           case Call(ident, args) =>
-            s"call $ident(${args.map(_.prettyPrint).mkString(", ")})"
+            s"call $ident(${args.map(_.prettyPrint(i)).mkString(", ")})"
           case _ => ""
         })
     }
@@ -575,19 +576,19 @@ object ast {
     /** Represents a type in the AST.
       */
     sealed trait Type extends ASTLeaf {
-      def prettyPrint(using ident: Int): String =
-        ("\n" * ident) + (this match {
+      def prettyPrint(i: Int): String =
+        ("\n" * i) + (this match {
           case TInt(_)    => "int"
           case TBool(_)   => "bool"
           case TChar(_)   => "char"
           case TString(_) => "string"
           case TArray(t) =>
             getNDimensionalUnknown(t) match {
-              case -1 => s"${t.prettyPrint}[]"
+              case -1 => s"${t.prettyPrint(i)}[]"
               case n  => s"$n-dimensional array"
             }
           case TPair(fst, snd) =>
-            s"pair(${fst.prettyPrint}, ${snd.prettyPrint})"
+            s"pair(${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
           case TErasedPair => "pair"
           case TUnknown(_) => "unknown"
           case TFreeable   => "pair or array"
@@ -685,7 +686,8 @@ object ast {
     */
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
-    def prettyPrint(using ident: Int): String = ???
+    def prettyPrint(i: Int): String =
+      s"begin\n${funcs.map(f => f.prettyPrint(i)).mkString("\n")}\n${stmts.prettyPrint(i)}\nend"
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
@@ -711,7 +713,10 @@ object ast {
       stmts: T
   )(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(using indent: Int): String = ???
+    def prettyPrint(i: Int): String = {
+      val paramStr = params.map(_.prettyPrint(i)).mkString(", ")
+      s"${t.prettyPrint(i)} ${ident.prettyPrint(i)}($paramStr) is\n${stmts.prettyPrint(i)}"
+    }
   }
   object Func
       extends ParserBridgePos4[Type.Type, Ident, List[Param], Raw, Func[Raw]] {
@@ -730,7 +735,7 @@ object ast {
     */
   case class Param(t: Type.Type, ident: Ident)(override val pos: Pos)
       extends ASTLeaf {
-    def prettyPrint(using indent: Int): String = s"${t.prettyPrint} $ident"
+    def prettyPrint(i: Int): String = s"${t.prettyPrint(i)} $ident"
   }
   object Param extends ParserBridgePos2[Type.Type, Ident, Param]
 
@@ -742,24 +747,24 @@ object ast {
     /** Represents a statement in the AST.
       */
     sealed trait Stmt[+T <: SymbolTableable] extends ASTLeaf {
-      def prettyPrint(using indent: Int): String =
-        ("\t" * indent) + (this match {
+      def prettyPrint(i: Int): String =
+        ("\t" * i) + (this match {
           case Skip => "skip"
           case Declare(t, ident, rvalue) =>
-            s"${t.prettyPrint} $ident = ${rvalue.prettyPrint}"
-          case Asgn(l, r) => s"${l.prettyPrint} = ${r.prettyPrint}"
-          case Read(l)    => s"read ${l.prettyPrint}"
-          case Free(e)    => s"free ${e.prettyPrint}"
-          case Return(e)  => s"return ${e.prettyPrint}"
-          case Exit(e)    => s"exit ${e.prettyPrint}"
-          case Print(e)   => s"print ${e.prettyPrint}"
-          case Println(e) => s"println ${e.prettyPrint}"
+            s"${t.prettyPrint(i)} ${ident.prettyPrint(i)} = ${rvalue.prettyPrint(i)}"
+          case Asgn(l, r) => s"${l.prettyPrint(i)} = ${r.prettyPrint(i)}"
+          case Read(l)    => s"read ${l.prettyPrint(i)}"
+          case Free(e)    => s"free ${e.prettyPrint(i)}"
+          case Return(e)  => s"return ${e.prettyPrint(i)}"
+          case Exit(e)    => s"exit ${e.prettyPrint(i)}"
+          case Print(e)   => s"print ${e.prettyPrint(i)}"
+          case Println(e) => s"println ${e.prettyPrint(i)}"
           case If(e, stmt1, stmt2) =>
-            s"if ${e.prettyPrint} then ${stmt1.prettyPrint(indent + 1)} else ${stmt2
-                .prettyPrint(indent + 1)} fi"
+            s"if ${e.prettyPrint(i)} then\n${stmt1.prettyPrint(i + 1)}\n${("\t" * i)}else\n${stmt2
+                .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
-            s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
-          case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
+            s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
+          case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
 

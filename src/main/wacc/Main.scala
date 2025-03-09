@@ -20,6 +20,7 @@ import scala.io.Source
 import java.io.File
 import java.io.BufferedWriter
 import java.io.FileWriter
+import wacc.decompiler.backend.decodegen
 
 /** The main entry point for the WACC compiler.
   * @param args
@@ -37,14 +38,14 @@ def main(args: Array[String]): Unit = {
 
       if (options.contains("-d")) {
         decompile(f) match {
-          case Success(tree) => writeToFile(destinationFile(f), tree)
+          case Success(tree) => writeToFile(destinationFile(f, "wacc"), tree)
           case Failure(err) =>
             println(err.map(_.asStr).mkString("\n\n"))
             System.exit(err(0).code)
         }
       } else {
         compile(f, optimizationLevel) match {
-          case Success(tree) => writeToFile(destinationFile(f), tree)
+          case Success(tree) => writeToFile(destinationFile(f, "s"), tree)
           case Failure(err) =>
             println(err.map(_.asStr).mkString("\n\n"))
             System.exit(err(0).code)
@@ -157,10 +158,10 @@ def compile(i: String, o: Int): Result[List[WaccError], String] =
 def decompile(i: String): Result[List[WaccError], String] =
   deanalysis(i) match {
     case Success(ast) =>
+      decodegen(ast)
       Success(
         ast
           .map { x =>
-            println(x)
             x.toString
           }
           .mkString("\n")
@@ -195,8 +196,8 @@ def writeToFile(filename: String, content: String): String = {
   * @return
   *   The destination file name with ".s" extension.
   */
-def destinationFile(input: String): String = {
+def destinationFile(input: String, ext: String): String = {
   val filename = input.split("/").last
   val name = filename.split('.').head
-  s"$name.s"
+  s"$name.$ext"
 }
