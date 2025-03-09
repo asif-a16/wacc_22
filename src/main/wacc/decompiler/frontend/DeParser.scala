@@ -115,7 +115,7 @@ private lazy val memInner: Parsley[DeMem] =
       DeMem2(reg <~ pm, reg, pure[DeImm](DeImm(1)), pure[DeImm](DeImm(0)))
     ) |
     atomic(DeMem1(reg <~ pm, imm)) |
-    atomic(DMemLabel(reg <~ pm, label)) |
+    atomic(DeMemLabel(reg <~ pm, label)) |
     atomic(DeMem1(reg, pure[DeImm](DeImm(0))))
 
 /** Parses a register operand.

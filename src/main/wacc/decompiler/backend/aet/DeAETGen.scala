@@ -7,7 +7,7 @@ import wacc.util.OptUnit
 import scala.collection.mutable
 import scala.util.matching.Regex
 
-class RegisterFile {
+class RegisterFile(val consts: Set[String]) {
   private val regVersions = mutable.Map[String, Int]().withDefaultValue(0)
   private val state = mutable.Map[String, AETExpr]()
   val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
@@ -15,7 +15,7 @@ class RegisterFile {
   var jumpCond: AETExpr = AET.Imm(0)
 
   def copy(): RegisterFile = {
-    val newRF = new RegisterFile
+    val newRF = RegisterFile(consts)
     regVersions.foreach { case (k, v) => newRF.regVersions(k) = v }
     state.foreach { case (k, v) => newRF.state(k) = v }
     newRF
@@ -35,8 +35,14 @@ class RegisterFile {
   }
 
   def get(op: DeOperand): AETExpr = op match {
-    case DeImm(imm) => AET.Imm(imm)
-    case r: DeDst   => read(r.repr)
+    case DeImm(imm)                                        => AET.Imm(imm)
+    case r: DeDst                                          => read(r.repr)
+  }
+
+  def lea(op: DeOperand): AETExpr = op match {
+    case DeMemLabel(DeReg("rip"), x) if consts.contains(x) => AET.Const(x)
+    case r: DeDst => AET.Var(r.repr)
+    case i: DeImm => AET.Imm(i.value)
   }
 
   def dump(): Unit = {
@@ -67,16 +73,18 @@ class RegisterFile {
 val builtins: Map[Regex, (RegisterFile => AETInstr)] = Map(
   "_exit".r -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
   "_read[ic]".r -> (_ => AET.Read(AET.Var(DeReg("rax")((0, 0)).repr))),
-  "_print[ibsc]".r -> (r => AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_print[ibsc]".r -> (r =>
+    AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))
+  ),
   "_println".r -> (_ => AET.Println())
 )
 
 object Converter {
-  def processFunction(func: CFAFunction): Seq[AETInstr] = {
+  def processFunction(func: CFAFunction, consts: Set[String]): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
-    val state = new RegisterFile
+    val state = RegisterFile(consts)
     func.blocks.flatMap(processBlock(_, state))
   }
 
@@ -128,17 +136,17 @@ object Converter {
       nodes: mutable.ListBuffer[AETInstr]
   ) = instr match {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
-    case DeLea(d, s) => regs.write(d.repr, AET.Var(s.repr))
+    case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
 
-    case DeAdd(d, s)   => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
-    case DeSub(d, s)   => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
-    case DeIMul(d, s)  => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
-    case DeAnd(d, s)   => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
-    case DeOr(d, s)    => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
-    case DeXor(d, s)   => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
-    
-    case DeNeg(d)      => regs.write(d.repr, AET.Neg(regs.get(d)))
-    case DeNot(d)      => regs.write(d.repr, AET.Not(regs.get(d)))
+    case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+    case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+    case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+    case DeAnd(d, s)  => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+    case DeOr(d, s)   => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+    case DeXor(d, s)  => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
+
+    case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
+    case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
     case DeCmp(s1, s2) => regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
@@ -171,7 +179,7 @@ object Converter {
         nodes += builtins(matches.head)(regs)
       }
 
-    case x : DeIgnore => ()
+    case x: DeIgnore => ()
 
     case x => println(s"Unimplemented: $x")
   }

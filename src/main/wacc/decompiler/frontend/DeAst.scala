@@ -87,12 +87,12 @@ object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
   * @param pos
   *   The position information.
   */
-case class DMemLabel(reg: DeReg, label: String)(override val pos: Pos)
+case class DeMemLabel(reg: DeReg, label: String)(override val pos: Pos)
     extends DeMem(s"${reg.repr} + ${label}")
 
 /** Parser bridge for DeMemLabel.
   */
-object DMemLabel extends ParserBridgePos2[DeReg, String, DMemLabel]
+object DeMemLabel extends ParserBridgePos2[DeReg, String, DeMemLabel]
 
 /** Represents a memory operand.
   * @param reg
