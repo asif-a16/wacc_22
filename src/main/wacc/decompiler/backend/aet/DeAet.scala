@@ -40,4 +40,5 @@ object AET {
   case class Jump(val id: String, val cond: AETExpr) extends AETNode
   case class IfElse(val cond: Seq[AETNode], val ifBlock: Seq[AETNode], val elseBlock: Seq[AETNode]) extends AETNode
   case class While(val cond: Seq[AETNode], val body: Seq[AETNode]) extends AETNode
+  case class Call(val id: String, val args: Seq[AETExpr]) extends AETNode
 }

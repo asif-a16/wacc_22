@@ -9,6 +9,7 @@ import scala.collection.mutable
 class RegisterFile {
   private val regVersions = mutable.Map[String, Int]().withDefaultValue(0)
   private val state = mutable.Map[String, AETExpr]()
+  val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
 
   def copy(): RegisterFile = {
@@ -33,7 +34,7 @@ class RegisterFile {
 
   def get(op: DeOperand): AETExpr = op match {
     case DeImm(imm) => AET.Imm(imm)
-    case r: DeDst => read(r.repr)
+    case r: DeDst   => read(r.repr)
   }
 
   def dump(): Unit = {
@@ -48,7 +49,10 @@ class RegisterFile {
     state.get(s"${reg}_$ver")
   }
 
-  def cmpUnitOr(cons: (AETExpr, AETExpr) => AETExpr, default: Boolean): AETExpr = {
+  def cmpUnitOr(
+      cons: (AETExpr, AETExpr) => AETExpr,
+      default: Boolean
+  ): AETExpr = {
     if (cmpUnit.exists) {
       val (lhs, rhs) = cmpUnit.pop()
       cons(lhs, rhs)
@@ -104,12 +108,32 @@ object Converter {
     }
   }
 
-  def processInstr(instr: DeInstr, regs: RegisterFile, nodes: mutable.ListBuffer[AETNode]) = instr match {
+  def processInstr(
+      instr: DeInstr,
+      regs: RegisterFile,
+      nodes: mutable.ListBuffer[AETNode]
+  ) = instr match {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
-    case DeAdd(d, s) => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
-    case DeSub(d, s) => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
-    case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+    case DeLea(d, s) => regs.write(d.repr, AET.Var(s.repr))
+
+    case DeAdd(d, s)   => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+    case DeSub(d, s)   => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+    case DeIMul(d, s)  => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+    case DeAnd(d, s)   => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+    case DeOr(d, s)    => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+    case DeXor(d, s)   => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
+    
+    case DeNeg(d)      => regs.write(d.repr, AET.Neg(regs.get(d)))
+    case DeNot(d)      => regs.write(d.repr, AET.Not(regs.get(d)))
+
     case DeCmp(s1, s2) => regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
+
+    case DePush(s) => regs.pushStack.push(regs.get(s))
+    case DePop(d) =>
+      val expr =
+        if (regs.pushStack.nonEmpty) regs.pushStack.pop()
+        else AET.Var("undefined")
+      regs.write(d.repr, expr)
 
     case DeJmp(label) =>
       nodes += AET.Jump(label, AET.Imm(1))
@@ -126,8 +150,12 @@ object Converter {
     case DeLabel(name) =>
       nodes += AET.Label(name)
 
+    case DeCall(label) =>
+      nodes += AET.Call(label, Seq())
+
+    case x : DeIgnore => ()
+
     case x => println(s"Unimplemented: $x")
   }
 
 }
-

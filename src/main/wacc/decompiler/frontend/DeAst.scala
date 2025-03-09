@@ -135,6 +135,11 @@ sealed trait DeInstr extends DeASTLeaf {
   def dsts: Set[DeDst] = Set.empty
 }
 
+/** This sealed trait represents an entity that should be ignored during the
+  * decompilation process.
+  */
+sealed trait DeIgnore
+
 /*
  * ╔══════════════════════════════════════╗
  * ║                                      ║
@@ -681,7 +686,7 @@ object DeJnz extends ParserBridgePos1[String, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: String)(override val pos: Pos) extends DeJump(l)
+case class DeJo(l: String)(override val pos: Pos) extends DeJump(l) with DeIgnore
 
 /** Parser bridge for DeJo.
   */
@@ -835,7 +840,7 @@ object DeSetz extends ParserBridgePos1[DeDst, DeSetz]
   * @param pos
   *   the position in the source code
   */
-case class DeConv(override val pos: Pos) extends DeInstr
+case class DeConv(override val pos: Pos) extends DeInstr with DeIgnore
 
 /** Parser bridge for DeConv.
   */
@@ -867,7 +872,7 @@ object DeCall extends ParserBridgePos1[String, DeCall]
   * @param pos
   *   the position in the source code
   */
-case class DeRet(override val pos: Pos) extends DeInstr {
+case class DeRet(override val pos: Pos) extends DeInstr with DeIgnore {
   override def srcs: Set[DeOperand] = Set(DeReg("rax"))
 }
 
