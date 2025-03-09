@@ -243,7 +243,7 @@ object DeText extends ParserBridgePos0[DeText]
   * @param pos
   *   the position in the source code
   */
-case class DeLabel(name: String)(override val pos: Pos) extends DeInstr
+case class DeLabel(name: String)(override val pos: Pos) extends DeInstr with DeIgnore
 
 /** Parser bridge for DeLabel.
   */

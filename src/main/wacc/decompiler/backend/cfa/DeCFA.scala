@@ -198,7 +198,7 @@ def convertToCFA(
     loops: Set[(Seq[Int], Int, Seq[Int])],
     ifElseBlocks: Set[(Int, Int, Int)]
 ) = {
-  convertGroupToCFA(cfg, cfg.blocks.keys.toSeq, loops, ifElseBlocks)
+  convertGroupToCFA(cfg, cfg.blocks.keys.toSeq.sorted, loops, ifElseBlocks)
 }
 
 /** Extracts the function data from the given instructions.
@@ -238,7 +238,7 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
     }
   }
 
-  println(ifElseBlocks)
+  // println(ifElseBlocks)
 
   val cfaBlocks = convertToCFA(cfg, loopBodies, ifElseBlocks)
 

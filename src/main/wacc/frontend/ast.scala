@@ -140,44 +140,43 @@ object ast {
     /** Represents an expression in the AST.
       */
     sealed trait Expr extends ASTLeaf {
-      def prettyPrint(i: Int): String =
-        ("\t" * i) + (this match {
-          case Not(e)        => s"!(${e.prettyPrint(i)})"
-          case Neg(e)        => s"-(${e.prettyPrint(i)})"
-          case Len(e)        => s"len ${e.prettyPrint(i)}"
-          case Ord(e)        => s"ord ${e.prettyPrint(i)}"
-          case Chr(e)        => s"chr ${e.prettyPrint(i)}"
-          case Mul(x, y)     => s"(${x.prettyPrint(i)} * ${y.prettyPrint(i)})"
-          case Div(x, y)     => s"(${x.prettyPrint(i)} / ${y.prettyPrint(i)})"
-          case Mod(x, y)     => s"(${x.prettyPrint(i)} % ${y.prettyPrint(i)})"
-          case Add(x, y)     => s"(${x.prettyPrint(i)} + ${y.prettyPrint(i)})"
-          case Sub(x, y)     => s"(${x.prettyPrint(i)} - ${y.prettyPrint(i)})"
-          case Greater(x, y) => s"(${x.prettyPrint(i)} > ${y.prettyPrint(i)})"
-          case GreaterEq(x, y) =>
-            s"(${x.prettyPrint(i)} >= ${y.prettyPrint(i)})"
-          case Less(x, y)     => s"(${x.prettyPrint(i)} < ${y.prettyPrint(i)})"
-          case LessEq(x, y)   => s"(${x.prettyPrint(i)} <= ${y.prettyPrint(i)})"
-          case Eq(x, y)       => s"(${x.prettyPrint(i)} == ${y.prettyPrint(i)})"
-          case Neq(x, y)      => s"(${x.prettyPrint(i)} != ${y.prettyPrint(i)})"
-          case And(x, y)      => s"(${x.prettyPrint(i)} && ${y.prettyPrint(i)})"
-          case Or(x, y)       => s"(${x.prettyPrint(i)} || ${y.prettyPrint(i)})"
-          case IntLiteral(x)  => x.toString
-          case BoolLiteral(b) => b.toString
-          case CharLiteral(c) => s"'$c'"
-          case StrLiteral(v)  => s""""$v""""
-          case Identifier(ident) => ident.prettyPrint(i)
-          case PairLiteral(_)    => "null"
-          case ArrayElem(x, es) =>
-            s"$x[${es.map(_.prettyPrint(i)).mkString(", ")}]"
-          case Fst(e)         => s"fst ${e.prettyPrint(i)}"
-          case Snd(e)         => s"snd ${e.prettyPrint(i)}"
-          case ArrayLiter(es) => s"[${es.map(_.prettyPrint(i)).mkString(", ")}]"
-          case NewPair(fst, snd) =>
-            s"newpair (${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
-          case Call(ident, args) =>
-            s"call $ident(${args.map(_.prettyPrint(i)).mkString(", ")})"
-          case _ => ""
-        })
+      def prettyPrint(i: Int): String = this match {
+        case Not(e)        => s"!(${e.prettyPrint(i)})"
+        case Neg(e)        => s"-(${e.prettyPrint(i)})"
+        case Len(e)        => s"len ${e.prettyPrint(i)}"
+        case Ord(e)        => s"ord ${e.prettyPrint(i)}"
+        case Chr(e)        => s"chr ${e.prettyPrint(i)}"
+        case Mul(x, y)     => s"(${x.prettyPrint(i)} * ${y.prettyPrint(i)})"
+        case Div(x, y)     => s"(${x.prettyPrint(i)} / ${y.prettyPrint(i)})"
+        case Mod(x, y)     => s"(${x.prettyPrint(i)} % ${y.prettyPrint(i)})"
+        case Add(x, y)     => s"(${x.prettyPrint(i)} + ${y.prettyPrint(i)})"
+        case Sub(x, y)     => s"(${x.prettyPrint(i)} - ${y.prettyPrint(i)})"
+        case Greater(x, y) => s"(${x.prettyPrint(i)} > ${y.prettyPrint(i)})"
+        case GreaterEq(x, y) =>
+          s"(${x.prettyPrint(i)} >= ${y.prettyPrint(i)})"
+        case Less(x, y)     => s"(${x.prettyPrint(i)} < ${y.prettyPrint(i)})"
+        case LessEq(x, y)   => s"(${x.prettyPrint(i)} <= ${y.prettyPrint(i)})"
+        case Eq(x, y)       => s"(${x.prettyPrint(i)} == ${y.prettyPrint(i)})"
+        case Neq(x, y)      => s"(${x.prettyPrint(i)} != ${y.prettyPrint(i)})"
+        case And(x, y)      => s"(${x.prettyPrint(i)} && ${y.prettyPrint(i)})"
+        case Or(x, y)       => s"(${x.prettyPrint(i)} || ${y.prettyPrint(i)})"
+        case IntLiteral(x)  => x.toString
+        case BoolLiteral(b) => b.toString
+        case CharLiteral(c) => s"'$c'"
+        case StrLiteral(v)  => s""""$v""""
+        case Identifier(ident) => ident.prettyPrint(i)
+        case PairLiteral(_)    => "null"
+        case ArrayElem(x, es) =>
+          s"$x[${es.map(_.prettyPrint(i)).mkString(", ")}]"
+        case Fst(e)         => s"fst ${e.prettyPrint(i)}"
+        case Snd(e)         => s"snd ${e.prettyPrint(i)}"
+        case ArrayLiter(es) => s"[${es.map(_.prettyPrint(i)).mkString(", ")}]"
+        case NewPair(fst, snd) =>
+          s"newpair (${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
+        case Call(ident, args) =>
+          s"call $ident(${args.map(_.prettyPrint(i)).mkString(", ")})"
+        case _ => ""
+      }
     }
 
     /** Represents a binary operation in the AST.
