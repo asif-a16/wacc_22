@@ -97,13 +97,6 @@ object Constants {
       val newStmts = f.stmts.stmts.map(fold_stmt)
       f.copy(stmts = f.stmts.copy(newStmts))
     })
-    @unused
-    val errors = ctx.errors.result()
-    // Returning divby0 errors breaks the tests :/
-    /*
-    return if (errors.size > 0) Failure(errors)
-    else Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
-    */
     return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
@@ -158,7 +151,7 @@ object Constants {
       case e @ Div(l, r) =>
         handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
           case (Some(0), true, _) => {
-            ctx.errors += DivByZeroError(e.pos, None)
+            // ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
@@ -173,7 +166,7 @@ object Constants {
                 case IntLiteral(0) => true
                 case _             => false
               } => {
-            ctx.errors += DivByZeroError(e.pos, None)
+            // ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (_, true, _) if b match {
@@ -325,7 +318,7 @@ object Constants {
         constructor(op(lVal.get, rVal.get))
       } catch {
         case _: ArithmeticException => {
-          ctx.errors += DivByZeroError(right.pos, None)
+          // ctx.errors += DivByZeroError(right.pos, None)
           original
         }
       }
