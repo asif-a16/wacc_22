@@ -5,55 +5,89 @@ import wacc.backend._
 import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
+import scala.annotation.tailrec
+import wacc.error.FunctionCallError.b
 
 class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
 
+    // type (e1, e2)
+    // e1 is the expression for e2 to be returned
+    var baseCase: Seq[(Expr.Expr, Expr.Expr)] = Seq()
+    var recursiveCase: Seq[(Expr.Expr, Expr.Expr)] = Seq()
+
+    // base cases and recursive return cases found from propagated from the top
+    var topRets: Seq[Expr.Expr] = Seq()
+    // base cases and recursive return cases found from propagated from the bottom
+    var bottomRets: Seq[Expr.Expr] = Seq()
+
     def tailRecursionOpimisation(ast: AST): AST = {
         for (func <- ast.funcs) {
+            currentFuncIdent = func.ident
+            baseCase = Seq()
+            recursiveCase = Seq()
+            bottomRets = Seq()
+            
             if (isTailRecursive(func.stmts.stmts.reverse)) {
-                currentFuncIdent = func.ident
-                // Replace the function with a loop
+                //transform from recursive to iterative
             }
         }
         ast
     }
 
-
     /**
-     * Checks if a given list of statements (in reverse order) is tail-recursive.
-     *
-     * A function is considered tail-recursive if the final action of the function
-     * is a call to itself. This function examines the reversed list of statements
-     * to determine if the function is tail-recursive.
+     * Checks if the final return statement is a recursive call.
      *
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
-    private def isTailRecursive(reversedBody: List[Stmt.Stmt[SymbolTabled]]): Boolean = reversedBody match {
-        case Stmt.Skip :: stmts => isTailRecursive(stmts)
+    private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = body match {
         
-        // TODO: there can be skips between return and declare (remove all skips before hand?)
-        // type x = call f()
-        // return x
-        case Stmt.Return(Expr.Identifier(ident)) :: Declare(_, i, Expr.Call(funcIdent, _)) :: stmts => 
-            ident == i && funcIdent == currentFuncIdent
+        // type i = f()
+        // return i
+        case Stmt.Declare(_,i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
+            i == i2 && fIdent == currentFuncIdent
 
-        // x = call f()
-        // return x
-        case Stmt.Return(Expr.Identifier(e1)) :: Asgn(Expr.Identifier(e2), Expr.Call(ident, _)) :: stmts => 
-            e1 == e2 && ident == currentFuncIdent
+        // type i = f()  
+        case Stmt.Declare(_,_,Expr.Call(fIdent,_)) :: stmts =>
+            fIdent != currentFuncIdent && isTailRecursive(stmts)
+
+        // i = recursive()
+        // return i
+        case Stmt.Asgn(i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
+            i == i2 && fIdent == currentFuncIdent
         
-        // the stmts are semantically and syntactically correct, so we can assume
-        // both branches should end in return should it ever reach this case
-        case Stmt.If(_, s1, s2) :: stmts => isTailRecursive(s1.stmts.reverse) || isTailRecursive(s2.stmts.reverse)
+        // i = recursive()
+        case Stmt.Asgn(_,Expr.Call(fIdent,_)) :: stmts =>
+            fIdent != currentFuncIdent && isTailRecursive(stmts)
 
-        // TODO: while loops can also be tail recursive
-        case Stmt.While(_, _) :: stmts => false
-        case Stmt.Begin(s) :: stmts => isTailRecursive(s.stmts.reverse)
+        case Stmt.Return(_) :: _ => true
 
-        // something else is at the end of the function
-        case _ => false
+        case Stmt.If(_,stmts1,stmts2) :: stmts => 
+            (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
+
+        // TODO: while
+        // case Stmt.While(_,stmts1) :: stmts2 => ???
+
+        case Stmt.Begin(stmts1) :: stmts2 => 
+            isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2)
+
+        case _ :: stmts => isTailRecursive(stmts)
+
+        case Nil => false
     }
+
+
 }
+
+// @tailrec
+// def f(n: Int): Int =
+//     while (n > 0) {
+//         if (n == 0) {
+//             return 1
+//         } else {
+//             return f(n - 1)
+//         }
+//     }
+//     return 0
