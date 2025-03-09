@@ -9,6 +9,7 @@ import scala.collection.mutable.Stack
 import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
 import wacc.error.WaccError.DivByZeroError
+import wacc.frontend.ast.Type.TChar
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -382,6 +383,7 @@ object Constants {
       case _         => e
     }
 
+  // Fold x == y or x != y
   private def fold_eq(l: Expr, r: Expr, negate: Boolean, e: EqualityBinOp)(using
       FoldCtx
   ): Expr = {
@@ -395,11 +397,19 @@ object Constants {
         }
       }
       case TBool(_) =>
-        handleBinaryOp[Boolean](l, r, _ ^ _, e, BoolLiteral(_)) {
+        handleBinaryOp[Boolean](l, r, _ ^ _ ^ negate, e, BoolLiteral(_)) {
           case (Some(true), _, unknown)  => unknown
           case (Some(false), _, unknown) => Neg(unknown)
           case _                         => e
         }
+      case TChar(_) => {
+        val (lc, rc) = getVals(l, r)
+        if (lc != None && rc != None) {
+          BoolLiteral(lc.get == rc.get ^ negate)
+        } else {
+          e
+        }
+      }
       case x => throw RuntimeException(s"An internal type error occurred")
     }
   }
