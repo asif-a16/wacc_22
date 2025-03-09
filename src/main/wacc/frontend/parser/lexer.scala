@@ -67,7 +67,8 @@ object lexer {
     "string",
     "pair",
     "true",
-    "false"
+    "false",
+    "continue"
   )
 
   /* The lexical description for the WACC language. */

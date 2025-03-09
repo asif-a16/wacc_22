@@ -757,6 +757,7 @@ object ast {
                 .prettyPrint(indent + 1)} fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
+          case Continue => "continue"
           case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
         })
     }
@@ -872,6 +873,10 @@ object ast {
     case class While[T <: SymbolTableable](e: Expr, stmt: T)(
         override val pos: Pos
     ) extends Stmt[T]
+
+    /** Represents a contunue statement in the AST.
+      */
+    case object Continue extends Stmt[Nothing]
 
     /** Represents a begin statement in the AST.
       * @param stmt
