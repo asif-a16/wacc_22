@@ -681,7 +681,7 @@ def codegenExpr(
       val oldVarLocations = ctx.varLocations.clone()
 
       if (ctx.insideFunc && ctx.funcParamsNum <= 6) {
-        ctx.varLocations = ctx.nestedVarLocations
+        ctx.varLocations = ctx.varLocations ++ ctx.nestedVarLocations
       }
 
       val paramSizes = collectParamTypes(st)
