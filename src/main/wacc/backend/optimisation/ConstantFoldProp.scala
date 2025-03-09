@@ -10,6 +10,7 @@ import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
+import wacc.frontend.ast.Type.TPair
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -410,7 +411,7 @@ object Constants {
           e
         }
       }
-      case x => throw RuntimeException(s"An internal type error occurred")
+      case _ => e // If anything else (like pair or arr) we will just compare at runtime
     }
   }
 
