@@ -18,6 +18,7 @@ sealed trait BinaryAETExpr extends AETExpr {
 object AET {
   case class Imm(val value: Int) extends AETExpr
   case class Var(val id: String) extends AETExpr
+  case class Const(val id: String) extends AETExpr
 
   case class Add(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr
   case class Sub(val lhs: AETExpr, val rhs: AETExpr) extends BinaryAETExpr

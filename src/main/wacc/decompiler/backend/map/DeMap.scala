@@ -6,7 +6,7 @@ import wacc.frontend.ast.Stmt.Stmt
 import wacc.frontend.ast.Expr.Expr
 import wacc.frontend.ast._
 
-def mapInstrs(func: List[AETInstr]): List[Stmt[Raw]] = func.map {
+def mapInstrs(func: List[AETInstr])(using Map[String, Expr]): List[Stmt[Raw]] = func.map {
   case AET.Asgn(v, e) => Stmt.Asgn(mapVar(v), mapExpr(e))
   case AET.IfElse(e, s1, s2) =>
     Stmt.If(mapExpr(e), mapRaw(s1), mapRaw(s2))
@@ -19,10 +19,11 @@ def mapInstrs(func: List[AETInstr]): List[Stmt[Raw]] = func.map {
   case AET.Call(_, _) => println("Call not supported yet"); Stmt.Skip
 }
 
-def mapRaw(s: Seq[AETInstr]): Raw = Raw(mapInstrs(s.toList))
+def mapRaw(s: Seq[AETInstr])(using Map[String, Expr]): Raw = Raw(mapInstrs(s.toList))
 
-def mapExpr(expr: AETExpr): Expr = expr match {
+def mapExpr(expr: AETExpr)(using consts: Map[String, Expr]): Expr = expr match {
   case AET.Imm(value)  => Expr.IntLiteral(value)
+  case AET.Const(name) => consts(name)
   case AET.Neg(e)      => Expr.Neg(mapExpr(e))
   case AET.Not(e)      => Expr.Not(mapExpr(e))
   case AET.Add(e1, e2) => Expr.Add(mapExpr(e1), mapExpr(e2))

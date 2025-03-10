@@ -2,22 +2,13 @@ package wacc.decompiler.backend
 
 import wacc.decompiler.frontend._
 
+import wacc.frontend.ast.Expr.Expr
+import wacc.frontend.ast.Expr.StrLiteral
+
 import scala.collection.mutable
 
-/** Splits a sequence of `DeInstr` instructions into separate sequences, each
-  * representing a function.
-  *
-  * This method processes a sequence of instructions and identifies function
-  * boundaries based on labels and return instructions. It collects all labels
-  * that are used in `DeCall` and `DeGlobl` instructions, then iterates through
-  * the instructions to split them into separate functions.
-  *
-  * @param instrs
-  *   The sequence of `DeInstr` instructions to be split.
-  * @return
-  *   A sequence of sequences, where each inner sequence represents a function.
-  */
-def splitFuncs(instrs: Seq[DeInstr]): Seq[Seq[DeInstr]] = {
+
+def splitFuncs(instrs: Seq[DeInstr]): (Seq[Seq[DeInstr]], Map[String, Expr]) = {
   val allLabels = instrs.collect {
     case DeCall(l)  => l
     case DeGlobl(l) => l
@@ -26,8 +17,30 @@ def splitFuncs(instrs: Seq[DeInstr]): Seq[Seq[DeInstr]] = {
   val allFuncs = mutable.ListBuffer[Seq[DeInstr]]()
   val currentFunc = mutable.ListBuffer[DeInstr]()
 
+  var inRoData = false
+  var inText = false
+  val labelToConstant = mutable.Map[String, Expr]()
+  var lastLabel: Option[String] = None
+
   for (instr <- instrs) {
     instr match {
+      case DeSection(".rodata") =>
+        inRoData = true
+        inText = false
+
+      case DeText(_) =>
+        inText = true
+        inRoData = false
+
+      case DeLabel(label) if inRoData =>
+        lastLabel = Some(label)
+
+      case DeAsciz(value) if inRoData && lastLabel.isDefined =>
+        labelToConstant(lastLabel.get) = StrLiteral(value)
+        lastLabel = None
+
+      case DeLabel(label) if inText && labelToConstant.contains(label) =>
+        currentFunc.clear()
       case DeLabel(label) if allLabels.contains(label) =>
         currentFunc.clear()
       case ret: DeRet =>
@@ -37,5 +50,5 @@ def splitFuncs(instrs: Seq[DeInstr]): Seq[Seq[DeInstr]] = {
     currentFunc += instr
   }
 
-  allFuncs.toSeq
+  (allFuncs.toSeq, labelToConstant.toMap)
 }
