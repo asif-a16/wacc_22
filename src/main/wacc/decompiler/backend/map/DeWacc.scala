@@ -1,0 +1,175 @@
+package wacc.decompiler.backend.map
+
+sealed trait WaccNode
+
+sealed trait WaccExpr extends WaccNode {
+  import Wacc._
+
+  def name(): String = this match {
+    case WInt(value)    => value.toString
+    case WBool(value)   => value.toString
+    case WChar(value)   => s"'$value'"
+    case WString(value) => s""""$value""""
+    case WVar(id)       => id
+
+    case WPair(fst, snd) => s"(${fst.name()}, ${snd.name()})"
+    case WArray(elems)   => elems.map(_.name()).mkString("[", ", ", "]")
+    case WArrAccess(arr, index) =>
+      s"${arr.name()}[${index.name()}]"
+    case WPairAccess(pair, fst) =>
+      s"${pair.name()}${if (fst) ".fst" else ".snd"}"
+
+    case WAdd(lhs, rhs) => s"(${lhs.name()}) + (${rhs.name()})"
+    case WSub(lhs, rhs) => s"(${lhs.name()}) - (${rhs.name()})"
+    case WMul(lhs, rhs) => s"(${lhs.name()}) * (${rhs.name()})"
+    case WDiv(lhs, rhs) => s"(${lhs.name()}) / (${rhs.name()})"
+    case WMod(lhs, rhs) => s"(${lhs.name()}) % (${rhs.name()})"
+    case WNeg(expr)     => s"-(${expr.name()})"
+
+    case WEq(lhs, rhs)  => s"(${lhs.name()}) == (${rhs.name()})"
+    case WNeq(lhs, rhs) => s"(${lhs.name()}) != (${rhs.name()})"
+    case WLt(lhs, rhs)  => s"(${lhs.name()}) < (${rhs.name()})"
+    case WLte(lhs, rhs) => s"(${lhs.name()}) <= (${rhs.name()})"
+    case WGt(lhs, rhs)  => s"(${lhs.name()}) > (${rhs.name()})"
+    case WGte(lhs, rhs) => s"(${lhs.name()}) >= (${rhs.name()})"
+    case WAnd(lhs, rhs) => s"(${lhs.name()}) && (${rhs.name()})"
+    case WOr(lhs, rhs)  => s"(${lhs.name()}) || (${rhs.name()})"
+    case WNot(expr)     => s"!(${expr.name()})"
+
+    case WLen(expr) => s"len (${expr.name()})"
+    case WOrd(expr) => s"ord (${expr.name()})"
+    case WChr(expr) => s"chr (${expr.name()})"
+
+    case WCall(id, args) =>
+      s"$id(${args.map(_.name()).mkString(", ")})"
+  }
+}
+
+sealed trait WaccStmt extends WaccNode {
+  import Wacc._
+
+  def print(indent: Int): String = ("\t" * indent) + (this match {
+    case WDeclare(t, id, expr) => s"${t.name} ${id.name()} = ${expr.name()}"
+    case WAsgn(id, expr)       => s"${id.name()} = ${expr.name()}"
+    case WRead(id)             => s"read ${id.name()}"
+    case WPrint(expr)          => s"print ${expr.name()}"
+    case WPrintln(expr)        => s"println ${expr.name()}"
+    case WReturn(expr)         => s"return ${expr.name()}"
+    case WExit(expr)           => s"exit ${expr.name()}"
+    case Wacc.WIfElse(cond, ifBlock, elseBlock) =>
+      s"if ${cond.name()} then\n" +
+        prettyStmts(ifBlock, indent) +
+        s"\t" * indent + "else\n" +
+        prettyStmts(elseBlock, indent) +
+        s"\t" * indent + "fi"
+    case WWhile(cond, body) =>
+      s"while ${cond.name()} do\n" +
+        prettyStmts(body, indent) +
+        s"\t" * indent + "done"
+    case WBegin(stmts) =>
+      s"begin\n" +
+        prettyStmts(stmts, indent) +
+        s"\t" * indent + "end"
+    case WFree(expr) => s"free ${expr.name()}"
+    case WSkip()     => "skip"
+  })
+}
+
+object Wacc {
+  case class WInt(val value: Int) extends WaccExpr
+  case class WBool(val value: Boolean) extends WaccExpr
+  case class WChar(val value: Char) extends WaccExpr
+  case class WString(val value: String) extends WaccExpr
+  case class WVar(val id: String) extends WaccExpr
+
+  case class WPair(val fst: WaccExpr, val snd: WaccExpr) extends WaccExpr
+  case class WArray(val elems: Seq[WaccExpr]) extends WaccExpr
+  case class WArrAccess(val arr: WaccExpr, val index: WaccExpr) extends WaccExpr
+  case class WPairAccess(val pair: WaccExpr, val fst: Boolean) extends WaccExpr
+
+  case class WAdd(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WSub(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WMul(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WDiv(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WMod(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WNeg(val expr: WaccExpr) extends WaccExpr
+
+  case class WEq(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WNeq(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WLt(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WLte(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WGt(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WGte(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WAnd(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WOr(val lhs: WaccExpr, val rhs: WaccExpr) extends WaccExpr
+  case class WNot(val expr: WaccExpr) extends WaccExpr
+
+  case class WLen(val expr: WaccExpr) extends WaccExpr
+  case class WOrd(val expr: WaccExpr) extends WaccExpr
+  case class WChr(val expr: WaccExpr) extends WaccExpr
+  case class WCall(val id: String, val args: Seq[WaccExpr]) extends WaccExpr
+
+  case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
+      extends WaccStmt
+  case class WAsgn(val id: WaccExpr, val expr: WaccExpr) extends WaccStmt
+  case class WRead(val id: WaccExpr) extends WaccStmt
+  case class WPrint(val expr: WaccExpr) extends WaccStmt
+  case class WPrintln(val expr: WaccExpr) extends WaccStmt
+  case class WReturn(val expr: WaccExpr) extends WaccStmt
+  case class WExit(val expr: WaccExpr) extends WaccStmt
+  case class WIfElse(
+      val cond: WaccExpr,
+      val ifBlock: Seq[WaccStmt],
+      val elseBlock: Seq[WaccStmt]
+  ) extends WaccStmt
+  case class WWhile(val cond: WaccExpr, val body: Seq[WaccStmt])
+      extends WaccStmt
+  case class WBegin(val stmts: Seq[WaccStmt]) extends WaccStmt
+  case class WFree(val expr: WaccExpr) extends WaccStmt
+  case class WSkip() extends WaccStmt
+
+  case class WFunc(
+      val t: Type,
+      val id: String,
+      val params: Seq[(Type, WaccExpr)],
+      val stmts: Seq[WaccStmt]
+  ) extends WaccNode
+}
+
+enum Type {
+  case TInt
+  case TBool
+  case TChar
+  case TString
+  case TArray(val elem: Type)
+  case TPair(val fst: Type, val snd: Type)
+  case TNone
+
+  def name: String = this match {
+    case TInt            => "int"
+    case TBool           => "bool"
+    case TChar           => "char"
+    case TString         => "string"
+    case TArray(elem)    => s"${elem.toString}[]"
+    case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
+    case TNone           => "undefined"
+  }
+}
+
+def prettyStmts(stmts: Seq[WaccStmt], indent: Int): String =
+  stmts.map(_.print(indent + 1)).mkString(";\n") + "\n"
+
+def prettyPrint(funcs: Seq[Wacc.WFunc], main: Seq[WaccStmt]): String = {
+  val sb = new StringBuilder()
+  sb.append("begin\n")
+  for (f <- funcs) {
+    sb.append(s"\t${f.t.name} ${f.id}(")
+    sb.append(f.params.map(p => s"${p._1.name} ${p._2}").mkString(", "))
+    sb.append(") is\n")
+    sb.append(prettyStmts(f.stmts, 1))
+    sb.append("\nend\n\n")
+  }
+  sb.append(prettyStmts(main, 0))
+  sb.append("\nend\n")
+  sb.toString()
+}

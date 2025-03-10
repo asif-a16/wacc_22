@@ -46,7 +46,6 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     }
   }
 
-  // Create basic blocks based on leaders
   for (i <- instrs.indices) {
     if (leaders.contains(i) && currentBlock.nonEmpty) {
       blocks(blockId) = BasicBlock[DeInstr](blockId, currentBlock)
@@ -60,7 +59,6 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     blocks(blockId) = BasicBlock[DeInstr](blockId, currentBlock)
   }
 
-  // Set successors and predecessors for each block
   for ((id, block) <- blocks) {
     block.instructions.lastOption match {
       case Some(j: DeJump) =>
@@ -116,7 +114,7 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     }
   }
 
-  // Merge consecutive jumps to the same label into the same block from two differnet blocks
+  // TODO: Should we merge consecutive blocks with jumps to the same label?
   blocks.toSeq.sliding(2).foreach {
     case Seq((id1, block1), (id2, block2)) =>
       if (block1.instructions.lastOption.exists(_.isInstanceOf[DeJump]) &&
