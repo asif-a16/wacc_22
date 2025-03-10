@@ -253,8 +253,11 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   * @param funcs
   *   The sequence of sequence of instructions.
   * @return
-  *   The sequence of CFA functions.
+  *   A tuple containing the main function and the other functions.
   */
-def cfa(funcs: Seq[Seq[DeInstr]]): Seq[CFAFunction] = {
-  funcs.map(extractFuncData)
+def cfa(funcs: Seq[Seq[DeInstr]]): (CFAFunction, Seq[CFAFunction]) = {
+  // TODO: use globl directive to determine main function
+  val mainFunc = funcs.find(_.head.asInstanceOf[DeLabel].name == "main").get
+  val otherFuncs = funcs.filterNot(_ == mainFunc)
+  (extractFuncData(mainFunc), otherFuncs.map(extractFuncData))
 }

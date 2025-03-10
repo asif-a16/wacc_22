@@ -83,7 +83,7 @@ object ast {
     val stmts: List[Stmt.Stmt[StmtType]]
 
     def prettyPrint(i: Int): String =
-      stmts.map(_.prettyPrint(i)).mkString("\n")
+      stmts.map(_.prettyPrint(i)).mkString(";\n")
   }
 
   /** Represents a raw AST node. This node does not contain a symbol table.
@@ -684,7 +684,8 @@ object ast {
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
     def prettyPrint(i: Int): String =
-      s"begin\n${funcs.map(f => f.prettyPrint(i)).mkString("\n")}\n${stmts.prettyPrint(i)}\nend"
+      s"begin\n${funcs.map(f => f.prettyPrint(i + 1)).mkString("\n")}\n${stmts
+          .prettyPrint(i + 1)}\nend"
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {

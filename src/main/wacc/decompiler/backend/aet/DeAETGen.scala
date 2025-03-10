@@ -98,7 +98,7 @@ object Converter {
       return Nil
     }
     val state = RegisterFile(consts)
-    DeOpt.optAsgn(func.blocks.flatMap(processBlock(_, state)))
+    func.blocks.flatMap(processBlock(_, state))
   }
 
   def processBlock(block: CFABlock, state: RegisterFile): Seq[AETInstr] = {
