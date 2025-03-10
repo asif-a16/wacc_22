@@ -402,11 +402,6 @@ scopes:
     - valid/expressions/intExpr1.wacc
     - valid/expressions/equalsOverOr.wacc
     - valid/expressions/equalsOverAnd.wacc
-  - name: advanced
-    tests:
-    - ;valid/advanced/hashTable.wacc
-    - ;valid/advanced/ticTacToe.wacc
-    - ;valid/advanced/binarySortTree.wacc
   - name: function
     tests:
     - valid/function/nested_functions/fixedPointRealArithmetic.wacc
