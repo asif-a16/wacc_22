@@ -311,9 +311,6 @@ object RealReg {
     RDX()
   )
 
-  val callerSaved = Seq(RCX(), RSI(), RDI(), R8(), R9(), R10(), R11())
-  val calleeSaved = Seq(RBP(), RBX(), R12(), R13(), R14(), R15())
-
   /** Represents the base pointer register (RBP).
     *
     * @param s

@@ -54,7 +54,11 @@ object Operand {
     */
   case class MType[T <: Reg[T]](inner: MemoryOperand[T])
       extends MemoryOperand[T]
-      with Dst[T]
+      with Dst[T] {
+    if (inner.isInstanceOf[MType[T]]) {
+      throw new IllegalArgumentException("Cannot construct an MType of MType")
+    }
+  }
 
   /** Represents a memory operand with a base register and optional offset.
     * @param base
@@ -65,7 +69,8 @@ object Operand {
   case class MemoryBase[T <: Reg[T]](
       base: Reg[T],
       offset: Option[Either[Imm[T], Instr.Label[T]]]
-  ) extends MemoryOperand[T] with Dst[T]
+  ) extends MemoryOperand[T]
+      with Dst[T]
 
   /** The `MemoryBase` object provides factory methods to create instances of
     * `MemoryBase`.
@@ -124,5 +129,6 @@ object Operand {
       index: T,
       scale: Imm[T] = Imm[T](1),
       offset: Option[Either[Imm[T], Instr.Label[T]]] = None
-  ) extends MemoryOperand[T] with Dst[T]
+  ) extends MemoryOperand[T]
+      with Dst[T]
 }

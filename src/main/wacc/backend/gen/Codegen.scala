@@ -1005,10 +1005,10 @@ private def codegenArrayLiter(
   instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
     val dst = MType(MemoryBase(loc, Imm(index * elemSize.toBytes)))
     e match {
-      case Expr.IntLiteral(i) =>
-        Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
-      case Expr.Identifier(i) =>
-        Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
+      // case Expr.IntLiteral(i) =>
+      //   Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
+      // case Expr.Identifier(i) =>
+      //   Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
       case _ =>
         val (instr, reg) = codegenExpr(e, st)
         if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {

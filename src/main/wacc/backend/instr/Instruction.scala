@@ -1,7 +1,7 @@
 package wacc.backend
 
 import wacc.backend.gen.CodegenCtx
-import wacc.backend.Operand.MemoryBase
+import wacc.backend.Operand._
 import wacc.backend.widget.Widget
 import wacc.frontend.ast.Ident
 
@@ -16,14 +16,19 @@ trait Instr[T <: Reg[T]] extends ASM[T] {
   def srcRegs: Seq[T] = srcs.flatMap {
     case r: T @unchecked  => Seq(r)
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case MType[T](r: MemoryBase[T]) => Seq(r.base.asInstanceOf[T])
     case _ => Seq()
   } ++ dsts.flatMap {
     case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case MType[T](r: MemoryBase[T]) => Seq(r.base.asInstanceOf[T])
     case _ => Seq()
   }
 
-  def dstRegs: Seq[T] = dsts.collect { case r: T @unchecked =>
-    r
+  def dstRegs: Seq[T] = dsts.collect {
+    case r: T @unchecked => r
+    case r: MemoryBase[T] => r.base.asInstanceOf[T]
+    case MType[T](r: MemoryBase[T]) => r.base.asInstanceOf[T]
+    case x => throw new Exception("WEE  WOO WEE WOO WEE WOO " + x)
   }
 
   val forcedSize: Option[Size] = None
