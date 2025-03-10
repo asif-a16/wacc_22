@@ -113,9 +113,6 @@ private def codegenFunc(
 
   if (ctx.isNested && numParams <= 6) {
     regsToPush = callerSavedGeneric.take(numParams)
-
-    // val (stmts2, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
-    // stmts = stmts2
   }
 
   // Restore old varLocations
@@ -243,11 +240,11 @@ private def codegenSaveToR11(
       curr += r.size.size
     }
   }
-  
+
   if (ctx.insideFunc) {
     instrs += Comment(
       "Set up R11 as a temporary second base pointer for the caller saved things"
-      )
+    )
     instrs += Mov(Temp11(), StackPointer(), Some(Size.QWORD))
   }
 
@@ -516,8 +513,6 @@ def codegenPrint(t: Type.Type, e: Expr.Expr, st: SymbolTable)(using
         case _ =>
           codegenBuiltin(e, PrintpWidget(), QWORD, st)
       }
-
-    // case Type.TErasedPair =>
 
     case x => throw new Exception(s"Invalid print type $x")
   }
@@ -1040,20 +1035,13 @@ private def codegenArrayLiter(
   )
   instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
     val dst = MType(MemoryBase(loc, Imm(index * elemSize.toBytes)))
-    e match {
-      // case Expr.IntLiteral(i) =>
-      //   Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
-      // case Expr.Identifier(i) =>
-      //   Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
-      case _ =>
-        val (instr, reg) = codegenExpr(e, st)
-        if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
-          // Then we have mem to mem so we should use a tmp reg
-          val tmp = ctx.generateReg()
-          instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(elemSize))
-        } else {
-          instr :+ Mov(dst, reg, Some(elemSize))
-        }
+    val (instr, reg) = codegenExpr(e, st)
+    if (reg.isInstanceOf[MemoryOperand[GenericReg]]) {
+      // Then we have mem to mem so we should use a tmp reg
+      val tmp = ctx.generateReg()
+      instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(elemSize))
+    } else {
+      instr :+ Mov(dst, reg, Some(elemSize))
     }
   }
   (instrs, loc)
@@ -1075,37 +1063,6 @@ private def codegenArrayElem(
     es: List[Expr.Expr],
     st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GenericReg]], Dst[GenericReg]) = {
-  // val ret = ctx.generateReg()
-  // var loc = ret
-  // var instrs: Seq[Instr[GenericReg]] = Seq()
-  // var arrayAddress = ctx.varLocations(i)
-  // var t = st._1(i).ty
-  // for (e <- es) {
-  //   loc = ctx.generateReg()
-  //   e match
-  //     case Expr.IntLiteral(i) =>
-  //       instrs = instrs :+
-  //         Mov(Temp9(QWORD), arrayAddress) :+
-  //         Mov(Temp10(DWORD), Imm(i)) :+
-  //         chooseArrLoad(t) :+ Mov(ret, Temp9())
-  //         arrayAddress = loc
-  //         t = t match {
-  //           case TArray(t2) => t2
-  //           case _          => t
-  //         }
-  //     case _ =>
-  //         val (instr, reg) = codegenExpr(e, st)
-  //         instrs = instrs ++ instr :+
-  //         Mov(Temp9(QWORD), arrayAddress) :+
-  //         Mov(Temp10(DWORD), reg) :+
-  //         chooseArrLoad(t) :+ Mov(ret, Tempc9())
-  //         arrayAddress = loc
-  //         t = t match {
-  //           case TArray(t2) => t2
-  //           case _          => t
-  //         }
-  // }
-  // (instrs, ret)
   var instrs: Seq[Instr[GenericReg]] = Seq()
   var loc = ctx.varLocations(i)
   var ret = ctx.generateReg()
@@ -1399,13 +1356,3 @@ private def listWeight(es: List[Expr.Expr]): Int =
     ret = max(ret, weight(e))
   }
   ret
-
-// def saveCallerSaved(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
-//   var savedInstrs: Seq[Instr[RealReg]] = Seq()
-//   for (instr <- instrs) {
-//     instr match {
-//       case i            => savedInstrs = savedInstrs :+ i
-//     }
-//   }
-//   savedInstrs
-// }
