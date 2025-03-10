@@ -1,4 +1,4 @@
-package wacc.decompiler.backend
+package wacc.decompiler.backend.pre
 
 import wacc.decompiler.frontend._
 import wacc.decompiler.backend.map._

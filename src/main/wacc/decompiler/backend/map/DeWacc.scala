@@ -154,6 +154,41 @@ enum Type {
     case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
     case TNone           => "undefined"
   }
+
+  def <*>(other: Type): Type = this match {
+    case TInt =>
+      other match {
+        case TInt => TInt
+        case _    => TNone
+      }
+    case TBool =>
+      other match {
+        case TBool => TBool
+        case _     => TNone
+      }
+    case TChar =>
+      other match {
+        case TChar => TChar
+        case _     => TNone
+      }
+    case TString =>
+      other match {
+        case TString => TString
+        case _       => TNone
+      }
+    case TArray(elem) =>
+      other match {
+        case TArray(otherElem) => TArray(elem <*> otherElem)
+        case _                 => TNone
+      }
+    case TPair(fst, snd) =>
+      other match {
+        case TPair(otherFst, otherSnd) =>
+          TPair(fst <*> otherFst, snd <*> otherSnd)
+        case _ => TNone
+      }
+    case TNone => other
+  }
 }
 
 def prettyStmts(stmts: Seq[WaccStmt], indent: Int): String =

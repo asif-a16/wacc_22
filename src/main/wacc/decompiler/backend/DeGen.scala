@@ -7,11 +7,12 @@ import wacc.decompiler.backend.map._
 
 def getInstrs(func: CFAFunction)(using consts: Map[String, WaccExpr]): Seq[WaccStmt] = {
   val procced = aet.Converter.processFunction(func, consts.keySet)
-  map.mapFunc(procced.toList)
+  val stmts = map.mapFunc(procced.toList)
+  typed(stmts, Map())
 }
 
 def decodegen(instrs: Seq[DeInstr]): String = {
-  val (funcs, consts) = splitFuncs(instrs)
+  val (funcs, consts) = pre.splitFuncs(instrs)
   val (mainfunc, cfafuncs) = cfa(funcs)
   given c: Map[String, WaccExpr] = consts
   val fs = cfafuncs.map(f => {

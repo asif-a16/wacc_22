@@ -36,7 +36,7 @@ sealed trait DeDst(val repr: String) extends DeOperand
 
 /** Represents a memory operand in the decompiler AST.
   */
-abstract class DeMem(repr: String) extends DeDst(s"m_${repr}")
+abstract class DeMem(repr: String) extends DeDst(s"m${repr}")
 
 /** Represents an immediate value operand.
   * @param value
@@ -243,7 +243,9 @@ object DeText extends ParserBridgePos0[DeText]
   * @param pos
   *   the position in the source code
   */
-case class DeLabel(name: String)(override val pos: Pos) extends DeInstr with DeIgnore
+case class DeLabel(name: String)(override val pos: Pos)
+    extends DeInstr
+    with DeIgnore
 
 /** Parser bridge for DeLabel.
   */
@@ -686,7 +688,9 @@ object DeJnz extends ParserBridgePos1[String, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: String)(override val pos: Pos) extends DeJump(l) with DeIgnore
+case class DeJo(l: String)(override val pos: Pos)
+    extends DeJump(l)
+    with DeIgnore
 
 /** Parser bridge for DeJo.
   */
