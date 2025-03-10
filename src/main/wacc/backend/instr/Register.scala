@@ -302,7 +302,6 @@ object RealReg {
     R14(),
     R13(),
     R12(),
-    R11(),
     R8(),
     RDI(),
     RSI(),

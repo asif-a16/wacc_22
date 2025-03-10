@@ -67,10 +67,6 @@ class CodegenCtx() {
     *   A new instance of `GenericReg` with the specified or default size.
     */
   def generateReg(forcedSize: Option[Size] = None): GenericReg = {
-    if (realRegsInUse > 10) {
-      println(s"Too many real registers in use: ${realRegsInUse}")
-    }
-
     val reg = forcedSize match {
     case Some(x) => Generic(regCount, x)
     case None    => Generic(regCount)

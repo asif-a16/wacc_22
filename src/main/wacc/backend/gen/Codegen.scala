@@ -38,7 +38,6 @@ def codegenProgram(
   val funcs = codegenFuncs(ast.funcs)
   val e = ctx.generateLabel()
   val (main, ret) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
-  println(ctx.realRegsInUse)
   (Seq(MainLabel()) ++ codegenSaves(
     ctx.getUsedRegs(ast.stmts.table),
     main,
@@ -195,6 +194,7 @@ private def codegenSaves(
       curr += r.size.size
     }
     instrs += Add(StackPointer(), Imm(curr))
+    instrs += Add(StackPointer(), RSPOffset())
   }
   instrs.result :+ last
 }
@@ -778,10 +778,10 @@ def codegenExpr(
       val loadInstr = Mov(reg, Return())
       ctx.varLocations = oldVarLocations
       val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
-      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr)
+      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr)
         ++ resetStack
 
-      (codegenFullSaveAndLoadR11(regsToSave, inside), reg)
+      (codegenFullSaveAndLoadR11(regsToSave, inside) :+ loadInstr, reg)
 
     case _ => throw new Exception("invalid expression for codegen")
   }
