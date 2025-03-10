@@ -22,24 +22,5 @@ begin
   int j = 42;                    # Should remain as 42
   int k = +10;                   # Should fold to 10
   int l = -5;                    # Should fold to -5
-  int m = -(-3);                 # Should fold to 3
-  
-  # Print results to verify
-  println x;
-  println y;
-  println z;
-  println w;
-  println a;
-  println b;
-  println c;
-  println d;
-  println e;
-  println f;
-  println g;
-  println h;
-  println i;
-  println j;
-  println k;
-  println l;
-  println m
+  int m = -(-3)                 # Should fold to 3
 end

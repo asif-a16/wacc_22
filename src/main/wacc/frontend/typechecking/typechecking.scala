@@ -439,7 +439,7 @@ object typechecking {
       // Identifier: return the type of the identifier from the symbol table
       case Expr.Identifier(ident: Ident) =>
         ctx.tbl._1.get(ident) match {
-          case Some(Symbol.Variable(t)) => t
+          case Some(Symbol.Variable(t, _)) => t
           case None => {
             ctx.errors ++= ScopeError.advanced(ident, ctx.tbl)
             TUnknown(e.pos)

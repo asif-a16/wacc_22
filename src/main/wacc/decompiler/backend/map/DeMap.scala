@@ -12,10 +12,10 @@ def mapInstrs(func: List[AETInstr]): List[Stmt[Raw]] = func.map {
     Stmt.If(mapExpr(e), mapRaw(s1), mapRaw(s2))
   case AET.While(e, s) =>
     Stmt.While(mapExpr(e), mapRaw(s))
-  case AET.Exit(e) => Stmt.Exit(mapExpr(e))
-  case AET.Read(v) => Stmt.Read(mapVar(v))
-  case AET.Print(e) => Stmt.Print(mapExpr(e))
-  case AET.Println() => Stmt.Println(Expr.StrLiteral(""): Expr)
+  case AET.Exit(e)    => Stmt.Exit(mapExpr(e))
+  case AET.Read(v)    => Stmt.Read(mapVar(v))
+  case AET.Print(e)   => Stmt.Print(mapExpr(e))
+  case AET.Println()  => Stmt.Println(Expr.StrLiteral(""): Expr)
   case AET.Call(_, _) => println("Call not supported yet"); Stmt.Skip
 }
 

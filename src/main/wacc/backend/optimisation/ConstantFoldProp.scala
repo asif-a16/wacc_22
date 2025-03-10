@@ -1,6 +1,6 @@
 package wacc.backend.optimisation
 
-import parsley.{Success,  Result}
+import parsley.{Success, Result}
 import wacc.error.{WaccError, Errors}
 import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw, Type}
 import wacc.frontend.ast.Expr._
@@ -10,6 +10,7 @@ import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
 //import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
+import wacc.frontend.ast.Symbol.Variable
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -102,15 +103,29 @@ object Constants {
   def fold_stmt(
       stmt: Stmt[SymbolTabled]
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-    case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
-    case Asgn(l, r)         => Asgn(l, fold(r))(stmt.pos).stbled
-    case s@Read(e)            => {
-      val res = Read(fold(e))(s.pos).asInstanceOf[Read]
+    case Declare(t, id, rv) => {
+      // We might need to propagate a constant
+      val newR = fold(rv)
+      giveValue(Identifier(id), newR)
+
+      Declare(t, id, newR)(stmt.pos).stbled
+    }
+    case Asgn(l, r)         => {
+      // Same as above
+      val newR = fold(r)
+      giveValue(l, newR)
+      Asgn(l, newR)(stmt.pos).stbled
+    }
+    case s @ Read(e) => {
+      // Our variable is no longer constant
+      val newE = fold(e)
+      removeValue(newE)
+      val res = Read(e)(s.pos).asInstanceOf[Read]
       res.t = s.t
       res
     }
-    case Free(e)            => Free(fold(e))(stmt.pos).stbled
-    case Return(e)          => Return(fold(e))(stmt.pos).stbled
+    case Free(e)   => Free(fold(e))(stmt.pos).stbled
+    case Return(e) => Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
     case s @ Print(e) => {
       val res = Print(fold(e))(s.pos).asInstanceOf[Print]
       res.t = s.t
@@ -121,20 +136,28 @@ object Constants {
       res.t = s.t
       res
     }
-    case ifStmt: If[_] =>
-      val If(cond, l, r) = ifStmt
-      ctx.push(ctx.tbl)
+    case If(cond, l, r) =>
+      val foldedCond = fold(cond)
+      ctx.push(l.table)
       val lStmts = l.stmts.map(fold_stmt)
-      ctx.replace(ctx.tbl)
+      ctx.replace(r.table)
       val rStmts = r.stmts.map(fold_stmt)
       ctx.pop()
-      If[SymbolTabled](fold(cond), l.copy(lStmts), r.copy(rStmts))(stmt.pos)
-    case w: While[_] =>
-      val While(cond, body) = w
+      // Anything that was changed in either branch is now unknown 
+      // So take the intersection of current table and both branches
+      val sharedVars = ctx.tbl._1.keySet.intersect((l.table._1.keySet.union(r.table._1.keySet)))
+      sharedVars.map(Identifier(_)(0,0)).foreach(removeValue)
+      // TODO: This will stop folding for variable shadowing!!
+      If[SymbolTabled](foldedCond, l.copy(lStmts), r.copy(rStmts))(stmt.pos)
+    case While(cond, body) =>
+      // Some subtleties here about cond variables being Constant
+      // e.g. while (i>=0) i++
+      // If we think of it as a do while we should be fine
       ctx.push(body.table)
       val newStmts = body.stmts.map(fold_stmt)
+      val foldedCond = fold(cond) // Using body symbol table
       ctx.pop()
-      While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
+      While[SymbolTabled](foldedCond, body.copy(newStmts))(stmt.pos)
     case x => x
   }
 
@@ -227,7 +250,7 @@ object Constants {
             (l, r) match {
               case (Mul(a, x1), Mul(b, x2)) if x1 == x2 =>
                 fold(Mul(Sub(a, b): Expr, x1): Expr) // ax-bx = (a-b)x
-              case _ => e
+              case _ => e                  // which also handles x-x=0
             }
         }
 
@@ -284,6 +307,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
+      case x: Identifier     => getValue(x).getOrElse(x) // Propagation!
       case _                 => expr
     }
 
@@ -408,7 +432,8 @@ object Constants {
           e
         }
       }
-      case _ => e // If anything else (like pair or arr) we will just compare at runtime
+      case _ =>
+        e // If anything else (like pair or arr) we will just compare at runtime
     }
   }
 
@@ -429,4 +454,39 @@ object Constants {
       }
       case _ => e
     }
+
+  private def getValue(e: Expr)(using ctx: FoldCtx): Option[Literal] = e match {
+    case x: Literal => Some(x)
+    case Identifier(x) => ctx.tbl._1(x).value
+    case _ => None
+  }
+
+  // E.g., x = 3
+  // l = x, y = 3
+  // NOTE: r should be folded before passed in
+  // (avoids duplicate folds)
+  private def giveValue(l: Expr, r: Expr)(using ctx: FoldCtx): Unit = {
+    val value = getValue(r)
+    val newTbl = fold(l) match {
+      case Identifier(x) => {
+        val variable = ctx.tbl._1(x)
+        ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = value)))
+      }
+      // Array and pair cases ...
+      case _ => ctx.tbl
+    }
+    ctx.replace(newTbl)
+  }
+
+  // Sets the current state so that variable of expression e
+  // is non-constant and unknown (so can't be propagated)
+  private def removeValue(e: Expr)(using ctx: FoldCtx): Unit = e match {
+    case Identifier(x) => {
+      // Change x in the symbol table
+      val variable = ctx.tbl._1(x)
+      ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = None)))
+    }
+    // TODO: Cases for functions, arrays, pairs
+    case _ =>
+  }
 }

@@ -686,7 +686,9 @@ object DeJnz extends ParserBridgePos1[String, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: String)(override val pos: Pos) extends DeJump(l) with DeIgnore
+case class DeJo(l: String)(override val pos: Pos)
+    extends DeJump(l)
+    with DeIgnore
 
 /** Parser bridge for DeJo.
   */

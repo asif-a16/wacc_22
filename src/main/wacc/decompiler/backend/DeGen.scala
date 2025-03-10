@@ -14,10 +14,14 @@ def decodegen(instrs: Seq[DeInstr]): String = {
   val fs = cfafuncs.map(f => {
     val procced = aet.Converter.processFunction(f)
     val stmts = map.mapInstrs(procced.toList)
-    Func(Type.TUnknown(), Ident(f.name): Ident, Nil: List[Param], Raw(stmts): Raw): Func[Raw]
+    Func(
+      Type.TUnknown(),
+      Ident(f.name): Ident,
+      Nil: List[Param],
+      Raw(stmts): Raw
+    ): Func[Raw]
   })
   fs.foreach(f => println(f.prettyPrint(0)))
-
 
   ""
 }

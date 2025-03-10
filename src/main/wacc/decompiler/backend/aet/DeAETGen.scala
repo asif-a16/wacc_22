@@ -67,7 +67,9 @@ class RegisterFile {
 val builtins: Map[Regex, (RegisterFile => AETInstr)] = Map(
   "_exit".r -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
   "_read[ic]".r -> (_ => AET.Read(AET.Var(DeReg("rax")((0, 0)).repr))),
-  "_print[ibsc]".r -> (r => AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_print[ibsc]".r -> (r =>
+    AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))
+  ),
   "_println".r -> (_ => AET.Println())
 )
 
@@ -130,15 +132,15 @@ object Converter {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
     case DeLea(d, s) => regs.write(d.repr, AET.Var(s.repr))
 
-    case DeAdd(d, s)   => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
-    case DeSub(d, s)   => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
-    case DeIMul(d, s)  => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
-    case DeAnd(d, s)   => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
-    case DeOr(d, s)    => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
-    case DeXor(d, s)   => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
-    
-    case DeNeg(d)      => regs.write(d.repr, AET.Neg(regs.get(d)))
-    case DeNot(d)      => regs.write(d.repr, AET.Not(regs.get(d)))
+    case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+    case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+    case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+    case DeAnd(d, s)  => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+    case DeOr(d, s)   => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+    case DeXor(d, s)  => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
+
+    case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
+    case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
     case DeCmp(s1, s2) => regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
@@ -171,7 +173,7 @@ object Converter {
         nodes += builtins(matches.head)(regs)
       }
 
-    case x : DeIgnore => ()
+    case x: DeIgnore => ()
 
     case x => println(s"Unimplemented: $x")
   }
