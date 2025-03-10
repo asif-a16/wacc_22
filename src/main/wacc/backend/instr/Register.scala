@@ -1,5 +1,7 @@
 package wacc.backend
 
+import wacc.decompiler.backend.aet.AET.Imm
+
 /** Represents a register in the instruction set.
   *
   * @tparam T
@@ -171,6 +173,8 @@ object GenericReg {
     */
   case class Temp15(override val size: Size = QWORD)
       extends MappedGenericReg(size, R15(_))
+
+  case class RSPOffset() extends GenericReg(QWORD)
 }
 
 /** Enumeration representing different sizes with their corresponding integer

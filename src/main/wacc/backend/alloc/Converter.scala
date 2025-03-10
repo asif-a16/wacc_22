@@ -20,7 +20,7 @@ extension (instr: Instr[GenericReg]) {
     * @return
     *   An instruction with real registers.
     */
-  def mapToRealReg(f: GenericReg => Dst[RealReg]): Seq[Instr[RealReg]] = {
+  def mapToRealReg(f: GenericReg => Operand[RealReg]): Seq[Instr[RealReg]] = {
 
     /** Maps an operand with generic registers to an operand with real
       * registers.
@@ -34,7 +34,7 @@ extension (instr: Instr[GenericReg]) {
         op: Operand[GenericReg]
     ): (Seq[Instr[RealReg]], Operand[RealReg]) = op match {
       case Operand.Imm(value, _) => (Nil, Operand.Imm[RealReg](value))
-      case reg: GenericReg => (Nil, f(reg))
+      case reg: GenericReg       => (Nil, f(reg))
       case mem: MemoryOperand[GenericReg] =>
         mapMemoryOperand(mem)
           .asInstanceOf[(Seq[Instr[RealReg]], Dst[RealReg])]
@@ -51,7 +51,7 @@ extension (instr: Instr[GenericReg]) {
       */
     def mapDst(dst: Dst[GenericReg]): (Seq[Instr[RealReg]], Dst[RealReg]) =
       dst match {
-        case reg: GenericReg => (Nil, f(reg))
+        case reg: GenericReg => (Nil, f(reg).asInstanceOf[Dst[RealReg]])
         case mem: MemoryOperand[GenericReg] =>
           mapMemoryOperand(mem)
             .asInstanceOf[(Seq[Instr[RealReg]], Dst[RealReg])]
@@ -69,23 +69,28 @@ extension (instr: Instr[GenericReg]) {
         mem: MemoryOperand[GenericReg]
     ): (Seq[Instr[RealReg]], MemoryOperand[RealReg]) = mem match {
       case Operand.MemoryBase(base, offset) =>
-        val dst = f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD)
+        val dst = f(base.asInstanceOf[GenericReg])
+          .asInstanceOf[Dst[RealReg]]
+          .forceSize(Size.QWORD)
         val (instrs, realDst) = dst match {
-          case reg: RealReg => (Nil, reg)
+          case reg: RealReg              => (Nil, reg)
           case m: MemoryOperand[RealReg] => (Seq(Mov(R11(), m)), R11())
         }
 
-        (instrs, Operand.MemoryBase(
-          realDst,
-          offset.map {
-            case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
-            case Right(label) => Right(label.asInstanceOf[Label[RealReg]])
-          }
-        ))
-      case MType(inner) => 
+        (
+          instrs,
+          Operand.MemoryBase(
+            realDst,
+            offset.map {
+              case Left(imm)    => Left(Operand.Imm[RealReg](imm.value))
+              case Right(label) => Right(label.asInstanceOf[Label[RealReg]])
+            }
+          )
+        )
+      case MType(inner) =>
         val (instrs, realInner) = mapMemoryOperand(inner)
         (instrs, MType(realInner))
-      case MemoryBaseIndex(base, index, scale, offset) => 
+      case MemoryBaseIndex(base, index, scale, offset) =>
         throw Exception("MemoryBaseIndex not implemented")
     }
 
@@ -97,8 +102,11 @@ extension (instr: Instr[GenericReg]) {
       val (dstInstrs, dst) = mapDst(instr.d)
       dst match {
         case dst: MemoryOperand[RealReg] =>
-          dstInstrs ++ srcInstrs :+ Mov(RAX(), dst) :+ cons(RAX(), src) :+ Mov(dst, RAX())
-        case d =>  dstInstrs ++ srcInstrs :+ cons(d, src)
+          dstInstrs ++ srcInstrs :+ Mov(RAX(), dst) :+ cons(RAX(), src) :+ Mov(
+            dst,
+            RAX()
+          )
+        case d => dstInstrs ++ srcInstrs :+ cons(d, src)
       }
     }
 
@@ -110,11 +118,11 @@ extension (instr: Instr[GenericReg]) {
       val (srcInstrs2, src2) = mapOperand(instr.snd)
       val (extra1, s1) = src1 match {
         case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(), mem)), RAX())
-        case _ => (Nil, src1)
+        case _                           => (Nil, src1)
       }
       val (extra2, s2) = src2 match {
         case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(), mem)), R9())
-        case _ => (Nil, src2)
+        case _                           => (Nil, src2)
       }
       srcInstrs1 ++ srcInstrs2 ++ extra1 ++ extra2 :+ cons(s1, s2)
     }
@@ -144,7 +152,11 @@ extension (instr: Instr[GenericReg]) {
             if (
               realDest.getSize > source.getSize
               && realDest.getSize == Size.QWORD
-            ) instrs ++ instrs2 ++ extra :+ Mov(realDest.forceSize(Size.DWORD), source)
+            )
+              instrs ++ instrs2 ++ extra :+ Mov(
+                realDest.forceSize(Size.DWORD),
+                source
+              )
             else instrs ++ instrs2 ++ extra :+ Mov(realDest, source)
         }
       case Push(src) =>
@@ -164,14 +176,14 @@ extension (instr: Instr[GenericReg]) {
         val (instrs, realSrc) = mapOperand(src)
         val (_, realCtl) = mapDst(ctl)
         instrs :+ IDiv(realSrc, realCtl)
-      case x: And[GenericReg] => mapBinaryInstr(x, And(_, _))
-      case x: Or[GenericReg]  => mapBinaryInstr(x, Or(_, _))
-      case x: Xor[GenericReg] => mapBinaryInstr(x, Xor(_, _))
-      case x: Not[GenericReg] => mapUnaryInstr(x, Not(_))
-      case x: Neg[GenericReg] => mapUnaryInstr(x, Neg(_))
-      case x: Shl[GenericReg] => mapBinaryInstr(x, Shl(_, _))
-      case x: Shr[GenericReg] => mapBinaryInstr(x, Shr(_, _))
-      case x: Cmp[GenericReg] => mapCompareInstr(x, Cmp(_, _))
+      case x: And[GenericReg]  => mapBinaryInstr(x, And(_, _))
+      case x: Or[GenericReg]   => mapBinaryInstr(x, Or(_, _))
+      case x: Xor[GenericReg]  => mapBinaryInstr(x, Xor(_, _))
+      case x: Not[GenericReg]  => mapUnaryInstr(x, Not(_))
+      case x: Neg[GenericReg]  => mapUnaryInstr(x, Neg(_))
+      case x: Shl[GenericReg]  => mapBinaryInstr(x, Shl(_, _))
+      case x: Shr[GenericReg]  => mapBinaryInstr(x, Shr(_, _))
+      case x: Cmp[GenericReg]  => mapCompareInstr(x, Cmp(_, _))
       case x: Test[GenericReg] => mapCompareInstr(x, Test(_, _))
       case Sete(dest) =>
         val (instrs, realDest) = mapDst(dest)
@@ -179,7 +191,7 @@ extension (instr: Instr[GenericReg]) {
       case Setz(dest) =>
         val (instrs, realDest) = mapDst(dest)
         instrs :+ Setz(realDest)
-      case x => x.asInstanceOf[Instr[RealReg]] :: Nil 
+      case x => x.asInstanceOf[Instr[RealReg]] :: Nil
     }
   }
 }

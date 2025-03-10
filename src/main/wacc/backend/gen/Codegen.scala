@@ -179,6 +179,7 @@ private def codegenSaves(
     }
     instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
   }
+  instrs += Sub(StackPointer(), RSPOffset())
   // Extra label required for CFA optimisation
   instrs ++= inner
   if (regs.size == 1) {
@@ -242,10 +243,13 @@ private def codegenSaveToR11(
       curr += r.size.size
     }
   }
-  instrs += Comment(
-    "Set up R11 as a temporary second base pointer for the caller saved things"
-  )
-  instrs += Mov(Temp11(), StackPointer(), Some(Size.QWORD))
+  
+  if (ctx.insideFunc) {
+    instrs += Comment(
+      "Set up R11 as a temporary second base pointer for the caller saved things"
+      )
+    instrs += Mov(Temp11(), StackPointer(), Some(Size.QWORD))
+  }
 
   instrs.result
 }

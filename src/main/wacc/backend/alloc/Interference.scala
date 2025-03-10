@@ -70,7 +70,7 @@ def buildInterferenceGraph(liveness: Liveness): InterferenceGraph = {
 def colourGraph(
     graph: InterferenceGraph,
     availableRegs: Seq[RealReg]
-): Map[GenericReg, Dst[RealReg]] = {
+): (Map[GenericReg, Dst[RealReg]], Int) = {
   var colouring: Map[GenericReg, Dst[RealReg]] = Map.empty
   var numSpilled: Int = 0
 
@@ -96,7 +96,6 @@ def colourGraph(
         // colouring += (node -> SpillReg(stackIndex))
     }
   }
-  numSpilled = 0
 
-  colouring
+  (colouring, numSpilled * 8)
 }
