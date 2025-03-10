@@ -54,7 +54,11 @@ object Operand {
     */
   case class MType[T <: Reg[T]](inner: MemoryOperand[T])
       extends MemoryOperand[T]
-      with Dst[T]
+      with Dst[T] {
+    if (inner.isInstanceOf[MType[T]]) {
+      throw new IllegalArgumentException("Cannot construct an MType of MType")
+    }
+  }
 
   /** Represents a memory operand with a base register and optional offset.
     * @param base

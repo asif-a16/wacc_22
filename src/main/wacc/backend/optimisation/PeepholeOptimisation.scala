@@ -29,37 +29,31 @@ class PeepholeOptimisation extends PostOpt {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
 
-    @scala.annotation.tailrec
-    def processInstructionsPushPop(
-        remaining: List[Instr[?]],
-        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
-    ): List[Instr[?]] = {
-      remaining match {
+    // @scala.annotation.tailrec
+    // def processInstructionsPushPop(
+    //     remaining: List[Instr[?]],
+    //     optimized: mutable.Builder[Instr[?], List[Instr[?]]]
+    // ): List[Instr[?]] = {
+    //   remaining match {
 
-        case (Push(reg) :: rest)
-            if (allRealRegs(reg) &&
-              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
-                reg.asInstanceOf[RealReg].regs.head
-              )) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
+    //     case (Push(reg) :: rest) if (allRealRegs(reg) && 
+    //     Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+    //       // Remove push instructions for caller-save registers
+    //       processInstructionsPushPop(rest, optimized)
 
-        case (Pop(reg) :: rest)
-            if (allRealRegs(reg) &&
-              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
-                reg.asInstanceOf[RealReg].regs.head
-              )) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
+    //     case (Pop(reg) :: rest) if (allRealRegs(reg) && 
+    //     Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
+    //       // Remove push instructions for caller-save registers
+    //       processInstructionsPushPop(rest, optimized)
 
-        case (instr :: rest) =>
-          processInstructionsPushPop(rest, optimized += instr)
+    //     case (instr :: rest) =>
+    //       processInstructionsPushPop(rest, optimized += instr)
 
-        case _ =>
-          optimized.result()
+    //     case _ =>
+    //       optimized.result()
 
-      }
-    }
+    //   }
+    // }
 
     @scala.annotation.tailrec
     def processInstructions(
@@ -213,8 +207,7 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    val passTwo =
-      processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
+    // val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }

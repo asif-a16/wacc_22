@@ -200,7 +200,6 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
     def isUsed(operand: Operand[GenericReg]): Boolean = operand match {
       case r: GenericReg               => usedRegs.contains(r)
       case MemoryBase(b, _)            => isUsed(b)
-      case MemoryBaseIndex(b, i, _, _) => isUsed(b) || isUsed(i)
       case MType(i)                    => isUsed(i)
       case _                           => false
     }

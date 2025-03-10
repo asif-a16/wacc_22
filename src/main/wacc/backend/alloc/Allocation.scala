@@ -3,6 +3,8 @@ package wacc.backend
 import wacc.backend.RealReg._
 import wacc.backend.Size._
 import wacc.backend.GenericReg.Generic
+import wacc.backend.GenericReg.RSPOffset
+import wacc.backend.Operand.Imm
 
 import wacc.util.CFG._
 
@@ -132,11 +134,13 @@ object RegisterAllocator {
     */
   private def applyColouring(
       instrs: Seq[Instr[GenericReg]],
-      colouring: Map[GenericReg, RealReg],
-      sizeMap: Map[Integer, Size]
+      colouring: Map[GenericReg, Dst[RealReg]],
+      sizeMap: Map[Integer, Size],
+      rspOffset: Int
   ): Seq[Instr[RealReg]] = {
-    instrs.map { instr =>
+    instrs.flatMap { instr =>
       instr.mapToRealReg {
+        case RSPOffset() => Imm(rspOffset)
         case x: MappedGenericReg =>
           x.reg.forceSize(
             instr.forcedSize.getOrElse(x.reg.size)
@@ -171,9 +175,9 @@ object RegisterAllocator {
   ): Seq[Instr[RealReg]] = {
     val liveness = computeLiveness(cfg)
     val graph = buildInterferenceGraph(liveness)
-    val colouring = colourGraph(graph, available)
+    val (colouring, rspOffset) = colourGraph(graph, available)
     val (instrs2, sizeMap) = createSizeMap(instrs)
 
-    applyColouring(instrs2, colouring, sizeMap)
+    applyColouring(instrs2, colouring, sizeMap, rspOffset)
   }
 }
