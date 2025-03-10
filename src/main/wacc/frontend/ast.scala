@@ -576,7 +576,7 @@ object ast {
       */
     sealed trait Type extends ASTLeaf {
       def prettyPrint(i: Int): String =
-        ("\n" * i) + (this match {
+        this match {
           case TInt(_)    => "int"
           case TBool(_)   => "bool"
           case TChar(_)   => "char"
@@ -592,7 +592,7 @@ object ast {
           case TUnknown(_) => "unknown"
           case TFreeable   => "pair or array"
           case TErased     => "erased"
-        })
+        }
 
       def getNDimensionalUnknown(t: Type): Int = t match {
         case TUnknown(_) => 1

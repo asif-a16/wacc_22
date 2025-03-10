@@ -9,7 +9,7 @@ import scala.util.matching.Regex
 
 class RegisterFile(val consts: Set[String]) {
   private val parentState = mutable.Map[String, AETExpr]()
-  private val state = mutable.Map[String, AETExpr]()
+  val state = mutable.Map[String, AETExpr]()
   val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
@@ -21,12 +21,21 @@ class RegisterFile(val consts: Set[String]) {
   }
 
   def createAsgns(): (Seq[AETInstr], Map[String, AETExpr]) = {
-    val asgns = state.map { case (reg, expr) =>
-      AET.Asgn(AET.Var(reg), expr)
-    }.toSeq
-    val finalState = state.map { case (reg, expr) =>
+    // Only generate assignments for live variables
+    val asgns = state
+      .map { case (reg, expr) =>
+        AET.Asgn(AET.Var(reg), expr)
+      }
+      .filter {
+        case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
+        case _                                          => true
+      }
+      .toSeq
+
+    val finalState = state.map { case (reg, _) =>
       reg -> AET.Var(reg)
     }.toMap
+
     (asgns, finalState)
   }
 
@@ -85,7 +94,11 @@ class RegisterFile(val consts: Set[String]) {
 
 val builtins: Map[Regex, (RegisterFile => AETInstr)] = Map(
   "_exit".r -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
-  "_read[ic]".r -> (r => AET.Read(AET.Var("rax"))),
+  "_read[ic]".r -> (r => {
+
+    r.write("rax", AET.Var("input"))
+    AET.Read(AET.Var("rax"))
+  }),
   "_print[ibsc]".r -> (r =>
     AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))
   ),
@@ -98,30 +111,51 @@ object Converter {
       return Nil
     }
     val state = RegisterFile(consts)
-    func.blocks.flatMap(processBlock(_, state))
+    func.blocks.flatMap(processBlock(_, state, isTopLevel = true))
   }
 
-  def processBlock(block: CFABlock, state: RegisterFile): Seq[AETInstr] = {
+  def processBlock(
+      block: CFABlock,
+      state: RegisterFile,
+      isTopLevel: Boolean = false,
+      isLoop: Boolean = false
+  ): Seq[AETInstr] = {
     block match {
       case CFAInstrs(instrs) =>
         val builder = mutable.ListBuffer[AETInstr]()
         val newstate = state.copy()
         instrs.foreach(processInstr(_, newstate, builder))
+
         val (stmts, updates) = newstate.createAsgns()
         state.mergeFrom(updates, newstate)
         stmts ++ builder.result()
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
+        // Process condition first
         val i1 = processBlock(conditionBlock, state)
         val c = state.jumpCond
-        val i2 = ifBlocks.flatMap(processBlock(_, state))
-        val i3 = elseBlocks.flatMap(processBlock(_, state))
+
+        // Create copies of the current state for both branches
+        val ifState = state.copy()
+        val elseState = state.copy()
+
+        // Process both branches
+        val i2 = ifBlocks.flatMap(processBlock(_, ifState))
+        val i3 = elseBlocks.flatMap(processBlock(_, elseState))
+
+        // Don't try to merge assignments — just emit the IfElse instr
         i1 ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
-        val i2 = processBlock(conditionBlock, state)
-        val c = state.jumpCond
-        val i3 = bodyBlocks.flatMap(processBlock(_, state))
+        val finalCondState = state.copy()
+        val i2 = processBlock(conditionBlock, finalCondState, isLoop = true)
+        val c = finalCondState.jumpCond
+
+        val finalBodyState = finalCondState.copy()
+        val i3 = bodyBlocks.flatMap(b =>
+          processBlock(b, finalBodyState, isLoop = true)
+        )
+
         i2 ++ Seq(AET.While(c, i3))
     }
   }
@@ -190,5 +224,4 @@ object Converter {
 
     case x => println(s"Unimplemented: $x")
   }
-
 }

@@ -13,7 +13,7 @@ import wacc.frontend.ast.Program
 
 def getInstrs(func: CFAFunction)(using consts: Map[String, Expr]): Raw = {
   val procced = aet.Converter.processFunction(func, consts.keySet)
-  val stmts = map.mapInstrs(procced.toList)
+  val stmts = map.mapFunc(procced.toList)
   Raw(stmts)
 }
 
