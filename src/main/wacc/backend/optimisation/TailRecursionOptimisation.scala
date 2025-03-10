@@ -4,6 +4,8 @@ import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
+import wacc.frontend.ast.Symbol.Variable
+
 // import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
@@ -27,7 +29,6 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
-    //TODO: CHECK FOR CALLS TO THE RECURSIVE FUNCTION WITHIN THE EXPRESSIONS!!!
     private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = body match {
         
         // type i = f()
@@ -63,7 +64,6 @@ class TailRecursionOptimisation {
 
         case Nil => false
     }
-    
 
     /**
      * Transforms a given function to an iterative version by wrapping its body in a while loop.
@@ -75,6 +75,7 @@ class TailRecursionOptimisation {
      * @return A new function with its body wrapped in an infinite while loop.
      */
     private def transformToIterative(func: Func[SymbolTabled]): Func[SymbolTabled] =
+        varGencounter = 0
         val st = funcReplacement(func.stmts)
         // adds a while loop around the function body
         val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),st)(0,0)), st.table)
@@ -82,21 +83,39 @@ class TailRecursionOptimisation {
     
     private def funcReplacement(st: SymbolTabled): SymbolTabled = 
         val stmts = st.stmts
-        val retStmts: List[Stmt.Stmt[SymbolTabled]] = List()
+        var retStmts: List[Stmt.Stmt[SymbolTabled]] = List()
         val table = st.table
 
         stmts.match {
-            case Stmt.Declare(t, i, Expr.Call(fIdent, es)) :: Stmt.Return(Expr.Identifier(i2)) :: stmts if (i == i2) => 
+            case (a @ Stmt.Declare(t, i, (b @ Expr.Call(fIdent, es)))) :: Stmt.Return(Expr.Identifier(i2)) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
                     // make expressions for the parameters
-                    
+                    val types = table._2.flatMap { case (_, function) => function.params }.toList
+
+                    val loadParams: List[Stmt.Stmt[SymbolTabled]] = List()
+                    var newTable: Map[Ident, Variable] = table._1
+
+                    types.zip(es).foreach { case (t,e) =>
+                        val v = varGen()
+                        newTable = newTable + (v -> Symbol.Variable(t))
+                        // retStmts = retStmts :+ Stmt.Declare(t, v, e)(0,0)
+                        loadParams :+ Stmt.Asgn(Expr.Identifier(i)(0,0), Expr.Identifier(v)(0,0))
+                    }
+                    retStmts = retStmts ++ loadParams :+ Stmt.Continue().asInstanceOf[Stmt.Stmt[SymbolTabled]]
+                                        
                 } else {
                     // leave the call alone
-                    
+                    retStmts :+ a :+ b
                 }
 
         }
         st
+    
+    var varGencounter = 0
+    private def varGen(): Ident = {
+        varGencounter += 1
+        Ident(s"__tailRec$varGencounter")
+    }
         
 }
 
