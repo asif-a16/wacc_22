@@ -177,7 +177,7 @@ private def codegenSaves(
     instrs += Mov(BasePointer(), StackPointer(), Some(Size.QWORD))
   }
   // Extra label required for CFA optimisation
-  instrs ++= ctx.generateLabel() +: inner :+ last
+  instrs ++= inner
   if (regs.size == 1) {
     instrs += Pop(regs.head)
   } else if (regs.size > 1) {
@@ -192,7 +192,7 @@ private def codegenSaves(
     }
     instrs += Add(StackPointer(), Imm(curr))
   }
-  instrs.result
+  instrs.result :+ last
 }
 
 private def codegenFullSaveAndLoadR11(
