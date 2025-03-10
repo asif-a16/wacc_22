@@ -3,6 +3,7 @@ package wacc.backend.optimisation
 import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
+import wacc.frontend.ast.Stmt.Return
 // import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
@@ -26,6 +27,7 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
+    //TODO: CHECK FOR CALLS TO THE RECURSIVE FUNCTION WITHIN THE EXPRESSIONS!!!
     private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = body match {
         
         // type i = f()
@@ -61,15 +63,40 @@ class TailRecursionOptimisation {
 
         case Nil => false
     }
+    
 
+    /**
+     * Transforms a given function to an iterative version by wrapping its body in a while loop.
+     *
+     * This method takes a function represented by `Func[SymbolTabled]` and modifies its statements
+     * to be executed within an infinite while loop.
+     *
+     * @param func The function to be transformed, represented by `Func[SymbolTabled]`.
+     * @return A new function with its body wrapped in an infinite while loop.
+     */
     private def transformToIterative(func: Func[SymbolTabled]): Func[SymbolTabled] =
-        val st = funcReplacement(func.stmts.stmts)
-        val symboltable = SymbolTabled(st, func.stmts.table)
+        val st = funcReplacement(func.stmts)
         // adds a while loop around the function body
-        val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),symboltable)(0,0)), symboltable.table)
+        val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),st)(0,0)), st.table)
         Func(func.t, func.ident,func.params,rst)(func.pos)
     
-    private def funcReplacement(st: List[Stmt.Stmt[SymbolTabled]]): List[Stmt.Stmt[SymbolTabled]] = st
+    private def funcReplacement(st: SymbolTabled): SymbolTabled = 
+        val stmts = st.stmts
+        val retStmts: List[Stmt.Stmt[SymbolTabled]] = List()
+        val table = st.table
+
+        stmts.match {
+            case Stmt.Declare(t, i, Expr.Call(fIdent, es)) :: Stmt.Return(Expr.Identifier(i2)) :: stmts if (i == i2) => 
+                if (fIdent == currentFuncIdent) {
+                    // make expressions for the parameters
+                    
+                } else {
+                    // leave the call alone
+                    
+                }
+
+        }
+        st
         
 }
 
