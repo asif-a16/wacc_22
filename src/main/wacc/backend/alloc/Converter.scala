@@ -107,16 +107,21 @@ extension (instr: Instr[GenericReg]) {
     instr match {
       case Mov(dest, src, force) =>
         val realDest = mapDst(dest)
-        val (instrs, realSrc) = mapOperand(src)
+        val (instrs, msrc) = mapOperand(src)
+        val (extra, source) = (realDest, msrc) match {
+          case (_: MemoryOperand[RealReg], ms: MemoryOperand[RealReg]) =>
+            (Seq(Mov(RAX(), ms)), RAX())
+          case _ => (Nil, msrc)
+        }
         force match {
           case Some(s) =>
-            instrs :+ Mov(realDest.forceSize(s), realSrc)
+            instrs ++ extra :+ Mov(realDest.forceSize(s), source)
           case None =>
             if (
-              realDest.getSize > realSrc.getSize
+              realDest.getSize > source.getSize
               && realDest.getSize == Size.QWORD
-            ) instrs :+ Mov(realDest.forceSize(Size.DWORD), realSrc)
-            else instrs :+ Mov(realDest, realSrc)
+            ) instrs ++ extra :+ Mov(realDest.forceSize(Size.DWORD), source)
+            else instrs ++ extra :+ Mov(realDest, source)
         }
       case Push(src) =>
         val (instrs, realSrc) = mapOperand(src)
