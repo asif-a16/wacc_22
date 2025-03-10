@@ -132,10 +132,10 @@ object RegisterAllocator {
     */
   private def applyColouring(
       instrs: Seq[Instr[GenericReg]],
-      colouring: Map[GenericReg, RealReg],
+      colouring: Map[GenericReg, Dst[RealReg]],
       sizeMap: Map[Integer, Size]
   ): Seq[Instr[RealReg]] = {
-    instrs.map { instr =>
+    instrs.flatMap { instr =>
       instr.mapToRealReg {
         case x: MappedGenericReg =>
           x.reg.forceSize(

@@ -303,14 +303,12 @@ object RealReg {
     R14(),
     R13(),
     R12(),
-    R11(),
-    R10(),
     R9(),
     R8(),
     RDI(),
     RSI(),
     RCX(),
-    RBX()
+    RDX()
   )
 
   val callerSaved = Seq(RCX(), RSI(), RDI(), R8(), R9(), R10(), R11())

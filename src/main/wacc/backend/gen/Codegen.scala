@@ -38,6 +38,7 @@ def codegenProgram(
   val funcs = codegenFuncs(ast.funcs)
   val e = ctx.generateLabel()
   val (main, ret) = codegenStmts(ast.stmts.stmts, ast.stmts.table, e)
+  println(ctx.realRegsInUse)
   (Seq(MainLabel()) ++ codegenSaves(
     ctx.getUsedRegs(ast.stmts.table),
     main,
@@ -101,7 +102,7 @@ private def codegenFunc(
   }
 
   val last = ctx.generateLabel()
-  var (stmts, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
+  val (stmts, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
   val label = FuncLabel[GenericReg](func.ident.ident)
 
   var regsToPush: Seq[GenericReg] = Seq()
@@ -617,6 +618,7 @@ def codegenExpr(
       val reg = ctx.generateReg()
       (Seq(Mov(reg, Imm(0))), reg)
     case Expr.Identifier(i) =>
+      ctx.realRegsInUse += 1
       ctx.varLocations(i) match {
         // TODO for memory loading into regs
         case x: MType[_] => 
