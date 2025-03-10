@@ -1,9 +1,10 @@
 package wacc.backend
 
 import Instr._
-import wacc.backend.RealReg.RAX
 import wacc.backend.Operand.MType
 import wacc.backend.Operand.MemoryBaseIndex
+import wacc.backend.RealReg.RAX
+import wacc.backend.RealReg.R9
 
 /** Extension method for the `Instr[GenericReg]` class that provides a method to
   * map instructions with generic registers to instructions with real registers.
@@ -70,7 +71,7 @@ extension (instr: Instr[GenericReg]) {
         val dst = f(base.asInstanceOf[GenericReg]).forceSize(Size.QWORD)
         val (instrs, realDst) = dst match {
           case reg: RealReg => (Nil, reg)
-          case _ => (Seq(Mov(RAX(), dst)), RAX())
+          case m: MemoryOperand[RealReg] => (Seq(Lea(RAX(), m)), RAX())
         }
 
         (instrs, Operand.MemoryBase(
@@ -92,8 +93,28 @@ extension (instr: Instr[GenericReg]) {
         cons: (Dst[RealReg], Operand[RealReg]) => BinOp[RealReg]
     ): Seq[Instr[RealReg]] = {
       val (srcInstrs, src) = mapOperand(instr.s)
-      val dst = mapDst(instr.d)
-      srcInstrs :+ cons(dst, src)
+      mapDst(instr.d) match {
+        case dst: MemoryOperand[RealReg] =>
+          srcInstrs :+ Mov(RAX(), dst) :+ cons(RAX(), src) :+ Mov(dst, RAX())
+        case d =>  srcInstrs :+ cons(d, src)
+      }
+    }
+
+    def mapCompareInstr(
+        instr: Compare[GenericReg],
+        cons: (Operand[RealReg], Operand[RealReg]) => Compare[RealReg]
+    ): Seq[Instr[RealReg]] = {
+      val (srcInstrs1, src1) = mapOperand(instr.fst)
+      val (srcInstrs2, src2) = mapOperand(instr.snd)
+      val (extra1, s1) = src1 match {
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(), mem)), RAX())
+        case _ => (Nil, src1)
+      }
+      val (extra2, s2) = src2 match {
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(), mem)), R9())
+        case _ => (Nil, src2)
+      }
+      srcInstrs1 ++ srcInstrs2 ++ extra1 ++ extra2 :+ cons(s1, s2)
     }
 
     def mapUnaryInstr(
@@ -110,7 +131,7 @@ extension (instr: Instr[GenericReg]) {
         val (instrs, msrc) = mapOperand(src)
         val (extra, source) = (realDest, msrc) match {
           case (_: MemoryOperand[RealReg], ms: MemoryOperand[RealReg]) =>
-            (Seq(Mov(RAX(), ms)), RAX())
+            (Seq(Mov(RAX(), ms, force)), RAX())
           case _ => (Nil, msrc)
         }
         force match {
@@ -144,14 +165,8 @@ extension (instr: Instr[GenericReg]) {
       case x: Neg[GenericReg] => mapUnaryInstr(x, Neg(_))
       case x: Shl[GenericReg] => mapBinaryInstr(x, Shl(_, _))
       case x: Shr[GenericReg] => mapBinaryInstr(x, Shr(_, _))
-      case Cmp(op1, op2) =>
-        val (instr1, realOp1) = mapOperand(op1)
-        val (instr2, realOp2) = mapOperand(op2)
-        instr1 ++ instr2 :+ Cmp(realOp1, realOp2)
-      case Test(op1, op2) =>
-        val (instr1, realOp1) = mapOperand(op1)
-        val (instr2, realOp2) = mapOperand(op2)
-        instr1 ++ instr2 :+ Test(realOp1, realOp2)
+      case x: Cmp[GenericReg] => mapCompareInstr(x, Cmp(_, _))
+      case x: Test[GenericReg] => mapCompareInstr(x, Test(_, _))
       case Sete(dest) => Seq(Sete(mapDst(dest)))
       case Setz(dest) => Seq(Setz(mapDst(dest)))
       case x => x.asInstanceOf[Instr[RealReg]] :: Nil 
