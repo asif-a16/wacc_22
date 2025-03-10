@@ -51,7 +51,7 @@ abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFl
       .linesIterator
       .map {
         case line if line.startsWith("fatal error") => "#runtime_error#"
-        case line => line.trim
+        case line                                   => line.trim
       }
       .mkString("\n")
     val normalizedExpected = expected.split("\n").map(_.trim).mkString("\n")

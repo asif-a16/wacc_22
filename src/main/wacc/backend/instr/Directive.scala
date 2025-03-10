@@ -1,13 +1,13 @@
 package wacc.backend
 
-/**
- * A sealed trait representing a directive in the backend instruction set.
- * 
- * @tparam T A type parameter that must be a subtype of `Reg[T]`.
- * 
- * This trait extends the `Instr[T]` trait and creates the `toAsm` method
- * to convert the directive to its assembly representation.
- */
+/** A sealed trait representing a directive in the backend instruction set.
+  *
+  * @tparam T
+  *   A type parameter that must be a subtype of `Reg[T]`.
+  *
+  * This trait extends the `Instr[T]` trait and creates the `toAsm` method to
+  * convert the directive to its assembly representation.
+  */
 sealed trait Directive[T <: Reg[T]] extends Instr[T] {
   def asAsm: String
 }

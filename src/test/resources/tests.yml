@@ -310,7 +310,7 @@ scopes:
     - valid/scope/scope.wacc
     - valid/scope/splitScope.wacc
     - valid/scope/ifNested2.wacc
-    - ;valid/scope/printAllTypes.wacc
+    - valid/scope/printAllTypes.wacc
   - name: array
     tests:
     - valid/array/arrayBasic.wacc
@@ -402,11 +402,6 @@ scopes:
     - valid/expressions/intExpr1.wacc
     - valid/expressions/equalsOverOr.wacc
     - valid/expressions/equalsOverAnd.wacc
-  - name: advanced
-    tests:
-    - ;valid/advanced/hashTable.wacc
-    - ;valid/advanced/ticTacToe.wacc
-    - ;valid/advanced/binarySortTree.wacc
   - name: function
     tests:
     - valid/function/nested_functions/fixedPointRealArithmetic.wacc

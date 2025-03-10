@@ -114,7 +114,7 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
           } else {
             blocks(id) = block.copy(successors = Seq(id + 1))
             blocks(id + 1) = blocks(id + 1)
-            .copy(predecessors = blocks(id + 1).predecessors :+ id)
+              .copy(predecessors = blocks(id + 1).predecessors :+ id)
           }
         }
     }

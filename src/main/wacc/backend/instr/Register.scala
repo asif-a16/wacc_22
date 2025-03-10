@@ -36,7 +36,7 @@ object GenericReg {
   import Size._
 
   val callerSavedGeneric: Seq[GenericReg] = Seq(
-    DestinationIndex(), SourcePointer(), Remainder(), Count(), Temp8(), Temp9())
+    DestinationIndex(), SourcePointer(), Remainder(), Counter(), Temp8(), Temp9())
   val calleeSavedGeneric: Seq[GenericReg] = Seq(
     BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
 
@@ -83,9 +83,6 @@ object GenericReg {
     */
   case class StackPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSP(_))
-
-  case class Count(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RCX(_))
 
   case class Base(override val size: Size = QWORD)
       extends MappedGenericReg(size, RBX(_))
@@ -158,14 +155,14 @@ object GenericReg {
     */
   case class Temp13(override val size: Size = QWORD)
       extends MappedGenericReg(size, R13(_))
-  
+
   /** Represents a temporary register Temp14 with a specified size.
     *
     * @param size
     *   The size of the register, default is QWORD.
     */
   case class Temp14(override val size: Size = QWORD)
-      extends MappedGenericReg(size, R14(_))  
+      extends MappedGenericReg(size, R14(_))
 
   /** Represents a temporary register Temp15 with a specified size.
     *
@@ -174,6 +171,8 @@ object GenericReg {
     */
   case class Temp15(override val size: Size = QWORD)
       extends MappedGenericReg(size, R15(_))
+
+  case class RSPOffset() extends GenericReg(QWORD)
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -201,10 +200,10 @@ enum Size(val size: Int) {
   case BYTE extends Size(1)
 
   /** Converts the size to its corresponding bit value.
-  *
-  * @return
-  *   The size in bits.
-  */
+    *
+    * @return
+    *   The size in bits.
+    */
   def toBytes: Int = this match {
     case QWORD => 8
     case DWORD => 4
@@ -303,18 +302,12 @@ object RealReg {
     R14(),
     R13(),
     R12(),
-    R11(),
-    R10(),
-    R9(),
     R8(),
     RDI(),
     RSI(),
     RCX(),
-    RBX()
+    RDX()
   )
-
-  val callerSaved = Seq(RCX(), RSI(), RDI(), R8(), R9(), R10(), R11())
-  val calleeSaved = Seq(RBP(), RBX(), R12(), R13(), R14(), R15())
 
   /** Represents the base pointer register (RBP).
     *
@@ -453,16 +446,16 @@ object RealReg {
       extends RealReg(s, "r15", "r15d", "r15w", "r15b")
 
   /** Represents the location of the stack in x86-64 architecture.
-   * 
-   * @param n
-   *    The index of the elem on the stack. 
-   */
+    *
+    * @param n
+    *   The index of the elem on the stack.
+    */
   case class SpillReg(n: Int, s: Size = Size.QWORD)
       extends RealReg(s, s"spill${n}") {
-        override def getAsm: String = s"[rsp + ${n * s.size}]"
-      }
+    override def getAsm: String = s"[rsp + ${n * s.size}]"
+  }
 
-    /** Checks if two registers are equal regardless of their size.
+  /** Checks if two registers are equal regardless of their size.
     *
     * @param reg1
     *   The first register.
@@ -476,11 +469,12 @@ object RealReg {
     getType(reg1) == getType(reg2)
   }
 
-  /**
-   * Retrieves the type of the given register.
-   *
-   * @param reg1 The register from which to get the type.
-   * @return The type of the first register in the list of registers.
-   */
+  /** Retrieves the type of the given register.
+    *
+    * @param reg1
+    *   The register from which to get the type.
+    * @return
+    *   The type of the first register in the list of registers.
+    */
   def getType(reg1: RealReg): String = reg1.regs.head
 }
