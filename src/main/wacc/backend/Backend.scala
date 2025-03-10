@@ -17,7 +17,7 @@ def codegen(ast: AST, o1: Boolean, o2: Boolean): Seq[Instr[RealReg]] = {
   val instrs = codegenProgram(ast)
   val cfg = buildCFG(instrs)
 
-  val s1 = if (false) chain(instrs, CFAOptimisation(cfg)) else instrs
+  val s1 = if (o1) chain(instrs, CFAOptimisation(cfg)) else instrs
   val alloced = RegisterAllocator.allocate(cfg, s1)
   val s2 =
     if (false)

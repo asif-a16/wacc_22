@@ -2,7 +2,6 @@ package wacc.backend.optimisation
 
 import wacc.backend._
 import wacc.backend.Instr._
-import wacc.backend.Operand._
 import wacc.util.CFG._
 
 import scala.collection.mutable
@@ -42,12 +41,12 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
     flat.foreach {
       case Push(reg: GenericReg) => pushCount(reg) += 1
       case Pop(reg: GenericReg)  => popCount(reg) += 1
-      case _          => // do nothing
+      case _                     => // do nothing
     }
 
     flat.filter {
       case Pop(reg: GenericReg) => popCount(reg) <= pushCount(reg)
-      case _         => true
+      case _                    => true
     }
   }
 
@@ -198,10 +197,8 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
   ): Boolean = {
 
     def isUsed(operand: Operand[GenericReg]): Boolean = operand match {
-      case r: GenericReg               => usedRegs.contains(r)
-      case MemoryBase(b, _)            => isUsed(b)
-      case MType(i)                    => isUsed(i)
-      case _                           => false
+      case r: GenericReg => usedRegs.contains(r)
+      case _             => false
     }
 
     instrs.exists {
