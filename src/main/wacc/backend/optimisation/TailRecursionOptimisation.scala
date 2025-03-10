@@ -5,16 +5,19 @@ import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
 import wacc.frontend.ast.Symbol.Variable
+import wacc.frontend.parser.lexer.nonlexeme.symbol
 
 // import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
+    var currentFuncParams: List[Param] = List()
 
     def tailRecursionOpimisation(ast: AST): AST = {
         for (func <- ast.funcs) {
             currentFuncIdent = func.ident
+            currentFuncParams = func.params
             
             if (isTailRecursive(func.stmts.stmts.reverse)) {
                 //transform from recursive to iterative
@@ -83,33 +86,57 @@ class TailRecursionOptimisation {
     
     private def funcReplacement(st: SymbolTabled): SymbolTabled = 
         val stmts = st.stmts
-        var retStmts: List[Stmt.Stmt[SymbolTabled]] = List()
-        val table = st.table
 
         stmts.match {
             case (a @ Stmt.Declare(t, i, (b @ Expr.Call(fIdent, es)))) :: Stmt.Return(Expr.Identifier(i2)) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
-                    // make expressions for the parameters
-                    val types = table._2.flatMap { case (_, function) => function.params }.toList
-
-                    val loadParams: List[Stmt.Stmt[SymbolTabled]] = List()
-                    var newTable: Map[Ident, Variable] = table._1
-
-                    types.zip(es).foreach { case (t,e) =>
-                        val v = varGen()
-                        newTable = newTable + (v -> Symbol.Variable(t))
-                        // retStmts = retStmts :+ Stmt.Declare(t, v, e)(0,0)
-                        loadParams :+ Stmt.Asgn(Expr.Identifier(i)(0,0), Expr.Identifier(v)(0,0))
-                    }
-                    retStmts = retStmts ++ loadParams :+ Stmt.Continue().asInstanceOf[Stmt.Stmt[SymbolTabled]]
-                                        
+                    replaceParams(st, es)       
                 } else {
                     // leave the call alone
-                    retStmts :+ a :+ b
+                    st
                 }
+
+            case (Stmt.Asgn(i, Expr.Call(fIdent, es))) :: Stmt.Return(Expr.Identifier(i2)) :: _ if (i == i2) =>
+                if (fIdent == currentFuncIdent) {
+                    replaceParams(st, es)               
+                } else {
+                    // leave the call alone
+                    st
+                }
+            
+            case (a @ Stmt.Return(_)) :: _ =>
+                // replace the return statement with a continue
+                st <+> a
+            
+            case Stmt.If(e, s1, s2) :: ss =>
+                val st1 = SymbolTabled(List(), st.table)
+                val newS1 = funcReplacement(s1)
+                val newS2 = funcReplacement(s2)
+                val temp = st <+> Stmt.If(e, newS1, newS2)(st.pos)// <+> funcReplacement(SymbolTabled(ss,st.table))
 
         }
         st
+    
+    private def replaceParams(st: SymbolTabled, es: List[Expr.Expr]): SymbolTabled = {
+        // make expressions for the parameters
+        // val types = table._2.flatMap { case (_, function) => function.params }.toList
+        var symbolTable = st
+
+        var loadParams: List[Stmt.Stmt[Raw]] = List()
+        var newTable: (Map[Ident, Variable], Map[Ident, Symbol.Function]) = symbolTable.table
+
+        currentFuncParams.zip(es).foreach { case (p,e) =>
+            val v = varGen()
+            newTable = newTable + (v -> Symbol.Variable(p.t))
+            symbolTable = symbolTable <+> Stmt.Declare(p.t, v, e)(0,0)
+            loadParams = loadParams :+ Stmt.Asgn(Expr.Identifier(p.ident)(0,0), Expr.Identifier(v)(0,0))
+        }
+
+        loadParams.foreach(a => symbolTable = symbolTable <+> a)
+        symbolTable = symbolTable <+> Stmt.Continue((0,0))
+
+        SymbolTabled(symbolTable.stmts, newTable)
+    }
     
     var varGencounter = 0
     private def varGen(): Ident = {
