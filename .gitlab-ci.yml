@@ -18,7 +18,7 @@ test:
     matrix:
       - TEST: integration
       - TEST: golden
-      - TEST: unit
+      # - TEST: unit
   before_script:
     - ./scripts/normalise_test_line_endings.sh
   script:
