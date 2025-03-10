@@ -36,7 +36,7 @@ object GenericReg {
   import Size._
 
   val callerSavedGeneric: Seq[GenericReg] = Seq(
-    DestinationIndex(), SourcePointer(), Remainder(), Count(), Temp8(), Temp9())
+    DestinationIndex(), SourcePointer(), Remainder(), Counter(), Temp8(), Temp9())
   val calleeSavedGeneric: Seq[GenericReg] = Seq(
     BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
 
@@ -83,9 +83,6 @@ object GenericReg {
     */
   case class StackPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSP(_))
-
-  case class Count(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RCX(_))
 
   case class Base(override val size: Size = QWORD)
       extends MappedGenericReg(size, RBX(_))

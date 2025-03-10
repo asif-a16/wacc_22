@@ -78,14 +78,16 @@ private def codegenFunc(
   val oldVarLocations = ctx.varLocations.clone()
   ctx.insideFunc = true
   ctx.isNested = false
-  
+
   func.params.take(6).zipWithIndex.map { case (p, index) =>
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
 
   func.params.take(6).zipWithIndex.map { case (p, index) =>
-      ctx.nestedVarLocations += (p.ident -> MType(MemoryBase(Temp11(), Imm(index * 8))))
-    }
+    ctx.nestedVarLocations += (p.ident -> MType(
+      MemoryBase(Temp11(), Imm(index * 8))
+    ))
+  }
 
   val numParams = func.params.size
   ctx.funcParamsNum = numParams
@@ -93,11 +95,14 @@ private def codegenFunc(
   if (numParams > 6) {
     val overFlowArgs = numParams - 6
     val stackOffset = (overFlowArgs - 1) * 8
-    
+
     var offset = calleeSavedGeneric.size * 8 + stackOffset
-    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map { case (p, index) =>
-      ctx.varLocations += (p.ident -> MType(MemoryBase(BasePointer(), Imm(offset))))
-      offset += 8
+    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map {
+      case (p, index) =>
+        ctx.varLocations += (p.ident -> MType(
+          MemoryBase(BasePointer(), Imm(offset))
+        ))
+        offset += 8
     }
   }
 
@@ -120,11 +125,14 @@ private def codegenFunc(
   ctx.insideFunc = false
   ctx.funcParamsNum = 0
 
-  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(Mov(BasePointer(), StackPointer())) ++ codegenSaves(
+  Seq(label) ++ calleeSavedGeneric.map(Push(_)) ++ Seq(
+    Mov(BasePointer(), StackPointer())
+  ) ++ codegenSaves(
     ctx.getUsedRegs(func.stmts.table),
     stmts,
     last
-  ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse.map(Pop(_)) :+ Ret()
+  ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse
+    .map(Pop(_)) :+ Ret()
 }
 
 /** Generates a sequence of instructions to save and restore the state of the
@@ -191,19 +199,32 @@ private def codegenSaves(
 }
 
 private def codegenFullSaveAndLoadR11(
-  regs: Seq[GenericReg],
-  inner: Seq[Instr[GenericReg]]
+    regs: Seq[GenericReg],
+    inner: Seq[Instr[GenericReg]]
 )(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
   val allInstrs = if (ctx.insideFunc) {
     codegenSaveToR11(regs) ++ inner ++ loadFromR11Saved(regs)
   } else {
-    inner
+    codegenSaveToR11(callerSavedGeneric.take(6)) ++ inner ++ loadFromR11Saved(
+      callerSavedGeneric.take(6)
+    )
   }
   allInstrs
 }
 
-private def codegenSaveToR11(regs: Seq[GenericReg])
-(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+private def codegenSaveAndLoadAllCallerRegs(
+    inner: Seq[Instr[GenericReg]]
+)(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+
+  codegenSaveToR11(callerSavedGeneric) ++
+    inner ++
+    loadFromR11Saved(callerSavedGeneric)
+
+}
+
+private def codegenSaveToR11(
+    regs: Seq[GenericReg]
+)(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
 
   val instrs = List.newBuilder[Instr[GenericReg]]
   if (regs.size == 1) {
@@ -221,14 +242,17 @@ private def codegenSaveToR11(regs: Seq[GenericReg])
       curr += r.size.size
     }
   }
-  instrs += Comment("Set up R11 as a temporary second base pointer for the caller saved things")
+  instrs += Comment(
+    "Set up R11 as a temporary second base pointer for the caller saved things"
+  )
   instrs += Mov(Temp11(), StackPointer(), Some(Size.QWORD))
-  
+
   instrs.result
 }
 
-private def loadFromR11Saved(regs: Seq[GenericReg])
-(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
+private def loadFromR11Saved(
+    regs: Seq[GenericReg]
+)(using ctx: CodegenCtx): Seq[Instr[GenericReg]] = {
 
   val instrs = List.newBuilder[Instr[GenericReg]]
   instrs += Comment("Pop/peek registers")
@@ -331,8 +355,11 @@ private def codegenStmts(
       val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
       val inside: Seq[Instr[GenericReg]] = Seq(Call(PrintlnWidget()))
 
-      (instrs ++ codegenFullSaveAndLoadR11(regsToSave, inside) ++
-       restInstrs, restReg)
+      (
+        instrs ++ codegenFullSaveAndLoadR11(regsToSave, inside) ++
+          restInstrs,
+        restReg
+      )
 
     case (r: Stmt.Read) :: stmts =>
       val (instr, reg) = r.t match {
@@ -516,9 +543,8 @@ def codegenBuiltin(
     case _ => {
       val (instrs, reg) = codegenExpr(e, st)
       val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
-      val inside = Seq(
-        codegenLoadToReg(DestinationIndex(size), reg),
-        Call(builtin))
+      val inside =
+        Seq(codegenLoadToReg(DestinationIndex(size), reg), Call(builtin))
 
       instrs ++ codegenFullSaveAndLoadR11(regsToSave, inside)
     }
@@ -621,7 +647,7 @@ def codegenExpr(
       ctx.realRegsInUse += 1
       ctx.varLocations(i) match {
         // TODO for memory loading into regs
-        case x: MType[_] => 
+        case x: MType[_] =>
           val size = getTypeSize(st._1(i).ty)
           val loc = ctx.generateReg()
           (Seq(Mov(loc, x.asInstanceOf[MType[GenericReg]], Some(size))), loc)
@@ -669,17 +695,17 @@ def codegenExpr(
       ctx.funcParamsNum = es.size
 
       /** Collects the types of all parameters in the symbol table.
-      * @param table
-      *   The symbol table to collect parameter types from.
-      * @return
-      *   A list of types of all parameters.
-      */
+        * @param table
+        *   The symbol table to collect parameter types from.
+        * @return
+        *   A list of types of all parameters.
+        */
       def collectParamTypes(table: SymbolTable): List[Size] = {
         table._2.flatMap { case (_, function) =>
           function.params.map(getTypeSize(_))
         }.toList
       }
-      
+
       val oldVarLocations = ctx.varLocations.clone()
 
       if (ctx.insideFunc && ctx.funcParamsNum <= 6) {
@@ -701,15 +727,18 @@ def codegenExpr(
         stackSetter = stackSetter ++ Seq(
           Mov(BasePointer(), StackPointer()),
           Sub(StackPointer(), Imm(offset))
-          )
+        )
 
         resetStack = resetStack ++ Seq(Add(StackPointer(), Imm(offset)))
 
         offset = offset - 8
-        
+
         es.takeRight(overFlowArgs).zipWithIndex.map { case (e, index) =>
           val (instr, immReg) = codegenExpr(e, st)
-          val movInstr = Mov(MType(MemoryBase(StackPointer(), Imm(offset))), immReg.forceSize(paramSizes.takeRight(overFlowArgs)(index)))
+          val movInstr = Mov(
+            MType(MemoryBase(StackPointer(), Imm(offset))),
+            immReg.forceSize(paramSizes.takeRight(overFlowArgs)(index))
+          )
           val extraInstr = Seq(
             movInstr
           )
@@ -744,8 +773,8 @@ def codegenExpr(
       val loadInstr = Mov(reg, Return())
       ctx.varLocations = oldVarLocations
       val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
-      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr) 
-                    ++ resetStack
+      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr :+ loadInstr)
+        ++ resetStack
 
       (codegenFullSaveAndLoadR11(regsToSave, inside), reg)
 
@@ -990,7 +1019,9 @@ private def codegenArrayLiter(
   var instrs: Seq[Instr[GenericReg]] = Seq(
     Comment(s"Allocate memory for ${es.size} element array"),
     Mov(DestinationIndex(), Imm(es.size * elemSize.toBytes + 4)),
-    Call(MallocWidget()),
+    Call(MallocWidget())
+  )
+  instrs = codegenSaveAndLoadAllCallerRegs(instrs) ++ Seq(
     Mov(loc, Return(), Some(QWORD)),
     Comment(
       "# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"
@@ -1189,12 +1220,14 @@ private def codegenNewPair(
   val loc = ctx.generateReg()
   val fstSize = ctx.pairElemSizeFst
   val sndSize = ctx.pairElemSizeSnd
-  val instrs: Seq[Instr[GenericReg]] = Seq(
+  val instrs0: Seq[Instr[GenericReg]] = Seq(
     Comment("Allocate memory for 2 element pair"),
     Mov(DestinationIndex(), Imm(16)),
-    Call(MallocWidget()),
-    Mov(loc, Return(), Some(QWORD))
+    Call(MallocWidget())
   )
+
+  val instrs = codegenSaveAndLoadAllCallerRegs(instrs0) :+
+    Mov(loc, Return(), Some(QWORD))
 
   val (instr1, reg1) = codegenExpr(e1, st)
   val (instr2, reg2) = codegenExpr(e2, st)
