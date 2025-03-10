@@ -203,16 +203,23 @@ def convertToCFA(
 def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   val name = instrs.head.asInstanceOf[DeLabel].name
 
-  val cfg = buildCFG(instrs, ignoreUnlinked = true).constructSimplifiedCFG {
-    case _: DeJump => true
-    case _         => false
-  }
+  val cfg = buildCFG(instrs, ignoreUnlinked = true)
+
+  // for (block <- cfg.blocks.values) {
+  //   println(block.instructions)
+  // }
+  // println()
+  // println("-------------------------------------------------")
+  // println()
 
   val dominators = cfg.computeDominators()
 
   val loops: Set[(Int, Seq[Int])] = cfg
     .findLoops(dominators, _.isInstanceOf[DeCall])
   // .map(cfg.orderLoopBlocks(_))
+
+  // if (loops.size > 0)
+  //   println(cfg.blocks(loops.toSeq(0)._1).instructions)
 
   val controlDependencies: Set[(Int, Seq[Int], Seq[Int])] =
     cfg.detectIfThenElse()

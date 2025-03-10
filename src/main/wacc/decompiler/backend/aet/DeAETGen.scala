@@ -75,7 +75,7 @@ class RegisterFile(val consts: Set[String]) {
       default: Boolean
   ) = {
     if (cmpUnit.exists) {
-      val (lhs, rhs) = cmpUnit.pop()
+      val (lhs, rhs) = cmpUnit.peek()
       jumpCond = AET.Or(cons(lhs, rhs), jumpCond)
     } else {
       jumpCond = AET.Or(AET.Imm(if default then 1 else 0), jumpCond)

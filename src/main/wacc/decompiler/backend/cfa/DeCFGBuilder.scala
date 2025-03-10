@@ -116,5 +116,22 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     }
   }
 
+  // Merge consecutive jumps to the same label into the same block from two differnet blocks
+  blocks.toSeq.sliding(2).foreach {
+    case Seq((id1, block1), (id2, block2)) =>
+      if (block1.instructions.lastOption.exists(_.isInstanceOf[DeJump]) &&
+          block2.instructions.headOption.exists(_.isInstanceOf[DeJump])) {
+        val jump = block1.instructions.last.asInstanceOf[DeJump]
+        val jump2 = block2.instructions.head.asInstanceOf[DeJump]
+
+        if (jump.label == jump2.label) {
+          blocks(id1) = block1.copy(
+            instructions = block1.instructions ++ block2.instructions
+          )
+          blocks(id2) = block2.copy(instructions = Seq())
+        }
+      }
+  }
+
   ControlFlowGraph[DeInstr](blocks.toMap)
 }
