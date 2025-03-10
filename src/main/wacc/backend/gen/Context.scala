@@ -88,6 +88,8 @@ class CodegenCtx() {
   var pairElemSizeFst: Size = QWORD
   var pairElemSizeSnd: Size = QWORD
 
+  var continueJumpLabel: Option[Label[GenericReg]] = None
+
   var widgets: Set[Widget] = Set()
 
   /** Adds a widget to the set of widgets and returns the name of the widget.

@@ -1,12 +1,9 @@
 package wacc.backend.optimisation
 
-import wacc.backend._
-
 import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
-import scala.annotation.tailrec
-import wacc.error.FunctionCallError.b
+// import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
 

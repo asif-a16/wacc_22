@@ -9,6 +9,8 @@ import wacc.error._
 
 object typechecking {
 
+  private var loopCheck: Boolean = false 
+
   /** Represents the context for type checking.
     * @param errors
     *   The list of errors.
@@ -23,9 +25,7 @@ object typechecking {
       errors: Errors,
       tbl: SymbolTable,
       ret: Option[Type] = None
-  ) {
-    var loop: Boolean = false
-  }
+  )
 
   /** Type checks the given AST.
     * @param err
@@ -177,15 +177,15 @@ object typechecking {
       // While statement: check that the condition expression is of type TBool, and type check the body of the while loop
       case Stmt.While(e, stmts) =>
         // there could be a while loop inside a while loop
-        val oldLoop = ctx.loop
-        ctx.loop = true
+        val oldLoop = loopCheck
+        loopCheck = true
         assertType(e, TBool())
         checkStmts(stmts)
-        ctx.loop = oldLoop
+        loopCheck = oldLoop
 
       // Continue statement: check that the statement is within a loop
-      case Stmt.Continue =>
-        if (!ctx.loop) {
+      case Stmt.Continue(_) =>
+        if (!loopCheck) {
           ctx.errors ++= IllegalContinueError.basic(stmt.pos)
         }
     }

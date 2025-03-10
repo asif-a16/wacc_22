@@ -757,7 +757,7 @@ object ast {
                 .prettyPrint(indent + 1)} fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint} do ${stmt.prettyPrint(indent + 1)} done"
-          case Continue => "continue"
+          case Continue(_) => "continue"
           case Begin(stmt) => s"begin ${stmt.prettyPrint(indent + 1)} end"
         })
     }
@@ -876,7 +876,7 @@ object ast {
 
     /** Represents a continue statement in the AST.
       */
-    case object Continue extends Stmt[Nothing]
+    case class Continue(override val pos: Pos) extends Stmt[Nothing]
 
     /** Represents a begin statement in the AST.
       * @param stmt
@@ -909,6 +909,7 @@ object ast {
       def apply(x1: Expr, x2: Raw)(pos: Pos): Stmt[Raw] =
         While[Raw](x1, x2)(pos)
     }
+    object Continue extends ParserBridgePos0[Stmt[Raw]]
     object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
       def apply(x1: Raw)(pos: Pos): Stmt[Raw] = Begin[Raw](x1)(pos)
     }

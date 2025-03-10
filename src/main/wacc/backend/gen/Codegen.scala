@@ -370,12 +370,17 @@ private def codegenStmts(
         zrid
       )
     case Stmt.While(e, stmt) :: stmts =>
+      val start: Label[GenericReg] = ctx.generateLabel()
+      val end: Label[GenericReg] = ctx.generateLabel()
+
+      val oldJumpLabel = ctx.continueJumpLabel
+      ctx.continueJumpLabel = Some(start)
+
       val (instrs, rid) = codegenExpr(e, st)
       val (xinstrs, xrid) = codegenStmts(stmt.stmts, stmt.table, last, stack)
       val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
-      val start: Label[GenericReg] = ctx.generateLabel()
-      val end: Label[GenericReg] = ctx.generateLabel()
+      ctx.continueJumpLabel = oldJumpLabel
 
       (
         Seq(start) ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(
@@ -383,6 +388,12 @@ private def codegenStmts(
         )) ++ (xinstrs :+ Jmp(start) :+ end) ++ zinstrs,
         zrid
       )
+    
+    case Stmt.Continue(_) :: _ =>
+      ctx.continueJumpLabel match {
+        case Some(label) => (Seq(Jmp(label)), false)
+        case None        => throw new Exception("Continue outside of loop")
+      }
 
     case (x @ Stmt.Begin(stmt)) :: stmts =>
       val (saveInstrs, restoreInstrs) = x.redefiner match {
