@@ -9,22 +9,9 @@ class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
 
-    // type (e1, e2)
-    // e1 is the expression for e2 to be returned
-    var baseCase: Seq[(Expr.Expr, Expr.Expr)] = Seq()
-    var recursiveCase: Seq[(Expr.Expr, Expr.Expr)] = Seq()
-
-    // base cases and recursive return cases found from propagated from the top
-    var topRets: Seq[Expr.Expr] = Seq()
-    // base cases and recursive return cases found from propagated from the bottom
-    var bottomRets: Seq[Expr.Expr] = Seq()
-
     def tailRecursionOpimisation(ast: AST): AST = {
         for (func <- ast.funcs) {
             currentFuncIdent = func.ident
-            baseCase = Seq()
-            recursiveCase = Seq()
-            bottomRets = Seq()
             
             if (isTailRecursive(func.stmts.stmts.reverse)) {
                 //transform from recursive to iterative
@@ -75,7 +62,15 @@ class TailRecursionOptimisation {
         case Nil => false
     }
 
-
+    private def transformToIterative(func: Func[SymbolTabled]): Func[SymbolTabled] =
+        val st = funcReplacement(func.stmts.stmts)
+        val symboltable = SymbolTabled(st, func.stmts.table)
+        // adds a while loop around the function body
+        val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),symboltable)(0,0)), symboltable.table)
+        Func(func.t, func.ident,func.params,rst)(func.pos)
+    
+    private def funcReplacement(st: List[Stmt.Stmt[SymbolTabled]]): List[Stmt.Stmt[SymbolTabled]] = st
+        
 }
 
 // @tailrec
