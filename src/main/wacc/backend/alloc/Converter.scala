@@ -168,7 +168,11 @@ extension (instr: Instr[GenericReg]) {
       case Lea(dest, src) =>
         val (instrs, realSrc) = mapMemoryOperand(src)
         val (instrs2, realDest) = mapDst(dest)
-        instrs ++ instrs2 :+ Lea(realDest, realSrc)
+        instrs ++ instrs2 :+ Lea(RAX(Size.QWORD), realSrc) :+ Mov(
+          realDest.forceSize(Size.QWORD),
+          RAX(Size.QWORD),
+          Some(Size.QWORD)
+        )
       case x: Add[GenericReg]  => mapBinaryInstr(x, Add(_, _))
       case x: Sub[GenericReg]  => mapBinaryInstr(x, Sub(_, _))
       case x: IMul[GenericReg] => mapBinaryInstr(x, IMul(_, _))

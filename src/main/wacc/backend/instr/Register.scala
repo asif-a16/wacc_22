@@ -1,7 +1,5 @@
 package wacc.backend
 
-import wacc.decompiler.backend.aet.AET.Imm
-
 /** Represents a register in the instruction set.
   *
   * @tparam T
