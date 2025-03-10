@@ -1,7 +1,6 @@
 package wacc.backend
 
 import wacc.backend.RealReg._
-import wacc.backend.Size._
 import wacc.backend.GenericReg.Generic
 import wacc.backend.GenericReg.RSPOffset
 import wacc.backend.Operand.Imm
@@ -154,7 +153,7 @@ object RegisterAllocator {
               throw new Exception(s"Register $reg not found in colouring")
             )
             .forceSize(
-              instr.forcedSize.getOrElse(sizeMap.getOrElse(reg.id, QWORD))
+              instr.forcedSize.getOrElse(sizeMap.getOrElse(reg.id, reg.getSize))
             )
       }
     }

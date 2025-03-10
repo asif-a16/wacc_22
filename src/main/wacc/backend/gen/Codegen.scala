@@ -571,7 +571,7 @@ def codegenChr(e: Expr.Expr, st: SymbolTable)(using ctx: CodegenCtx) =
 
   (
     instrs ++ List(
-      Test(reg, Imm(minCharValue)),
+      Test(reg.forceSize(BYTE), Imm(minCharValue)),
       CMovNe(SourcePointer(), Return()),
       Jne(ErrBadCharWidget())
     ),
