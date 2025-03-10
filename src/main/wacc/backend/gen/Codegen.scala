@@ -333,10 +333,10 @@ private def codegenStmts(
           val (instr, op) = codegenArrayElemAddr(ident, es, rReg, st)
           instr :+ Mov(op, rReg)
         case Expr.Fst(e) =>
-          val (instr, op) = codegenFstAddr(e, st)
+          val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
           instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
         case Expr.Snd(e) =>
-          val (instr, op) = codegenSndAddr(e, st)
+          val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
           instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
         case _ => throw new Exception("Invalid assignment")
       }
@@ -377,7 +377,7 @@ private def codegenStmts(
         case Expr.Fst(e @ Expr.Identifier(p)) =>
           st._1(p).ty match {
             case Type.TPair(_, _) =>
-              val (instr, op) = codegenFstAddr(e, st)
+              val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
               (
                 instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
                 Mov(op, reg)
@@ -388,7 +388,7 @@ private def codegenStmts(
         case Expr.Snd(e @ Expr.Identifier(p)) =>
           st._1(p).ty match {
             case Type.TPair(_, _) =>
-              val (instr, op) = codegenSndAddr(e, st)
+              val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
               (
                 instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
                 Mov(op, reg)
@@ -681,8 +681,8 @@ def codegenExpr(
     case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
     case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
 
-    case Expr.Fst(e)          => codegenFst(e, st)
-    case Expr.Snd(e)          => codegenSnd(e, st)
+    case Expr.Fst(e)          => codegenPairElem(e, st, 0, Mov(_, _))
+    case Expr.Snd(e)          => codegenPairElem(e, st, 1, Mov(_, _))
     case Expr.ArrayLiter(es)  => codegenArrayLiter(es, st)
     case Expr.NewPair(e1, e2) => codegenNewPair(e1, e2, st)
 
@@ -1222,73 +1222,23 @@ private def codegenNewPair(
   )
 }
 
-private def codegenFst(
-    e: Expr.Expr,
-    st: SymbolTable
+private def codegenPairElem(
+  e: Expr.Expr,
+  st: SymbolTable,
+  offset: Int,
+  instr: (Dst[GR], MemoryBase[GR]) => Instr[GR]
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-
-  val (instr, reg) = codegenExpr(e, st)
+  val (instrs, reg) = codegenExpr(e, st)
   val loc = ctx.generateReg()
   (
-    instr ++ Seq[Instr[GR]](
-      Cmp(reg, Imm(0)),
-      Je(ErrNullWidget())
-    ) :+ Mov(
-      loc,
-      MemoryBase(reg.asInstanceOf[GR], Imm(0))
-    ),
-    loc
-  )
-}
-
-private def codegenFstAddr(
-    e: Expr.Expr,
-    st: SymbolTable
-)(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-
-  val (instr, reg) = codegenExpr(e, st)
-  val loc = ctx.generateReg()
-  (
-    instr ++ Seq[Instr[GR]](
-      Cmp(reg, Imm(0)),
-      Je(ErrNullWidget())
-    ) :+ Lea(
-      loc,
-      MemoryBase(reg.asInstanceOf[GR], Imm(0))
-    ),
-    loc
-  )
-}
-
-private def codegenSnd(
-    e: Expr.Expr,
-    st: SymbolTable
-)(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-
-  val (instr, reg) = codegenExpr(e, st)
-  val loc = ctx.generateReg()
-  (
-    instr ++ Seq[Instr[GR]](
-      Cmp(reg, Imm(0)),
-      Je(ErrNullWidget())
-    ) :+ Mov(loc, MemoryBase(reg.asInstanceOf[GR], Imm(paramSize))),
-    loc
-  )
-}
-
-private def codegenSndAddr(
-    e: Expr.Expr,
-    st: SymbolTable
-)(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-
-  val (instr, reg) = codegenExpr(e, st)
-  val loc = ctx.generateReg()
-  (
-    instr ++ Seq[Instr[GR]](
-      Cmp(reg, Imm(0)),
-      Je(ErrNullWidget())
-    ) :+ Lea(loc, MemoryBase(reg.asInstanceOf[GR], Imm(paramSize))),
-    loc
+  instrs ++ Seq[Instr[GR]](
+    Cmp(reg, Imm(0)),
+    Je(ErrNullWidget())
+  ) :+ instr(
+    loc,
+    MemoryBase(reg.asInstanceOf[GR], Imm(offset * paramSize))
+  ),
+  loc
   )
 }
 
