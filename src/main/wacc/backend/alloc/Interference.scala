@@ -69,9 +69,10 @@ def buildInterferenceGraph(liveness: Liveness): InterferenceGraph = {
   */
 def colourGraph(
     graph: InterferenceGraph,
-    availableRegs: Seq[RealReg]
+    availableRegs: Seq[Dst[RealReg]]
 ): (Map[GenericReg, Dst[RealReg]], Int) = {
   var colouring: Map[GenericReg, Dst[RealReg]] = Map.empty
+  var available = availableRegs.toList
   var numSpilled: Int = 0
 
   val nodesOrdered = graph.edges.keys
@@ -82,18 +83,15 @@ def colourGraph(
   for (node <- nodesOrdered) {
     val neighbourColors =
       graph.edges(node).flatMap(neighbour => colouring.get(neighbour))
-    val available = availableRegs.filterNot(neighbourColors.contains)
-    available.headOption match {
+    val av = available.filterNot(neighbourColors.contains)
+    av.headOption match {
       case Some(color) =>
         colouring += (node -> color)
       case None =>
-        colouring = colouring.updated(node, MType(MemoryBase(RBP(), Imm(numSpilled * -8))))
+        val colour = MType(MemoryBase(RBP(), Imm(numSpilled * -8)))
+        colouring += (node -> colour)
         numSpilled += 1
-        // var stackIndex: Int = 0
-        // while (neighbourColors.contains(SpillReg(stackIndex))) {
-        //   stackIndex += 1
-        // }
-        // colouring += (node -> SpillReg(stackIndex))
+        available ++= Seq(colour)
     }
   }
 
