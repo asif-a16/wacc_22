@@ -141,6 +141,7 @@ object parser {
     "while"
   ) ~> (
     "skip" #> Skip
+      // | Continue <# "continue"
       | Declare(anyType, ident, assignment ~> rvalue)
       | Asgn(lvalue, assignment ~> rvalue)
       | Read("read" ~> lvalue)
