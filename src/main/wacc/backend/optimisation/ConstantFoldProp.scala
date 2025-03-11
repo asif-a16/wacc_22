@@ -129,7 +129,7 @@ object Constants {
 
   def fold_stmt(
       stmt: Stmt[SymbolTabled]
-  )(using ctx: FoldCtx): Stmt[Raw] = stmt match {
+  )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
     case Declare(t, id, e) => {
       val newE = fold(e)
       
@@ -138,7 +138,7 @@ object Constants {
         // Add to our constant table
         ctx.tbl(id) = newE.asInstanceOf[Literal]
         Skip
-      } else Declare(t, id, newE)
+      } else Declare(t, id, newE)(stmt.pos).stbled
 
     }
     case Asgn(l, r)         => {
@@ -157,7 +157,7 @@ object Constants {
           case _ => stmt
         }
       }
-      Asgn(l, newR)(stmt.pos)
+      Asgn(l, newR)(stmt.pos).stbled
     }
     case s @ Read(e) => {
       // Our variable is no longer constant
@@ -171,8 +171,8 @@ object Constants {
       res.t = s.t
       res
     }
-    case Free(e)   => Free(fold(e))(stmt.pos)
-    case Return(e) => Return(fold(e))(stmt.pos) // TODO: Constant functions
+    case Free(e)   => Free(fold(e))(stmt.pos).stbled
+    case Return(e) => Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
     case s @ Print(e) => {
       val res = Print(fold(e))(s.pos).asInstanceOf[Print]
       res.t = s.t
@@ -183,7 +183,16 @@ object Constants {
       res.t = s.t
       res
     }
-    case x => x.asInstanceOf[Stmt[Raw]]
+
+    case While[SymbolTabled](cond, body) => {
+      ctx.inLoop = true
+      // New constant scope
+      ctx.push(scala.collection.mutable.Map.empty)
+      val newStmts = body.stmts.map(fold_stmt)
+      ctx.pop()
+      While[SymbolTabled](cond, SymbolTabled(newStmts, body.table))(stmt.pos)
+    }
+    case x => x
   }
 
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
@@ -530,5 +539,9 @@ object Constants {
       case BoolLiteral(_) => TBool()
       case CharLiteral(_) => TChar()
     }
+  }
+
+  extension (s: Stmt[Raw]) {
+    def stbled: Stmt[SymbolTabled] = s.asInstanceOf[Stmt[SymbolTabled]]
   }
 }
