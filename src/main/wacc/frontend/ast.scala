@@ -122,6 +122,24 @@ object ast {
       */
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
       SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def :+[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
+      SymbolTabled(stmts :+ x.asInstanceOf[Stmt.Stmt[SymbolTabled]], table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def ++[T <: SymbolTableable](x: SymbolTabled): SymbolTabled =
+      SymbolTabled(stmts ++ x.stmts, table)
   }
 
   /** Represents an identifier in the AST.

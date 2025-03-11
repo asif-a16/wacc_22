@@ -4,8 +4,6 @@ import wacc.frontend.ast._
 import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
-import wacc.frontend.ast.Symbol.Variable
-import wacc.frontend.parser.lexer.nonlexeme.symbol
 
 // import scala.annotation.tailrec
 
@@ -88,32 +86,29 @@ class TailRecursionOptimisation {
         val stmts = st.stmts
 
         stmts.match {
-            case (a @ Stmt.Declare(t, i, (b @ Expr.Call(fIdent, es)))) :: Stmt.Return(Expr.Identifier(i2)) :: _ if (i == i2) => 
+            case (a @ Stmt.Declare(t, i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
-                    replaceParams(st, es)       
+                    replaceParams(st, es)      
                 } else {
                     // leave the call alone
-                    st
+                    SymbolTabled(List(a, b), st.table)
                 }
 
-            case (Stmt.Asgn(i, Expr.Call(fIdent, es))) :: Stmt.Return(Expr.Identifier(i2)) :: _ if (i == i2) =>
+            case (a @ Stmt.Asgn(i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) =>
                 if (fIdent == currentFuncIdent) {
                     replaceParams(st, es)               
                 } else {
                     // leave the call alone
-                    st
+                    SymbolTabled(List(a, b), st.table)
                 }
             
             case (a @ Stmt.Return(_)) :: _ =>
-                // replace the return statement with a continue
-                st <+> a
+                SymbolTabled(List(a), st.table)
             
             case Stmt.If(e, s1, s2) :: ss =>
-                val st1 = SymbolTabled(List(), st.table)
                 val newS1 = funcReplacement(s1)
                 val newS2 = funcReplacement(s2)
-                val temp = st <+> Stmt.If(e, newS1, newS2)(st.pos)// <+> funcReplacement(SymbolTabled(ss,st.table))
-
+                (st :+ Stmt.If(e, newS1, newS2)(st.pos)) ++ funcReplacement(SymbolTabled(ss,st.table))
         }
         st
     
@@ -123,17 +118,17 @@ class TailRecursionOptimisation {
         var symbolTable = st
 
         var loadParams: List[Stmt.Stmt[Raw]] = List()
-        var newTable: (Map[Ident, Variable], Map[Ident, Symbol.Function]) = symbolTable.table
+        var newTable: SymbolTable = symbolTable.table
 
         currentFuncParams.zip(es).foreach { case (p,e) =>
             val v = varGen()
             newTable = newTable + (v -> Symbol.Variable(p.t))
-            symbolTable = symbolTable <+> Stmt.Declare(p.t, v, e)(0,0)
+            symbolTable = symbolTable :+ Stmt.Declare(p.t, v, e)(0,0)
             loadParams = loadParams :+ Stmt.Asgn(Expr.Identifier(p.ident)(0,0), Expr.Identifier(v)(0,0))
         }
 
-        loadParams.foreach(a => symbolTable = symbolTable <+> a)
-        symbolTable = symbolTable <+> Stmt.Continue((0,0))
+        loadParams.foreach(a => symbolTable = symbolTable :+ a)
+        symbolTable = symbolTable :+ Stmt.Continue((0,0))
 
         SymbolTabled(symbolTable.stmts, newTable)
     }
@@ -141,7 +136,7 @@ class TailRecursionOptimisation {
     var varGencounter = 0
     private def varGen(): Ident = {
         varGencounter += 1
-        Ident(s"__tailRec$varGencounter")
+        Ident(s"_-tailRec$varGencounter")
     }
         
 }
