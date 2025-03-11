@@ -129,7 +129,7 @@ object parser {
     "while"
   ) ~> (
     "skip" #> Skip
-      | Continue <# "continue"
+      // | Continue <# "continue"
       | Declare(anyType, ident, assignment ~> rvalue)
       | Asgn(lvalue, assignment ~> rvalue)
       | Read("read" ~> lvalue)
@@ -144,7 +144,6 @@ object parser {
         ifElse ~> stmts("else")
       ) <~ ifFi
       | While(whileStart ~> expr, whileDo ~> stmts("while") <~ whileDone)
-      | Begin(stmts("scope"))
       | "begin" ~> Begin(stmts("scope")) <~ endS
   ).label("statement")
 
