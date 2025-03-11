@@ -28,12 +28,15 @@ protected trait DeASTLeaf {
 sealed trait DeOperand extends DeASTLeaf
 
 /** Represents a destination operand in the decompiler AST.
+  *
+  * @param repr
+  *   the string representation of the operand
   */
-sealed trait DeDst extends DeOperand
+sealed trait DeDst(val repr: String) extends DeOperand
 
 /** Represents a memory operand in the decompiler AST.
   */
-sealed trait DeMem extends DeDst
+abstract class DeMem(repr: String) extends DeDst(s"[${repr}]")
 
 /** Represents an immediate value operand.
   * @param value
@@ -53,7 +56,7 @@ object DeImm extends ParserBridgePos1[Int, DeImm]
   * @param pos
   *   the position in the source code
   */
-case class DeReg(name: String)(override val pos: Pos) extends DeDst
+case class DeReg(name: String)(override val pos: Pos) extends DeDst(name)
 
 /** Parser bridge for DeReg.
   */
@@ -69,7 +72,7 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   *   The position information for this operand.
   */
 case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
-    extends DeMem
+    extends DeMem(s"${reg.repr} + ${offset.value}")
 
 /** Parser bridge for DeMem.
   */
@@ -84,12 +87,12 @@ object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
   * @param pos
   *   The position information.
   */
-case class DMemLabel(reg: DeReg, label: String)(override val pos: Pos)
-    extends DeMem
+case class DeMemLabel(reg: DeReg, label: String)(override val pos: Pos)
+    extends DeMem(s"${reg.repr} + ${label}")
 
 /** Parser bridge for DeMemLabel.
   */
-object DMemLabel extends ParserBridgePos2[DeReg, String, DMemLabel]
+object DeMemLabel extends ParserBridgePos2[DeReg, String, DeMemLabel]
 
 /** Represents a memory operand.
   * @param reg
@@ -109,7 +112,9 @@ case class DeMem2(
     scale: DeImm,
     offset: DeImm
 )(override val pos: Pos)
-    extends DeMem
+    extends DeMem(
+      s"${reg.repr} + ${index.repr} * ${scale.value} + ${offset.value}"
+    )
 
 /** Parser bridge for DeMem.
   */
@@ -117,7 +122,23 @@ object DeMem2 extends ParserBridgePos4[DeReg, DeReg, DeImm, DeImm, DeMem2]
 
 /** Represents an instruction in the decompiler AST.
   */
-sealed trait DeInstr extends DeASTLeaf
+sealed trait DeInstr extends DeASTLeaf {
+
+  /** @return
+    *   a set of source operands for this instruction.
+    */
+  def srcs: Set[DeOperand] = Set.empty
+
+  /** @return
+    *   a set of destination operands for this instruction.
+    */
+  def dsts: Set[DeDst] = Set.empty
+}
+
+/** This sealed trait represents an entity that should be ignored during the
+  * decompilation process.
+  */
+sealed trait DeIgnore
 
 /*
  * ╔══════════════════════════════════════╗
@@ -222,7 +243,7 @@ object DeText extends ParserBridgePos0[DeText]
   * @param pos
   *   the position in the source code
   */
-case class DeLabel(name: String)(override val pos: Pos) extends DeInstr
+case class DeLabel(name: String)(override val pos: Pos) extends DeInstr with DeIgnore
 
 /** Parser bridge for DeLabel.
   */
@@ -242,7 +263,10 @@ object DeLabel extends ParserBridgePos1[String, DeLabel]
   * @param src
   *   the source operand
   */
-sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr
+sealed trait DeMove(val dst: DeDst, val src: DeOperand) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a move instruction.
   * @param d
@@ -310,7 +334,9 @@ object DeCMovGe extends ParserBridgePos2[DeDst, DeOperand, DeCMovGe]
   * @param pos
   *   the position in the source code
   */
-case class DePush(src: DeOperand)(override val pos: Pos) extends DeInstr
+case class DePush(src: DeOperand)(override val pos: Pos) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src)
+}
 
 /** Parser bridge for Push.
   */
@@ -322,7 +348,9 @@ object DePush extends ParserBridgePos1[DeOperand, DePush]
   * @param pos
   *   the position in the source code
   */
-case class DePop(dst: DeDst)(override val pos: Pos) extends DeInstr
+case class DePop(dst: DeDst)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Parser bridge for Pop.
   */
@@ -356,13 +384,19 @@ object DeLea extends ParserBridgePos2[DeDst, DeMem, DeLea]
   * @param src
   *   the source operand
   */
-sealed trait DeBinOp(val dst: DeDst, val src: DeOperand) extends DeInstr
+sealed trait DeBinOp(val dst: DeDst, val src: DeOperand) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(dst, src)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a unary operation instruction.
   * @param dst
   *   the destination operand
   */
-sealed trait DeUnOp(val dst: DeDst) extends DeInstr
+sealed trait DeUnOp(val dst: DeDst) extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(dst)
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents an addition instruction.
   * @param d
@@ -514,7 +548,10 @@ object DeShr extends ParserBridgePos2[DeDst, DeOperand, DeShr]
   * @param pos
   *   the position in the source code
   */
-case class DeIDiv(src: DeOperand)(override val pos: Pos) extends DeInstr
+case class DeIDiv(src: DeOperand)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(DeReg("rax"), DeReg("rdx"))
+  override def srcs: Set[DeOperand] = Set(DeReg("rax"), src)
+}
 
 /** Parser bridge for DeIDiv.
   */
@@ -558,7 +595,10 @@ object DeNeg extends ParserBridgePos1[DeDst, DeNeg]
   * @param src2
   *   the second source operand
   */
-sealed trait DeComapre(val src1: DeOperand, val src2: DeOperand) extends DeInstr
+sealed trait DeComapre(val src1: DeOperand, val src2: DeOperand)
+    extends DeInstr {
+  override def srcs: Set[DeOperand] = Set(src1, src2)
+}
 
 /** Represents a compare instruction.
   * @param s1
@@ -646,7 +686,7 @@ object DeJnz extends ParserBridgePos1[String, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: String)(override val pos: Pos) extends DeJump(l)
+case class DeJo(l: String)(override val pos: Pos) extends DeJump(l) with DeIgnore
 
 /** Parser bridge for DeJo.
   */
@@ -760,7 +800,9 @@ object DeJle extends ParserBridgePos1[String, DeJle]
   * @param dst
   *   the destination operand
   */
-sealed trait Flag(val dst: DeDst) extends DeInstr
+sealed trait Flag(val dst: DeDst) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(dst)
+}
 
 /** Represents a set if equal instruction.
   * @param d
@@ -798,7 +840,7 @@ object DeSetz extends ParserBridgePos1[DeDst, DeSetz]
   * @param pos
   *   the position in the source code
   */
-case class DeConv(override val pos: Pos) extends DeInstr
+case class DeConv(override val pos: Pos) extends DeInstr with DeIgnore
 
 /** Parser bridge for DeConv.
   */
@@ -818,7 +860,9 @@ object DeConv extends ParserBridgePos0[DeConv]
   * @param pos
   *   the position in the source code
   */
-case class DeCall(l: String)(override val pos: Pos) extends DeInstr
+case class DeCall(l: String)(override val pos: Pos) extends DeInstr {
+  override def dsts: Set[DeDst] = Set(DeReg("rax"))
+}
 
 /** Parser bridge for DeCall.
   */
@@ -828,7 +872,9 @@ object DeCall extends ParserBridgePos1[String, DeCall]
   * @param pos
   *   the position in the source code
   */
-case class DeRet(override val pos: Pos) extends DeInstr
+case class DeRet(override val pos: Pos) extends DeInstr with DeIgnore {
+  override def srcs: Set[DeOperand] = Set(DeReg("rax"))
+}
 
 /** Parser bridge for DeRet.
   */

@@ -1,5 +1,9 @@
 package wacc.backend
 
+import wacc.backend._
+import wacc.backend.Operand._
+import wacc.backend.RealReg.RBP
+
 /** Represents an interference graph used for register allocation.
   *
   * @param edges
@@ -65,9 +69,11 @@ def buildInterferenceGraph(liveness: Liveness): InterferenceGraph = {
   */
 def colourGraph(
     graph: InterferenceGraph,
-    availableRegs: Seq[RealReg]
-): Map[GenericReg, RealReg] = {
-  var colouring: Map[GenericReg, RealReg] = Map.empty
+    availableRegs: Seq[Dst[RealReg]]
+): (Map[GenericReg, Dst[RealReg]], Int) = {
+  var colouring: Map[GenericReg, Dst[RealReg]] = Map.empty
+  var available = availableRegs.toList
+  var numSpilled: Int = 0
 
   val nodesOrdered = graph.edges.keys
     .filterNot(_.isInstanceOf[MappedGenericReg])
@@ -77,19 +83,17 @@ def colourGraph(
   for (node <- nodesOrdered) {
     val neighbourColors =
       graph.edges(node).flatMap(neighbour => colouring.get(neighbour))
-    val available = availableRegs.filterNot(neighbourColors.contains)
-    available.headOption match {
+    val av = available.filterNot(neighbourColors.contains)
+    av.headOption match {
       case Some(color) =>
         colouring += (node -> color)
       case None =>
-        throw new Exception("Crash out")
-        // var stackIndex: Int = 0
-        // while (neighbourColors.contains(SpillReg(stackIndex))) {
-        //   stackIndex += 1
-        // }
-        // colouring += (node -> SpillReg(stackIndex))
+        val colour = MType(MemoryBase(RBP(), Imm(numSpilled * -8)))
+        colouring += (node -> colour)
+        numSpilled += 1
+        available ++= Seq(colour)
     }
   }
 
-  colouring
+  (colouring, numSpilled * 8)
 }

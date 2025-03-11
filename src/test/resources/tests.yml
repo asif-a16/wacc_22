@@ -310,7 +310,7 @@ scopes:
     - valid/scope/scope.wacc
     - valid/scope/splitScope.wacc
     - valid/scope/ifNested2.wacc
-    - ;valid/scope/printAllTypes.wacc
+    - valid/scope/printAllTypes.wacc
   - name: array
     tests:
     - valid/array/arrayBasic.wacc
@@ -402,23 +402,18 @@ scopes:
     - valid/expressions/intExpr1.wacc
     - valid/expressions/equalsOverOr.wacc
     - valid/expressions/equalsOverAnd.wacc
-  - name: advanced
-    tests:
-    - ;valid/advanced/hashTable.wacc
-    - ;valid/advanced/ticTacToe.wacc
-    - ;valid/advanced/binarySortTree.wacc
   - name: function
     tests:
     - valid/function/nested_functions/fixedPointRealArithmetic.wacc
     - valid/function/nested_functions/mutualRecursion.wacc
     - valid/function/nested_functions/printTriangle.wacc
     - valid/function/nested_functions/functionConditionalReturn.wacc
-    - ;valid/function/nested_functions/fibonacciFullRec.wacc
-    - ;valid/function/nested_functions/fibonacciRecursive.wacc
+    - valid/function/nested_functions/fibonacciFullRec.wacc
+    - valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
     - valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
-    - ;valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
+    - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc
     - valid/function/simple_functions/negFunction.wacc
     - valid/function/simple_functions/argScopeCanBeShadowed.wacc

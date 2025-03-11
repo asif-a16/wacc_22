@@ -62,9 +62,9 @@ object PrettyPrinter {
     case Lea(_, _)    => "lea"
 
     // Arithmetic & Logic
-    case Add(_, _)  => "add"
+    case Add(_, _, _)  => "add"
     case Sub(_, _)  => "sub"
-    case IMul(_, _) => "imul"
+    case IMul(_, _, _) => "imul"
     case And(_, _)  => "and"
     case Or(_, _)   => "or"
     case Xor(_, _)  => "xor"

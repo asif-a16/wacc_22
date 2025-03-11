@@ -38,7 +38,10 @@ object typechecking {
   def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
     given ErrorContext = err
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(using TypeCtx(ast.errors, f.stmts.table, Some(f.t)), err)
+      checkStmts(f.stmts)(using
+        TypeCtx(ast.errors, f.stmts.table, Some(f.t)),
+        err
+      )
     )
     checkStmts(ast.t.stmts)(using TypeCtx(ast.errors, ast.t.stmts.table))
     ast
@@ -232,7 +235,9 @@ object typechecking {
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
-        if (mustBe(e, t, TPair(TUnknown(), TUnknown()))) Some(TPair(TUnknown(), TUnknown())) else None
+        if (mustBe(e, t, TPair(TUnknown(), TUnknown())))
+          Some(TPair(TUnknown(), TUnknown()))
+        else None
 
       // Simple binary operation: check that the type of the binary operation matches the expected type, and type check the left and right operands
       case op: SimpleBinOp => {
@@ -292,7 +297,12 @@ object typechecking {
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
       case op: EqualityBinOp => {
-        assertType(op.right, getExprType(op.left))
+        val cmpType = getExprType(op.left)
+        assertType(op.right, cmpType)
+        cmpType match {
+          case TUnknown(_) => throw RuntimeException(s"$op was unknown type")
+          case _           => op.t = Some(cmpType)
+        }
         if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
       }
 
@@ -368,7 +378,7 @@ object typechecking {
                 t,
                 Seq(
                   "array literal mismatch",
-                  s"literal contains mix of ${alltypes.map(_.prettyPrint(using 0)).mkString(" and ")}"
+                  s"literal contains mix of ${alltypes.map(_.prettyPrint(0)).mkString(" and ")}"
                 )
               )
             }
@@ -481,7 +491,10 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
-      case _ => TUnknown(e.pos)
+      case op: SimpleBinOp    => op.expectedType
+      case _: ComparisonBinOp => Type.TBool()
+      case _: EqualityBinOp   => Type.TBool()
+      case _                  => TUnknown(e.pos)
     }
 
   /** Reduces the type of an array by the given number of dimensions.
@@ -504,7 +517,7 @@ object typechecking {
     t match {
       case TArray(newT) => reduceArrayType(newT, i - 1)
       case TString(pos) => reduceArrayType(TChar(pos), i - 1)
-      case _            => {
+      case _ => {
         TypeError.special(t.pos, "Illegal array indexing")
         TUnknown(t.pos)
       }

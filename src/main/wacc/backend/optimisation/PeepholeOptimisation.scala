@@ -30,32 +30,6 @@ class PeepholeOptimisation extends PostOpt {
     val operatedRegs = findAllOperatedRegs(instrs)
 
     @scala.annotation.tailrec
-    def processInstructionsPushPop(
-        remaining: List[Instr[?]],
-        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
-    ): List[Instr[?]] = {
-      remaining match {
-
-        case (Push(reg) :: rest) if (allRealRegs(reg) && 
-        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
-
-        case (Pop(reg) :: rest) if (allRealRegs(reg) && 
-        Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
-
-        case (instr :: rest) =>
-          processInstructionsPushPop(rest, optimized += instr)
-
-        case _ =>
-          optimized.result()
-
-      }
-    }
-
-    @scala.annotation.tailrec
     def processInstructions(
         remaining: List[Instr[?]],
         optimized: mutable.Builder[Instr[?], List[Instr[?]]]
@@ -82,7 +56,7 @@ class PeepholeOptimisation extends PostOpt {
 
         // Optimise Multiplications
         case (Mov(reg1, reg0, _) ::
-            Mov(reg3, reg2, _) :: IMul(r11, r33) :: rest)
+            Mov(reg3, reg2, _) :: IMul(r11, r33, _) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
               && areEqual(
                 reg1.asInstanceOf[RealReg],
@@ -153,30 +127,15 @@ class PeepholeOptimisation extends PostOpt {
           // Remove identity moves (e.g., mov r1, r1)
           processInstructions(rest, optimized)
 
-        case (Add(dst, Imm(0, _)) :: rest) =>
+        case (Add(dst, Imm(0, _), _) :: rest) =>
           // Remove add r1, 0 (has no effect)
           processInstructions(rest, optimized)
 
         // Inc will not set the carry flag
-        case (Add(dst, Imm(1, _)) :: rest) if allRealRegs(dst) =>
+        case (Add(dst, Imm(1, _), _) :: rest) if allRealRegs(dst) =>
           // Remove [add r1, 1] with [inc r1]
           val newInstr = Inc(dst.asInstanceOf[RealReg])
           processInstructions(rest, optimized += newInstr)
-
-        case (Add(dst, src) :: rest) =>
-          if (
-            allRealRegs(dst) && regsReplaced.contains(
-              getType(dst.asInstanceOf[RealReg])
-            )
-          ) {
-            // Replace src with its replacement if it exists
-            val newReg = regsReplaced(getType(dst.asInstanceOf[RealReg]))
-            val newAdd =
-              Add[RealReg](newReg, src.asInstanceOf[Operand[RealReg]])
-            processInstructions(rest, optimized += newAdd)
-          } else {
-            processInstructions(rest, optimized += Add(dst, src))
-          }
 
         case (Sub(dst, Imm(0, _)) :: rest) =>
           // Remove sub r1, 0 (has no effect)
@@ -207,7 +166,7 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
+    // val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }
@@ -222,7 +181,7 @@ class PeepholeOptimisation extends PostOpt {
   def findAllOperatedRegs(instrs: Seq[Instr[?]]): Set[RealReg] = {
     instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
       instr match {
-        case Add(dst, _) if dst.isInstanceOf[RealReg] =>
+        case Add(dst, _, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]
         case Sub(dst, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]

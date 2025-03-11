@@ -1,0 +1,10 @@
+begin
+  int x = 0;
+  read x;
+  if x == 1
+  then
+    println "skibidi"
+  else
+    println "toilet"
+  fi
+end

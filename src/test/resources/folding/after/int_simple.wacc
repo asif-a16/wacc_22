@@ -1,0 +1,45 @@
+begin
+  # Test integer folding of simple operations
+  int x = 5;                    # Folded from 2 + 3
+  int y = 5;                    # Folded from 10 - 5
+  int z = 6;                    # Folded from 2 * 3
+  int w = 4;                    # Folded from 8 / 2
+  int a = 2;                    # Folded from 11 % 3
+  
+  # Test chained operations
+  int b = 9;                    # Folded from 2 + 3 + 4
+  int c = 5;                    # Folded from 10 - 2 - 3
+  int d = 24;                   # Folded from 2 * 3 * 4
+  int e = 2;                    # Folded from 20 / 2 / 5
+  
+  # Test operator precedence
+  int f = 14;                   # Folded from 2 + 3 * 4
+  int g = 7;                    # Folded from 10 - 6 / 2
+  int h = 20;                   # Folded from (2 + 3) * 4
+  int i = 2;                    # Folded from 10 / (2 + 3)
+  
+  # Test expressions with constants
+  int j = 42;                   # Already a constant
+  int k = 10;                   # Folded from +10
+  int l = -5;                   # Already a constant
+  int m = 3;                    # Folded from -(-3)
+  
+  # Print results to verify
+  println x;
+  println y;
+  println z;
+  println w;
+  println a;
+  println b;
+  println c;
+  println d;
+  println e;
+  println f;
+  println g;
+  println h;
+  println i;
+  println j;
+  println k;
+  println l;
+  println m
+end

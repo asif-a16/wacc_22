@@ -187,6 +187,17 @@ object error {
       */
     case class IllegalReturnError(pos: Pos, src: Option[String], error: String)
         extends SemanticError("Illegal return", src, pos, error)
+
+    /** Represents a DivBy0 error in the WACC language. This occurs when a (x/0)
+      * or (x%0) expression is used.
+      * @param pos
+      *   The position of the error
+      * @param src
+      *   The source of the error
+      * @param error
+      */
+    case class DivByZeroError(pos: Pos, src: Option[String])
+        extends SemanticError("DivBy0", src, pos, "Division or Modulo by 0")
       
     /** Represents an illegal continue error in the WACC language. This occurs
       * when a continue statement is used outside of a loop.
@@ -246,7 +257,7 @@ object error {
     def basic(pos: (Int, Int), ex: Type, un: Type)(using
         ctx: ErrorContext
     ): List[WaccError.TypeError] =
-      basic(pos, ex.prettyPrint(using 0), un.prettyPrint(using 0))
+      basic(pos, ex.prettyPrint(0), un.prettyPrint(0))
 
     /** Creates a basic type error, with a position, expected and unexpected
       * value.
@@ -263,7 +274,7 @@ object error {
       */
     def basic(pos: (Int, Int), ex: Type, un: String)(using
         ctx: ErrorContext
-    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(using 0), un)
+    ): List[WaccError.TypeError] = basic(pos, ex.prettyPrint(0), un)
 
     /** Creates a basic type error, with a position, expected and unexpected
       * value.
@@ -280,7 +291,7 @@ object error {
       */
     def basic(pos: (Int, Int), ex: String, un: Type)(using
         ctx: ErrorContext
-    ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(using 0))
+    ): List[WaccError.TypeError] = basic(pos, ex, un.prettyPrint(0))
 
     /** Creates a special type error, only using a position, and a sequence of
       * strings describing the reasons for the error.
@@ -312,7 +323,7 @@ object error {
     def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(using
         ctx: ErrorContext
     ) =
-      b.vanilla(None, Some(s"expected ${ex.prettyPrint(using 0)}"), reasons)(using pos)
+      b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(using pos)
   }
 
   /*  Common error builders for Scope errors. */
@@ -348,7 +359,7 @@ object error {
       */
     def basic(ident: Ident)(using
         ctx: ErrorContext
-    ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(using 0))
+    ): List[WaccError.ScopeError] = basic(ident.pos, ident.prettyPrint(0))
 
     /** Creates a function scope error, with a position and an identifier.
       * @param pos
@@ -379,7 +390,7 @@ object error {
       */
     def func(ident: Ident)(using
         ctx: ErrorContext
-    ): List[WaccError.ScopeError] = func(ident.pos, ident.prettyPrint(using 0))
+    ): List[WaccError.ScopeError] = func(ident.pos, ident.prettyPrint(0))
 
     /** Creates an advanced scope error, providing a list of in-scope variables.
       * @param ident
@@ -396,7 +407,7 @@ object error {
         None,
         None,
         Seq(
-          s"variable ${ident.prettyPrint(using 0)} has not been declared in this scope"
+          s"variable ${ident.prettyPrint(0)} has not been declared in this scope"
         ) ++
           (if (table._1.size > 0) Seq("relevant in-scope variables include:")
            else Seq()) ++
@@ -404,8 +415,8 @@ object error {
             case (i, s)
                 // We implement a lexicographical ordering of the positions of the identifiers
                 if (i.pos._1 < ident.pos._1 || (i.pos._1 == ident.pos._2 && i.pos._2 < ident.pos._2)) =>
-              s"\t${s.ty.prettyPrint(using 0)} ${i
-                  .prettyPrint(using 0)} (declared on line ${i.pos._1})"
+              s"\t${s.ty.prettyPrint(0)} ${i
+                  .prettyPrint(0)} (declared on line ${i.pos._1})"
             case _ => ""
           }).filter(!_.isEmpty).toSeq
       )(using ident.pos)
@@ -434,7 +445,7 @@ object error {
       None,
       None,
       Seq(
-        s"illegal redefinition of variable ${x.prettyPrint(using 0)}",
+        s"illegal redefinition of variable ${x.prettyPrint(0)}",
         "previously declared " + (if scoped then "(in this scope) "
                                   else "") + s"on line ${old.pos._1}"
       )
@@ -467,7 +478,7 @@ object error {
       None,
       None,
       Seq(
-        s"wrong number of arguments provided to function ${name.prettyPrint(using 0)}",
+        s"wrong number of arguments provided to function ${name.prettyPrint(0)}",
         s"unexpected $got arguments",
         s"expected $want arguments"
       )

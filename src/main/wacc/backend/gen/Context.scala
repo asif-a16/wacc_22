@@ -1,16 +1,17 @@
 package wacc.backend.gen
 
-import wacc.backend._
 import wacc.backend.Directive._
-import wacc.backend.Instr._
-import wacc.backend.Size._
-import wacc.backend.GenericReg.Generic
-import wacc.backend.widget._
 
 import wacc.frontend.ast.Ident
 import wacc.frontend.ast.SymbolTable
 
 import scala.collection.mutable
+
+import wacc.backend._
+import wacc.backend.Instr._
+import wacc.backend.GenericReg._
+import wacc.backend.Size._
+import wacc.backend.widget._
 
 /** A class that handles linking of various elements in the backend.
   *
@@ -67,9 +68,10 @@ class CodegenCtx() {
     */
   def generateReg(forcedSize: Option[Size] = None): GenericReg = {
     val reg = forcedSize match {
-      case Some(x) => Generic(regCount, x)
-      case None    => Generic(regCount)
+    case Some(x) => Generic(regCount, x)
+    case None    => Generic(regCount)
     }
+    
     regCount += 1
     reg
   }
@@ -78,10 +80,33 @@ class CodegenCtx() {
   var isNested: Boolean = false
   var insideFunc: Boolean = false
   var funcRegCount: Int = 0
+  var nestedVarLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
+  var realRegsInUse: Int = 0
 
+  /** Prints the nested variable locations to the console.
+    */
+  def printNestedVarLocations(): Unit = {
+    print("Nested var locations: \n")
+    nestedVarLocations.foreach { case (ident, dst) =>
+      println(s"Ident: ${ident}, Dst: ${dst.toString}")
+    }
+  }
+
+  /** Prints the nested variable locations to the console.
+    */
+  def printVarLocations(): Unit = {
+    print("Var locations: \n")
+    varLocations.foreach { case (ident, dst) =>
+      println(s"Ident: ${ident}, Dst: ${dst.toString}")
+    }
+  }
+
+  var scopeNested: Int = 0
+  def insideScope: Boolean = scopeNested != 0
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
   var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()
+  
   // stores the size of an element of an array
   var arrElemSize: Size = DWORD
 

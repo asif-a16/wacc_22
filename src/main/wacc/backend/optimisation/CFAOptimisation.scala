@@ -2,7 +2,7 @@ package wacc.backend.optimisation
 
 import wacc.backend._
 import wacc.backend.Instr._
-import wacc.backend.Operand._
+import wacc.util.CFG._
 
 import scala.collection.mutable
 
@@ -32,7 +32,22 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
     cfg = noRedundancy(cfg)
     cfg = noDeadCode(cfg)
 
-    cfg.flatten()
+    val flat = cfg.flatten()
+
+    // Remove any pop instruction that does not have a corresponding push
+    val pushCount = mutable.Map[GenericReg, Int]().withDefaultValue(0)
+    val popCount = mutable.Map[GenericReg, Int]().withDefaultValue(0)
+
+    flat.foreach {
+      case Push(reg: GenericReg) => pushCount(reg) += 1
+      case Pop(reg: GenericReg)  => popCount(reg) += 1
+      case _                     => // do nothing
+    }
+
+    flat.filter {
+      case Pop(reg: GenericReg) => popCount(reg) <= pushCount(reg)
+      case _                    => true
+    }
   }
 
   /** This method performs an optimization on the given control flow graph (CFG)
@@ -182,11 +197,8 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
   ): Boolean = {
 
     def isUsed(operand: Operand[GenericReg]): Boolean = operand match {
-      case r: GenericReg               => usedRegs.contains(r)
-      case MemoryBase(b, _)            => isUsed(b)
-      case MemoryBaseIndex(b, i, _, _) => isUsed(b) || isUsed(i)
-      case MType(i)                    => isUsed(i)
-      case _                           => false
+      case r: GenericReg => usedRegs.contains(r)
+      case _             => false
     }
 
     instrs.exists {

@@ -79,8 +79,8 @@ object TestParser {
     */
   def foreach(name: String)(f: (TestScope, String, Boolean) => Unit) =
     scopes(name).foreach { scope =>
-      scope.suites.foreach { suite => suite.tests.foreach(test =>
-        f(scope, test, test.head == ';')
-      ) }
+      scope.suites.foreach { suite =>
+        suite.tests.foreach(test => f(scope, test, test.head == ';'))
+      }
     }
 }
