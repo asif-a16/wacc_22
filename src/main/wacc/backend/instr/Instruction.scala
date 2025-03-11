@@ -283,8 +283,11 @@ object Instr {
     * @param src
     *   The source operand.
     */
-  case class Add[T <: Reg[T]](dest: Dst[T], src: Operand[T])
-      extends BinOp[T](dest, src)
+  case class Add[T <: Reg[T]](
+    dest: Dst[T],
+    src: Operand[T],
+    override val forcedSize: Option[Size] = None
+    ) extends BinOp[T](dest, src)
 
   /** Represents a SUB instruction.
     * @tparam T
@@ -305,8 +308,11 @@ object Instr {
     * @param dest
     *   The destination destination operand.
     */
-  case class IMul[T <: Reg[T]](dest: Dst[T], src: Operand[T])
-      extends BinOp[T](dest, src)
+  case class IMul[T <: Reg[T]](
+    dest: Dst[T],
+    src: Operand[T],
+    override val forcedSize: Option[Size] = None
+    ) extends BinOp[T](dest, src)
 
   /** Represents an AND instruction.
     * @tparam T

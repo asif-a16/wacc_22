@@ -102,11 +102,11 @@ object CustomMatchers {
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Not(x1), Not(x2)) => matchRegs(x1, x2)
         case (Neg(x1), Neg(x2)) => matchRegs(x1, x2)
-        case (Add(x1, y1), Add(x2, y2)) =>
+        case (Add(x1, y1, _), Add(x2, y2, _)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (Sub(x1, y1), Sub(x2, y2)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
-        case (IMul(x1, y1), IMul(x2, y2)) =>
+        case (IMul(x1, y1, _), IMul(x2, y2, _)) =>
           matchRegs(x1, x2) && matchRegs(y1, y2)
         case (IDiv(x1, _), IDiv(x2, _)) => matchRegs(x1, x2)
         case (Cmp(x1, y1), Cmp(x2, y2)) =>

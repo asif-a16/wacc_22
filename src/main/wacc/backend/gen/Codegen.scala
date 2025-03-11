@@ -647,7 +647,7 @@ def codegenExpr(
         // TODO for memory loading into regs
         case x: MType[_] =>
           val size = getTypeSize(st._1(i).ty)
-          val loc = ctx.generateReg()
+          val loc = ctx.generateReg().forceSize(size)
           (Seq(Mov(loc, x.asInstanceOf[MType[GR]], Some(size))), loc)
         case x: Generic =>
           val loc = ctx.generateReg()
@@ -857,7 +857,11 @@ private def codegenBinary(
   val (instrs1, op1) = codegenExpr(e1, st)
   val (instrs2, op2) = codegenExpr(e2, st)
   val extra: Seq[Instr[GR]] = instr(op1, op2) match
-    case x: (Add[GR] | Sub[GR] | IMul[GR]) =>
+    case x: (IMul[GR]) =>
+      Seq(IMul(op1, op2, Some(DWORD)), Jo(ErrOverflowWidget()))
+    case x: (Add[GR]) =>
+      Seq(Add(op1, op2, Some(DWORD)), Jo(ErrOverflowWidget()))
+    case x: (Sub[GR]) =>
       Seq(x, Jo(ErrOverflowWidget()))
     case x => Seq(x)
   (instrs1 ++ instrs2 ++ extra, op1)
