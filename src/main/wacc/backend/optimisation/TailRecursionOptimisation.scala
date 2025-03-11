@@ -13,17 +13,27 @@ class TailRecursionOptimisation {
     var currentFuncParams: List[Param] = List()
     var noNonTailRecursiveCall: Boolean = true
 
+    /**
+     * Optimises the given AST by transforming tail-recursive functions into iterative functions.
+     *
+     * This method takes an AST and checks each function to see if it is tail-recursive. If a function
+     * is tail-recursive, it is transformed into an iterative function.
+     *
+     * @param ast The AST to be optimised.
+     * @return The optimised AST.
+     */
     def tailRecursionOpimisation(ast: AST): AST = {
-        for (func <- ast.funcs) {
+        val newFuncs = ast.funcs.map(func => {
             currentFuncIdent = func.ident
             currentFuncParams = func.params
             noNonTailRecursiveCall = true
-            
-            if (isTailRecursive(func.stmts.stmts.reverse)) {
-                //transform from recursive to iterative
+            if (isTailRecursive(func.stmts.stmts)) {
+                transformToIterative(func)
+            } else {
+                func
             }
-        }
-        ast
+        })
+        Program(newFuncs, ast.stmts)
     }
 
     /**
@@ -97,6 +107,15 @@ class TailRecursionOptimisation {
         val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),st)(0,0)), st.table)
         Func(func.t, func.ident,func.params,rst)(func.pos)
     
+    /**
+     * Replaces tail-recursive calls with a loop that updates the parameters.
+     *
+     * This method takes a list of statements and replaces tail-recursive calls with a loop that
+     * updates the parameters of the function.
+     *
+     * @param st The list of statements to be processed.
+     * @return The list of statements with tail-recursive calls replaced.
+     */
     private def funcReplacement(st: SymbolTabled): SymbolTabled = 
         val stmts = st.stmts
 
@@ -140,6 +159,16 @@ class TailRecursionOptimisation {
             case Nil => st
         }
     
+    /**
+     * Replaces the parameters of a function with the given expressions.
+     *
+     * This method takes a list of expressions and replaces the parameters of the current function
+     * with the given expressions.
+     *
+     * @param es The list of expressions to be used as parameters.
+     * @param table The symbol table to be updated.
+     * @return The updated symbol table.
+     */
     private def replaceParams(es: List[Expr.Expr], table: SymbolTable): SymbolTabled = {
         // make expressions for the parameters
         // val types = table._2.flatMap { case (_, function) => function.params }.toList
@@ -161,7 +190,9 @@ class TailRecursionOptimisation {
         SymbolTabled(st.stmts, newTable)
     }
     
-    var varGencounter = 0
+    // generator for generating new variable names
+    // used for replacing parameters
+    private var varGencounter = 0
     private def varGen(): Ident = {
         varGencounter += 1
         Ident(s"_-tailRec$varGencounter")
