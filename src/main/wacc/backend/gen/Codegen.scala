@@ -18,6 +18,7 @@ import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Expr
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
+import wacc.frontend.ast.printSymbolTable
 
 type GR = GenericReg
 
@@ -354,9 +355,15 @@ private def codegenStmts(
       val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
       val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
 
+      // No need to save and load if we are not inside of a function or in the main scope
+      val finInstrs = if (ctx.insideFunc || ctx.scopeNested != 0) {
+        codegenFullSaveAndLoadR11(regsToSave, inside)
+      } else {
+        inside
+      }
+
       (
-        instrs ++ codegenFullSaveAndLoadR11(regsToSave, inside) ++
-          restInstrs,
+        instrs ++ finInstrs ++ restInstrs,
         restReg
       )
 
@@ -450,6 +457,7 @@ private def codegenStmts(
       )
 
     case (x @ Stmt.Begin(stmt)) :: stmts =>
+  
       val (saveInstrs, restoreInstrs) = x.redefiner match {
         case Some(v) =>
           (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
@@ -459,8 +467,12 @@ private def codegenStmts(
 
       // Save varLocations before entering the block
       val oldVarLocations = ctx.varLocations.clone()
+      ctx.scopeNested += 1
+
       val (instrs, xrid) =
         codegenStmts(stmt.stmts, stmt.table, last, stack ++ restoreInstrs)
+
+      ctx.scopeNested -= 1
       ctx.varLocations = oldVarLocations
       val (zinstrs, zrid) = codegenStmts(stmts, st, last, stack)
 
