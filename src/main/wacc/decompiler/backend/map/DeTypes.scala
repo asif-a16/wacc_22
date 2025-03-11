@@ -13,6 +13,10 @@ private case class Is(e: WaccExpr, ts: Type*) extends Constraint {
     ts.find(x => (t <*> x).isSome).getOrElse(TNone)
 }
 
+private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
+  override def resolve(t: Type): Type = TNone
+}
+
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder, assumed))
@@ -30,6 +34,7 @@ private def collect(
     builder.addOne(Is(WVar(id), t))
 
   case WAsgn(id @ WVar(_), expr) =>
+    builder.addOne(SameType(id, expr))
     builder.addOne(Is(id, inferExprType(expr, builder, varTypes)))
 
   case WAsgn(WArrAccess(arr, index), expr) =>
@@ -46,8 +51,14 @@ private def collect(
       Is(pair, TPair(TNone, inferExprType(expr, builder, varTypes)))
     )
 
-  case WRead(id) =>
-    builder.addOne(Is(id, TInt, TChar))
+  case WRead(t, id) =>
+    builder.addOne(Is(id, t))
+
+  case WPrint(t, expr) =>
+    builder.addOne(Is(expr, t))
+
+  case WPrintln(t, expr) =>
+    builder.addOne(Is(expr, t))
 
   case WReturn(expr) =>
   // TODO: Check if this is correct
@@ -295,6 +306,7 @@ private def buildTypeMap(
     typeMap: Map[String, Type]
 ): Map[String, Type] = {
   var varTypes = typeMap
+  var sameMap = Map.empty[String, String]
   var tempVarCounter = 0
 
   // First pass to collect all variables and their expected types
@@ -315,7 +327,22 @@ private def buildTypeMap(
               varTypes = varTypes + (id -> expectedType)
           }
         }
+      case SameType(WVar(x), WVar(y)) =>
+        sameMap = sameMap + (x -> y)
+
       case _ => // Ignore other constraints
+    }
+  }
+
+  // Apply samemap
+  for ((x, y) <- sameMap) {
+    varTypes.get(x) match {
+      case Some(t) => varTypes = varTypes + (y -> t)
+      case None    => ()
+    }
+    varTypes.get(y) match {
+      case Some(t) => varTypes = varTypes + (x -> t)
+      case None    => ()
     }
   }
 
@@ -325,14 +352,19 @@ private def buildTypeMap(
 private def transformStatements(
     stmts: Seq[WaccStmt],
     varTypes: Map[String, Type],
-    conversionMap: Map[String, String]
+    conversionMap: Map[String, List[String]]
 ): Seq[WaccStmt] = {
   var transformedStmts = Seq.empty[WaccStmt]
-  val processedConversions = mutable.Set[String]()
+
+  val mutConv = mutable.Map.empty[String, List[String]]
+  mutConv.addAll(conversionMap)
+
+  val mutVarTypes = mutable.Map.empty[String, Type]
+  mutVarTypes.addAll(varTypes)
 
   for (stmt <- stmts) {
     val transformed =
-      transformStatement(stmt, varTypes, conversionMap, processedConversions)
+      transformStatement(stmt, mutVarTypes, mutConv)
     transformedStmts = transformedStmts ++ transformed
   }
 
@@ -341,87 +373,145 @@ private def transformStatements(
 
 private def transformStatement(
     stmt: WaccStmt,
-    varTypes: Map[String, Type],
-    conversionMap: Map[String, String],
-    processedConversions: mutable.Set[String]
+    varTypes: mutable.Map[String, Type],
+    conversionMap: mutable.Map[String, List[String]]
 ): Seq[WaccStmt] = {
   stmt match {
     case WDeclare(t, WVar(id), expr) =>
-      val ty = varTypes.getOrElse(id, getExpressionType(expr, varTypes))
+      val ty = varTypes.getOrElse(
+        id,
+        getExpressionType(expr, conversionMap.toMap, varTypes.toMap, t)
+      )
       Seq(
         WDeclare(
           ty,
           WVar(id),
-          transformExpression(expr, varTypes, conversionMap, ty)
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, ty)
         )
       )
 
     case WAsgn(WVar(id), expr) =>
       val transformedExpr =
-        transformExpression(expr, varTypes, conversionMap, TNone)
-      // Check if var types match
-      val expectedType = varTypes.getOrElse(id, TNone)
-      val actualType = getExpressionType(transformedExpr, varTypes)
+        transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+      var expectedType = varTypes.getOrElse(id, TNone)
+      val actualType =
+        getExpressionType(
+          transformedExpr,
+          conversionMap.toMap,
+          varTypes.toMap,
+          expectedType
+        )
+
+      val transformedSrc =
+        transformExpression(
+          WVar(id),
+          varTypes.toMap,
+          conversionMap.toMap,
+          actualType
+        )
+      expectedType = getExpressionType(
+        transformedSrc,
+        conversionMap.toMap,
+        varTypes.toMap,
+        expectedType
+      )
+
+      val cid = transformedSrc match {
+        case WVar(id) => id
+        case _        => id
+      }
+
       if (
         expectedType.isSome && actualType.isSome && expectedType != actualType
       ) {
         // Create new name
-        val newVarName = s"${id}_conv_${processedConversions.size}"
-        processedConversions.add(id)
+        val newVarName = s"${id}_conv_${conversionMap.size}"
+        conversionMap.put(
+          id,
+          newVarName :: conversionMap.getOrElse(id, List.empty)
+        )
+        varTypes.put(newVarName, actualType)
         // Add declaration for the converted variable
         val declaration = WDeclare(
           actualType,
           WVar(newVarName),
-          expr
+          transformedExpr
         )
         Seq(declaration)
       } else {
-        Seq(WAsgn(WVar(id), transformedExpr))
+        Seq(WAsgn(WVar(cid), transformedExpr))
       }
 
     case WAsgn(lhs, expr) =>
       Seq(
         WAsgn(
-          transformLhs(lhs, varTypes, conversionMap),
-          transformExpression(expr, varTypes, conversionMap, TNone)
+          transformLhs(lhs, varTypes.toMap, conversionMap.toMap, TNone),
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
         )
       )
 
-    case WRead(id) =>
+    case WRead(t, id) =>
       Seq(
         WRead(
-          transformExpression(id, varTypes, conversionMap, TNone)
-            .asInstanceOf[WaccExpr]
+          t,
+          transformExpression(id, varTypes.toMap, conversionMap.toMap, t)
+        )
+      )
+
+    case WPrint(t, expr) =>
+      Seq(
+        WPrint(
+          t,
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, t)
+        )
+      )
+
+    case WPrintln(t, expr) =>
+      Seq(
+        WPrintln(
+          t,
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, t)
         )
       )
 
     case WReturn(expr) =>
-      Seq(WReturn(transformExpression(expr, varTypes, conversionMap, TNone)))
+      Seq(
+        WReturn(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+        )
+      )
 
     case WExit(expr) =>
-      Seq(WExit(transformExpression(expr, varTypes, conversionMap, TInt)))
+      Seq(
+        WExit(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TInt)
+        )
+      )
 
     case WIfElse(cond, ifBlock, elseBlock) =>
       val transformedCond =
-        transformExpression(cond, varTypes, conversionMap, TNone)
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TNone)
       // Convert condition appropriately
       val finalCond =
-        transformExpression(transformedCond, varTypes, conversionMap, TBool)
+        transformExpression(
+          transformedCond,
+          varTypes.toMap,
+          conversionMap.toMap,
+          TBool
+        )
 
       val transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes,
-          conversionMap,
-          processedConversions.clone()
+          varTypes.clone(),
+          conversionMap.clone()
         )
       )
       val transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes,
-          conversionMap,
-          processedConversions.clone()
+          varTypes.clone(),
+          conversionMap.clone()
         )
       )
 
@@ -429,17 +519,21 @@ private def transformStatement(
 
     case WWhile(cond, body) =>
       val transformedCond =
-        transformExpression(cond, varTypes, conversionMap, TNone)
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TNone)
       // Convert condition appropriately
       val finalCond =
-        transformExpression(transformedCond, varTypes, conversionMap, TBool)
+        transformExpression(
+          transformedCond,
+          varTypes.toMap,
+          conversionMap.toMap,
+          TBool
+        )
 
       val transformedBody = body.flatMap(s =>
         transformStatement(
           s,
-          varTypes,
-          conversionMap,
-          processedConversions.clone()
+          varTypes.clone(),
+          conversionMap.clone()
         )
       )
 
@@ -449,16 +543,19 @@ private def transformStatement(
       val transformedBody = bodyStmts.flatMap(s =>
         transformStatement(
           s,
-          varTypes,
-          conversionMap,
-          processedConversions.clone()
+          varTypes.clone(),
+          conversionMap.clone()
         )
       )
 
       Seq(WBegin(transformedBody))
 
     case WFree(expr) =>
-      Seq(WFree(transformExpression(expr, varTypes, conversionMap, TNone)))
+      Seq(
+        WFree(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+        )
+      )
 
     case other =>
       Seq(other)
@@ -468,14 +565,14 @@ private def transformStatement(
 private def transformExpression(
     expr: WaccExpr,
     varTypes: Map[String, Type],
-    conversionMap: Map[String, String],
+    conversionMap: Map[String, List[String]],
     expectedType: Type
 ): WaccExpr = {
   // First transform the expression recursively
   val transformedExpr = expr match {
     // Convert variables if they have a mapping
     case WVar(id) if conversionMap.contains(id) =>
-      WVar(conversionMap(id))
+      getVar(id, conversionMap, varTypes, expectedType)
 
     // Handle complex expressions
     case WAdd(lhs, rhs) =>
@@ -508,13 +605,13 @@ private def transformExpression(
 
     case WEq(lhs, rhs) =>
       // Get type of lhs
-      val lhsType = getExpressionType(lhs, varTypes)
+      val lhsType = getExpressionType(lhs, conversionMap, varTypes)
       WEq(
         transformExpression(lhs, varTypes, conversionMap, lhsType),
         transformExpression(rhs, varTypes, conversionMap, lhsType)
       )
     case WNeq(lhs, rhs) =>
-      val lhsType = getExpressionType(lhs, varTypes)
+      val lhsType = getExpressionType(lhs, conversionMap, varTypes)
       WNeq(
         transformExpression(lhs, varTypes, conversionMap, lhsType),
         transformExpression(rhs, varTypes, conversionMap, lhsType)
@@ -589,12 +686,11 @@ private def transformExpression(
   }
 
   // Apply type conversion if needed
-  // if (expectedType.) {
-  val actualType = getExpressionType(transformedExpr, varTypes)
+  val actualType =
+    getExpressionType(transformedExpr, conversionMap, varTypes, expectedType)
   if (actualType != TNone && actualType != expectedType) {
     return convertValue(transformedExpr, actualType, expectedType)
   }
-  // }
 
   transformedExpr
 }
@@ -602,10 +698,11 @@ private def transformExpression(
 private def transformLhs(
     lhs: WaccExpr,
     varTypes: Map[String, Type],
-    conversionMap: Map[String, String]
+    conversionMap: Map[String, List[String]],
+    expectedType: Type
 ): WaccExpr = lhs match {
   case WVar(id) if conversionMap.contains(id) =>
-    WVar(conversionMap(id))
+    getVar(id, conversionMap, varTypes, expectedType)
   case WArrAccess(arr, index) =>
     WArrAccess(
       transformExpression(arr, varTypes, conversionMap, TNone),
@@ -661,37 +758,55 @@ private def convertValue(
   case _ => expr
 }
 
-def getExpressionType(expr: WaccExpr, varTypes: Map[String, Type]): Type =
+def getExpressionType(
+    expr: WaccExpr,
+    conversionMap: Map[String, List[String]],
+    varTypes: Map[String, Type],
+    preferred: Type = TNone
+): Type =
   expr match {
     case WEmpty()   => TMalleable
     case WInt(_)    => TInt
     case WChar(_)   => TChar
     case WBool(_)   => TBool
     case WString(_) => TString
-    case WVar(id)   => varTypes.getOrElse(id, TNone)
-    case WNull()    => TPair(TNone, TNone)
+    case WVar(id) =>
+      if (conversionMap.contains(id)) {
+        varTypes.getOrElse(
+          conversionMap(id)
+            .find(varTypes(_) == preferred)
+            .getOrElse(conversionMap(id).head),
+          TNone
+        )
+      } else {
+        varTypes.getOrElse(id, TNone)
+      }
+    case WNull() => TPair(TNone, TNone)
 
     case WPair(fst, snd) =>
-      TPair(getExpressionType(fst, varTypes), getExpressionType(snd, varTypes))
+      TPair(
+        getExpressionType(fst, conversionMap, varTypes),
+        getExpressionType(snd, conversionMap, varTypes)
+      )
     case WArray(elems) =>
       TArray(
         elems
-          .map(e => getExpressionType(e, varTypes))
+          .map(e => getExpressionType(e, conversionMap, varTypes))
           .headOption
           .getOrElse(TNone)
       )
     case WArrAccess(arr, _) =>
-      getExpressionType(arr, varTypes) match {
+      getExpressionType(arr, conversionMap, varTypes) match {
         case TArray(elemType) => elemType
         case _                => TNone
       }
     case WPairAccess(pair, true) =>
-      getExpressionType(pair, varTypes) match {
+      getExpressionType(pair, conversionMap, varTypes) match {
         case TPair(fst, _) => fst
         case _             => TNone
       }
     case WPairAccess(pair, false) =>
-      getExpressionType(pair, varTypes) match {
+      getExpressionType(pair, conversionMap, varTypes) match {
         case TPair(_, snd) => snd
         case _             => TNone
       }
@@ -718,3 +833,16 @@ def getExpressionType(expr: WaccExpr, varTypes: Map[String, Type]): Type =
     case WChr(expr)  => TChar
     case WCall(_, _) => TNone
   }
+
+def getVar(
+    id: String,
+    conversionMap: Map[String, List[String]],
+    varTypes: Map[String, Type],
+    t: Type
+): WaccExpr = {
+  if (conversionMap.contains(id)) {
+    WVar(conversionMap(id).find(varTypes(_) == t || t == TNone).getOrElse(id))
+  } else {
+    WVar(id)
+  }
+}

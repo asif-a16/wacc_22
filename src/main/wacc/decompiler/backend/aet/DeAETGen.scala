@@ -6,6 +6,7 @@ import wacc.util.OptUnit
 
 import scala.collection.mutable
 import scala.util.matching.Regex
+import wacc.decompiler.backend.map.Type
 
 /** Represents a register file used in the decompiler backend.
   * @param consts
@@ -149,17 +150,23 @@ class RegisterFile(val consts: Set[String]) {
 
 /** A map of built-in functions with their corresponding AETInstr generators.
   */
-val builtins: Map[Regex, (RegisterFile => AETInstr)] = Map(
-  "_exit".r -> (r => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
-  "_read[ic]".r -> (r => {
-
+val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
+  "_exit".r -> ((_, r) => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_read[ic]".r -> ((s, r) => {
+    val t = if (s.endsWith("i")) Type.TInt else Type.TChar
     r.write("rax", AET.Var("input"))
-    AET.Read(AET.Var("rax"))
+    AET.Read(t, AET.Var("rax"))
   }),
-  "_print[ibsc]".r -> (r =>
-    AET.Print(r.finalExpr("rdi").getOrElse(AET.Imm(0)))
+  "_print[ibsc]".r -> ((s, r) =>
+    val t = s.last match {
+      case 'i' => Type.TInt
+      case 'b' => Type.TBool
+      case 's' => Type.TString
+      case 'c' => Type.TChar
+    }
+    AET.Print(t, r.finalExpr("rdi").getOrElse(AET.Imm(0)))
   ),
-  "_println".r -> (_ => AET.Println())
+  "_println".r -> ((_, _) => AET.Println())
 )
 
 /** Object containing methods to convert CFA to AET.
@@ -301,7 +308,7 @@ object Converter {
       } else if (matches.isEmpty) {
         nodes += AET.Call(label, Seq())
       } else {
-        nodes += builtins(matches.head)(regs)
+        nodes += builtins(matches.head)(label, regs)
       }
 
     case x: DeIgnore => ()

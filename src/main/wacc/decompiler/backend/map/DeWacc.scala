@@ -2,11 +2,13 @@ package wacc.decompiler.backend.map
 
 sealed trait WaccNode
 
+private val tab = "    "
+
 sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
-    case WEmpty()       => "UNDEFINED"
+    case WEmpty()       => "0"
     case WInt(value)    => value.toString
     case WBool(value)   => value.toString
     case WChar(value)   => s"'$value'"
@@ -50,28 +52,28 @@ sealed trait WaccExpr extends WaccNode {
 sealed trait WaccStmt extends WaccNode {
   import Wacc._
 
-  def print(indent: Int): String = ("\t" * indent) + (this match {
+  def print(indent: Int): String = (tab * indent) + (this match {
     case WDeclare(t, id, expr) => s"${t.name} ${id.name()} = ${expr.name()}"
     case WAsgn(id, expr)       => s"${id.name()} = ${expr.name()}"
-    case WRead(id)             => s"read ${id.name()}"
-    case WPrint(expr)          => s"print ${expr.name()}"
-    case WPrintln(expr)        => s"println ${expr.name()}"
+    case WRead(_, id)          => s"read ${id.name()}"
+    case WPrint(_, expr)       => s"print ${expr.name()}"
+    case WPrintln(_, expr)     => s"println ${expr.name()}"
     case WReturn(expr)         => s"return ${expr.name()}"
     case WExit(expr)           => s"exit ${expr.name()}"
     case Wacc.WIfElse(cond, ifBlock, elseBlock) =>
       s"if ${cond.name()} then\n" +
         prettyStmts(ifBlock, indent) +
-        s"\t" * indent + "else\n" +
+        tab * indent + "else\n" +
         prettyStmts(elseBlock, indent) +
-        s"\t" * indent + "fi"
+        tab * indent + "fi"
     case WWhile(cond, body) =>
       s"while ${cond.name()} do\n" +
         prettyStmts(body, indent) +
-        s"\t" * indent + "done"
+        tab * indent + "done"
     case WBegin(stmts) =>
       s"begin\n" +
         prettyStmts(stmts, indent) +
-        s"\t" * indent + "end"
+        tab * indent + "end"
     case WFree(expr) => s"free ${expr.name()}"
     case WSkip()     => "skip"
   })
@@ -116,9 +118,9 @@ object Wacc {
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt
   case class WAsgn(val id: WaccExpr, val expr: WaccExpr) extends WaccStmt
-  case class WRead(val id: WaccExpr) extends WaccStmt
-  case class WPrint(val expr: WaccExpr) extends WaccStmt
-  case class WPrintln(val expr: WaccExpr) extends WaccStmt
+  case class WRead(val t: Type, val id: WaccExpr) extends WaccStmt
+  case class WPrint(val t: Type, val expr: WaccExpr) extends WaccStmt
+  case class WPrintln(val t: Type, val expr: WaccExpr) extends WaccStmt
   case class WReturn(val expr: WaccExpr) extends WaccStmt
   case class WExit(val expr: WaccExpr) extends WaccStmt
   case class WIfElse(
@@ -160,7 +162,7 @@ enum Type {
     case TArray(elem)    => s"${elem.toString}[]"
     case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
     case TNone           => "undefined"
-    case TMalleable      => "malleable"
+    case TMalleable      => "int"
   }
 
   def <*>(other: Type): Type = this match {

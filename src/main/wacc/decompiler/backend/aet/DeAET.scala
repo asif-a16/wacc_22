@@ -1,5 +1,7 @@
 package wacc.decompiler.backend.aet
 
+import wacc.decompiler.backend.map.Type
+
 /** Represents a node in the Abstract Expression Tree (AET).
   */
 sealed trait AETNode
@@ -211,13 +213,13 @@ object AET {
     * @param v
     *   the variable to read into
     */
-  case class Read(val v: Var) extends AETInstr
+  case class Read(val t: Type, val v: Var) extends AETInstr
 
   /** Represents a print instruction in the AET.
     * @param expr
     *   the expression to print
     */
-  case class Print(val expr: AETExpr) extends AETInstr
+  case class Print(val t: Type, val expr: AETExpr) extends AETInstr
 
   /** Represents a println instruction in the AET.
     */
