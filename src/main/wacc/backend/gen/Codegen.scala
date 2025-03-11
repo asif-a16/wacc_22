@@ -356,14 +356,14 @@ private def codegenStmts(
       val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
 
       // No need to save and load if we are not inside of a function or in the main scope
-      val finInstrs = if (ctx.insideFunc || ctx.scopeNested != 0) {
+      val optionallySaveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
         codegenFullSaveAndLoadR11(regsToSave, inside)
       } else {
         inside
       }
 
       (
-        instrs ++ finInstrs ++ restInstrs,
+        instrs ++ optionallySaveRegsAndEvalStmts ++ restInstrs,
         restReg
       )
 
@@ -555,7 +555,14 @@ def codegenBuiltin(
       val inside =
         Seq(codegenLoadToReg(DestinationIndex(size), reg), Call(builtin))
 
-      instrs ++ codegenFullSaveAndLoadR11(regsToSave, inside)
+      // No need to save and load if we are not inside of a function or in the main scope
+      val optionallySaveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
+        codegenFullSaveAndLoadR11(regsToSave, inside)
+      } else {
+        Seq(Push(Temp8())) ++ inside ++ Seq(Pop(Temp8()))
+      }
+
+      instrs ++ optionallySaveRegsAndEvalStmts
     }
   }
 
@@ -787,13 +794,13 @@ def codegenExpr(
         ++ resetStack
 
       // No need to save and load if we are not inside of a function or in the main scope
-      val saveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
+      val optionallySaveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
         codegenFullSaveAndLoadR11(regsToSave, inside)
       } else {
         inside
       }
 
-      (saveRegsAndEvalStmts :+ loadInstr, reg)
+      (optionallySaveRegsAndEvalStmts :+ loadInstr, reg)
 
     case _ => throw new Exception("invalid expression for codegen")
   }
