@@ -11,11 +11,13 @@ class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
     var currentFuncParams: List[Param] = List()
+    var noNonTailRecursiveCall: Boolean = true
 
     def tailRecursionOpimisation(ast: AST): AST = {
         for (func <- ast.funcs) {
             currentFuncIdent = func.ident
             currentFuncParams = func.params
+            noNonTailRecursiveCall = true
             
             if (isTailRecursive(func.stmts.stmts.reverse)) {
                 //transform from recursive to iterative
@@ -30,40 +32,51 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
-    private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = body match {
-        
-        // type i = f()
-        // return i
-        case Stmt.Declare(_,i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-            i == i2 && fIdent == currentFuncIdent
+    private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = 
+        if (!noNonTailRecursiveCall) false
+        else {
+            body match {
+                // type i = f()
+                // return i
+                case Stmt.Declare(_,i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
+                    i == i2 && fIdent == currentFuncIdent
 
-        // type i = f()  
-        case Stmt.Declare(_,_,Expr.Call(fIdent,_)) :: stmts =>
-            fIdent != currentFuncIdent && isTailRecursive(stmts)
+                // type i = f()  
+                case Stmt.Declare(_,_,Expr.Call(fIdent,_)) :: stmts =>
+                    if (fIdent == currentFuncIdent) {
+                        noNonTailRecursiveCall = false
+                        false
+                    } else isTailRecursive(stmts)
 
-        // i = recursive()
-        // return i
-        case Stmt.Asgn(i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-            i == i2 && fIdent == currentFuncIdent
-        
-        // i = recursive()
-        case Stmt.Asgn(_,Expr.Call(fIdent,_)) :: stmts =>
-            fIdent != currentFuncIdent && isTailRecursive(stmts)
+                // i = recursive()
+                // return i
+                case Stmt.Asgn(i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
+                    i == i2 && fIdent == currentFuncIdent
+                
+                // i = recursive()
+                case Stmt.Asgn(_,Expr.Call(fIdent,_)) :: stmts =>
+                    if (fIdent == currentFuncIdent) {
+                        noNonTailRecursiveCall = false
+                        false
+                    } else isTailRecursive(stmts)
 
-        case Stmt.Return(_) :: _ => true
+                case Stmt.Return(_) :: _ => true
 
-        case Stmt.If(_,stmts1,stmts2) :: stmts => 
-            (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
+                case Stmt.If(_,stmts1,stmts2) :: stmts => 
+                    (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
 
-        // TODO: while
-        // case Stmt.While(_,stmts1) :: stmts2 => ???
+                // TODO: while
+                // case Stmt.While(_,stmts1) :: stmts2 => ???
 
-        case Stmt.Begin(stmts1) :: stmts2 => 
-            isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2)
+                case Stmt.Begin(stmts1) :: stmts2 => 
+                    isTailRecursive(stmts1.stmts) || isTailRecursive(stmts2)
+                
+                case Stmt.Exit(_) :: _ => false
 
-        case _ :: stmts => isTailRecursive(stmts)
+                case _ :: stmts => isTailRecursive(stmts)
 
-        case Nil => false
+                case Nil => false
+        }
     }
 
     /**
@@ -109,6 +122,15 @@ class TailRecursionOptimisation {
                 val newS1 = funcReplacement(s1)
                 val newS2 = funcReplacement(s2)
                 (st :+ Stmt.If(e, newS1, newS2)(st.pos)) ++ funcReplacement(SymbolTabled(ss,st.table))
+            
+            case Stmt.While(e, stmt) :: ss => ???
+        
+            case Stmt.Begin(stmts) :: ss =>
+                val newStmts = funcReplacement(stmts)
+                (st :+ Stmt.Begin(newStmts)(st.pos)) ++ funcReplacement(SymbolTabled(ss,st.table))
+            
+            case s :: ss =>
+                (st :+ s) ++ funcReplacement(SymbolTabled(ss,st.table))
         }
         st
     
