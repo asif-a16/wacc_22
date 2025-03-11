@@ -9,7 +9,6 @@ import wacc.frontend.typechecking.typecheck
 
 import wacc.backend.codegen
 import wacc.backend.prettyPrint
-import wacc.backend.optimisation.Constants.fold
 
 import wacc.decompiler.frontend.deparse
 
@@ -139,7 +138,7 @@ def deanalysis(i: String) = (read ->> deparse)(i)
   *   success.
   */
 def compile(i: String, o: Int): Result[List[WaccError], String] =
-  (analysis ->> fold)(i) match {
+  (analysis)(i) match {
     case Success(ast) =>
       Success(prettyPrint(codegen(ast, o > 0, o > 1)))
     case x @ Failure(err) => x
