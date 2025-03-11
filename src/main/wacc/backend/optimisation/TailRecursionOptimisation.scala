@@ -103,7 +103,7 @@ class TailRecursionOptimisation {
         stmts.match {
             case (a @ Stmt.Declare(t, i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
-                    replaceParams(st, es)      
+                    replaceParams(es, st.table)
                 } else {
                     // leave the call alone
                     SymbolTabled(List(a, b), st.table)
@@ -111,7 +111,7 @@ class TailRecursionOptimisation {
 
             case (a @ Stmt.Asgn(i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) =>
                 if (fIdent == currentFuncIdent) {
-                    replaceParams(st, es)               
+                    replaceParams(es, st.table)             
                 } else {
                     // leave the call alone
                     SymbolTabled(List(a, b), st.table)
@@ -123,39 +123,42 @@ class TailRecursionOptimisation {
             case Stmt.If(e, s1, s2) :: ss =>
                 val newS1 = funcReplacement(s1)
                 val newS2 = funcReplacement(s2)
-                (st :+ Stmt.If(e, newS1, newS2)(0,0)) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case Stmt.While(e, stmt) :: ss => ???
         
             case Stmt.Begin(stmts) :: ss =>
                 val newStmts = funcReplacement(stmts)
-                (st :+ Stmt.Begin(newStmts)(0,0)) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(Stmt.Begin(newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+            
+            case (a @ Stmt.Exit(_)) :: _ =>
+                SymbolTabled(List(a), st.table)
             
             case s :: ss =>
-                (st :+ s) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(s), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case Nil => st
         }
     
-    private def replaceParams(st: SymbolTabled, es: List[Expr.Expr]): SymbolTabled = {
+    private def replaceParams(es: List[Expr.Expr], table: SymbolTable): SymbolTabled = {
         // make expressions for the parameters
         // val types = table._2.flatMap { case (_, function) => function.params }.toList
-        var symbolTable = st
 
-        var loadParams: List[Stmt.Stmt[Raw]] = List()
-        var newTable: SymbolTable = symbolTable.table
+        var st: SymbolTabled = SymbolTabled(Nil, table)
+        var loadParams: SymbolTabled = SymbolTabled(Nil, table)
+        var newTable: SymbolTable = st.table
 
         currentFuncParams.zip(es).foreach { case (p,e) =>
             val v = varGen()
-            newTable = newTable + (v -> Symbol.Variable(p.t))
-            symbolTable = symbolTable :+ Stmt.Declare(p.t, v, e)(0,0)
-            loadParams = loadParams :+ Stmt.Asgn(Expr.Identifier(p.ident)(0,0), Expr.Identifier(v)(0,0))
+            newTable += (v -> Symbol.Variable(p.t))
+            st :+= Stmt.Declare(p.t, v, e)(0,0)
+            loadParams :+= Stmt.Asgn(Expr.Identifier(p.ident)(0,0), Expr.Identifier(v)(0,0))
         }
 
-        loadParams.foreach(a => symbolTable = symbolTable :+ a)
-        symbolTable = symbolTable :+ Stmt.Continue((0,0))
+        st ++= loadParams
+        st :+= Stmt.Continue((0,0))
 
-        SymbolTabled(symbolTable.stmts, newTable)
+        SymbolTabled(st.stmts, newTable)
     }
     
     var varGencounter = 0

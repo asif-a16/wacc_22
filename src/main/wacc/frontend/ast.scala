@@ -139,7 +139,7 @@ object ast {
       *   The updated node.
       */
     def ++[T <: SymbolTableable](x: SymbolTabled): SymbolTabled =
-      SymbolTabled(stmts ++ x.stmts, table)
+      SymbolTabled(stmts ++ x.stmts, table `merge` x.table)
   }
 
   /** Represents an identifier in the AST.
