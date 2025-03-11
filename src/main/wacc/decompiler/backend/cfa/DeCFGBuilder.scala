@@ -46,7 +46,6 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     }
   }
 
-  // Create basic blocks based on leaders
   for (i <- instrs.indices) {
     if (leaders.contains(i) && currentBlock.nonEmpty) {
       blocks(blockId) = BasicBlock[DeInstr](blockId, currentBlock)
@@ -60,7 +59,6 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
     blocks(blockId) = BasicBlock[DeInstr](blockId, currentBlock)
   }
 
-  // Set successors and predecessors for each block
   for ((id, block) <- blocks) {
     block.instructions.lastOption match {
       case Some(j: DeJump) =>
@@ -114,6 +112,23 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
             .copy(predecessors = blocks(id + 1).predecessors :+ id)
         }
     }
+  }
+
+  // TODO: Should we merge consecutive blocks with jumps to the same label?
+  blocks.toSeq.sliding(2).foreach {
+    case Seq((id1, block1), (id2, block2)) =>
+      if (block1.instructions.lastOption.exists(_.isInstanceOf[DeJump]) &&
+          block2.instructions.headOption.exists(_.isInstanceOf[DeJump])) {
+        val jump = block1.instructions.last.asInstanceOf[DeJump]
+        val jump2 = block2.instructions.head.asInstanceOf[DeJump]
+
+        if (jump.label == jump2.label) {
+          blocks(id1) = block1.copy(
+            instructions = block1.instructions ++ block2.instructions
+          )
+          blocks(id2) = block2.copy(instructions = Seq())
+        }
+      }
   }
 
   ControlFlowGraph[DeInstr](blocks.toMap)

@@ -5,6 +5,8 @@ import test.wacc.TestParser
 import scala.io.Source
 import parsley.Success
 import parsley.Failure
+import parsley.Result
+import wacc.error.WaccError
 
 case class CompilationData(
     input: Option[String],
@@ -12,7 +14,12 @@ case class CompilationData(
     exitCode: Option[String]
 )
 
-class CompilationTests extends IgnorerFlatSpec {
+type CompilationFunc = (String, Int) => Result[List[WaccError], String]
+
+class CompilationTests() extends AbstractCompilationTests(wacc.compile)
+class DeCompTests() extends AbstractCompilationTests(wacc.compileDecompileCompile)
+
+abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFlatSpec {
   def extract(filename: String): CompilationData = {
     val fileContents = Source.fromFile(filename).getLines().toList
 
@@ -68,7 +75,7 @@ class CompilationTests extends IgnorerFlatSpec {
 
       val compiled =
         try {
-          wacc.compile(s"test_integration/$test", Int.MaxValue)
+          comp(s"test_integration/$test", Int.MaxValue)
         } catch {
           case _ => Failure(List())
         }

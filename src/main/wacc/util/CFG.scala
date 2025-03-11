@@ -78,66 +78,6 @@ object CFG {
       backEdges.toSet
     }
 
-    def constructSimplifiedCFG(
-        isJump: T => Boolean
-    ): ControlFlowGraph[T] = {
-      val jumpGroups = mutable.Map[Int, mutable.ListBuffer[Int]]()
-
-      // Step 1: Group blocks that *only* jump to the same target
-      for ((blockId, block) <- blocks) {
-        if (block.instructions.nonEmpty && block.successors.size == 1) {
-          val onlyJumps = block.instructions.forall(isJump)
-          if (onlyJumps) {
-            val target = block.successors.head
-            val group = jumpGroups.getOrElseUpdate(target, mutable.ListBuffer())
-            group += blockId
-          }
-        }
-      }
-
-      // Step 2: Create merged block map
-      val idMapping = mutable.Map[Int, Int]() // oldBlockId -> newBlockId
-      val mergedBlocks = mutable.Map[Int, BasicBlock[T]]()
-
-      for ((target, group) <- jumpGroups) {
-        val mergedId = group.min
-        val mergedInstructions =
-          group.flatMap(id => blocks(id).instructions).toList
-        val allPredecessors = group
-          .flatMap(id => blocks(id).predecessors)
-          .filterNot(group.contains)
-          .distinct
-
-        mergedBlocks(mergedId) = BasicBlock(
-          id = mergedId,
-          instructions = mergedInstructions,
-          successors = List(target),
-          predecessors = allPredecessors.result()
-        )
-
-        group.foreach(id => idMapping(id) = mergedId)
-      }
-
-      // Step 3: Add remaining blocks (not merged)
-      for ((id, block) <- blocks if !idMapping.contains(id)) {
-        mergedBlocks(id) = block.copy() // copy to detach from old graph
-      }
-
-      // Step 4: Rewrite successors and predecessors with updated IDs
-      val newBlocks = mergedBlocks.map { case (id, block) =>
-        val newSuccessors =
-          block.successors.map(s => idMapping.getOrElse(s, s)).distinct
-        val newPredecessors =
-          block.predecessors.map(p => idMapping.getOrElse(p, p)).distinct
-        id -> block.copy(
-          successors = newSuccessors,
-          predecessors = newPredecessors
-        )
-      }
-
-      ControlFlowGraph(newBlocks.toMap)
-    }
-
     /** Flattens the control flow graph (CFG) into a sequence of instructions.
       *
       * This method sorts the blocks by their keys, extracts the instructions

@@ -83,7 +83,7 @@ object ast {
     val stmts: List[Stmt.Stmt[StmtType]]
 
     def prettyPrint(i: Int): String =
-      stmts.map(_.prettyPrint(i)).mkString("\n")
+      stmts.map(_.prettyPrint(i)).mkString(";\n")
   }
 
   /** Represents a raw AST node. This node does not contain a symbol table.
@@ -576,7 +576,7 @@ object ast {
       */
     sealed trait Type extends ASTLeaf {
       def prettyPrint(i: Int): String =
-        ("\n" * i) + (this match {
+        this match {
           case TInt(_)    => "int"
           case TBool(_)   => "bool"
           case TChar(_)   => "char"
@@ -592,7 +592,7 @@ object ast {
           case TUnknown(_) => "unknown"
           case TFreeable   => "pair or array"
           case TErased     => "erased"
-        })
+        }
 
       def getNDimensionalUnknown(t: Type): Int = t match {
         case TUnknown(_) => 1
@@ -686,7 +686,8 @@ object ast {
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
     def prettyPrint(i: Int): String =
-      s"begin\n${funcs.map(f => f.prettyPrint(i)).mkString("\n")}\n${stmts.prettyPrint(i)}\nend"
+      s"begin\n${funcs.map(f => f.prettyPrint(i + 1)).mkString("\n")}\n${stmts
+          .prettyPrint(i + 1)}\nend"
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
