@@ -29,32 +29,6 @@ class PeepholeOptimisation extends PostOpt {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
 
-    // @scala.annotation.tailrec
-    // def processInstructionsPushPop(
-    //     remaining: List[Instr[?]],
-    //     optimized: mutable.Builder[Instr[?], List[Instr[?]]]
-    // ): List[Instr[?]] = {
-    //   remaining match {
-
-    //     case (Push(reg) :: rest) if (allRealRegs(reg) && 
-    //     Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
-    //       // Remove push instructions for caller-save registers
-    //       processInstructionsPushPop(rest, optimized)
-
-    //     case (Pop(reg) :: rest) if (allRealRegs(reg) && 
-    //     Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(reg.asInstanceOf[RealReg].regs.head)) =>
-    //       // Remove push instructions for caller-save registers
-    //       processInstructionsPushPop(rest, optimized)
-
-    //     case (instr :: rest) =>
-    //       processInstructionsPushPop(rest, optimized += instr)
-
-    //     case _ =>
-    //       optimized.result()
-
-    //   }
-    // }
-
     @scala.annotation.tailrec
     def processInstructions(
         remaining: List[Instr[?]],
@@ -162,21 +136,6 @@ class PeepholeOptimisation extends PostOpt {
           // Remove [add r1, 1] with [inc r1]
           val newInstr = Inc(dst.asInstanceOf[RealReg])
           processInstructions(rest, optimized += newInstr)
-
-        case (Add(dst, src, _) :: rest) =>
-          if (
-            allRealRegs(dst) && regsReplaced.contains(
-              getType(dst.asInstanceOf[RealReg])
-            )
-          ) {
-            // Replace src with its replacement if it exists
-            val newReg = regsReplaced(getType(dst.asInstanceOf[RealReg]))
-            val newAdd =
-              Add[RealReg](newReg, src.asInstanceOf[Operand[RealReg]])
-            processInstructions(rest, optimized += newAdd)
-          } else {
-            processInstructions(rest, optimized += Add(dst, src))
-          }
 
         case (Sub(dst, Imm(0, _)) :: rest) =>
           // Remove sub r1, 0 (has no effect)
