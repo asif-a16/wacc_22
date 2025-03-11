@@ -21,6 +21,8 @@ import java.io.BufferedWriter
 import java.io.FileWriter
 import wacc.decompiler.backend.decodegen
 
+import wacc.backend.optimisation.Constants.fold
+
 /** The main entry point for the WACC compiler.
   * @param args
   *   The command line arguments.
@@ -138,7 +140,7 @@ def deanalysis(i: String) = (read ->> deparse)(i)
   *   success.
   */
 def compile(i: String, o: Int): Result[List[WaccError], String] =
-  (analysis)(i) match {
+  (analysis ->> fold)(i) match {
     case Success(ast) =>
       Success(prettyPrint(codegen(ast, o > 0, o > 1)))
     case x @ Failure(err) => x
