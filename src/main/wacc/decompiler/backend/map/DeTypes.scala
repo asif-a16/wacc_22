@@ -10,36 +10,41 @@ private abstract class Constraint {
 
 private case class Is(e: WaccExpr, ts: Type*) extends Constraint {
   override def resolve(t: Type): Type =
-    ts.find(t <*> _ != TNone).getOrElse(TNone)
+    ts.find(x => (t <*> x).isSome).getOrElse(TNone)
 }
 
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
   val builder = mutable.ListBuffer[Constraint]()
-  stmts.foreach(collect(_, builder))
+  stmts.foreach(collect(_, builder, assumed))
 
   resolveConstraints(stmts, builder.result(), assumed)
 }
 
 private def collect(
     stmt: WaccStmt,
-    builder: mutable.ListBuffer[Constraint]
+    builder: mutable.ListBuffer[Constraint],
+    varTypes: Map[String, Type]
 ): Unit = stmt match {
   case WDeclare(t, WVar(id), expr) =>
     builder.addOne(Is(expr, t))
     builder.addOne(Is(WVar(id), t))
 
   case WAsgn(id @ WVar(_), expr) =>
-    builder.addOne(Is(id, inferExprType(expr, builder)))
+    builder.addOne(Is(id, inferExprType(expr, builder, varTypes)))
 
   case WAsgn(WArrAccess(arr, index), expr) =>
     builder.addOne(Is(index, TInt))
-    Is(arr, TArray(inferExprType(expr, builder)))
+    Is(arr, TArray(inferExprType(expr, builder, varTypes)))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
-    builder.addOne(Is(pair, TPair(inferExprType(expr, builder), TNone)))
+    builder.addOne(
+      Is(pair, TPair(inferExprType(expr, builder, varTypes), TNone))
+    )
 
   case WAsgn(WPairAccess(pair, false), expr) =>
-    builder.addOne(Is(pair, TPair(TNone, inferExprType(expr, builder))))
+    builder.addOne(
+      Is(pair, TPair(TNone, inferExprType(expr, builder, varTypes)))
+    )
 
   case WRead(id) =>
     builder.addOne(Is(id, TInt, TChar))
@@ -52,15 +57,15 @@ private def collect(
 
   case WIfElse(cond, ifBlock, elseBlock) =>
     builder.addOne(Is(cond, TBool))
-    ifBlock.foreach(collect(_, builder))
-    elseBlock.foreach(collect(_, builder))
+    ifBlock.foreach(collect(_, builder, varTypes))
+    elseBlock.foreach(collect(_, builder, varTypes))
 
   case WWhile(cond, body) =>
     builder.addOne(Is(cond, TBool))
-    body.foreach(collect(_, builder))
+    body.foreach(collect(_, builder, varTypes))
 
   case WBegin(stmts) =>
-    stmts.foreach(collect(_, builder))
+    stmts.foreach(collect(_, builder, varTypes))
 
   case WFree(expr) =>
     builder.addOne(Is(expr, TPair(TNone, TNone), TArray(TNone)))
@@ -70,32 +75,40 @@ private def collect(
 
 private def inferExprType(
     expr: WaccExpr,
-    builder: mutable.ListBuffer[Constraint]
+    builder: mutable.ListBuffer[Constraint],
+    varTypes: Map[String, Type]
 ): Type = expr match {
+  case WEmpty()   => TMalleable
   case WInt(_)    => TInt
   case WChar(_)   => TChar
   case WBool(_)   => TBool
   case WString(_) => TString
-  case WVar(_)    => TNone // TODO: Infer type from assumed
+  case WVar(id)   => varTypes.getOrElse(id, TNone)
+  case WNull()    => TPair(TNone, TNone)
 
   case WPair(fst, snd) =>
-    TPair(inferExprType(fst, builder), inferExprType(snd, builder))
+    TPair(
+      inferExprType(fst, builder, varTypes),
+      inferExprType(snd, builder, varTypes)
+    )
   case WArray(elems) =>
-    TArray(elems.map(inferExprType(_, builder)).headOption.getOrElse(TNone))
+    TArray(
+      elems.map(inferExprType(_, builder, varTypes)).headOption.getOrElse(TNone)
+    )
   case WArrAccess(arr, _) =>
-    val arrayType = inferExprType(arr, builder)
+    val arrayType = inferExprType(arr, builder, varTypes)
     arrayType match {
       case TArray(elemType) => elemType
       case _                => TNone
     }
   case WPairAccess(pair, true) =>
-    val pairType = inferExprType(pair, builder)
+    val pairType = inferExprType(pair, builder, varTypes)
     pairType match {
       case TPair(fst, _) => fst
       case _             => TNone
     }
   case WPairAccess(pair, false) =>
-    val pairType = inferExprType(pair, builder)
+    val pairType = inferExprType(pair, builder, varTypes)
     pairType match {
       case TPair(_, snd) => snd
       case _             => TNone
@@ -103,8 +116,8 @@ private def inferExprType(
 
   // Arithmetic operations - allow mixing int and char
   case WAdd(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     (lhsType, rhsType) match {
       case (TInt, TInt)   => TInt
       case (TChar, TChar) => TChar
@@ -116,8 +129,8 @@ private def inferExprType(
         TInt
     }
   case WSub(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     (lhsType, rhsType) match {
       case (TInt, TInt)   => TInt
       case (TChar, TChar) => TInt
@@ -146,32 +159,32 @@ private def inferExprType(
 
   // Comparison operations - allow mixing int and char
   case WEq(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (
       lhsType == TInt && rhsType == TChar || lhsType == TChar && rhsType == TInt
     ) {
       // Allow comparison between int and char
     } else {
-      builder.addOne(Is(lhs, inferExprType(rhs, builder)))
-      builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+      builder.addOne(Is(lhs, inferExprType(rhs, builder, varTypes)))
+      builder.addOne(Is(rhs, inferExprType(lhs, builder, varTypes)))
     }
     TBool
   case WNeq(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (
       lhsType == TInt && rhsType == TChar || lhsType == TChar && rhsType == TInt
     ) {
       // Allow comparison between int and char
     } else {
-      builder.addOne(Is(lhs, inferExprType(rhs, builder)))
-      builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+      builder.addOne(Is(lhs, inferExprType(rhs, builder, varTypes)))
+      builder.addOne(Is(rhs, inferExprType(lhs, builder, varTypes)))
     }
     TBool
   case WLt(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (lhsType == TInt || lhsType == TChar) {
       if (rhsType == TInt || rhsType == TChar) {
         // Allow comparison between int and char
@@ -186,8 +199,8 @@ private def inferExprType(
     }
     TBool
   case WLte(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (lhsType == TInt || lhsType == TChar) {
       if (rhsType == TInt || rhsType == TChar) {
         // Allow comparison between int and char
@@ -202,8 +215,8 @@ private def inferExprType(
     }
     TBool
   case WGt(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (lhsType == TInt || lhsType == TChar) {
       if (rhsType == TInt || rhsType == TChar) {
         // Allow comparison between int and char
@@ -218,8 +231,8 @@ private def inferExprType(
     }
     TBool
   case WGte(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder)
-    val rhsType = inferExprType(rhs, builder)
+    val lhsType = inferExprType(lhs, builder, varTypes)
+    val rhsType = inferExprType(rhs, builder, varTypes)
     if (lhsType == TInt || lhsType == TChar) {
       if (rhsType == TInt || rhsType == TChar) {
         // Allow comparison between int and char
@@ -250,14 +263,14 @@ private def inferExprType(
     TInt
   case WOrd(expr) =>
     // Allow int or char for ord
-    val exprType = inferExprType(expr, builder)
+    val exprType = inferExprType(expr, builder, varTypes)
     if (exprType != TChar && exprType != TInt) {
       builder.addOne(Is(expr, TChar, TInt))
     }
     TInt
   case WChr(expr) =>
     // Allow int or char for chr
-    val exprType = inferExprType(expr, builder)
+    val exprType = inferExprType(expr, builder, varTypes)
     if (exprType != TInt && exprType != TChar) {
       builder.addOne(Is(expr, TInt, TChar))
     }
@@ -289,7 +302,7 @@ private def buildTypeMap(
     constraint match {
       case Is(WVar(id), types @ _*) =>
         val expectedType = constraint.resolve(TNone)
-        if (expectedType != TNone) {
+        if (expectedType.isSome) {
           varTypes.get(id) match {
             case Some(existingType) =>
               if (existingType != expectedType) {
@@ -344,12 +357,13 @@ private def transformStatement(
       )
 
     case WAsgn(WVar(id), expr) =>
-      val transformedExpr = transformExpression(expr, varTypes, conversionMap)
+      val transformedExpr =
+        transformExpression(expr, varTypes, conversionMap, TNone)
       // Check if var types match
       val expectedType = varTypes.getOrElse(id, TNone)
       val actualType = getExpressionType(transformedExpr, varTypes)
       if (
-        expectedType != TNone && actualType != TNone && expectedType != actualType
+        expectedType.isSome && actualType.isSome && expectedType != actualType
       ) {
         // Create new name
         val newVarName = s"${id}_conv_${processedConversions.size}"
@@ -369,26 +383,27 @@ private def transformStatement(
       Seq(
         WAsgn(
           transformLhs(lhs, varTypes, conversionMap),
-          transformExpression(expr, varTypes, conversionMap)
+          transformExpression(expr, varTypes, conversionMap, TNone)
         )
       )
 
     case WRead(id) =>
       Seq(
         WRead(
-          transformExpression(id, varTypes, conversionMap)
+          transformExpression(id, varTypes, conversionMap, TNone)
             .asInstanceOf[WaccExpr]
         )
       )
 
     case WReturn(expr) =>
-      Seq(WReturn(transformExpression(expr, varTypes, conversionMap)))
+      Seq(WReturn(transformExpression(expr, varTypes, conversionMap, TNone)))
 
     case WExit(expr) =>
-      Seq(WExit(transformExpression(expr, varTypes, conversionMap)))
+      Seq(WExit(transformExpression(expr, varTypes, conversionMap, TInt)))
 
     case WIfElse(cond, ifBlock, elseBlock) =>
-      val transformedCond = transformExpression(cond, varTypes, conversionMap)
+      val transformedCond =
+        transformExpression(cond, varTypes, conversionMap, TNone)
       // Convert condition appropriately
       val finalCond =
         transformExpression(transformedCond, varTypes, conversionMap, TBool)
@@ -413,7 +428,8 @@ private def transformStatement(
       Seq(WIfElse(finalCond, transformedIfBlock, transformedElseBlock))
 
     case WWhile(cond, body) =>
-      val transformedCond = transformExpression(cond, varTypes, conversionMap)
+      val transformedCond =
+        transformExpression(cond, varTypes, conversionMap, TNone)
       // Convert condition appropriately
       val finalCond =
         transformExpression(transformedCond, varTypes, conversionMap, TBool)
@@ -442,7 +458,7 @@ private def transformStatement(
       Seq(WBegin(transformedBody))
 
     case WFree(expr) =>
-      Seq(WFree(transformExpression(expr, varTypes, conversionMap)))
+      Seq(WFree(transformExpression(expr, varTypes, conversionMap, TNone)))
 
     case other =>
       Seq(other)
@@ -453,7 +469,7 @@ private def transformExpression(
     expr: WaccExpr,
     varTypes: Map[String, Type],
     conversionMap: Map[String, String],
-    expectedType: Type = TNone
+    expectedType: Type
 ): WaccExpr = {
   // First transform the expression recursively
   val transformedExpr = expr match {
@@ -544,36 +560,41 @@ private def transformExpression(
       WChr(transformExpression(e, varTypes, conversionMap, TInt))
 
     case WArray(elems) =>
-      WArray(elems.map(e => transformExpression(e, varTypes, conversionMap)))
+      WArray(
+        elems.map(e => transformExpression(e, varTypes, conversionMap, TNone))
+      )
     case WArrAccess(arr, index) =>
       WArrAccess(
-        transformExpression(arr, varTypes, conversionMap),
+        transformExpression(arr, varTypes, conversionMap, TNone),
         transformExpression(index, varTypes, conversionMap, TInt)
       )
     case WPair(fst, snd) =>
       WPair(
-        transformExpression(fst, varTypes, conversionMap),
-        transformExpression(snd, varTypes, conversionMap)
+        transformExpression(fst, varTypes, conversionMap, TNone),
+        transformExpression(snd, varTypes, conversionMap, TNone)
       )
     case WPairAccess(pair, isFirst) =>
-      WPairAccess(transformExpression(pair, varTypes, conversionMap), isFirst)
+      WPairAccess(
+        transformExpression(pair, varTypes, conversionMap, TNone),
+        isFirst
+      )
 
     case WCall(name, args) =>
       WCall(
         name,
-        args.map(a => transformExpression(a, varTypes, conversionMap))
+        args.map(a => transformExpression(a, varTypes, conversionMap, TNone))
       )
 
     case other => other
   }
 
   // Apply type conversion if needed
-  if (expectedType != TNone) {
-    val actualType = getExpressionType(transformedExpr, varTypes)
-    if (actualType != TNone && actualType != expectedType) {
-      return convertValue(transformedExpr, actualType, expectedType)
-    }
+  // if (expectedType.) {
+  val actualType = getExpressionType(transformedExpr, varTypes)
+  if (actualType != TNone && actualType != expectedType) {
+    return convertValue(transformedExpr, actualType, expectedType)
   }
+  // }
 
   transformedExpr
 }
@@ -587,11 +608,14 @@ private def transformLhs(
     WVar(conversionMap(id))
   case WArrAccess(arr, index) =>
     WArrAccess(
-      transformExpression(arr, varTypes, conversionMap),
-      transformExpression(index, varTypes, conversionMap)
+      transformExpression(arr, varTypes, conversionMap, TNone),
+      transformExpression(index, varTypes, conversionMap, TNone)
     )
   case WPairAccess(pair, isFirst) =>
-    WPairAccess(transformExpression(pair, varTypes, conversionMap), isFirst)
+    WPairAccess(
+      transformExpression(pair, varTypes, conversionMap, TNone),
+      isFirst
+    )
   case other => other
 }
 
@@ -605,6 +629,16 @@ private def convertValue(
     fromType: Type,
     toType: Type
 ): WaccExpr = (fromType, toType) match {
+  case (TMalleable, _) =>
+    toType match {
+      case TBool       => WBool(false)
+      case TInt        => WInt(0)
+      case TChar       => WChar(0)
+      case TString     => WString("")
+      case TArray(_)   => WArray(Seq.empty)
+      case TPair(_, _) => WNull()
+      case _           => WEmpty()
+    }
   // Int conversions
   case (TInt, TBool) =>
     expr match {
@@ -627,47 +661,60 @@ private def convertValue(
   case _ => expr
 }
 
-def getExpressionType(expr: WaccExpr, varTypes: Map[String, Type]): Type = expr match {
-  case WInt(_) => TInt
-  case WChar(_) => TChar
-  case WBool(_) => TBool
-  case WString(_) => TString
-  case WVar(id) => varTypes.getOrElse(id, TNone)
+def getExpressionType(expr: WaccExpr, varTypes: Map[String, Type]): Type =
+  expr match {
+    case WEmpty()   => TMalleable
+    case WInt(_)    => TInt
+    case WChar(_)   => TChar
+    case WBool(_)   => TBool
+    case WString(_) => TString
+    case WVar(id)   => varTypes.getOrElse(id, TNone)
+    case WNull()    => TPair(TNone, TNone)
 
-  case WPair(fst, snd) => TPair(getExpressionType(fst, varTypes), getExpressionType(snd, varTypes))
-  case WArray(elems) => TArray(elems.map(e => getExpressionType(e, varTypes)).headOption.getOrElse(TNone))
-  case WArrAccess(arr, _) => getExpressionType(arr, varTypes) match {
-    case TArray(elemType) => elemType
-    case _ => TNone
+    case WPair(fst, snd) =>
+      TPair(getExpressionType(fst, varTypes), getExpressionType(snd, varTypes))
+    case WArray(elems) =>
+      TArray(
+        elems
+          .map(e => getExpressionType(e, varTypes))
+          .headOption
+          .getOrElse(TNone)
+      )
+    case WArrAccess(arr, _) =>
+      getExpressionType(arr, varTypes) match {
+        case TArray(elemType) => elemType
+        case _                => TNone
+      }
+    case WPairAccess(pair, true) =>
+      getExpressionType(pair, varTypes) match {
+        case TPair(fst, _) => fst
+        case _             => TNone
+      }
+    case WPairAccess(pair, false) =>
+      getExpressionType(pair, varTypes) match {
+        case TPair(_, snd) => snd
+        case _             => TNone
+      }
+
+    case WAdd(lhs, rhs) => TInt
+    case WSub(lhs, rhs) => TInt
+    case WMul(lhs, rhs) => TInt
+    case WDiv(lhs, rhs) => TInt
+    case WMod(lhs, rhs) => TInt
+    case WNeg(expr)     => TInt
+
+    case WEq(lhs, rhs)  => TBool
+    case WNeq(lhs, rhs) => TBool
+    case WLt(lhs, rhs)  => TBool
+    case WLte(lhs, rhs) => TBool
+    case WGt(lhs, rhs)  => TBool
+    case WGte(lhs, rhs) => TBool
+    case WAnd(lhs, rhs) => TBool
+    case WOr(lhs, rhs)  => TBool
+    case WNot(expr)     => TBool
+
+    case WLen(expr)  => TInt
+    case WOrd(expr)  => TInt
+    case WChr(expr)  => TChar
+    case WCall(_, _) => TNone
   }
-  case WPairAccess(pair, true) => getExpressionType(pair, varTypes) match {
-    case TPair(fst, _) => fst
-    case _ => TNone
-  }
-  case WPairAccess(pair, false) => getExpressionType(pair, varTypes) match {
-    case TPair(_, snd) => snd
-    case _ => TNone
-  }
-
-  case WAdd(lhs, rhs) => TInt
-  case WSub(lhs, rhs) => TInt
-  case WMul(lhs, rhs) => TInt
-  case WDiv(lhs, rhs) => TInt
-  case WMod(lhs, rhs) => TInt
-  case WNeg(expr) => TInt
-
-  case WEq(lhs, rhs) => TBool
-  case WNeq(lhs, rhs) => TBool
-  case WLt(lhs, rhs) => TBool
-  case WLte(lhs, rhs) => TBool
-  case WGt(lhs, rhs) => TBool
-  case WGte(lhs, rhs) => TBool
-  case WAnd(lhs, rhs) => TBool
-  case WOr(lhs, rhs) => TBool
-  case WNot(expr) => TBool
-
-  case WLen(expr) => TInt
-  case WOrd(expr) => TInt
-  case WChr(expr) => TChar
-  case WCall(_, _) => TNone
-}

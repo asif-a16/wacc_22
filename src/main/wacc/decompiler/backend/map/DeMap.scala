@@ -21,7 +21,7 @@ def mapFunc(
   val necessaryVars = getAllVars(func)
 
   val declarations = necessaryVars
-    .map(v => WDeclare(TNone, mapVar(v), WInt(0)))
+    .map(v => WDeclare(TNone, mapVar(v), WEmpty()))
     .toList
 
   declarations ++ mapInstrs(func)

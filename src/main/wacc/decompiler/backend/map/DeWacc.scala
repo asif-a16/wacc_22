@@ -6,11 +6,13 @@ sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
+    case WEmpty()       => "UNDEFINED"
     case WInt(value)    => value.toString
     case WBool(value)   => value.toString
     case WChar(value)   => s"'$value'"
     case WString(value) => s""""$value""""
     case WVar(id)       => id
+    case WNull()        => "null"
 
     case WPair(fst, snd) => s"(${fst.name()}, ${snd.name()})"
     case WArray(elems)   => elems.map(_.name()).mkString("[", ", ", "]")
@@ -76,11 +78,13 @@ sealed trait WaccStmt extends WaccNode {
 }
 
 object Wacc {
+  case class WEmpty() extends WaccExpr
   case class WInt(val value: Int) extends WaccExpr
   case class WBool(val value: Boolean) extends WaccExpr
   case class WChar(val value: Char) extends WaccExpr
   case class WString(val value: String) extends WaccExpr
   case class WVar(val id: String) extends WaccExpr
+  case class WNull() extends WaccExpr
 
   case class WPair(val fst: WaccExpr, val snd: WaccExpr) extends WaccExpr
   case class WArray(val elems: Seq[WaccExpr]) extends WaccExpr
@@ -144,6 +148,9 @@ enum Type {
   case TArray(val elem: Type)
   case TPair(val fst: Type, val snd: Type)
   case TNone
+  case TMalleable
+
+  def isSome: Boolean = this != TNone && this != TMalleable
 
   def name: String = this match {
     case TInt            => "int"
@@ -153,6 +160,7 @@ enum Type {
     case TArray(elem)    => s"${elem.toString}[]"
     case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
     case TNone           => "undefined"
+    case TMalleable      => "malleable"
   }
 
   def <*>(other: Type): Type = this match {
@@ -187,7 +195,8 @@ enum Type {
           TPair(fst <*> otherFst, snd <*> otherSnd)
         case _ => TNone
       }
-    case TNone => other
+    case TMalleable => other
+    case TNone      => other
   }
 }
 
