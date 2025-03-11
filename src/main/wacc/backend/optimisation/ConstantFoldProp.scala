@@ -1,16 +1,18 @@
 package wacc.backend.optimisation
 
 import parsley.{Success, Result}
-import wacc.error.{WaccError, Errors}
-import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw, Type}
+import wacc.error.{Errors}
+import wacc.frontend.ast.{Raw, Type, Ident}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
 import wacc.frontend.ast.Type.TInt
 import wacc.frontend.ast.Type.TBool
+import wacc.frontend.ast.AST
+import wacc.frontend.ast.SymbolTabled
+import wacc.error.WaccError
 //import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
-import wacc.frontend.ast.Symbol.Variable
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -78,23 +80,48 @@ snd((x,2)) = 2
  */
 
 object Constants {
-  class FoldCtx(val errors: Errors, table: SymbolTable) {
-    private val stack: Stack[SymbolTable] = Stack(table)
-    def tbl: SymbolTable = stack.top
+  type ConstantTable = scala.collection.mutable.Map[Ident, Literal];
+  class FoldCtx(val errors: Errors, table: ConstantTable = scala.collection.mutable.Map.empty) {
+    var inLoop = false
+    private val stack: Stack[ConstantTable] = Stack(table)
+    def tbl: ConstantTable = stack.top
     def pop() = stack.pop()
-    def push(table: SymbolTable) = stack.push(table)
-    def replace(table: SymbolTable) = {
+    def push(table: ConstantTable): Unit = stack.push(table)
+    def replace(table: ConstantTable) = {
       stack.pop()
       stack.push(table)
+    }
+    // Reduce right to prioritise top of stack
+    def get(id: Ident): Literal = stack.reduceRight(_++_)(id)
+
+    def update(e: Expr, l: Literal) = e match {
+      case Identifier(id) =>
+        stack.filter(_.contains(id)).headOption match {
+          // This ensures we update the most recent scope
+          case Some(m) => m(id) = l
+          case None => throw RuntimeException(s"Tried to update value of non-existent identifier $id")
+        }
+      // Cases for arrays and pairs 
+      case _ => ()
+    }
+
+    def remove(e: Expr): Literal = e match {
+      case Identifier(id) =>
+        stack.filter(_.contains(id)).headOption match {
+          case Some(m) => m.remove(id).get
+          case None => throw RuntimeException(s"Tried to remove value of non-existent identifier $id")
+        }
+      // Cases for arrays and pairs 
+      case _ => ???
     }
   }
 
   def fold(ast: AST): Result[List[WaccError], AST] = {
-    given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
-    val newStmts = ast.stmts.stmts.map(fold_stmt)
+    given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
+    val newStmts = ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
     ast.funcs.map(f => {
-      ctx.replace(f.stmts.table)
-      val newStmts = f.stmts.stmts.map(fold_stmt)
+      ctx.replace(scala.collection.mutable.Map.empty)
+      val newStmts = f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
       f.copy(stmts = f.stmts.copy(newStmts))
     })
     return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
@@ -102,30 +129,50 @@ object Constants {
 
   def fold_stmt(
       stmt: Stmt[SymbolTabled]
-  )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-    case Declare(t, id, rv) => {
-      // We might need to propagate a constant
-      val newR = fold(rv)
-      giveValue(Identifier(id), newR)
+  )(using ctx: FoldCtx): Stmt[Raw] = stmt match {
+    case Declare(t, id, e) => {
+      val newE = fold(e)
+      
+      // Don't need to bother declaring if it begins life as constant
+      if (newE.isConstant() && !ctx.inLoop) {
+        // Add to our constant table
+        ctx.tbl(id) = newE.asInstanceOf[Literal]
+        Skip
+      } else Declare(t, id, newE)
 
-      Declare(t, id, newR)(stmt.pos).stbled
     }
     case Asgn(l, r)         => {
-      // Same as above
       val newR = fold(r)
-      giveValue(l, newR)
-      Asgn(l, newR)(stmt.pos).stbled
+      if (newR.isConstant()) {
+        // Then update the value
+        ctx.update(l, newR.asInstanceOf[Literal])
+      } else {
+        // Now it has changed to an unknown 
+        // value. We should remove it and also 
+        // change it to declaration
+        val old = ctx.remove(l)
+        l match {
+          case Identifier(id) => Declare(old.getType(), id, newR)
+          // Cases for pairs and arrays 
+          case _ => stmt
+        }
+      }
+      Asgn(l, newR)(stmt.pos)
     }
     case s @ Read(e) => {
       // Our variable is no longer constant
       val newE = fold(e)
-      removeValue(newE)
+      newE match {
+        case Identifier(id) => ctx.tbl.remove(id)
+        // Cases for arrays/pairs 
+        case _ => ()
+      }
       val res = Read(e)(s.pos).asInstanceOf[Read]
       res.t = s.t
       res
     }
-    case Free(e)   => Free(fold(e))(stmt.pos).stbled
-    case Return(e) => Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
+    case Free(e)   => Free(fold(e))(stmt.pos)
+    case Return(e) => Return(fold(e))(stmt.pos) // TODO: Constant functions
     case s @ Print(e) => {
       val res = Print(fold(e))(s.pos).asInstanceOf[Print]
       res.t = s.t
@@ -136,29 +183,7 @@ object Constants {
       res.t = s.t
       res
     }
-    case If(cond, l, r) =>
-      val foldedCond = fold(cond)
-      ctx.push(l.table)
-      val lStmts = l.stmts.map(fold_stmt)
-      ctx.replace(r.table)
-      val rStmts = r.stmts.map(fold_stmt)
-      ctx.pop()
-      // Anything that was changed in either branch is now unknown 
-      // So take the intersection of current table and both branches
-      val sharedVars = ctx.tbl._1.keySet.intersect((l.table._1.keySet.union(r.table._1.keySet)))
-      sharedVars.map(Identifier(_)(0,0)).foreach(removeValue)
-      // TODO: This will stop folding for variable shadowing!!
-      If[SymbolTabled](foldedCond, l.copy(lStmts), r.copy(rStmts))(stmt.pos)
-    case While(cond, body) =>
-      // Some subtleties here about cond variables being Constant
-      // e.g. while (i>=0) i++
-      // If we think of it as a do while we should be fine
-      ctx.push(body.table)
-      val newStmts = body.stmts.map(fold_stmt)
-      val foldedCond = fold(cond) // Using body symbol table
-      ctx.pop()
-      While[SymbolTabled](foldedCond, body.copy(newStmts))(stmt.pos)
-    case x => x
+    case x => x.asInstanceOf[Stmt[Raw]]
   }
 
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
@@ -307,7 +332,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case x: Identifier     => getValue(x).getOrElse(x) // Propagation!
+      case Identifier(x)     => ctx.tbl.getOrElse(x, expr) // Propagation!
       case _                 => expr
     }
 
@@ -355,11 +380,6 @@ object Constants {
       specialCases(knownVal, isRightKnown, unknownExpr)
     }
   }
-
-  /*
-        Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
-   */
-  extension (stmt: Stmt[Raw]) def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
 
   /*
         Returns l and r, but if their value is known, then Some(x: Int)
@@ -455,38 +475,60 @@ object Constants {
       case _ => e
     }
 
-  private def getValue(e: Expr)(using ctx: FoldCtx): Option[Literal] = e match {
-    case x: Literal => Some(x)
-    case Identifier(x) => ctx.tbl._1(x).value
-    case _ => None
-  }
+  // private def getValue(e: Expr)(using ctx: FoldCtx): Option[Literal] = e match {
+  //   case x: Literal => x
+  //   case Identifier(x) => ctx.tbl._1(x).value
+  //   case _ => None
+  // }
 
   // E.g., x = 3
   // l = x, y = 3
   // NOTE: r should be folded before passed in
   // (avoids duplicate folds)
-  private def giveValue(l: Expr, r: Expr)(using ctx: FoldCtx): Unit = {
-    val value = getValue(r)
-    val newTbl = fold(l) match {
-      case Identifier(x) => {
-        val variable = ctx.tbl._1(x)
-        ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = value)))
+  // private def giveValue(l: Expr, r: Expr)(using ctx: FoldCtx): Unit = {
+  //   val value = getValue(r)
+  //   val newTbl = fold(l) match {
+  //     case Identifier(x) => {
+  //       val variable = ctx.tbl._1(x)
+  //       ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = value)))
+  //     }
+  //     // Array and pair cases ...
+  //     case _ => ctx.tbl
+  //   }
+  //   ctx.replace(newTbl)
+  // }
+
+  def giveValue(id: Ident, e: Expr, shadowed: Boolean = false)(using ctx: FoldCtx): Unit = {
+    e match {
+      case l: Literal => {
+        if (!ctx.inLoop) {
+          // Don't propagate constants in loops
+          if (shadowed) {
+            // Variable is shadowed, need new constant table
+            val newTbl = ctx.tbl.clone()
+            newTbl(id) = l
+            ctx.push(newTbl)
+          } else {
+            ctx.tbl(id) = l
+          }
+        }
       }
-      // Array and pair cases ...
-      case _ => ctx.tbl
+      case _ => // Do nothing, not constant
     }
-    ctx.replace(newTbl)
   }
 
-  // Sets the current state so that variable of expression e
-  // is non-constant and unknown (so can't be propagated)
-  private def removeValue(e: Expr)(using ctx: FoldCtx): Unit = e match {
-    case Identifier(x) => {
-      // Change x in the symbol table
-      val variable = ctx.tbl._1(x)
-      ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = None)))
+  extension (e: Expr) {
+    def isConstant(): Boolean = e match {
+      case _: Literal => true
+      case _ => false
     }
-    // TODO: Cases for functions, arrays, pairs
-    case _ =>
+  }
+
+  extension (l: Literal) {
+    def getType(): Type.Type = l match {
+      case IntLiteral(_) => TInt()
+      case BoolLiteral(_) => TBool()
+      case CharLiteral(_) => TChar()
+    }
   }
 }
