@@ -82,7 +82,7 @@ class PeepholeOptimisation extends PostOpt {
 
         // Optimise Multiplications
         case (Mov(reg1, reg0, _) ::
-            Mov(reg3, reg2, _) :: IMul(r11, r33) :: rest)
+            Mov(reg3, reg2, _) :: IMul(r11, r33, _) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
               && areEqual(
                 reg1.asInstanceOf[RealReg],
@@ -153,17 +153,17 @@ class PeepholeOptimisation extends PostOpt {
           // Remove identity moves (e.g., mov r1, r1)
           processInstructions(rest, optimized)
 
-        case (Add(dst, Imm(0, _)) :: rest) =>
+        case (Add(dst, Imm(0, _), _) :: rest) =>
           // Remove add r1, 0 (has no effect)
           processInstructions(rest, optimized)
 
         // Inc will not set the carry flag
-        case (Add(dst, Imm(1, _)) :: rest) if allRealRegs(dst) =>
+        case (Add(dst, Imm(1, _), _) :: rest) if allRealRegs(dst) =>
           // Remove [add r1, 1] with [inc r1]
           val newInstr = Inc(dst.asInstanceOf[RealReg])
           processInstructions(rest, optimized += newInstr)
 
-        case (Add(dst, src) :: rest) =>
+        case (Add(dst, src, _) :: rest) =>
           if (
             allRealRegs(dst) && regsReplaced.contains(
               getType(dst.asInstanceOf[RealReg])
@@ -222,7 +222,7 @@ class PeepholeOptimisation extends PostOpt {
   def findAllOperatedRegs(instrs: Seq[Instr[?]]): Set[RealReg] = {
     instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
       instr match {
-        case Add(dst, _) if dst.isInstanceOf[RealReg] =>
+        case Add(dst, _, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]
         case Sub(dst, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]
