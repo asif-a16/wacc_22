@@ -786,7 +786,14 @@ def codegenExpr(
       val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr)
         ++ resetStack
 
-      (codegenFullSaveAndLoadR11(regsToSave, inside) :+ loadInstr, reg)
+      // No need to save and load if we are not inside of a function or in the main scope
+      val saveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
+        codegenFullSaveAndLoadR11(regsToSave, inside)
+      } else {
+        inside
+      }
+
+      (saveRegsAndEvalStmts :+ loadInstr, reg)
 
     case _ => throw new Exception("invalid expression for codegen")
   }
