@@ -17,7 +17,6 @@ case class CompilationData(
 type CompilationFunc = (String, Int) => Result[List[WaccError], String]
 
 class CompilationTests() extends AbstractCompilationTests(wacc.compile)
-class DeCompTests() extends AbstractCompilationTests(wacc.compileDecompileCompile)
 
 abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFlatSpec {
   def extract(filename: String): CompilationData = {

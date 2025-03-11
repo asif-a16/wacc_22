@@ -568,93 +568,47 @@ private def transformExpression(
     conversionMap: Map[String, List[String]],
     expectedType: Type
 ): WaccExpr = {
-  // First transform the expression recursively
+
+  def transformBinOpS(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
+    val lhsType = getExpressionType(e.lhs, conversionMap, varTypes)
+    cons(
+      transformExpression(e.lhs, varTypes, conversionMap, lhsType),
+      transformExpression(e.rhs, varTypes, conversionMap, lhsType)
+    )
+
+  def transformBinOp(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
+    cons(
+      transformExpression(e.lhs, varTypes, conversionMap, e.t),
+      transformExpression(e.rhs, varTypes, conversionMap, e.t)
+    )
+
+  def transformUnOp(e: WaccUnOp, cons: WaccExpr => WaccUnOp) =
+    cons(transformExpression(e.expr, varTypes, conversionMap, e.t))
+
   val transformedExpr = expr match {
     // Convert variables if they have a mapping
     case WVar(id) if conversionMap.contains(id) =>
       getVar(id, conversionMap, varTypes, expectedType)
 
-    // Handle complex expressions
-    case WAdd(lhs, rhs) =>
-      WAdd(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WSub(lhs, rhs) =>
-      WSub(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WMul(lhs, rhs) =>
-      WMul(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WDiv(lhs, rhs) =>
-      WDiv(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WMod(lhs, rhs) =>
-      WMod(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WNeg(e) =>
-      WNeg(transformExpression(e, varTypes, conversionMap, TInt))
+    case x: WAdd => transformBinOp(x, WAdd(_, _))
+    case x: WSub => transformBinOp(x, WSub(_, _))
+    case x: WMul => transformBinOp(x, WMul(_, _))
+    case x: WDiv => transformBinOp(x, WDiv(_, _))
+    case x: WMod => transformBinOp(x, WMod(_, _))
+    case x: WEq  => transformBinOpS(x, WEq(_, _))
+    case x: WNeq => transformBinOpS(x, WNeq(_, _))
+    case x: WLt  => transformBinOp(x, WLt(_, _))
+    case x: WLte => transformBinOp(x, WLte(_, _))
+    case x: WGt  => transformBinOp(x, WGt(_, _))
+    case x: WGte => transformBinOp(x, WGte(_, _))
+    case x: WAnd => transformBinOp(x, WAnd(_, _))
+    case x: WOr  => transformBinOp(x, WOr(_, _))
 
-    case WEq(lhs, rhs) =>
-      // Get type of lhs
-      val lhsType = getExpressionType(lhs, conversionMap, varTypes)
-      WEq(
-        transformExpression(lhs, varTypes, conversionMap, lhsType),
-        transformExpression(rhs, varTypes, conversionMap, lhsType)
-      )
-    case WNeq(lhs, rhs) =>
-      val lhsType = getExpressionType(lhs, conversionMap, varTypes)
-      WNeq(
-        transformExpression(lhs, varTypes, conversionMap, lhsType),
-        transformExpression(rhs, varTypes, conversionMap, lhsType)
-      )
-    case WLt(lhs, rhs) =>
-      WLt(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WLte(lhs, rhs) =>
-      WLte(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WGt(lhs, rhs) =>
-      WGt(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WGte(lhs, rhs) =>
-      WGte(
-        transformExpression(lhs, varTypes, conversionMap, TInt),
-        transformExpression(rhs, varTypes, conversionMap, TInt)
-      )
-    case WAnd(lhs, rhs) =>
-      WAnd(
-        transformExpression(lhs, varTypes, conversionMap, TBool),
-        transformExpression(rhs, varTypes, conversionMap, TBool)
-      )
-    case WOr(lhs, rhs) =>
-      WOr(
-        transformExpression(lhs, varTypes, conversionMap, TBool),
-        transformExpression(rhs, varTypes, conversionMap, TBool)
-      )
-    case WNot(e) =>
-      WNot(transformExpression(e, varTypes, conversionMap, TBool))
-
-    case WLen(e) =>
-      WLen(transformExpression(e, varTypes, conversionMap, TArray(TNone)))
-    case WOrd(e) =>
-      WOrd(transformExpression(e, varTypes, conversionMap, TChar))
-    case WChr(e) =>
-      WChr(transformExpression(e, varTypes, conversionMap, TInt))
+    case x: WNeg => transformUnOp(x, WNeg(_))
+    case x: WNot => transformUnOp(x, WNot(_))
+    case x: WLen => transformUnOp(x, WLen(_))
+    case x: WOrd => transformUnOp(x, WOrd(_))
+    case x: WChr => transformUnOp(x, WChr(_))
 
     case WArray(elems) =>
       WArray(
