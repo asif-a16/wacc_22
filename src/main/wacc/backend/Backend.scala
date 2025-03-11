@@ -13,8 +13,12 @@ import wacc.frontend.ast.AST
   *   A sequence of instructions representing the generated code.
   */
 def codegen(ast: AST, o1: Boolean, o2: Boolean): Seq[Instr[RealReg]] = {
+
+  val modAst = ast
+  // val modAst = TailRecursionOptimisation().optimise(ast)
+
   given CodegenCtx()
-  val instrs = codegenProgram(ast)
+  val instrs = codegenProgram(modAst)
   val cfg = buildCFG(instrs)
 
   val s1 = if (false) chain(instrs, CFAOptimisation(cfg)) else instrs

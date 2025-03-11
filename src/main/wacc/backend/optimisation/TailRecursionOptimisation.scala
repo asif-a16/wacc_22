@@ -22,7 +22,7 @@ class TailRecursionOptimisation {
      * @param ast The AST to be optimised.
      * @return The optimised AST.
      */
-    def tailRecursionOpimisation(ast: AST): AST = {
+    def optimise(ast: AST): AST = {
         val newFuncs = ast.funcs.map(func => {
             currentFuncIdent = func.ident
             currentFuncParams = func.params
@@ -42,6 +42,7 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
+    // TODO: ensure that no expressions otherwise contains a call to the recursive function
     private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = 
         if (!noNonTailRecursiveCall) false
         else {
@@ -76,7 +77,9 @@ class TailRecursionOptimisation {
                     (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
 
                 // TODO: while
-                // case Stmt.While(_,stmts1) :: stmts2 => ???
+                case Stmt.While(_,stmts1) :: stmts2 => 
+                    noNonTailRecursiveCall = false
+                    false
 
                 case Stmt.Begin(stmts1) :: stmts2 => 
                     isTailRecursive(stmts1.stmts) || isTailRecursive(stmts2)
@@ -144,7 +147,7 @@ class TailRecursionOptimisation {
                 val newS2 = funcReplacement(s2)
                 SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
-            case Stmt.While(e, stmt) :: ss => ???
+            // case Stmt.While(e, stmt) :: ss => ???
         
             case Stmt.Begin(stmts) :: ss =>
                 val newStmts = funcReplacement(stmts)
