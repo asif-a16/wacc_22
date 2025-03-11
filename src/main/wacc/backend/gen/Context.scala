@@ -101,6 +101,7 @@ class CodegenCtx() {
     }
   }
 
+  var scopeNested: Int = 0
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
   var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()

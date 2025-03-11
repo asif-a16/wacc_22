@@ -35,6 +35,25 @@ object ast {
     */
   type SymbolTable = (Map[Ident, Symbol.Variable], Map[Ident, Symbol.Function])
 
+  /** Prints the entire symbol table.
+    * @param table
+    *   The symbol table to print.
+    * @return
+    *   The string representation of the symbol table.
+    */
+  def printSymbolTable(table: SymbolTable): String = {
+    val variables = table._1.map { case (ident, variable) =>
+      s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
+    }.mkString("\n")
+
+    val functions = table._2.map { case (ident, function) =>
+      val params = function.params.map(_.prettyPrint(0)).mkString(", ")
+      s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
+    }.mkString("\n")
+
+    s"Variables:\n$variables\n\nFunctions:\n$functions"
+  }
+
   /** Provides additional operations for the symbol table.
     * @param x
     *   The symbol table.
