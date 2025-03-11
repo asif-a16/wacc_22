@@ -81,4 +81,17 @@ class OptUnit[T] {
     case Some(e) => element = None; e
     case None    => throw new NoSuchElementException("pop on empty optutil")
   }
+
+  /** Retrieves the element if it exists, otherwise throws a
+    * NoSuchElementException.
+    *
+    * @return
+    *   the element of type T if it exists
+    * @throws NoSuchElementException
+    *   if the element is None
+    */
+  def peek(): T = element match {
+    case Some(e) => e
+    case None    => throw new NoSuchElementException("peek on empty optutil")
+  }
 }

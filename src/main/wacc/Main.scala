@@ -12,6 +12,7 @@ import wacc.backend.prettyPrint
 import wacc.backend.optimisation.Constants.fold
 
 import wacc.decompiler.frontend.deparse
+import wacc.decompiler.frontend.deparseString
 
 import wacc.error._
 import wacc.util._
@@ -21,6 +22,7 @@ import java.io.File
 import java.io.BufferedWriter
 import java.io.FileWriter
 import wacc.decompiler.backend.decodegen
+import wacc.frontend.parser.parser.parseString
 
 /** The main entry point for the WACC compiler.
   * @param args
@@ -158,14 +160,29 @@ def compile(i: String, o: Int): Result[List[WaccError], String] =
 def decompile(i: String): Result[List[WaccError], String] =
   deanalysis(i) match {
     case Success(ast) =>
-      decodegen(ast)
-      Success(
-        ast
-          .map { x =>
-            x.toString
+      Success(decodegen(ast))
+    case x @ Failure(err) => x
+  }
+
+def compileDecompileCompile(
+    i: String,
+    o: Int
+): Result[List[WaccError], String] =
+  compile(i, o) match {
+    case Success(ast) =>
+      deparseString(ast) match {
+        case Success(ast) =>
+          parseString(decodegen(ast)) match {
+            case Success(ast) =>
+              semantic(i)(ast) match {
+                case Success(ast) =>
+                  Success(prettyPrint(codegen(ast, o > 0, o > 1)))
+                case x @ Failure(err) => x
+              }
+            case x @ Failure(err) => x
           }
-          .mkString("\n")
-      )
+        case x @ Failure(err) => x
+      }
     case x @ Failure(err) => x
   }
 
