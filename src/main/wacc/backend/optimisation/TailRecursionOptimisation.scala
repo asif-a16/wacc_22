@@ -71,6 +71,8 @@ class TailRecursionOptimisation {
                 case Stmt.Begin(stmts1) :: stmts2 => 
                     isTailRecursive(stmts1.stmts) || isTailRecursive(stmts2)
                 
+                // no need to set nonNonTailRecursiveCall to false
+                // since exit does not hinder tail recursion???
                 case Stmt.Exit(_) :: _ => false
 
                 case _ :: stmts => isTailRecursive(stmts)
@@ -121,18 +123,19 @@ class TailRecursionOptimisation {
             case Stmt.If(e, s1, s2) :: ss =>
                 val newS1 = funcReplacement(s1)
                 val newS2 = funcReplacement(s2)
-                (st :+ Stmt.If(e, newS1, newS2)(st.pos)) ++ funcReplacement(SymbolTabled(ss,st.table))
+                (st :+ Stmt.If(e, newS1, newS2)(0,0)) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case Stmt.While(e, stmt) :: ss => ???
         
             case Stmt.Begin(stmts) :: ss =>
                 val newStmts = funcReplacement(stmts)
-                (st :+ Stmt.Begin(newStmts)(st.pos)) ++ funcReplacement(SymbolTabled(ss,st.table))
+                (st :+ Stmt.Begin(newStmts)(0,0)) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case s :: ss =>
                 (st :+ s) ++ funcReplacement(SymbolTabled(ss,st.table))
+            
+            case Nil => st
         }
-        st
     
     private def replaceParams(st: SymbolTabled, es: List[Expr.Expr]): SymbolTabled = {
         // make expressions for the parameters
