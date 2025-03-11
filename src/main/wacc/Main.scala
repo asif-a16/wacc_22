@@ -172,14 +172,7 @@ def compileDecompileCompile(
     case Success(ast) =>
       deparseString(ast) match {
         case Success(ast) =>
-          decodegen(ast)
-          parseString(
-            ast
-              .map { x =>
-                x.toString
-              }
-              .mkString("\n")
-          ) match {
+          parseString(decodegen(ast)) match {
             case Success(ast) =>
               semantic(i)(ast) match {
                 case Success(ast) =>
