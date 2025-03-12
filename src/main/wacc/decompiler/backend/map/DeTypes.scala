@@ -22,6 +22,7 @@ private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
 }
 
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
+  println(prettyPrint(Seq(), stmts))
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder))
 
@@ -308,7 +309,7 @@ private def transformStatement(
       )
 
     case WAsgn(WVar(id), expr) =>
-      var expectedType = varTypes.getOrElse(id, TNone)
+      var expectedType = varTypes.getOrElse(conversionMap.getOrElse(id, Seq(id)).headOption.getOrElse(id), TNone)
       val transformedExpr =
         transformExpression(
           expr,
@@ -322,6 +323,8 @@ private def transformStatement(
           varTypes.toMap,
           expectedType
         )
+
+      println(s"ASSIGN $id to $transformedExpr from $expr with $expectedType")
 
       val transformedSrc =
         getVar(id, conversionMap.toMap, varTypes.toMap, actualType)
@@ -528,7 +531,7 @@ private def transformExpression(
     
     case x: WEq  => transformBinOpS(x, WEq(_, _))
     case x: WNeq => transformBinOpS(x, WNeq(_, _))
-    
+
     case x: WLt  => transformBinOp(x, WLt(_, _))
     case x: WLte => transformBinOp(x, WLte(_, _))
     case x: WGt  => transformBinOp(x, WGt(_, _))
@@ -705,7 +708,7 @@ def getVar(
     t: Type
 ): WaccExpr = {
   if (conversionMap.contains(id)) {
-    WVar(conversionMap(id).find(varTypes(_) == t || t == TNone).getOrElse(id))
+    WVar(conversionMap(id).headOption.getOrElse(id))
   } else {
     WVar(id)
   }

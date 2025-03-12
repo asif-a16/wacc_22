@@ -18,7 +18,6 @@ import wacc.frontend.ast.Type._
 import wacc.frontend.ast.Expr
 import wacc.frontend.ast.Expr.PairLiteral
 import wacc.frontend.ast.Expr.Identifier
-import wacc.frontend.ast.printSymbolTable
 
 type GR = GenericReg
 
