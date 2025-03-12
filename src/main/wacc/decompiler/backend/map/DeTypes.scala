@@ -23,15 +23,14 @@ private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
 
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
   val builder = mutable.ListBuffer[Constraint]()
-  stmts.foreach(collect(_, builder, assumed))
+  stmts.foreach(collect(_, builder))
 
   resolveConstraints(stmts, builder.result(), assumed)
 }
 
 private def collect(
     stmt: WaccStmt,
-    builder: mutable.ListBuffer[Constraint],
-    varTypes: Map[String, Type]
+    builder: mutable.ListBuffer[Constraint]
 ): Unit = stmt match {
   case WDeclare(t, WVar(id), expr) =>
     builder.addOne(isType(expr, t))
@@ -39,20 +38,20 @@ private def collect(
 
   case WAsgn(id @ WVar(_), expr) =>
     builder.addOne(SameType(id, expr))
-    builder.addOne(Is(id, inferExprType(expr, builder, _)))
+    builder.addOne(Is(id, inferExprType(expr, builder)))
 
   case WAsgn(WArrAccess(arr, index), expr) =>
     builder.addOne(isType(index, TInt))
-    Is(arr, x => TArray(inferExprType(expr, builder, x)))
+    Is(arr, x => TArray(inferExprType(expr, builder)(x)))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
     builder.addOne(
-      Is(pair, x => TPair(inferExprType(expr, builder, x), TNone))
+      Is(pair, x => TPair(inferExprType(expr, builder)(x), TNone))
     )
 
   case WAsgn(WPairAccess(pair, false), expr) =>
     builder.addOne(
-      Is(pair, x => TPair(TNone, inferExprType(expr, builder, x)))
+      Is(pair, x => TPair(TNone, inferExprType(expr, builder)(x)))
     )
 
   case WRead(t, id) =>
@@ -72,15 +71,15 @@ private def collect(
 
   case WIfElse(cond, ifBlock, elseBlock) =>
     builder.addOne(isType(cond, TBool))
-    ifBlock.foreach(collect(_, builder, varTypes))
-    elseBlock.foreach(collect(_, builder, varTypes))
+    ifBlock.foreach(collect(_, builder))
+    elseBlock.foreach(collect(_, builder))
 
   case WWhile(cond, body) =>
     builder.addOne(isType(cond, TBool))
-    body.foreach(collect(_, builder, varTypes))
+    body.foreach(collect(_, builder))
 
   case WBegin(stmts) =>
-    stmts.foreach(collect(_, builder, varTypes))
+    stmts.foreach(collect(_, builder))
 
   case WFree(expr) =>
     builder.addOne(isType(expr, TPair(TNone, TNone), TArray(TNone)))
@@ -90,117 +89,121 @@ private def collect(
 
 private def inferExprType(
     expr: WaccExpr,
-    builder: mutable.ListBuffer[Constraint],
-    varTypes: Map[String, Type]
-): Type = expr match {
-  case WEmpty()   => TMalleable
-  case WInt(_)    => TInt
-  case WChar(_)   => TChar
-  case WBool(_)   => TBool
-  case WString(_) => TString
-  case WVar(id)   => varTypes.getOrElse(id, TNone)
-  case WNull()    => TPair(TNone, TNone)
+    builder: mutable.ListBuffer[Constraint]
+): Map[String, Type] => Type = expr match {
+  case WEmpty()   => _ => TMalleable
+  case WInt(_)    => _ => TInt
+  case WChar(_)   => _ => TChar
+  case WBool(_)   => _ => TBool
+  case WString(_) => _ => TString
+  case WVar(id)   => _.getOrElse(id, TNone)
+  case WNull()    => _ => TPair(TNone, TNone)
 
   case WPair(fst, snd) =>
-    TPair(
-      inferExprType(fst, builder, varTypes),
-      inferExprType(snd, builder, varTypes)
-    )
+    x =>
+      TPair(
+        inferExprType(fst, builder)(x),
+        inferExprType(snd, builder)(x)
+      )
   case WArray(elems) =>
-    TArray(
-      elems.map(inferExprType(_, builder, varTypes)).headOption.getOrElse(TNone)
-    )
+    x =>
+      TArray(
+        elems.map(inferExprType(_, builder)(x)).headOption.getOrElse(TNone)
+      )
   case WArrAccess(arr, _) =>
-    val arrayType = inferExprType(arr, builder, varTypes)
-    arrayType match {
-      case TArray(elemType) => elemType
-      case _                => TNone
-    }
+    x =>
+      val arrayType = inferExprType(arr, builder)(x)
+      arrayType match {
+        case TArray(elemType) => elemType
+        case _                => TNone
+      }
   case WPairAccess(pair, true) =>
-    val pairType = inferExprType(pair, builder, varTypes)
-    pairType match {
-      case TPair(fst, _) => fst
-      case _             => TNone
-    }
+    x =>
+      val pairType = inferExprType(pair, builder)(x)
+      pairType match {
+        case TPair(fst, _) => fst
+        case _             => TNone
+      }
   case WPairAccess(pair, false) =>
-    val pairType = inferExprType(pair, builder, varTypes)
-    pairType match {
-      case TPair(_, snd) => snd
-      case _             => TNone
-    }
+    x =>
+      val pairType = inferExprType(pair, builder)(x)
+      pairType match {
+        case TPair(_, snd) => snd
+        case _             => TNone
+      }
 
   // Arithmetic operations
   case WAdd(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TInt
+    _ => TInt
   case WSub(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TInt
+    _ => TInt
   case WMul(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TInt
+    _ => TInt
   case WDiv(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TInt
+    _ => TInt
   case WMod(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TInt
+    _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    TInt
+    _ => TInt
 
   // Comparison operations
   case WEq(lhs, rhs) =>
-    builder.addOne(Is(rhs, inferExprType(lhs, builder, _)))
-    builder.addOne(Is(lhs, inferExprType(rhs, builder, _)))
-    TBool
+    builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder)))
+    _ => TBool
   case WNeq(lhs, rhs) =>
-    builder.addOne(Is(rhs, inferExprType(lhs, builder, _)))
-    builder.addOne(Is(lhs, inferExprType(rhs, builder, _)))
-    TBool
+    builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder)))
+    _ => TBool
   case WLt(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TBool
+    _ => TBool
   case WLte(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TBool
+    _ => TBool
   case WGt(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TBool
+    _ => TBool
   case WGte(lhs, rhs) =>
     builder.addOne(isType(lhs, TInt))
     builder.addOne(isType(rhs, TInt))
-    TBool
+    _ => TBool
   case WAnd(lhs, rhs) =>
     builder.addOne(isType(lhs, TBool))
     builder.addOne(isType(rhs, TBool))
-    TBool
+    _ => TBool
   case WOr(lhs, rhs) =>
     builder.addOne(isType(lhs, TBool))
     builder.addOne(isType(rhs, TBool))
-    TBool
+    _ => TBool
   case WNot(expr) =>
     builder.addOne(isType(expr, TBool))
-    TBool
+    _ => TBool
 
   case WLen(expr) =>
     builder.addOne(isType(expr, TArray(TNone)))
-    TInt
+    _ => TInt
   case WOrd(expr) =>
     builder.addOne(isType(expr, TChar))
-    TInt
+    _ => TInt
   case WChr(expr) =>
     builder.addOne(isType(expr, TInt))
-    TChar
-  case WCall(_, _) => TNone // TODO: Infer type from assumed
+    _ => TChar
+  case WCall(_, _) => _ => TNone // TODO: Infer type from assumed
 }
 
 private def resolveConstraints(
@@ -397,15 +400,15 @@ private def transformStatement(
 
     case WIfElse(cond, ifBlock, elseBlock) =>
       val transformedCond =
-        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TNone)
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
       // Convert condition appropriately
-      val finalCond =
-        transformExpression(
-          transformedCond,
-          varTypes.toMap,
-          conversionMap.toMap,
-          TBool
-        )
+      // val finalCond =
+      //   transformExpression(
+      //     transformedCond,
+      //     varTypes.toMap,
+      //     conversionMap.toMap,
+      //     TBool
+      //   )
 
       val transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
@@ -422,7 +425,7 @@ private def transformStatement(
         )
       )
 
-      Seq(WIfElse(finalCond, transformedIfBlock, transformedElseBlock))
+      Seq(WIfElse(transformedCond, transformedIfBlock, transformedElseBlock))
 
     case WWhile(cond, body) =>
       val transformedCond =
@@ -478,10 +481,20 @@ private def transformExpression(
 
   def transformBinOpS(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
     val lhsType = getExpressionType(e.lhs, varTypes)
-    cons(
-      transformExpression(e.lhs, varTypes, conversionMap, lhsType),
-      transformExpression(e.rhs, varTypes, conversionMap, lhsType)
-    )
+    val rhsType = getExpressionType(e.rhs, varTypes)
+
+    val rhsTypeAtt = getExpressionType(e.rhs, varTypes, lhsType)
+    if (lhsType != rhsTypeAtt) {
+      cons(
+        transformExpression(e.lhs, varTypes, conversionMap, rhsType),
+        transformExpression(e.rhs, varTypes, conversionMap, rhsType)
+      )
+    } else {
+      cons(
+        transformExpression(e.lhs, varTypes, conversionMap, lhsType),
+        transformExpression(e.rhs, varTypes, conversionMap, lhsType)
+      )
+    }
 
   def transformBinOp(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
     cons(
