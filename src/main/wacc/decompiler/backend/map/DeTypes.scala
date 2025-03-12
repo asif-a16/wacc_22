@@ -292,7 +292,7 @@ private def transformStatement(
     case WDeclare(t, WVar(id), expr) =>
       val ty = varTypes.getOrElse(
         id,
-        getExpressionType(expr, conversionMap.toMap, varTypes.toMap, t)
+        getExpressionType(expr, varTypes.toMap, t)
       )
       Seq(
         WDeclare(
@@ -309,7 +309,6 @@ private def transformStatement(
       val actualType =
         getExpressionType(
           transformedExpr,
-          conversionMap.toMap,
           varTypes.toMap,
           expectedType
         )
@@ -323,7 +322,6 @@ private def transformStatement(
         )
       expectedType = getExpressionType(
         transformedSrc,
-        conversionMap.toMap,
         varTypes.toMap,
         expectedType
       )
@@ -482,7 +480,7 @@ private def transformExpression(
 ): WaccExpr = {
 
   def transformBinOpS(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
-    val lhsType = getExpressionType(e.lhs, conversionMap, varTypes)
+    val lhsType = getExpressionType(e.lhs, varTypes)
     cons(
       transformExpression(e.lhs, varTypes, conversionMap, lhsType),
       transformExpression(e.rhs, varTypes, conversionMap, lhsType)
@@ -490,12 +488,12 @@ private def transformExpression(
 
   def transformBinOp(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
     cons(
-      transformExpression(e.lhs, varTypes, conversionMap, e.t),
-      transformExpression(e.rhs, varTypes, conversionMap, e.t)
+      transformExpression(e.lhs, varTypes, conversionMap, e.innerType),
+      transformExpression(e.rhs, varTypes, conversionMap, e.innerType)
     )
 
   def transformUnOp(e: WaccUnOp, cons: WaccExpr => WaccUnOp) =
-    cons(transformExpression(e.expr, varTypes, conversionMap, e.t))
+    cons(transformExpression(e.expr, varTypes, conversionMap, e.innerType))
 
   val transformedExpr = expr match {
     // Convert variables if they have a mapping
@@ -553,7 +551,7 @@ private def transformExpression(
 
   // Apply type conversion if needed
   val actualType =
-    getExpressionType(transformedExpr, conversionMap, varTypes, expectedType)
+    getExpressionType(transformedExpr, varTypes, expectedType)
   if (actualType != TNone && actualType != expectedType) {
     return convertValue(transformedExpr, actualType, expectedType)
   }
@@ -617,7 +615,6 @@ private def convertValue(
 
 def getExpressionType(
     expr: WaccExpr,
-    conversionMap: Map[String, List[String]],
     varTypes: Map[String, Type],
     preferred: Type = TNone
 ): Type =
@@ -628,42 +625,33 @@ def getExpressionType(
     case WBool(_)   => TBool
     case WString(_) => TString
     case WVar(id) =>
-      if (conversionMap.contains(id)) {
-        varTypes.getOrElse(
-          conversionMap(id)
-            .find(varTypes(_) == preferred)
-            .getOrElse(conversionMap(id).head),
-          TNone
-        )
-      } else {
-        varTypes.getOrElse(id, TNone)
-      }
+      varTypes.getOrElse(id, TNone)
     case WNull() => TPair(TNone, TNone)
 
     case WPair(fst, snd) =>
       TPair(
-        getExpressionType(fst, conversionMap, varTypes),
-        getExpressionType(snd, conversionMap, varTypes)
+        getExpressionType(fst, varTypes),
+        getExpressionType(snd, varTypes)
       )
     case WArray(elems) =>
       TArray(
         elems
-          .map(e => getExpressionType(e, conversionMap, varTypes))
+          .map(e => getExpressionType(e, varTypes))
           .headOption
           .getOrElse(TNone)
       )
     case WArrAccess(arr, _) =>
-      getExpressionType(arr, conversionMap, varTypes) match {
+      getExpressionType(arr, varTypes) match {
         case TArray(elemType) => elemType
         case _                => TNone
       }
     case WPairAccess(pair, true) =>
-      getExpressionType(pair, conversionMap, varTypes) match {
+      getExpressionType(pair, varTypes) match {
         case TPair(fst, _) => fst
         case _             => TNone
       }
     case WPairAccess(pair, false) =>
-      getExpressionType(pair, conversionMap, varTypes) match {
+      getExpressionType(pair, varTypes) match {
         case TPair(_, snd) => snd
         case _             => TNone
       }
