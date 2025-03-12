@@ -22,7 +22,6 @@ private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
 }
 
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
-  println(prettyPrint(Seq(), stmts))
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder))
 

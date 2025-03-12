@@ -35,12 +35,12 @@ class RegisterFile(val consts: Set[String]) {
     */
   def createAsgns(): (Seq[AETInstr], Map[String, AETExpr]) = {
     val asgns = state
-      .map { case (reg, expr) =>
+      .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
       .filter {
         case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _                                          => true
+        case _ => true
       }
       .toSeq
 
@@ -126,7 +126,7 @@ class RegisterFile(val consts: Set[String]) {
     *   An option containing the final AETExpr.
     */
   def finalExpr(reg: String): Option[AETExpr] = {
-    (state ++ parentState).get(reg)
+    Some(AET.Var(reg))
   }
 
   /** Updates the jump condition using a comparison unit.
@@ -262,6 +262,12 @@ object Converter {
     case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
     case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
     case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+
+    // Divides register rax by the source operand and stores the result in rax
+    case DeIDiv(src) =>
+      regs.write("rax", AET.Div(regs.read("rax"), regs.get(src)))
+      regs.write("rdx", AET.Mod(regs.read("rax"), regs.get(src)))
+
     case DeAnd(d, s)  => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
     case DeOr(d, s)   => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
     case DeXor(d, s)  => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
