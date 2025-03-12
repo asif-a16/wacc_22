@@ -38,6 +38,18 @@ object parser {
       case Success(y) => y
       case _          => Failure(List(IOError("Failed to parse file")))
     }
+
+  /** Parses the given input string and returns a result containing either a
+    * list of WaccErrors or a ParseTree.
+    *
+    * @param input
+    *   The input string to be parsed.
+    * @return
+    *   A Result containing either a list of WaccErrors or a ParseTree.
+    */
+  def parseString(input: String): Result[List[WaccError], ParseTree] =
+    parser.parse[List[WaccError]](input)
+
   private lazy val parser = fully(program)
 
   /** Recursive helper function to check if a statement is returning.
@@ -129,6 +141,7 @@ object parser {
     "while"
   ) ~> (
     "skip" #> Skip
+      | Continue <# "perpetuate"
       | Declare(anyType, ident, assignment ~> rvalue)
       | Asgn(lvalue, assignment ~> rvalue)
       | Read("read" ~> lvalue)

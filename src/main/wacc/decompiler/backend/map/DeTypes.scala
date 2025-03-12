@@ -1,0 +1,790 @@
+package wacc.decompiler.backend.map
+
+import Wacc._
+import Type._
+import scala.collection.mutable
+
+private abstract class Constraint {
+  def resolve(t: Type, varTypes: Map[String, Type]): Type
+}
+
+private case class Is(e: WaccExpr, ts: (Map[String, Type] => Type)*)
+    extends Constraint {
+  override def resolve(t: Type, varTypes: Map[String, Type]): Type =
+    ts.find(x => (t <*> x(varTypes)).isSome).getOrElse(_ => TNone)(varTypes)
+}
+
+private def isType(e: WaccExpr, t: Type*) =
+  Is(e, t.map { x => (_: Map[String, Type]) => x }*)
+
+private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
+  override def resolve(t: Type, varTypes: Map[String, Type]): Type = TNone
+}
+
+def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
+  println(prettyPrint(Seq(), stmts))
+  val builder = mutable.ListBuffer[Constraint]()
+  stmts.foreach(collect(_, builder))
+
+  resolveConstraints(stmts, builder.result(), assumed)
+}
+
+private def collect(
+    stmt: WaccStmt,
+    builder: mutable.ListBuffer[Constraint]
+): Unit = stmt match {
+  case WDeclare(t, WVar(id), expr) =>
+    builder.addOne(isType(expr, t))
+    builder.addOne(isType(WVar(id), t))
+
+  case WAsgn(id @ WVar(_), expr) =>
+    builder.addOne(SameType(id, expr))
+    builder.addOne(Is(id, inferExprType(expr, builder)))
+
+  case WAsgn(WArrAccess(arr, index), expr) =>
+    builder.addOne(isType(index, TInt))
+    Is(arr, x => TArray(inferExprType(expr, builder)(x)))
+
+  case WAsgn(WPairAccess(pair, true), expr) =>
+    builder.addOne(
+      Is(pair, x => TPair(inferExprType(expr, builder)(x), TNone))
+    )
+
+  case WAsgn(WPairAccess(pair, false), expr) =>
+    builder.addOne(
+      Is(pair, x => TPair(TNone, inferExprType(expr, builder)(x)))
+    )
+
+  case WRead(t, id) =>
+    builder.addOne(isType(id, t))
+
+  case WPrint(t, expr) =>
+    builder.addOne(isType(expr, t))
+
+  case WPrintln(t, expr) =>
+    builder.addOne(isType(expr, t))
+
+  case WReturn(expr) =>
+  // TODO: Check if this is correct
+
+  case WExit(expr) =>
+    builder.addOne(isType(expr, TInt))
+
+  case WIfElse(cond, ifBlock, elseBlock) =>
+    builder.addOne(isType(cond, TBool))
+    ifBlock.foreach(collect(_, builder))
+    elseBlock.foreach(collect(_, builder))
+
+  case WWhile(cond, body) =>
+    builder.addOne(isType(cond, TBool))
+    body.foreach(collect(_, builder))
+
+  case WBegin(stmts) =>
+    stmts.foreach(collect(_, builder))
+
+  case WFree(expr) =>
+    builder.addOne(isType(expr, TPair(TNone, TNone), TArray(TNone)))
+
+  case _ =>
+}
+
+private def inferExprType(
+    expr: WaccExpr,
+    builder: mutable.ListBuffer[Constraint]
+): Map[String, Type] => Type = expr match {
+  case WEmpty()   => _ => TMalleable
+  case WInt(_)    => _ => TInt
+  case WChar(_)   => _ => TChar
+  case WBool(_)   => _ => TBool
+  case WString(_) => _ => TString
+  case WVar(id)   => _.getOrElse(id, TNone)
+  case WNull()    => _ => TPair(TNone, TNone)
+
+  case WPair(fst, snd) =>
+    x =>
+      TPair(
+        inferExprType(fst, builder)(x),
+        inferExprType(snd, builder)(x)
+      )
+  case WArray(elems) =>
+    x =>
+      TArray(
+        elems.map(inferExprType(_, builder)(x)).headOption.getOrElse(TNone)
+      )
+  case WArrAccess(arr, _) =>
+    x =>
+      val arrayType = inferExprType(arr, builder)(x)
+      arrayType match {
+        case TArray(elemType) => elemType
+        case _                => TNone
+      }
+  case WPairAccess(pair, true) =>
+    x =>
+      val pairType = inferExprType(pair, builder)(x)
+      pairType match {
+        case TPair(fst, _) => fst
+        case _             => TNone
+      }
+  case WPairAccess(pair, false) =>
+    x =>
+      val pairType = inferExprType(pair, builder)(x)
+      pairType match {
+        case TPair(_, snd) => snd
+        case _             => TNone
+      }
+
+  // Arithmetic operations
+  case WAdd(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TInt
+  case WSub(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TInt
+  case WMul(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TInt
+  case WDiv(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TInt
+  case WMod(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TInt
+  case WNeg(expr) =>
+    builder.addOne(isType(expr, TInt))
+    _ =>
+      TInt
+
+    // Comparison operations
+  case WEq(lhs, rhs) =>
+    builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder)))
+    _ => TBool
+  case WNeq(lhs, rhs) =>
+    builder.addOne(Is(rhs, inferExprType(lhs, builder)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder)))
+    _ => TBool
+  case WLt(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TBool
+  case WLte(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TBool
+  case WGt(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TBool
+  case WGte(lhs, rhs) =>
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
+    _ => TBool
+  case WAnd(lhs, rhs) =>
+    builder.addOne(isType(lhs, TBool))
+    builder.addOne(isType(rhs, TBool))
+    _ => TBool
+  case WOr(lhs, rhs) =>
+    builder.addOne(isType(lhs, TBool))
+    builder.addOne(isType(rhs, TBool))
+    _ => TBool
+  case WNot(expr) =>
+    builder.addOne(isType(expr, TBool))
+    _ => TBool
+
+  case WLen(expr) =>
+    builder.addOne(isType(expr, TArray(TNone)))
+    _ => TInt
+  case WOrd(expr) =>
+    builder.addOne(isType(expr, TChar))
+    _ => TInt
+  case WChr(expr) =>
+    builder.addOne(isType(expr, TInt))
+    _ => TChar
+  case WCall(_, _) => _ => TNone // TODO: Infer type from assumed
+}
+
+private def resolveConstraints(
+    stmts: Seq[WaccStmt],
+    constraints: Seq[Constraint],
+    typeMap: Map[String, Type]
+): Seq[WaccStmt] = {
+  // First pass: Build a map of variable types and required conversions
+  val varTypes = buildTypeMap(constraints, typeMap)
+
+  // Second pass: Transform the AST
+  transformStatements(stmts, varTypes, Map.empty)
+}
+
+private def buildTypeMap(
+    constraints: Seq[Constraint],
+    typeMap: Map[String, Type]
+): Map[String, Type] = {
+  var varTypes = typeMap
+  var sameMap = Map.empty[String, String]
+  var tempVarCounter = 0
+
+  // First pass to collect all variables and their expected types
+  for (constraint <- constraints) {
+    constraint match {
+      case Is(WVar(id), types @ _*) =>
+        val expectedType = constraint.resolve(TNone, varTypes)
+        if (expectedType.isSome) {
+          varTypes.get(id) match {
+            case Some(existingType) =>
+              if (existingType != expectedType) {
+                // Need type conversion, create a new variable
+                val newVarName = s"${id}_conv_$tempVarCounter"
+                tempVarCounter += 1
+                varTypes = varTypes + (newVarName -> expectedType)
+              }
+            case None =>
+              varTypes = varTypes + (id -> expectedType)
+          }
+        }
+      case SameType(WVar(x), WVar(y)) =>
+        sameMap = sameMap + (x -> y)
+
+      case _ => // Ignore other constraints
+    }
+  }
+
+  // Apply samemap
+  for ((x, y) <- sameMap) {
+    varTypes.get(x) match {
+      case Some(t) => varTypes = varTypes + (y -> t)
+      case None    => ()
+    }
+    varTypes.get(y) match {
+      case Some(t) => varTypes = varTypes + (x -> t)
+      case None    => ()
+    }
+  }
+
+  varTypes
+}
+
+private def transformStatements(
+    stmts: Seq[WaccStmt],
+    varTypes: Map[String, Type],
+    conversionMap: Map[String, List[String]]
+): Seq[WaccStmt] = {
+  var transformedStmts = Seq.empty[WaccStmt]
+
+  val mutConv = mutable.Map.empty[String, List[String]]
+  mutConv.addAll(conversionMap)
+
+  val mutVarTypes = mutable.Map.empty[String, Type]
+  mutVarTypes.addAll(varTypes)
+
+  for (stmt <- stmts) {
+    val transformed =
+      transformStatement(stmt, mutVarTypes, mutConv)
+    transformedStmts = transformedStmts ++ transformed
+  }
+
+  transformedStmts
+}
+
+private def transformStatement(
+    stmt: WaccStmt,
+    varTypes: mutable.Map[String, Type],
+    conversionMap: mutable.Map[String, List[String]]
+): Seq[WaccStmt] = {
+  stmt match {
+    case WDeclare(t, WVar(id), expr) =>
+      val ty = varTypes.getOrElse(
+        id,
+        getExpressionType(expr, varTypes.toMap, t)
+      )
+      Seq(
+        WDeclare(
+          ty,
+          WVar(id),
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, ty)
+        )
+      )
+
+    case WAsgn(WVar(id), expr) =>
+      var expectedType = varTypes.getOrElse(
+        conversionMap.getOrElse(id, Seq(id)).headOption.getOrElse(id),
+        TNone
+      )
+      val transformedExpr =
+        transformExpression(
+          expr,
+          varTypes.toMap,
+          conversionMap.toMap,
+          expectedType
+        )
+      val actualType =
+        getExpressionType(
+          transformedExpr,
+          varTypes.toMap,
+          expectedType
+        )
+
+      val transformedSrc =
+        getVar(id, conversionMap.toMap, varTypes.toMap, actualType)
+      expectedType = getExpressionType(
+        transformedSrc,
+        varTypes.toMap,
+        expectedType
+      )
+
+      val cid = transformedSrc match {
+        case WVar(id) => id
+        case _        => id
+      }
+
+      if (
+        expectedType.isSome && actualType.isSome && expectedType != actualType
+      ) {
+        // Create new name
+        val newVarName =
+          s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
+        conversionMap.put(
+          id,
+          newVarName :: conversionMap.getOrElse(id, List.empty)
+        )
+        varTypes.put(newVarName, actualType)
+        // Add declaration for the converted variable
+        val declaration = WDeclare(
+          actualType,
+          WVar(newVarName),
+          transformedExpr
+        )
+        Seq(declaration)
+      } else {
+        Seq(WAsgn(WVar(cid), transformedExpr))
+      }
+
+    case WAsgn(lhs, expr) =>
+      Seq(
+        WAsgn(
+          transformLhs(lhs, varTypes.toMap, conversionMap.toMap, TNone),
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+        )
+      )
+
+    case WRead(t, WVar(id)) =>
+      val newId = s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
+      conversionMap.put(
+        id,
+        newId :: conversionMap.getOrElse(id, List.empty)
+      )
+      varTypes.put(newId, t)
+
+      Seq(
+        WDeclare(t, WVar(newId), convertValue(WEmpty(), TMalleable, t)),
+        WRead(
+          t,
+          WVar(newId)
+        )
+      )
+
+    case WPrint(t, expr) =>
+      Seq(
+        WPrint(
+          t,
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, t)
+        )
+      )
+
+    case WPrintln(t, expr) =>
+      Seq(
+        WPrintln(
+          t,
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, t)
+        )
+      )
+
+    case WReturn(expr) =>
+      Seq(
+        WReturn(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+        )
+      )
+
+    case WExit(expr) =>
+      Seq(
+        WExit(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TInt)
+        )
+      )
+
+    case WIfElse(cond, ifBlock, elseBlock) =>
+      val transformedCond =
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
+
+      var transformedIfBlock = ifBlock.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes.clone(),
+          conversionMap.clone()
+        )
+      )
+      var transformedElseBlock = elseBlock.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes.clone(),
+          conversionMap.clone()
+        )
+      )
+
+      if (transformedIfBlock.isEmpty) {
+        transformedIfBlock = Seq(WSkip())
+      }
+
+      if (transformedElseBlock.isEmpty) {
+        transformedElseBlock = Seq(WSkip())
+      }
+
+      // 1. Detect if both branches have a declare of the same type with the same id
+      val ifDeclares = transformedIfBlock.collect {
+        case d @ WDeclare(_, WVar(_), _) => d
+      }
+
+      val elseDeclares = transformedElseBlock.collect {
+        case d @ WDeclare(_, WVar(_), _) => d
+      }
+
+      // Find matching declarations in both branches
+      val matchingDeclares = ifDeclares.flatMap { ifDeclare =>
+        elseDeclares
+          .find(elseDeclare =>
+            ifDeclare.id == elseDeclare.id && ifDeclare.t == elseDeclare.t
+          )
+          .map(elseDeclare => (ifDeclare, elseDeclare))
+      }
+
+      if (matchingDeclares.nonEmpty) {
+        // 2. Replace declares with assigns and create root declares
+        val rootDeclares = matchingDeclares.map {
+          case (ifDeclare, elseDeclare) =>
+            val id = ifDeclare.id match {
+              case WVar(id) => id
+              case _        => ""
+            }
+            val originalId = id.split("_").head
+            conversionMap.put(
+              originalId,
+              id :: conversionMap.getOrElse(originalId, List.empty)
+            )
+            varTypes.put(id, ifDeclare.t)
+            WDeclare(
+              ifDeclare.t,
+              ifDeclare.id,
+              convertValue(WEmpty(), TMalleable, ifDeclare.t)
+            )
+        }
+
+        // Replace declares with assigns in if block
+        val updatedIfBlock = transformedIfBlock.flatMap {
+          case declare: WDeclare
+              if matchingDeclares.exists(_._1.id == declare.id) =>
+            val value = declare.expr
+            Seq(WAsgn(declare.id, value))
+          case other => Seq(other)
+        }
+
+        // Replace declares with assigns in else block
+        val updatedElseBlock = transformedElseBlock.flatMap {
+          case declare: WDeclare
+              if matchingDeclares.exists(_._2.id == declare.id) =>
+            val value = declare.expr
+            Seq(WAsgn(declare.id, value))
+          case other => Seq(other)
+        }
+
+        // Return the root declares followed by the if-else with updated blocks
+        rootDeclares ++ Seq(
+          WIfElse(transformedCond, updatedIfBlock, updatedElseBlock)
+        )
+      } else {
+        // No matching declares, return the original if-else
+        Seq(WIfElse(transformedCond, transformedIfBlock, transformedElseBlock))
+      }
+
+    case WWhile(cond, body) =>
+      val transformedCond =
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
+
+      var transformedBody = body.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes.clone(),
+          conversionMap.clone()
+        )
+      )
+
+      if (transformedBody.isEmpty) {
+        transformedBody = Seq(WSkip())
+      }
+
+      Seq(WWhile(transformedCond, transformedBody))
+
+    case WBegin(bodyStmts) =>
+      val transformedBody = bodyStmts.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes.clone(),
+          conversionMap.clone()
+        )
+      )
+
+      if (transformedBody.isEmpty) {
+        Seq(WSkip())
+      } else {
+        Seq(WBegin(transformedBody))
+      }
+
+    case WFree(expr) =>
+      Seq(
+        WFree(
+          transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
+        )
+      )
+
+    case other =>
+      Seq(other)
+  }
+}
+
+private def transformExpression(
+    expr: WaccExpr,
+    varTypes: Map[String, Type],
+    conversionMap: Map[String, List[String]],
+    expectedType: Type
+): WaccExpr = {
+
+  def transformBinOpS(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
+    val lhsType = getExpressionType(e.lhs, varTypes)
+    val rhsType = getExpressionType(e.rhs, varTypes)
+
+    val rhsTypeAtt = getExpressionType(
+      transformExpression(e.lhs, varTypes, conversionMap, rhsType),
+      varTypes,
+      rhsType
+    )
+
+    if (rhsType != rhsTypeAtt) {
+      cons(
+        transformExpression(e.lhs, varTypes, conversionMap, lhsType),
+        transformExpression(e.rhs, varTypes, conversionMap, lhsType)
+      )
+    } else {
+      cons(
+        transformExpression(e.lhs, varTypes, conversionMap, rhsType),
+        transformExpression(e.rhs, varTypes, conversionMap, rhsType)
+      )
+    }
+
+  def transformBinOp(e: WaccBinOp, cons: (WaccExpr, WaccExpr) => WaccBinOp) =
+    cons(
+      transformExpression(e.lhs, varTypes, conversionMap, e.innerType),
+      transformExpression(e.rhs, varTypes, conversionMap, e.innerType)
+    )
+
+  def transformUnOp(e: WaccUnOp, cons: WaccExpr => WaccUnOp) =
+    cons(transformExpression(e.expr, varTypes, conversionMap, e.innerType))
+
+  val transformedExpr = expr match {
+    // Convert variables if they have a mapping
+    case WVar(id) if conversionMap.contains(id) =>
+      getVar(id, conversionMap, varTypes, expectedType)
+
+    case x: WAdd => transformBinOp(x, WAdd(_, _))
+    case x: WSub => transformBinOp(x, WSub(_, _))
+    case x: WMul => transformBinOp(x, WMul(_, _))
+    case x: WDiv => transformBinOp(x, WDiv(_, _))
+    case x: WMod => transformBinOp(x, WMod(_, _))
+
+    case x: WEq  => transformBinOpS(x, WEq(_, _))
+    case x: WNeq => transformBinOpS(x, WNeq(_, _))
+
+    case x: WLt  => transformBinOp(x, WLt(_, _))
+    case x: WLte => transformBinOp(x, WLte(_, _))
+    case x: WGt  => transformBinOp(x, WGt(_, _))
+    case x: WGte => transformBinOp(x, WGte(_, _))
+    case x: WAnd => transformBinOp(x, WAnd(_, _))
+    case x: WOr  => transformBinOp(x, WOr(_, _))
+
+    case x: WNeg => transformUnOp(x, WNeg(_))
+    case x: WNot => transformUnOp(x, WNot(_))
+    case x: WLen => transformUnOp(x, WLen(_))
+    case x: WOrd => transformUnOp(x, WOrd(_))
+    case x: WChr => transformUnOp(x, WChr(_))
+
+    case WArray(elems) =>
+      WArray(
+        elems.map(e => transformExpression(e, varTypes, conversionMap, TNone))
+      )
+    case WArrAccess(arr, index) =>
+      WArrAccess(
+        transformExpression(arr, varTypes, conversionMap, TNone),
+        transformExpression(index, varTypes, conversionMap, TInt)
+      )
+    case WPair(fst, snd) =>
+      WPair(
+        transformExpression(fst, varTypes, conversionMap, TNone),
+        transformExpression(snd, varTypes, conversionMap, TNone)
+      )
+    case WPairAccess(pair, isFirst) =>
+      WPairAccess(
+        transformExpression(pair, varTypes, conversionMap, TNone),
+        isFirst
+      )
+
+    case WCall(name, args) =>
+      WCall(
+        name,
+        args.map(a => transformExpression(a, varTypes, conversionMap, TNone))
+      )
+
+    case other => other
+  }
+
+  // Apply type conversion if needed
+  val actualType =
+    getExpressionType(transformedExpr, varTypes, expectedType)
+  if (
+    actualType != TNone && actualType != expectedType && expectedType != TNone
+  ) {
+    return convertValue(transformedExpr, actualType, expectedType)
+  }
+
+  transformedExpr
+}
+
+private def transformLhs(
+    lhs: WaccExpr,
+    varTypes: Map[String, Type],
+    conversionMap: Map[String, List[String]],
+    expectedType: Type
+): WaccExpr = lhs match {
+  case WVar(id) if conversionMap.contains(id) =>
+    getVar(id, conversionMap, varTypes, expectedType)
+  case WArrAccess(arr, index) =>
+    WArrAccess(
+      transformExpression(arr, varTypes, conversionMap, TNone),
+      transformExpression(index, varTypes, conversionMap, TNone)
+    )
+  case WPairAccess(pair, isFirst) =>
+    WPairAccess(
+      transformExpression(pair, varTypes, conversionMap, TNone),
+      isFirst
+    )
+  case other => other
+}
+
+private def extractVarName(expr: WaccExpr): String = expr match {
+  case WVar(id) => id
+  case _        => ""
+}
+
+private def convertValue(
+    expr: WaccExpr,
+    fromType: Type,
+    toType: Type
+): WaccExpr = (fromType, toType) match {
+  case (TMalleable, _) =>
+    toType match {
+      case TBool       => WBool(false)
+      case TInt        => WInt(0)
+      case TChar       => WChar('0')
+      case TString     => WString("")
+      case TArray(_)   => WArray(Seq.empty)
+      case TPair(_, _) => WNull()
+      case _           => WEmpty()
+    }
+  // Int conversions
+  case (TInt, TBool) => WNeq(expr, WInt(0))
+  case (TInt, TChar) => WChr(expr)
+  case (TChar, TInt) => WOrd(expr)
+
+  case _ => expr
+}
+
+def getExpressionType(
+    expr: WaccExpr,
+    varTypes: Map[String, Type],
+    preferred: Type = TNone
+): Type =
+  expr match {
+    case WEmpty()   => TMalleable
+    case WInt(_)    => TInt
+    case WChar(_)   => TChar
+    case WBool(_)   => TBool
+    case WString(_) => TString
+    case WVar(id) =>
+      varTypes.getOrElse(id, TNone)
+    case WNull() => TPair(TNone, TNone)
+
+    case WPair(fst, snd) =>
+      TPair(
+        getExpressionType(fst, varTypes),
+        getExpressionType(snd, varTypes)
+      )
+    case WArray(elems) =>
+      TArray(
+        elems
+          .map(e => getExpressionType(e, varTypes))
+          .headOption
+          .getOrElse(TNone)
+      )
+    case WArrAccess(arr, _) =>
+      getExpressionType(arr, varTypes) match {
+        case TArray(elemType) => elemType
+        case _                => TNone
+      }
+    case WPairAccess(pair, true) =>
+      getExpressionType(pair, varTypes) match {
+        case TPair(fst, _) => fst
+        case _             => TNone
+      }
+    case WPairAccess(pair, false) =>
+      getExpressionType(pair, varTypes) match {
+        case TPair(_, snd) => snd
+        case _             => TNone
+      }
+
+    case WAdd(lhs, rhs) => TInt
+    case WSub(lhs, rhs) => TInt
+    case WMul(lhs, rhs) => TInt
+    case WDiv(lhs, rhs) => TInt
+    case WMod(lhs, rhs) => TInt
+    case WNeg(expr)     => TInt
+
+    case WEq(lhs, rhs)  => TBool
+    case WNeq(lhs, rhs) => TBool
+    case WLt(lhs, rhs)  => TBool
+    case WLte(lhs, rhs) => TBool
+    case WGt(lhs, rhs)  => TBool
+    case WGte(lhs, rhs) => TBool
+    case WAnd(lhs, rhs) => TBool
+    case WOr(lhs, rhs)  => TBool
+    case WNot(expr)     => TBool
+
+    case WLen(expr)  => TInt
+    case WOrd(expr)  => TInt
+    case WChr(expr)  => TChar
+    case WCall(_, _) => TNone
+  }
+
+def getVar(
+    id: String,
+    conversionMap: Map[String, List[String]],
+    varTypes: Map[String, Type],
+    t: Type
+): WaccExpr = {
+  if (conversionMap.contains(id)) {
+    WVar(conversionMap(id).headOption.getOrElse(id))
+  } else {
+    WVar(id)
+  }
+}

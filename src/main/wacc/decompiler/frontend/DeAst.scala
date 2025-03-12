@@ -36,7 +36,7 @@ sealed trait DeDst(val repr: String) extends DeOperand
 
 /** Represents a memory operand in the decompiler AST.
   */
-abstract class DeMem(repr: String) extends DeDst(s"[${repr}]")
+abstract class DeMem(repr: String) extends DeDst(s"m${repr}")
 
 /** Represents an immediate value operand.
   * @param value
@@ -72,7 +72,7 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   *   The position information for this operand.
   */
 case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
-    extends DeMem(s"${reg.repr} + ${offset.value}")
+    extends DeMem(s"1_${reg.repr}_${offset.value.toString().replace("-", "n")}")
 
 /** Parser bridge for DeMem.
   */
@@ -88,7 +88,7 @@ object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
   *   The position information.
   */
 case class DeMemLabel(reg: DeReg, label: String)(override val pos: Pos)
-    extends DeMem(s"${reg.repr} + ${label}")
+    extends DeMem(s"l_${reg.repr}_${label}")
 
 /** Parser bridge for DeMemLabel.
   */
@@ -113,7 +113,9 @@ case class DeMem2(
     offset: DeImm
 )(override val pos: Pos)
     extends DeMem(
-      s"${reg.repr} + ${index.repr} * ${scale.value} + ${offset.value}"
+      s"2_${reg.repr}_${index.repr}_${scale.value
+          .toString()
+          .replace("-", "n")}_${offset.value.toString().replace("-", "n")}"
     )
 
 /** Parser bridge for DeMem.
@@ -243,7 +245,9 @@ object DeText extends ParserBridgePos0[DeText]
   * @param pos
   *   the position in the source code
   */
-case class DeLabel(name: String)(override val pos: Pos) extends DeInstr with DeIgnore
+case class DeLabel(name: String)(override val pos: Pos)
+    extends DeInstr
+    with DeIgnore
 
 /** Parser bridge for DeLabel.
   */
@@ -686,7 +690,9 @@ object DeJnz extends ParserBridgePos1[String, DeJnz]
   * @param pos
   *   the position in the source code
   */
-case class DeJo(l: String)(override val pos: Pos) extends DeJump(l) with DeIgnore
+case class DeJo(l: String)(override val pos: Pos)
+    extends DeJump(l)
+    with DeIgnore
 
 /** Parser bridge for DeJo.
   */

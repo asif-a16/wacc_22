@@ -39,7 +39,7 @@ object Operand {
     * @param value
     *   The immediate value.
     */
-  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD)
+  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.QWORD)
       extends Operand[T] {
     override def getSize: Size = size
   }
