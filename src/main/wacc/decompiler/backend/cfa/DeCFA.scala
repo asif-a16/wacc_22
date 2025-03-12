@@ -6,35 +6,7 @@ import scala.collection.mutable
 
 /** Represents a block in the Control Flow Analysis (CFA).
   */
-sealed trait CFABlock {
-
-  /** Prints the CFA block with the specified indentation.
-    * @param indent
-    *   The number of spaces to indent.
-    */
-  def printCFA(indent: Int = 0): Unit = {
-    val i = " ".repeat(indent)
-    this match {
-      case CFAInstrs(instrs) =>
-        println(i + ">>> Instructions:")
-        instrs.foreach(x => println(i + x))
-      case CFAIfElse(condition, ifBlock, elseBlock) =>
-        println(i + ">>> If-Else:")
-        println(i + "  Condition:")
-        condition.instrs.foreach(x => println(i + "  " + x))
-        println(i + "  If Block:")
-        ifBlock.foreach(_.printCFA(indent + 4))
-        println(i + "  Else Block:")
-        elseBlock.foreach(_.printCFA(indent + 4))
-      case CFALoop(condition, body) =>
-        println(i + ">>> Loop:")
-        println(i + "  Condition:")
-        condition.instrs.foreach(x => println(i + "  " + x))
-        println(i + "  Body:")
-        body.foreach(_.printCFA(indent + 4))
-    }
-  }
-}
+sealed trait CFABlock
 
 /** Represents a sequence of instructions in the CFA.
   * @param instrs
@@ -79,19 +51,7 @@ case class CFAFunction(
     val name: String,
     val isMain: Boolean,
     val blocks: Seq[CFABlock]
-) {
-
-  /** Prints the CFA of the function.
-    */
-  def printCFA(): Unit = {
-    println(s"Function: $name")
-    blocks.foreach(_.printCFA())
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-  }
-}
+)
 
 /** Consumes the CFA conversion for the given CFG.
   * @param cfg
@@ -203,38 +163,15 @@ def convertToCFA(
 def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   val name = instrs.head.asInstanceOf[DeLabel].name
 
-  val cfg = buildCFG(instrs, ignoreUnlinked = true).constructSimplifiedCFG {
-    case _: DeJump => true
-    case _         => false
-  }
+  val cfg = buildCFG(instrs, ignoreUnlinked = true)
 
   val dominators = cfg.computeDominators()
 
   val loops: Set[(Int, Seq[Int])] = cfg
     .findLoops(dominators, _.isInstanceOf[DeCall])
-  // .map(cfg.orderLoopBlocks(_))
 
   val controlDependencies: Set[(Int, Seq[Int], Seq[Int])] =
     cfg.detectIfThenElse()
-
-  // var loopBodies = Set[(Seq[Int], Int, Seq[Int])]()
-  // for (loop <- loops) {
-  //   val next = loop.last + 1
-  //   for (case (a, b :: _, c :: _) <- controlDependencies) {
-  //     if (loop.contains(a)) {
-  //       if (loop.contains(b) && c == next) {
-  //         loopBodies += ((loop, a, loop.dropWhile(_ != b)))
-  //         // ifElseBlocks -= ((a, b, c))
-  //       }
-  //       if (loop.contains(c) && b == next) {
-  //         loopBodies += ((loop, a, loop.dropWhile(_ != c)))
-  //         // ifElseBlocks -= ((a, b, c))
-  //       }
-  //     }
-  //   }
-  // }
-
-  println(loops)
 
   val cfaBlocks = convertToCFA(cfg, loops, controlDependencies)
 
@@ -246,8 +183,11 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   * @param funcs
   *   The sequence of sequence of instructions.
   * @return
-  *   The sequence of CFA functions.
+  *   A tuple containing the main function and the other functions.
   */
-def cfa(funcs: Seq[Seq[DeInstr]]): Seq[CFAFunction] = {
-  funcs.map(extractFuncData)
+def cfa(funcs: Seq[Seq[DeInstr]]): (CFAFunction, Seq[CFAFunction]) = {
+  // TODO: use globl directive to determine main function
+  val mainFunc = funcs.find(_.head.asInstanceOf[DeLabel].name == "main").get
+  val otherFuncs = funcs.filterNot(_ == mainFunc)
+  (extractFuncData(mainFunc), otherFuncs.map(extractFuncData))
 }
