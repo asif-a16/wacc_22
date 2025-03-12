@@ -713,7 +713,7 @@ def codegenExpr(
     case Expr.LessEq(e1, e2) =>
       codegenCompare(e1, e2, Jl(_), Some(Je(_)), st)
     case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, st)
-    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, st)
+    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jne(_), None, st)
 
     case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
     case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
