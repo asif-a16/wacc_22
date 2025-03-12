@@ -5,13 +5,14 @@ import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
 
-// import scala.annotation.tailrec
+import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
     var currentFuncParams: List[Param] = List()
     var noNonTailRecursiveCall: Boolean = true
+    var recursiveCallFound: Boolean = false
 
     /**
      * Optimises the given AST by transforming tail-recursive functions into iterative functions.
@@ -27,7 +28,8 @@ class TailRecursionOptimisation {
             currentFuncIdent = func.ident
             currentFuncParams = func.params
             noNonTailRecursiveCall = true
-            if (isTailRecursive(func.stmts.stmts)) {
+            recursiveCallFound = false
+            if (isTailRecursive(func.stmts.stmts) && recursiveCallFound) {
                 transformToIterative(func)
             } else {
                 func
@@ -42,7 +44,6 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
-    // TODO: ensure that no expressions otherwise contains a call to the recursive function
     private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = 
         if (!noNonTailRecursiveCall) false
         else {
@@ -50,7 +51,10 @@ class TailRecursionOptimisation {
                 // type i = f()
                 // return i
                 case Stmt.Declare(_,i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-                    i == i2 && fIdent == currentFuncIdent
+                    if (i == i2 && fIdent == currentFuncIdent) {
+                        recursiveCallFound = true
+                        true
+                    } else false
 
                 // type i = f()  
                 case Stmt.Declare(_,_,Expr.Call(fIdent,_)) :: stmts =>
@@ -62,7 +66,10 @@ class TailRecursionOptimisation {
                 // i = recursive()
                 // return i
                 case Stmt.Asgn(i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-                    i == i2 && fIdent == currentFuncIdent
+                    if (i == i2 && fIdent == currentFuncIdent) {
+                        recursiveCallFound = true
+                        true
+                    } else false
                 
                 // i = recursive()
                 case Stmt.Asgn(_,Expr.Call(fIdent,_)) :: stmts =>
@@ -76,10 +83,9 @@ class TailRecursionOptimisation {
                 case Stmt.If(_,stmts1,stmts2) :: stmts => 
                     (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
 
-                // TODO: while
                 case Stmt.While(_,stmts1) :: stmts2 => 
-                    noNonTailRecursiveCall = false
-                    false
+                    isTailRecursive(stmts1.stmts)
+                    isTailRecursive(stmts2)
 
                 case Stmt.Begin(stmts1) :: stmts2 => 
                     isTailRecursive(stmts1.stmts) || isTailRecursive(stmts2)
@@ -94,21 +100,19 @@ class TailRecursionOptimisation {
         }
     }
 
+    
     /**
-     * Transforms a given function to an iterative version by wrapping its body in a while loop.
+     * Transforms a tail-recursive function into an iterative function.
      *
-     * This method takes a function represented by `Func[SymbolTabled]` and modifies its statements
-     * to be executed within an infinite while loop.
+     * This method takes a tail-recursive function and transforms it into an iterative function.
      *
-     * @param func The function to be transformed, represented by `Func[SymbolTabled]`.
-     * @return A new function with its body wrapped in an infinite while loop.
+     * @param func The tail-recursive function to be transformed.
+     * @return The iterative function.
      */
     private def transformToIterative(func: Func[SymbolTabled]): Func[SymbolTabled] =
         varGencounter = 0
         val st = funcReplacement(func.stmts)
-        // adds a while loop around the function body
-        val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),st)(0,0)), st.table)
-        Func(func.t, func.ident,func.params,rst)(func.pos)
+        Func(func.t, func.ident,func.params,st)(func.pos)
     
     /**
      * Replaces tail-recursive calls with a loop that updates the parameters.
@@ -122,7 +126,7 @@ class TailRecursionOptimisation {
     private def funcReplacement(st: SymbolTabled): SymbolTabled = 
         val stmts = st.stmts
 
-        stmts.match {
+        stmts match {
             case (a @ Stmt.Declare(t, i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
                     replaceParams(es, st.table)
@@ -147,10 +151,13 @@ class TailRecursionOptimisation {
                 val newS2 = funcReplacement(s2)
                 SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
-            // case Stmt.While(e, stmt) :: ss => ???
+            case Stmt.While(e, stmt) :: ss => 
+                val newStmts = funcReplacement(stmt)
+                SymbolTabled(List(Stmt.While(e, newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+
         
-            case Stmt.Begin(stmts) :: ss =>
-                val newStmts = funcReplacement(stmts)
+            case Stmt.Begin(stmt) :: ss =>
+                val newStmts = funcReplacement(stmt)
                 SymbolTabled(List(Stmt.Begin(newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case (a @ Stmt.Exit(_)) :: _ =>
@@ -188,7 +195,7 @@ class TailRecursionOptimisation {
         }
 
         st ++= loadParams
-        st :+= Stmt.Continue((0,0))
+        st :+= Stmt.FuncContinue((0,0))
 
         SymbolTabled(st.stmts, newTable)
     }
@@ -203,13 +210,13 @@ class TailRecursionOptimisation {
         
 }
 
-// @tailrec
-// def f(n: Int): Int =
-//     while (n > 0) {
-//         if (n == 0) {
-//             return 1
-//         } else {
-//             return f(n - 1)
-//         }
-//     }
-//     return 0
+@tailrec
+def f(n: Int): Int =
+    while (n > 0) {
+        if (n == 0) {
+            return 2
+        } else {
+            return 3
+        }
+    }
+    return f(n+1)
