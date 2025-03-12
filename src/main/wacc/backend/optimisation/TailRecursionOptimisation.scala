@@ -12,6 +12,7 @@ class TailRecursionOptimisation {
     var currentFuncIdent: Ident = Ident("")
     var currentFuncParams: List[Param] = List()
     var noNonTailRecursiveCall: Boolean = true
+    var recursiveCallFound: Boolean = false
 
     /**
      * Optimises the given AST by transforming tail-recursive functions into iterative functions.
@@ -27,7 +28,8 @@ class TailRecursionOptimisation {
             currentFuncIdent = func.ident
             currentFuncParams = func.params
             noNonTailRecursiveCall = true
-            if (isTailRecursive(func.stmts.stmts)) {
+            recursiveCallFound = false
+            if (isTailRecursive(func.stmts.stmts) && recursiveCallFound) {
                 transformToIterative(func)
             } else {
                 func
@@ -50,7 +52,10 @@ class TailRecursionOptimisation {
                 // type i = f()
                 // return i
                 case Stmt.Declare(_,i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-                    i == i2 && fIdent == currentFuncIdent
+                    if (i == i2 && fIdent == currentFuncIdent) {
+                        recursiveCallFound = true
+                        true
+                    } else false
 
                 // type i = f()  
                 case Stmt.Declare(_,_,Expr.Call(fIdent,_)) :: stmts =>
@@ -62,7 +67,10 @@ class TailRecursionOptimisation {
                 // i = recursive()
                 // return i
                 case Stmt.Asgn(i,Expr.Call(fIdent,_)) :: Stmt.Return(Expr.Identifier(i2)) :: _ =>
-                    i == i2 && fIdent == currentFuncIdent
+                    if (i == i2 && fIdent == currentFuncIdent) {
+                        recursiveCallFound = true
+                        true
+                    } else false
                 
                 // i = recursive()
                 case Stmt.Asgn(_,Expr.Call(fIdent,_)) :: stmts =>
