@@ -5,7 +5,7 @@ import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
 
-// import scala.annotation.tailrec
+import scala.annotation.tailrec
 
 class TailRecursionOptimisation {
 
@@ -78,8 +78,8 @@ class TailRecursionOptimisation {
 
                 // TODO: while
                 case Stmt.While(_,stmts1) :: stmts2 => 
-                    noNonTailRecursiveCall = false
-                    false
+                    isTailRecursive(stmts1.stmts)
+                    isTailRecursive(stmts2)
 
                 case Stmt.Begin(stmts1) :: stmts2 => 
                     isTailRecursive(stmts1.stmts) || isTailRecursive(stmts2)
@@ -120,7 +120,7 @@ class TailRecursionOptimisation {
     private def funcReplacement(st: SymbolTabled): SymbolTabled = 
         val stmts = st.stmts
 
-        stmts.match {
+        stmts match {
             case (a @ Stmt.Declare(t, i, Expr.Call(fIdent, es))) :: (b @ Stmt.Return(Expr.Identifier(i2))) :: _ if (i == i2) => 
                 if (fIdent == currentFuncIdent) {
                     replaceParams(es, st.table)
@@ -145,10 +145,13 @@ class TailRecursionOptimisation {
                 val newS2 = funcReplacement(s2)
                 SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
-            // case Stmt.While(e, stmt) :: ss => ???
+            case Stmt.While(e, stmt) :: ss => 
+                val newStmts = funcReplacement(stmt)
+                SymbolTabled(List(Stmt.While(e, newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+
         
-            case Stmt.Begin(stmts) :: ss =>
-                val newStmts = funcReplacement(stmts)
+            case Stmt.Begin(stmt) :: ss =>
+                val newStmts = funcReplacement(stmt)
                 SymbolTabled(List(Stmt.Begin(newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
             
             case (a @ Stmt.Exit(_)) :: _ =>
@@ -201,13 +204,13 @@ class TailRecursionOptimisation {
         
 }
 
-// @tailrec
-// def f(n: Int): Int =
-//     while (n > 0) {
-//         if (n == 0) {
-//             return 1
-//         } else {
-//             return f(n - 1)
-//         }
-//     }
-//     return 0
+@tailrec
+def f(n: Int): Int =
+    while (n > 0) {
+        if (n == 0) {
+            return 2
+        } else {
+            return 3
+        }
+    }
+    return f(n+1)
