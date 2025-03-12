@@ -8,13 +8,21 @@ sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
-    case WEmpty()       => "0"
-    case WInt(value)    => value.toString
-    case WBool(value)   => value.toString
-    case WChar(value)   => s"'$value'"
-    case WString(value) => s""""$value""""
-    case WVar(id)       => id
-    case WNull()        => "null"
+    case WEmpty()     => "0"
+    case WInt(value)  => value.toString
+    case WBool(value) => value.toString
+    case WChar(value) => s"'$value'"
+    case WString(value) =>
+      "\"" + value.flatMap {
+        case '\n' => "\\n"
+        case '\r' => "\\r"
+        case '\t' => "\\t"
+        case '\\' => "\\\\"
+        case '"'  => "\\\""
+        case c    => c.toString
+      } + "\""
+    case WVar(id) => id
+    case WNull()  => "null"
 
     case WPair(fst, snd) => s"(${fst.name()}, ${snd.name()})"
     case WArray(elems)   => elems.map(_.name()).mkString("[", ", ", "]")
