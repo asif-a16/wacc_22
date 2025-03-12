@@ -310,7 +310,12 @@ private def transformStatement(
     case WAsgn(WVar(id), expr) =>
       var expectedType = varTypes.getOrElse(id, TNone)
       val transformedExpr =
-        transformExpression(expr, varTypes.toMap, conversionMap.toMap, expectedType)
+        transformExpression(
+          expr,
+          varTypes.toMap,
+          conversionMap.toMap,
+          expectedType
+        )
       val actualType =
         getExpressionType(
           transformedExpr,
@@ -401,45 +406,37 @@ private def transformStatement(
     case WIfElse(cond, ifBlock, elseBlock) =>
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
-      // Convert condition appropriately
-      // val finalCond =
-      //   transformExpression(
-      //     transformedCond,
-      //     varTypes.toMap,
-      //     conversionMap.toMap,
-      //     TBool
-      //   )
 
-      val transformedIfBlock = ifBlock.flatMap(s =>
+      var transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
           conversionMap.clone()
         )
       )
-      val transformedElseBlock = elseBlock.flatMap(s =>
+      var transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
           conversionMap.clone()
         )
       )
+
+      if (transformedIfBlock.isEmpty) {
+        transformedIfBlock = Seq(WSkip())
+      }
+
+      if (transformedElseBlock.isEmpty) {
+        transformedElseBlock = Seq(WSkip())
+      }
 
       Seq(WIfElse(transformedCond, transformedIfBlock, transformedElseBlock))
 
     case WWhile(cond, body) =>
       val transformedCond =
-        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TNone)
-      // Convert condition appropriately
-      val finalCond =
-        transformExpression(
-          transformedCond,
-          varTypes.toMap,
-          conversionMap.toMap,
-          TBool
-        )
+        transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
-      val transformedBody = body.flatMap(s =>
+      var transformedBody = body.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
@@ -447,7 +444,11 @@ private def transformStatement(
         )
       )
 
-      Seq(WWhile(finalCond, transformedBody))
+      if (transformedBody.isEmpty) {
+        transformedBody = Seq(WSkip())
+      }
+
+      Seq(WWhile(transformedCond, transformedBody))
 
     case WBegin(bodyStmts) =>
       val transformedBody = bodyStmts.flatMap(s =>
@@ -458,7 +459,11 @@ private def transformStatement(
         )
       )
 
-      Seq(WBegin(transformedBody))
+      if (transformedBody.isEmpty) {
+        Seq(WSkip())
+      } else {
+        Seq(WBegin(transformedBody))
+      }
 
     case WFree(expr) =>
       Seq(
@@ -483,16 +488,21 @@ private def transformExpression(
     val lhsType = getExpressionType(e.lhs, varTypes)
     val rhsType = getExpressionType(e.rhs, varTypes)
 
-    val rhsTypeAtt = getExpressionType(e.rhs, varTypes, lhsType)
-    if (lhsType != rhsTypeAtt) {
-      cons(
-        transformExpression(e.lhs, varTypes, conversionMap, rhsType),
-        transformExpression(e.rhs, varTypes, conversionMap, rhsType)
-      )
-    } else {
+    val rhsTypeAtt = getExpressionType(
+      transformExpression(e.lhs, varTypes, conversionMap, rhsType),
+      varTypes,
+      rhsType
+    )
+
+    if (rhsType != rhsTypeAtt) {
       cons(
         transformExpression(e.lhs, varTypes, conversionMap, lhsType),
         transformExpression(e.rhs, varTypes, conversionMap, lhsType)
+      )
+    } else {
+      cons(
+        transformExpression(e.lhs, varTypes, conversionMap, rhsType),
+        transformExpression(e.rhs, varTypes, conversionMap, rhsType)
       )
     }
 
