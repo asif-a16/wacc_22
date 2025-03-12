@@ -127,31 +127,13 @@ private def inferExprType(
 
   // Arithmetic operations - allow mixing int and char
   case WAdd(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    (lhsType, rhsType) match {
-      case (TInt, TInt)   => TInt
-      case (TChar, TChar) => TChar
-      case (TInt, TChar)  => TInt
-      case (TChar, TInt)  => TInt
-      case _ =>
-        builder.addOne(Is(lhs, TInt, TChar))
-        builder.addOne(Is(rhs, TInt, TChar))
-        TInt
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
+    TInt
   case WSub(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    (lhsType, rhsType) match {
-      case (TInt, TInt)   => TInt
-      case (TChar, TChar) => TInt
-      case (TInt, TChar)  => TInt
-      case (TChar, TInt)  => TInt
-      case _ =>
-        builder.addOne(Is(lhs, TInt, TChar))
-        builder.addOne(Is(rhs, TInt, TChar))
-        TInt
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
+    TInt
   case WMul(lhs, rhs) =>
     builder.addOne(Is(lhs, TInt))
     builder.addOne(Is(rhs, TInt))
@@ -171,91 +153,29 @@ private def inferExprType(
   // Comparison operations - allow mixing int and char
   case WEq(lhs, rhs) =>
     val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (
-      lhsType == TInt && rhsType == TChar || lhsType == TChar && rhsType == TInt
-    ) {
-      // Allow comparison between int and char
-    } else {
-      builder.addOne(Is(lhs, inferExprType(rhs, builder, varTypes)))
-      builder.addOne(Is(rhs, inferExprType(lhs, builder, varTypes)))
-    }
+    builder.addOne(Is(lhs, lhsType))
+    builder.addOne(Is(rhs, lhsType))
     TBool
   case WNeq(lhs, rhs) =>
     val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (
-      lhsType == TInt && rhsType == TChar || lhsType == TChar && rhsType == TInt
-    ) {
-      // Allow comparison between int and char
-    } else {
-      builder.addOne(Is(lhs, inferExprType(rhs, builder, varTypes)))
-      builder.addOne(Is(rhs, inferExprType(lhs, builder, varTypes)))
-    }
+    builder.addOne(Is(lhs, lhsType))
+    builder.addOne(Is(rhs, lhsType))
     TBool
   case WLt(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (lhsType == TInt || lhsType == TChar) {
-      if (rhsType == TInt || rhsType == TChar) {
-        // Allow comparison between int and char
-      } else {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    } else {
-      builder.addOne(Is(lhs, TInt, TChar))
-      if (rhsType != TInt && rhsType != TChar) {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
     TBool
   case WLte(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (lhsType == TInt || lhsType == TChar) {
-      if (rhsType == TInt || rhsType == TChar) {
-        // Allow comparison between int and char
-      } else {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    } else {
-      builder.addOne(Is(lhs, TInt, TChar))
-      if (rhsType != TInt && rhsType != TChar) {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
     TBool
   case WGt(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (lhsType == TInt || lhsType == TChar) {
-      if (rhsType == TInt || rhsType == TChar) {
-        // Allow comparison between int and char
-      } else {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    } else {
-      builder.addOne(Is(lhs, TInt, TChar))
-      if (rhsType != TInt && rhsType != TChar) {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
     TBool
   case WGte(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    val rhsType = inferExprType(rhs, builder, varTypes)
-    if (lhsType == TInt || lhsType == TChar) {
-      if (rhsType == TInt || rhsType == TChar) {
-        // Allow comparison between int and char
-      } else {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    } else {
-      builder.addOne(Is(lhs, TInt, TChar))
-      if (rhsType != TInt && rhsType != TChar) {
-        builder.addOne(Is(rhs, TInt, TChar))
-      }
-    }
+    builder.addOne(Is(lhs, TInt))
+    builder.addOne(Is(rhs, TInt))
     TBool
   case WAnd(lhs, rhs) =>
     builder.addOne(Is(lhs, TBool))
@@ -273,18 +193,10 @@ private def inferExprType(
     builder.addOne(Is(expr, TArray(TNone)))
     TInt
   case WOrd(expr) =>
-    // Allow int or char for ord
-    val exprType = inferExprType(expr, builder, varTypes)
-    if (exprType != TChar && exprType != TInt) {
-      builder.addOne(Is(expr, TChar, TInt))
-    }
+    builder.addOne(Is(expr, TChar))
     TInt
   case WChr(expr) =>
-    // Allow int or char for chr
-    val exprType = inferExprType(expr, builder, varTypes)
-    if (exprType != TInt && exprType != TChar) {
-      builder.addOne(Is(expr, TInt, TChar))
-    }
+    builder.addOne(Is(expr, TInt))
     TChar
   case WCall(_, _) => TNone // TODO: Infer type from assumed
 }
@@ -699,15 +611,6 @@ private def convertValue(
     }
   case (TInt, TChar) => WChr(expr)
   case (TChar, TInt) => WOrd(expr)
-
-  // Char and String
-  case (TChar, TString) =>
-    expr match {
-      case WChar(c) => WString(c.toString)
-      case _        => WString("")
-    }
-  case (_, TString) =>
-    WString("")
 
   case _ => expr
 }

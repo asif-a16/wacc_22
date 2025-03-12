@@ -76,7 +76,11 @@ abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFl
         try {
           comp(s"test_integration/$test", Int.MaxValue)
         } catch {
-          case _ => Failure(List())
+          case x =>
+            println("ERROR:")
+            println(x)
+            println("------")
+            Failure(List())
         }
 
       it should s"compile for ${test}" in {
