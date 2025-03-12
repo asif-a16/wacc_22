@@ -277,7 +277,7 @@ object Converter {
     case DePop(d) =>
       val expr =
         if (regs.pushStack.nonEmpty) regs.pushStack.pop()
-        else AET.Var("undefined")
+        else AET.Empty()
       regs.write(d.repr, expr)
 
     case DeJmp(_) =>

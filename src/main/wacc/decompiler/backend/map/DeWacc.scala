@@ -8,13 +8,21 @@ sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
-    case WEmpty()       => "0"
-    case WInt(value)    => value.toString
-    case WBool(value)   => value.toString
-    case WChar(value)   => s"'$value'"
-    case WString(value) => s""""$value""""
-    case WVar(id)       => id
-    case WNull()        => "null"
+    case WEmpty()     => "0"
+    case WInt(value)  => value.toString
+    case WBool(value) => value.toString
+    case WChar(value) => s"'$value'"
+    case WString(value) =>
+      "\"" + value.flatMap {
+        case '\n' => "\\n"
+        case '\r' => "\\r"
+        case '\t' => "\\t"
+        case '\\' => "\\\\"
+        case '"'  => "\\\""
+        case c    => c.toString
+      } + "\""
+    case WVar(id) => id
+    case WNull()  => "null"
 
     case WPair(fst, snd) => s"(${fst.name()}, ${snd.name()})"
     case WArray(elems)   => elems.map(_.name()).mkString("[", ", ", "]")
@@ -79,10 +87,13 @@ sealed trait WaccStmt extends WaccNode {
   })
 }
 
-sealed trait WaccBinOp(val lhs: WaccExpr, val rhs: WaccExpr, val t: Type)
-    extends WaccExpr
+sealed trait WaccBinOp(
+    val lhs: WaccExpr,
+    val rhs: WaccExpr,
+    val innerType: Type
+) extends WaccExpr
 
-sealed trait WaccUnOp(val expr: WaccExpr, val t: Type) extends WaccExpr
+sealed trait WaccUnOp(val expr: WaccExpr, val innerType: Type) extends WaccExpr
 
 object Wacc {
   case class WEmpty() extends WaccExpr
@@ -107,10 +118,10 @@ object Wacc {
 
   case class WEq(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TNone)
   case class WNeq(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TNone)
-  case class WLt(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
-  case class WLte(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
-  case class WGt(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
-  case class WGte(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
+  case class WLt(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TInt)
+  case class WLte(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TInt)
+  case class WGt(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TInt)
+  case class WGte(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TInt)
   case class WAnd(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
   case class WOr(l: WaccExpr, r: WaccExpr) extends WaccBinOp(l, r, Type.TBool)
   case class WNot(e: WaccExpr) extends WaccUnOp(e, Type.TBool)

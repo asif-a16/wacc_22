@@ -47,7 +47,7 @@ private lazy val program: Parsley[List[DeInstr]] =
 /** Parses a single instruction.
   */
 private lazy val instr: Parsley[DeInstr] = directive |
-  ("mov" | "movzx") ~> DeMov(dst <~ ",", operand) |
+  ("movzx" | "mov") ~> DeMov(dst <~ ",", operand) |
   "cmovne" ~> DeCMovNe(dst <~ ",", operand) |
   "cmovl" ~> DeCMovL(dst <~ ",", operand) |
   "cmovge" ~> DeCMovGe(dst <~ ",", operand) |
