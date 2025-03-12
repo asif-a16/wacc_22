@@ -1041,7 +1041,18 @@ private def codegenArrayLiter(
     Mov(DestinationIndex(), Imm(es.size * elemSize.toBytes + 4)),
     Call(MallocWidget())
   )
-  instrs = codegenSaveAndLoadAllCallerRegs(instrs) ++ Seq(
+
+  val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
+
+  // No need to save and load if we are not inside of a function or in the main scope
+  val optionallySaveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
+    codegenFullSaveAndLoadR11(regsToSave, instrs)
+  } else {
+    instrs
+  }
+
+
+  instrs = optionallySaveRegsAndEvalStmts ++ Seq(
     Mov(loc, Return(), Some(QWORD)),
     Comment(
       "# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"
@@ -1246,7 +1257,16 @@ private def codegenNewPair(
     Call(MallocWidget())
   )
 
-  val instrs = codegenSaveAndLoadAllCallerRegs(instrs0) :+
+  val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
+
+  // No need to save and load if we are not inside of a function or in the main scope
+  val optionallySaveRegsAndEvalStmts = if (ctx.insideFunc || ctx.insideScope) {
+    codegenFullSaveAndLoadR11(regsToSave, instrs0)
+  } else {
+    instrs0
+  }
+
+  val instrs = optionallySaveRegsAndEvalStmts :+
     Mov(loc, Return(), Some(QWORD))
 
   val (instr1, reg1) = codegenExpr(e1, st)
