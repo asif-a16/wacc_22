@@ -40,6 +40,10 @@ class PeepholeOptimisation extends PostOpt {
           // Remove unused labels
           processInstructions(rest, optimized)
 
+        case ((label: Jmp[RealReg]) :: (label2: Jmp[RealReg]) :: rest) =>
+          // Remove unused jumps
+          processInstructions(rest, optimized += label)
+
         case (Mov(reg1, reg0, _) ::
             Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
