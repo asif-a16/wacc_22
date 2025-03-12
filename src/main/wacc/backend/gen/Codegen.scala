@@ -362,7 +362,7 @@ private def codegenStmts(
 
         // No need to save and load if we are not inside of a function or in the main scope
         val optionallySaveRegsAndEvalStmts =
-          if (ctx.insideFunc || ctx.insideScope) {
+          if (true) {
             codegenFullSaveAndLoadR11(regsToSave, inside)
           } else {
             inside
@@ -574,7 +574,7 @@ def codegenBuiltin(
 
       // No need to save and load if we are not inside of a function or in the main scope
       val optionallySaveRegsAndEvalStmts =
-        if (ctx.insideFunc || ctx.insideScope) {
+        if (true) {
           codegenFullSaveAndLoadR11(regsToSave, inside)
         } else {
           Seq(Push(Temp8())) ++ inside ++ Seq(Pop(Temp8()))
