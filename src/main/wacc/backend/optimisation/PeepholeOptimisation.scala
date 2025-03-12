@@ -35,8 +35,8 @@ class PeepholeOptimisation extends PostOpt {
     ): List[Instr[?]] = {
       remaining match {
 
-        case ((label: Label[RealReg]) :: rest) if !usedLabels.contains(label) && 
-          label.isInstanceOf[JumpLabel[RealReg]] =>
+        case ((label: JumpLabel[RealReg]) :: rest)
+            if !usedLabels.contains(label) =>
           // Remove unused labels
           processInstructions(rest, optimized)
 
@@ -92,9 +92,9 @@ class PeepholeOptimisation extends PostOpt {
             Mov(dst.forceSize(src1.getSize), Imm(value, size), s)
 
           regsReplaced += (
-            getType(src1.asInstanceOf[RealReg]) -> 
-            dst.asInstanceOf[RealReg]
-            )
+            getType(src1.asInstanceOf[RealReg]) ->
+              dst.asInstanceOf[RealReg]
+          )
 
           processInstructions(rest, optimized += newMov)
 
@@ -180,22 +180,20 @@ class PeepholeOptimisation extends PostOpt {
     }
   }
 
-  /**
-   * Finds all used labels in a sequence of instructions.
-   *
-   * @param instrs A sequence of instructions of type `Instr[RealReg]`.
-   * @return A set of labels of type `Label[RealReg]` that are used in the given instructions.
-   */
-  private def findAllUsedLabels(instrs: Seq[Instr[RealReg]]): Set[Label[RealReg]] = {
-    val labelSet = mutable.Set[Label[RealReg]]()
-    instrs.foreach {
-      case instr: Jump[RealReg] =>
-        labelSet += instr.label
-      case _ =>
-    }
-
-    return labelSet.toSet
-  }
+  /** Finds all used labels in a sequence of instructions.
+    *
+    * @param instrs
+    *   A sequence of instructions of type `Instr[RealReg]`.
+    * @return
+    *   A set of labels of type `Label[RealReg]` that are used in the given
+    *   instructions.
+    */
+  private def findAllUsedLabels(
+      instrs: Seq[Instr[RealReg]]
+  ): Set[Label[RealReg]] =
+    instrs.collect { case instr: Jump[RealReg] =>
+      instr.label
+    }.toSet
 
   /** Checks if all provided registers are instances of `RealReg`.
     *
