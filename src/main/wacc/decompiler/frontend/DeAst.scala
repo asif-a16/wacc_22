@@ -72,7 +72,7 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   *   The position information for this operand.
   */
 case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
-    extends DeMem(s"1_${reg.repr}_${offset.value}")
+    extends DeMem(s"1_${reg.repr}_${offset.value.toString().replace("-", "n")}")
 
 /** Parser bridge for DeMem.
   */
@@ -113,7 +113,9 @@ case class DeMem2(
     offset: DeImm
 )(override val pos: Pos)
     extends DeMem(
-      s"2_${reg.repr}_${index.repr}_${scale.value}_${offset.value}"
+      s"2_${reg.repr}_${index.repr}_${scale.value
+          .toString()
+          .replace("-", "n")}_${offset.value.toString().replace("-", "n")}"
     )
 
 /** Parser bridge for DeMem.

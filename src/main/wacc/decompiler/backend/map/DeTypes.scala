@@ -156,9 +156,10 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ => TInt
+    _ =>
+      TInt
 
-  // Comparison operations
+    // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))
@@ -309,7 +310,10 @@ private def transformStatement(
       )
 
     case WAsgn(WVar(id), expr) =>
-      var expectedType = varTypes.getOrElse(conversionMap.getOrElse(id, Seq(id)).headOption.getOrElse(id), TNone)
+      var expectedType = varTypes.getOrElse(
+        conversionMap.getOrElse(id, Seq(id)).headOption.getOrElse(id),
+        TNone
+      )
       val transformedExpr =
         transformExpression(
           expr,
@@ -323,8 +327,6 @@ private def transformStatement(
           varTypes.toMap,
           expectedType
         )
-
-      println(s"ASSIGN $id to $transformedExpr from $expr with $expectedType")
 
       val transformedSrc =
         getVar(id, conversionMap.toMap, varTypes.toMap, actualType)
@@ -343,7 +345,8 @@ private def transformStatement(
         expectedType.isSome && actualType.isSome && expectedType != actualType
       ) {
         // Create new name
-        val newVarName = s"${id}_conv_${conversionMap.size}"
+        val newVarName =
+          s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
         conversionMap.put(
           id,
           newVarName :: conversionMap.getOrElse(id, List.empty)
@@ -368,11 +371,19 @@ private def transformStatement(
         )
       )
 
-    case WRead(t, id) =>
+    case WRead(t, WVar(id)) =>
+      val newId = s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
+      conversionMap.put(
+        id,
+        newId :: conversionMap.getOrElse(id, List.empty)
+      )
+      varTypes.put(newId, t)
+
       Seq(
+        WDeclare(t, WVar(newId), convertValue(WEmpty(), TMalleable, t)),
         WRead(
           t,
-          transformExpression(id, varTypes.toMap, conversionMap.toMap, t)
+          WVar(newId)
         )
       )
 
@@ -433,7 +444,71 @@ private def transformStatement(
         transformedElseBlock = Seq(WSkip())
       }
 
-      Seq(WIfElse(transformedCond, transformedIfBlock, transformedElseBlock))
+      // 1. Detect if both branches have a declare of the same type with the same id
+      val ifDeclares = transformedIfBlock.collect {
+        case d @ WDeclare(_, WVar(_), _) => d
+      }
+
+      val elseDeclares = transformedElseBlock.collect {
+        case d @ WDeclare(_, WVar(_), _) => d
+      }
+
+      // Find matching declarations in both branches
+      val matchingDeclares = ifDeclares.flatMap { ifDeclare =>
+        elseDeclares
+          .find(elseDeclare =>
+            ifDeclare.id == elseDeclare.id && ifDeclare.t == elseDeclare.t
+          )
+          .map(elseDeclare => (ifDeclare, elseDeclare))
+      }
+
+      if (matchingDeclares.nonEmpty) {
+        // 2. Replace declares with assigns and create root declares
+        val rootDeclares = matchingDeclares.map {
+          case (ifDeclare, elseDeclare) =>
+            val id = ifDeclare.id match {
+              case WVar(id) => id
+              case _        => ""
+            }
+            val originalId = id.split("_").head
+            conversionMap.put(
+              originalId,
+              id :: conversionMap.getOrElse(originalId, List.empty)
+            )
+            varTypes.put(id, ifDeclare.t)
+            WDeclare(
+              ifDeclare.t,
+              ifDeclare.id,
+              convertValue(WEmpty(), TMalleable, ifDeclare.t)
+            )
+        }
+
+        // Replace declares with assigns in if block
+        val updatedIfBlock = transformedIfBlock.flatMap {
+          case declare: WDeclare
+              if matchingDeclares.exists(_._1.id == declare.id) =>
+            val value = declare.expr
+            Seq(WAsgn(declare.id, value))
+          case other => Seq(other)
+        }
+
+        // Replace declares with assigns in else block
+        val updatedElseBlock = transformedElseBlock.flatMap {
+          case declare: WDeclare
+              if matchingDeclares.exists(_._2.id == declare.id) =>
+            val value = declare.expr
+            Seq(WAsgn(declare.id, value))
+          case other => Seq(other)
+        }
+
+        // Return the root declares followed by the if-else with updated blocks
+        rootDeclares ++ Seq(
+          WIfElse(transformedCond, updatedIfBlock, updatedElseBlock)
+        )
+      } else {
+        // No matching declares, return the original if-else
+        Seq(WIfElse(transformedCond, transformedIfBlock, transformedElseBlock))
+      }
 
     case WWhile(cond, body) =>
       val transformedCond =
@@ -528,7 +603,7 @@ private def transformExpression(
     case x: WMul => transformBinOp(x, WMul(_, _))
     case x: WDiv => transformBinOp(x, WDiv(_, _))
     case x: WMod => transformBinOp(x, WMod(_, _))
-    
+
     case x: WEq  => transformBinOpS(x, WEq(_, _))
     case x: WNeq => transformBinOpS(x, WNeq(_, _))
 
@@ -621,7 +696,7 @@ private def convertValue(
     toType match {
       case TBool       => WBool(false)
       case TInt        => WInt(0)
-      case TChar       => WChar(0)
+      case TChar       => WChar('0')
       case TString     => WString("")
       case TArray(_)   => WArray(Seq.empty)
       case TPair(_, _) => WNull()
