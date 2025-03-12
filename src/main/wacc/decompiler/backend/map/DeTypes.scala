@@ -308,9 +308,9 @@ private def transformStatement(
       )
 
     case WAsgn(WVar(id), expr) =>
-      val transformedExpr =
-        transformExpression(expr, varTypes.toMap, conversionMap.toMap, TNone)
       var expectedType = varTypes.getOrElse(id, TNone)
+      val transformedExpr =
+        transformExpression(expr, varTypes.toMap, conversionMap.toMap, expectedType)
       val actualType =
         getExpressionType(
           transformedExpr,

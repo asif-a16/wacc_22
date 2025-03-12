@@ -47,6 +47,10 @@ object AET {
     */
   case class Const(val id: String) extends AETExpr
 
+  /** Represents an empty expression in the AET.
+    */
+  case class Empty() extends AETExpr
+
   /** Represents an addition operation in the AET.
     * @param lhs
     *   the left-hand side expression
