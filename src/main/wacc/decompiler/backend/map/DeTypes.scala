@@ -5,16 +5,20 @@ import Type._
 import scala.collection.mutable
 
 private abstract class Constraint {
-  def resolve(t: Type): Type
+  def resolve(t: Type, varTypes: Map[String, Type]): Type
 }
 
-private case class Is(e: WaccExpr, ts: Type*) extends Constraint {
-  override def resolve(t: Type): Type =
-    ts.find(x => (t <*> x).isSome).getOrElse(TNone)
+private case class Is(e: WaccExpr, ts: (Map[String, Type] => Type)*)
+    extends Constraint {
+  override def resolve(t: Type, varTypes: Map[String, Type]): Type =
+    ts.find(x => (t <*> x(varTypes)).isSome).getOrElse(_ => TNone)(varTypes)
 }
+
+private def isType(e: WaccExpr, t: Type*) =
+  Is(e, t.map { x => (_: Map[String, Type]) => x }*)
 
 private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
-  override def resolve(t: Type): Type = TNone
+  override def resolve(t: Type, varTypes: Map[String, Type]): Type = TNone
 }
 
 def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
@@ -30,56 +34,56 @@ private def collect(
     varTypes: Map[String, Type]
 ): Unit = stmt match {
   case WDeclare(t, WVar(id), expr) =>
-    builder.addOne(Is(expr, t))
-    builder.addOne(Is(WVar(id), t))
+    builder.addOne(isType(expr, t))
+    builder.addOne(isType(WVar(id), t))
 
   case WAsgn(id @ WVar(_), expr) =>
     builder.addOne(SameType(id, expr))
-    builder.addOne(Is(id, inferExprType(expr, builder, varTypes)))
+    builder.addOne(Is(id, inferExprType(expr, builder, _)))
 
   case WAsgn(WArrAccess(arr, index), expr) =>
-    builder.addOne(Is(index, TInt))
-    Is(arr, TArray(inferExprType(expr, builder, varTypes)))
+    builder.addOne(isType(index, TInt))
+    Is(arr, x => TArray(inferExprType(expr, builder, x)))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
     builder.addOne(
-      Is(pair, TPair(inferExprType(expr, builder, varTypes), TNone))
+      Is(pair, x => TPair(inferExprType(expr, builder, x), TNone))
     )
 
   case WAsgn(WPairAccess(pair, false), expr) =>
     builder.addOne(
-      Is(pair, TPair(TNone, inferExprType(expr, builder, varTypes)))
+      Is(pair, x => TPair(TNone, inferExprType(expr, builder, x)))
     )
 
   case WRead(t, id) =>
-    builder.addOne(Is(id, t))
+    builder.addOne(isType(id, t))
 
   case WPrint(t, expr) =>
-    builder.addOne(Is(expr, t))
+    builder.addOne(isType(expr, t))
 
   case WPrintln(t, expr) =>
-    builder.addOne(Is(expr, t))
+    builder.addOne(isType(expr, t))
 
   case WReturn(expr) =>
   // TODO: Check if this is correct
 
   case WExit(expr) =>
-    builder.addOne(Is(expr, TInt))
+    builder.addOne(isType(expr, TInt))
 
   case WIfElse(cond, ifBlock, elseBlock) =>
-    builder.addOne(Is(cond, TBool))
+    builder.addOne(isType(cond, TBool))
     ifBlock.foreach(collect(_, builder, varTypes))
     elseBlock.foreach(collect(_, builder, varTypes))
 
   case WWhile(cond, body) =>
-    builder.addOne(Is(cond, TBool))
+    builder.addOne(isType(cond, TBool))
     body.foreach(collect(_, builder, varTypes))
 
   case WBegin(stmts) =>
     stmts.foreach(collect(_, builder, varTypes))
 
   case WFree(expr) =>
-    builder.addOne(Is(expr, TPair(TNone, TNone), TArray(TNone)))
+    builder.addOne(isType(expr, TPair(TNone, TNone), TArray(TNone)))
 
   case _ =>
 }
@@ -125,78 +129,76 @@ private def inferExprType(
       case _             => TNone
     }
 
-  // Arithmetic operations - allow mixing int and char
+  // Arithmetic operations
   case WAdd(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TInt
   case WSub(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TInt
   case WMul(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TInt
   case WDiv(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TInt
   case WMod(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TInt
   case WNeg(expr) =>
-    builder.addOne(Is(expr, TInt))
+    builder.addOne(isType(expr, TInt))
     TInt
 
-  // Comparison operations - allow mixing int and char
+  // Comparison operations
   case WEq(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    builder.addOne(Is(lhs, lhsType))
-    builder.addOne(Is(rhs, lhsType))
+    builder.addOne(Is(rhs, inferExprType(lhs, builder, _)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder, _)))
     TBool
   case WNeq(lhs, rhs) =>
-    val lhsType = inferExprType(lhs, builder, varTypes)
-    builder.addOne(Is(lhs, lhsType))
-    builder.addOne(Is(rhs, lhsType))
+    builder.addOne(Is(rhs, inferExprType(lhs, builder, _)))
+    builder.addOne(Is(lhs, inferExprType(rhs, builder, _)))
     TBool
   case WLt(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TBool
   case WLte(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TBool
   case WGt(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TBool
   case WGte(lhs, rhs) =>
-    builder.addOne(Is(lhs, TInt))
-    builder.addOne(Is(rhs, TInt))
+    builder.addOne(isType(lhs, TInt))
+    builder.addOne(isType(rhs, TInt))
     TBool
   case WAnd(lhs, rhs) =>
-    builder.addOne(Is(lhs, TBool))
-    builder.addOne(Is(rhs, TBool))
+    builder.addOne(isType(lhs, TBool))
+    builder.addOne(isType(rhs, TBool))
     TBool
   case WOr(lhs, rhs) =>
-    builder.addOne(Is(lhs, TBool))
-    builder.addOne(Is(rhs, TBool))
+    builder.addOne(isType(lhs, TBool))
+    builder.addOne(isType(rhs, TBool))
     TBool
   case WNot(expr) =>
-    builder.addOne(Is(expr, TBool))
+    builder.addOne(isType(expr, TBool))
     TBool
 
   case WLen(expr) =>
-    builder.addOne(Is(expr, TArray(TNone)))
+    builder.addOne(isType(expr, TArray(TNone)))
     TInt
   case WOrd(expr) =>
-    builder.addOne(Is(expr, TChar))
+    builder.addOne(isType(expr, TChar))
     TInt
   case WChr(expr) =>
-    builder.addOne(Is(expr, TInt))
+    builder.addOne(isType(expr, TInt))
     TChar
   case WCall(_, _) => TNone // TODO: Infer type from assumed
 }
@@ -225,7 +227,7 @@ private def buildTypeMap(
   for (constraint <- constraints) {
     constraint match {
       case Is(WVar(id), types @ _*) =>
-        val expectedType = constraint.resolve(TNone)
+        val expectedType = constraint.resolve(TNone, varTypes)
         if (expectedType.isSome) {
           varTypes.get(id) match {
             case Some(existingType) =>
@@ -314,12 +316,7 @@ private def transformStatement(
         )
 
       val transformedSrc =
-        transformExpression(
-          WVar(id),
-          varTypes.toMap,
-          conversionMap.toMap,
-          actualType
-        )
+        getVar(id, conversionMap.toMap, varTypes.toMap, actualType)
       expectedType = getExpressionType(
         transformedSrc,
         varTypes.toMap,
@@ -552,7 +549,9 @@ private def transformExpression(
   // Apply type conversion if needed
   val actualType =
     getExpressionType(transformedExpr, varTypes, expectedType)
-  if (actualType != TNone && actualType != expectedType) {
+  if (
+    actualType != TNone && actualType != expectedType && expectedType != TNone
+  ) {
     return convertValue(transformedExpr, actualType, expectedType)
   }
 
@@ -601,12 +600,7 @@ private def convertValue(
       case _           => WEmpty()
     }
   // Int conversions
-  case (TInt, TBool) =>
-    expr match {
-      case WInt(0) => WBool(false)
-      case WInt(_) => WBool(true)
-      case _       => WNeq(expr, WInt(0))
-    }
+  case (TInt, TBool) => WNeq(expr, WInt(0))
   case (TInt, TChar) => WChr(expr)
   case (TChar, TInt) => WOrd(expr)
 
