@@ -525,8 +525,10 @@ private def transformExpression(
     case x: WMul => transformBinOp(x, WMul(_, _))
     case x: WDiv => transformBinOp(x, WDiv(_, _))
     case x: WMod => transformBinOp(x, WMod(_, _))
+    
     case x: WEq  => transformBinOpS(x, WEq(_, _))
     case x: WNeq => transformBinOpS(x, WNeq(_, _))
+    
     case x: WLt  => transformBinOp(x, WLt(_, _))
     case x: WLte => transformBinOp(x, WLte(_, _))
     case x: WGt  => transformBinOp(x, WGt(_, _))
