@@ -68,7 +68,7 @@ object lexer {
     "pair",
     "true",
     "false",
-    "continue"
+    "perpetuate"
   )
 
   /* The lexical description for the WACC language. */
