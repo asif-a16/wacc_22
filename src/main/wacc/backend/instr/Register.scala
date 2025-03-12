@@ -291,6 +291,13 @@ class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   def getAsm: String = regs(size.ordinal)
   override def forceSize(s: Size = Size.QWORD): RealReg = RealReg(s, regs*)
   override def getSize = size
+
+  override def equals(obj: Any): Boolean = obj match {
+    case that: RealReg => this.regs.head == that.regs.head
+    case _ => false
+  }
+
+  override def hashCode(): Int = (regs, size).##
 }
 
 object RealReg {

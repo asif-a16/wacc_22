@@ -31,8 +31,8 @@ class PeepholeOptimisation extends PostOpt {
 
     @scala.annotation.tailrec
     def processInstructions(
-        remaining: List[Instr[?]],
-        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
+        remaining: List[Instr[RealReg]],
+        optimized: mutable.Builder[Instr[RealReg], List[Instr[RealReg]]]
     ): List[Instr[?]] = {
       remaining match {
 
@@ -178,7 +178,7 @@ class PeepholeOptimisation extends PostOpt {
     * @return
     *   A set of registers involved in operations.
     */
-  def findAllOperatedRegs(instrs: Seq[Instr[?]]): Set[RealReg] = {
+  def findAllOperatedRegs(instrs: Seq[Instr[RealReg]]): Set[RealReg] = {
     instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
       instr match {
         case Add(dst, _, _) if dst.isInstanceOf[RealReg] =>
