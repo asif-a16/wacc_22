@@ -5,6 +5,7 @@ import wacc.backend.Instr._
 import wacc.backend.Size._
 import wacc.backend.RealReg.getType
 import wacc.backend.Operand._
+import wacc.util.min
 
 import scala.collection.mutable
 
@@ -48,10 +49,15 @@ class PeepholeOptimisation extends PostOpt {
             Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
               && reg1 == r11 && reg3 == r33) =>
+                
           // Optimize redundant mov and cmp instructions
+          val minSize = min(reg2.getSize, reg0.getSize)
+          val sizedReg0 = reg0.asInstanceOf[RealReg].forceSize(minSize)
+          val sizedReg2 = reg2.asInstanceOf[RealReg].forceSize(minSize)
+
           val newCmp = Cmp[RealReg](
-            reg0.asInstanceOf[Operand[RealReg]],
-            reg2.asInstanceOf[Operand[RealReg]]
+            sizedReg0.asInstanceOf[Operand[RealReg]],
+            sizedReg2.asInstanceOf[Operand[RealReg]]
           )
           processInstructions(rest, optimized += newCmp)
 
