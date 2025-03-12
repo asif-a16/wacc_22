@@ -44,7 +44,6 @@ class TailRecursionOptimisation {
      * @param reversedBody A list of statements in reverse order to be checked for tail recursion.
      * @return True if the function is tail-recursive, false otherwise.
      */
-    // TODO: ensure that no expressions otherwise contains a call to the recursive function
     private def isTailRecursive(body: List[Stmt.Stmt[SymbolTabled]]): Boolean = 
         if (!noNonTailRecursiveCall) false
         else {
@@ -84,7 +83,6 @@ class TailRecursionOptimisation {
                 case Stmt.If(_,stmts1,stmts2) :: stmts => 
                     (isTailRecursive(stmts1.stmts) && isTailRecursive(stmts2.stmts)) || isTailRecursive(stmts)
 
-                // TODO: while
                 case Stmt.While(_,stmts1) :: stmts2 => 
                     isTailRecursive(stmts1.stmts)
                     isTailRecursive(stmts2)
