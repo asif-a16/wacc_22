@@ -3,7 +3,6 @@ package wacc.backend.optimisation
 import wacc.backend._
 import wacc.backend.Instr._
 import wacc.backend.Size._
-import wacc.backend.RealReg.areEqual
 import wacc.backend.RealReg.getType
 import wacc.backend.Operand._
 
@@ -27,6 +26,7 @@ class PeepholeOptimisation extends PostOpt {
   override def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
+    val usedLabels = findAllUsedLabels(instrs)
 
     @scala.annotation.tailrec
     def processInstructions(
@@ -34,6 +34,11 @@ class PeepholeOptimisation extends PostOpt {
         optimized: mutable.Builder[Instr[RealReg], List[Instr[RealReg]]]
     ): List[Instr[?]] = {
       remaining match {
+
+        case ((label: Label[RealReg]) :: rest) if !usedLabels.contains(label) && 
+          label.isInstanceOf[JumpLabel[RealReg]] =>
+          // Remove unused labels
+          processInstructions(rest, optimized)
 
         case (Mov(reg1, reg0, _) ::
             Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest)
@@ -158,7 +163,7 @@ class PeepholeOptimisation extends PostOpt {
     * @return
     *   A set of registers involved in operations.
     */
-  def findAllOperatedRegs(instrs: Seq[Instr[RealReg]]): Set[RealReg] = {
+  private def findAllOperatedRegs(instrs: Seq[Instr[RealReg]]): Set[RealReg] = {
     instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
       instr match {
         case Add(dst, _, _) if dst.isInstanceOf[RealReg] =>
@@ -171,6 +176,23 @@ class PeepholeOptimisation extends PostOpt {
     }
   }
 
+  /**
+   * Finds all used labels in a sequence of instructions.
+   *
+   * @param instrs A sequence of instructions of type `Instr[RealReg]`.
+   * @return A set of labels of type `Label[RealReg]` that are used in the given instructions.
+   */
+  private def findAllUsedLabels(instrs: Seq[Instr[RealReg]]): Set[Label[RealReg]] = {
+    val labelSet = mutable.Set[Label[RealReg]]()
+    instrs.foreach {
+      case instr: Jump[RealReg] =>
+        labelSet += instr.label
+      case _ =>
+    }
+
+    return labelSet.toSet
+  }
+
   /** Checks if all provided registers are instances of `RealReg`.
     *
     * @param regs
@@ -179,7 +201,7 @@ class PeepholeOptimisation extends PostOpt {
     *   `true` if all provided registers are instances of `RealReg`, otherwise
     *   `false`.
     */
-  def allRealRegs(regs: Any*): Boolean = {
+  private def allRealRegs(regs: Any*): Boolean = {
     regs.forall(_.isInstanceOf[RealReg])
   }
 }
