@@ -94,21 +94,19 @@ class TailRecursionOptimisation {
         }
     }
 
+    
     /**
-     * Transforms a given function to an iterative version by wrapping its body in a while loop.
+     * Transforms a tail-recursive function into an iterative function.
      *
-     * This method takes a function represented by `Func[SymbolTabled]` and modifies its statements
-     * to be executed within an infinite while loop.
+     * This method takes a tail-recursive function and transforms it into an iterative function.
      *
-     * @param func The function to be transformed, represented by `Func[SymbolTabled]`.
-     * @return A new function with its body wrapped in an infinite while loop.
+     * @param func The tail-recursive function to be transformed.
+     * @return The iterative function.
      */
     private def transformToIterative(func: Func[SymbolTabled]): Func[SymbolTabled] =
         varGencounter = 0
         val st = funcReplacement(func.stmts)
-        // adds a while loop around the function body
-        val rst = SymbolTabled(List(Stmt.While(Expr.BoolLiteral(true)(0,0),st)(0,0)), st.table)
-        Func(func.t, func.ident,func.params,rst)(func.pos)
+        Func(func.t, func.ident,func.params,st)(func.pos)
     
     /**
      * Replaces tail-recursive calls with a loop that updates the parameters.
@@ -188,7 +186,7 @@ class TailRecursionOptimisation {
         }
 
         st ++= loadParams
-        st :+= Stmt.Continue((0,0))
+        st :+= Stmt.FuncContinue((0,0))
 
         SymbolTabled(st.stmts, newTable)
     }
