@@ -191,6 +191,9 @@ object typechecking {
         if (!loopCheck) {
           ctx.errors ++= IllegalContinueError.basic(stmt.pos)
         }
+      
+      case Stmt.FuncContinue(_) =>
+        throw new RuntimeException("FuncContinue should not be in the AST at this point")
     }
   }
 

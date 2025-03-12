@@ -114,6 +114,7 @@ class CodegenCtx() {
   var pairElemSizeSnd: Size = QWORD
 
   var continueJumpLabel: Option[Label[GenericReg]] = None
+  var funcContinueJumpLabel: Option[Label[GenericReg]] = None
 
   var widgets: Set[Widget] = Set()
 

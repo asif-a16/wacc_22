@@ -104,10 +104,16 @@ private def codegenFunc(
         offset += 8
     }
   }
+  
+  val start = ctx.generateLabel()
+  val oldFuncLabel = ctx.funcContinueJumpLabel
+  ctx.funcContinueJumpLabel = Some(start)
 
   val last = ctx.generateLabel()
   val (stmts, _) = codegenStmts(func.stmts.stmts, func.stmts.table, last)
   val label = FuncLabel[GR](func.ident.ident)
+
+  ctx.funcContinueJumpLabel = oldFuncLabel
 
   var regsToPush: Seq[GR] = Seq()
 
@@ -125,7 +131,7 @@ private def codegenFunc(
     Mov(BasePointer(), StackPointer())
   ) ++ codegenSaves(
     ctx.getUsedRegs(func.stmts.table),
-    stmts,
+    (start +: stmts),
     last
   ) ++ Seq(Mov(StackPointer(), BasePointer())) ++ calleeSavedGeneric.reverse
     .map(Pop(_)) :+ Ret()
@@ -465,6 +471,12 @@ private def codegenStmts(
       ctx.continueJumpLabel match {
         case Some(label) => (Seq(Jmp(label)), false)
         case None        => throw new Exception("Continue outside of loop")
+      }
+    
+    case Stmt.FuncContinue(_) :: _ =>
+      ctx.funcContinueJumpLabel match {
+        case Some(label) => (Seq(Jmp(label)), false)
+        case None        => throw new Exception("FuncContinue outside of function")
       }
 
     case (x @ Stmt.Begin(stmt)) :: stmts =>

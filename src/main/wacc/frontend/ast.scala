@@ -801,7 +801,8 @@ object ast {
                 .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
-          case Continue(_) => "continue"
+          case Continue(_) => "perpetuate"
+          case FuncContinue(_) => "funcContinue"
           case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
@@ -922,6 +923,10 @@ object ast {
       */
     case class Continue(override val pos: Pos) extends Stmt[Nothing]
 
+    /** Similar to how continue behaves for loops, this is a continue for functions.
+      */
+    case class FuncContinue(override val pos: Pos) extends Stmt[Nothing]
+
     /** Represents a begin statement in the AST.
       * @param stmt
       *   The body of the begin statement.
@@ -954,6 +959,7 @@ object ast {
         While[Raw](x1, x2)(pos)
     }
     object Continue extends ParserBridgePos0[Stmt[Raw]]
+    object FuncContinue extends ParserBridgePos0[Stmt[Raw]]
     object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
       def apply(x1: Raw)(pos: Pos): Stmt[Raw] = Begin[Raw](x1)(pos)
     }
