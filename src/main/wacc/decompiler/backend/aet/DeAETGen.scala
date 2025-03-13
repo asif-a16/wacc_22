@@ -16,7 +16,7 @@ import wacc.decompiler.backend.aet.AET.Add
 class RegisterFile(val consts: Set[String]) {
   val parentState = mutable.Map[String, AETExpr]()
   val state = mutable.Map[String, AETExpr]()
-  val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
+  var pushStack: Int = 0
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
 
@@ -29,6 +29,7 @@ class RegisterFile(val consts: Set[String]) {
     state.foreach { case (k, v) => newRF.parentState(k) = v }
     if (deep)
       parentState.foreach { case (k, v) => newRF.parentState(k) = v }
+    newRF.pushStack = pushStack
     newRF
   }
 
@@ -57,6 +58,7 @@ class RegisterFile(val consts: Set[String]) {
       parentState(reg) = expr
     }
     this.jumpCond = newstate.jumpCond
+    this.pushStack = newstate.pushStack
   }
 
   /** Writes an expression to a register.
@@ -212,9 +214,10 @@ object Converter {
         val builder = mutable.ListBuffer[AETInstr]()
         val newstate = state.copy()
         instrs.foreach(processInstr(_, newstate, builder))
+        val res = builder.result()
 
         state.mergeFrom(newstate)
-        newstate.createAsgns() ++ builder.result()
+        newstate.createAsgns().reverse ++ res
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
         val builder = mutable.ListBuffer[AETInstr]()
@@ -295,12 +298,12 @@ object Converter {
       regs.jumpCond = AET.Imm(0)
       regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
-    case DePush(s) => regs.pushStack.push(regs.get(s))
-    case DePop(d) =>
-      val expr =
-        if (regs.pushStack.nonEmpty) regs.pushStack.pop()
-        else AET.Empty()
-      regs.write(d.repr, expr)
+    case DePush(s) =>
+      regs.write(s"stack_${regs.pushStack}", regs.get(s))
+      regs.pushStack += 1
+    case DePop(d) if (regs.pushStack > 0) =>
+      regs.pushStack -= 1
+      regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
     case DeJmp(_) =>
       regs.jumpCond = AET.Imm(1)
