@@ -21,7 +21,8 @@ object ast {
       * @param ty
       *   The type of the variable.
       */
-    case class Variable(ty: Type.Type, val value: Option[Literal] = None) extends Symbol
+    case class Variable(ty: Type.Type, val value: Option[Literal] = None)
+        extends Symbol
 
     /** Represents a function symbol.
       * @param ty
