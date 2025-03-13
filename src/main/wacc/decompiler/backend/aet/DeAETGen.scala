@@ -7,6 +7,7 @@ import wacc.util.OptUnit
 import scala.collection.mutable
 import scala.util.matching.Regex
 import wacc.decompiler.backend.map.Type
+import wacc.decompiler.backend.aet.AET.Add
 
 /** Represents a register file used in the decompiler backend.
   * @param consts
@@ -40,7 +41,7 @@ class RegisterFile(val consts: Set[String]) {
       }
       .filter {
         case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _ => true
+        case _                                          => true
       }
       .toSeq
 
@@ -59,7 +60,7 @@ class RegisterFile(val consts: Set[String]) {
     */
   def mergeFrom(other: Map[String, AETExpr], newstate: RegisterFile): Unit = {
     other.foreach { case (reg, expr) =>
-      state(reg) = expr
+      parentState(reg) = expr
     }
     this.jumpCond = newstate.jumpCond
   }
@@ -71,7 +72,11 @@ class RegisterFile(val consts: Set[String]) {
     *   The expression to write.
     */
   def write(reg: String, expr: AETExpr): Unit = {
-    state(reg) = expr
+    var e = expr
+    if (getAllRegs(e).contains(reg)) {
+      e = simplifyExpr(replaceInExpr(e, reg, read(reg)))
+    }
+    state(reg) = simplifyExpr(e)
   }
 
   /** Reads an expression from a register.
@@ -126,7 +131,7 @@ class RegisterFile(val consts: Set[String]) {
     *   An option containing the final AETExpr.
     */
   def finalExpr(reg: String): Option[AETExpr] = {
-    Some(AET.Var(reg))
+    (state ++ parentState).get(reg)
   }
 
   /** Updates the jump condition using a comparison unit.
@@ -164,7 +169,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
       case 's' => Type.TString
       case 'c' => Type.TChar
     }
-    AET.Print(t, r.finalExpr("rdi").getOrElse(AET.Imm(0)))
+    AET.Print(t, r.finalExpr("rdi").getOrElse(AET.Var("rdi")))
   ),
   "_println".r -> ((_, _) => AET.Println())
 )
@@ -215,7 +220,7 @@ object Converter {
         instrs.foreach(processInstr(_, newstate, builder))
 
         val (stmts, updates) = newstate.createAsgns()
-        state.mergeFrom(updates, newstate)
+        state.mergeFrom(newstate.state.toMap, newstate)
         stmts ++ builder.result()
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
@@ -265,12 +270,15 @@ object Converter {
 
     // Divides register rax by the source operand and stores the result in rax
     case DeIDiv(src) =>
-      regs.write("rax", AET.Div(regs.read("rax"), regs.get(src)))
-      regs.write("rdx", AET.Mod(regs.read("rax"), regs.get(src)))
+      val prevRax = regs.read("rax")
+      val divisor = regs.get(src)
+      // Store the division expression
+      regs.write("rax", AET.Div(prevRax, divisor))
+      regs.write("rdx", AET.Mod(prevRax, divisor))
 
-    case DeAnd(d, s)  => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
-    case DeOr(d, s)   => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
-    case DeXor(d, s)  => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
+    case DeAnd(d, s) => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+    case DeOr(d, s)  => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+    case DeXor(d, s) => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
 
     case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
     case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
@@ -321,4 +329,78 @@ object Converter {
 
     case x => println(s"Unimplemented: $x")
   }
+}
+
+def getAllRegs(expr: AETExpr): Seq[String] = expr match {
+  case AET.Var(id)      => Seq(id)
+  case e: UnaryAETExpr  => getAllRegs(e.expr)
+  case e: BinaryAETExpr => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
+  case _                => Nil
+}
+
+def replaceInExpr(expr: AETExpr, v: String, n: AETExpr): AETExpr = expr match {
+  case AET.Var(id) if id == v => n
+  case AET.Add(lhs, rhs) =>
+    AET.Add(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Sub(lhs, rhs) =>
+    AET.Sub(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Mul(lhs, rhs) =>
+    AET.Mul(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Div(lhs, rhs) =>
+    AET.Div(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Mod(lhs, rhs) =>
+    AET.Mod(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Neg(expr) => AET.Neg(replaceInExpr(expr, v, n))
+  case AET.Not(expr) => AET.Not(replaceInExpr(expr, v, n))
+  case AET.Eq(lhs, rhs) =>
+    AET.Eq(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Neq(lhs, rhs) =>
+    AET.Neq(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Gt(lhs, rhs) =>
+    AET.Gt(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Gte(lhs, rhs) =>
+    AET.Gte(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Lt(lhs, rhs) =>
+    AET.Lt(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Lte(lhs, rhs) =>
+    AET.Lte(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.And(lhs, rhs) =>
+    AET.And(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Or(lhs, rhs) =>
+    AET.Or(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case AET.Xor(lhs, rhs) =>
+    AET.Xor(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
+  case e => e
+}
+
+def simplifyExpr(expr: AETExpr): AETExpr = expr match {
+  case AET.Add(AET.Imm(x), AET.Imm(y)) => AET.Imm(x + y)
+  case AET.Sub(AET.Imm(x), AET.Imm(y)) => AET.Imm(x - y)
+  case AET.Mul(AET.Imm(x), AET.Imm(y)) => AET.Imm(x * y)
+  case AET.Div(AET.Imm(x), AET.Imm(y)) => AET.Imm(x / y)
+  case AET.Mod(AET.Imm(x), AET.Imm(y)) => AET.Imm(x % y)
+  case AET.Neg(AET.Imm(x))             => AET.Imm(-x)
+  case AET.Not(AET.Imm(x))             => AET.Imm(if x == 0 then 1 else 0)
+  case AET.Eq(AET.Imm(x), AET.Imm(y))  => AET.Imm(if x == y then 1 else 0)
+  case AET.Neq(AET.Imm(x), AET.Imm(y)) => AET.Imm(if x != y then 1 else 0)
+  case AET.Gt(AET.Imm(x), AET.Imm(y))  => AET.Imm(if x > y then 1 else 0)
+  case AET.Gte(AET.Imm(x), AET.Imm(y)) => AET.Imm(if x >= y then 1 else 0)
+  case AET.Lt(AET.Imm(x), AET.Imm(y))  => AET.Imm(if x < y then 1 else 0)
+  case AET.Lte(AET.Imm(x), AET.Imm(y)) => AET.Imm(if x <= y then 1 else 0)
+  case AET.And(AET.Imm(x), AET.Imm(y)) =>
+    AET.Imm(if x != 0 && y != 0 then 1 else 0)
+  case AET.Or(AET.Imm(x), AET.Imm(y)) =>
+    AET.Imm(if x != 0 || y != 0 then 1 else 0)
+  case AET.Xor(AET.Imm(x), AET.Imm(y)) => AET.Imm(if x != y then 1 else 0)
+
+  case AET.Sub(AET.Sub(e, AET.Imm(x)), AET.Imm(y)) =>
+    AET.Sub(simplifyExpr(e), AET.Imm(x + y))
+  case AET.Add(AET.Sub(e, AET.Imm(x)), AET.Imm(y)) =>
+    AET.Sub(simplifyExpr(e), AET.Imm(y - x))
+  case AET.Sub(AET.Add(e, AET.Imm(x)), AET.Imm(y)) =>
+    AET.Add(simplifyExpr(e), AET.Imm(x - y))
+  case AET.Add(AET.Add(e, AET.Imm(x)), AET.Imm(y)) =>
+    AET.Add(simplifyExpr(e), AET.Imm(x + y))
+
+  case e => e
 }
