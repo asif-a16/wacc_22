@@ -15,7 +15,6 @@ import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
 import scala.collection.mutable.ListBuffer
-import scala.annotation.init.widen
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
