@@ -425,25 +425,20 @@ private def transformStatement(
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
-      val cmap1 = conversionMap.clone()
-      val cmap2 = conversionMap.clone()
-
       var transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
-          cmap1
+          conversionMap.clone()
         )
       )
       var transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
-          cmap2
+          conversionMap.clone()
         )
       )
-
-      val cmap = cmap1 ++ cmap2
 
       if (transformedIfBlock.isEmpty) {
         transformedIfBlock = Seq(WSkip())
@@ -482,7 +477,7 @@ private def transformStatement(
             val originalId = id.split("_").head
             conversionMap.put(
               originalId,
-              id :: cmap.getOrElse(originalId, List.empty)
+              id :: conversionMap.getOrElse(originalId, List.empty)
             )
             varTypes.put(id, ifDeclare.t)
             WDeclare(

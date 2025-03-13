@@ -20,8 +20,9 @@ object symbol_table {
     *   The AST with the symbol table.
     */
   def symbol(
-      using ctx: ErrorContext
+      ctx: ErrorContext
   )(original: Errorable[ParseTree]): Errorable[AST] = {
+    given ErrorContext = ctx
     val funcTable = collectFunctionDefinitions(original)
     val funcSymbolTables = processFunctionBodies(original, funcTable)
     val mainSymbolTable = createSymbolTable(

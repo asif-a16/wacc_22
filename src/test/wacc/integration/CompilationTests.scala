@@ -82,7 +82,7 @@ abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFl
           case x =>
             println("ERROR:")
             println(x.toString())
-            println(x.printStackTrace())
+            x.printStackTrace()
             println("------")
             Failure(List())
         }

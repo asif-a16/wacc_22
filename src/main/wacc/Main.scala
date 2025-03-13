@@ -109,8 +109,8 @@ private def makectx(input: Either[String, String]): ErrorContext = input match {
 private def semantic(
     input: Either[String, String]
 )(original: ParseTree): Result[List[WaccError], AST] = {
-  given ErrorContext = makectx(input)
-  val sem = make(original) ->> symbol ->> typecheck
+  val ctx = makectx(input)
+  val sem = make(original) ->> symbol(ctx) ->> typecheck(ctx)
 
   sem.errors.result() match {
     case Nil => Success(sem.t)
@@ -149,7 +149,6 @@ def compile(i: String, o: Int): Result[List[WaccError], String] =
   // TODO: (analysis ->> fold)(i) match {
   (analysis)(i) match {
     case Success(ast) =>
-      
       Success(prettyPrint(codegen(ast, o > 0, o > 1)))
     case x @ Failure(err) => x
   }
