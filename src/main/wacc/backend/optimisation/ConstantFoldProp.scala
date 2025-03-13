@@ -159,7 +159,7 @@ object Constants {
 
     }
     case Asgn(l, _r) =>
-      val r = fold(_r)
+      val r = if (ctx.inLoop) _r else fold(_r)
       l match {
         case Identifier(id) =>
           if (r.isConstant() && !ctx.inLoop) {
