@@ -28,6 +28,17 @@ def deparse(file: File): Result[List[WaccError], List[DeInstr]] =
     case _          => Failure(List(IOError("Failed to parse file")))
   }
 
+/** Deparses a given input string into a list of DeInstr (decompiled
+  * instructions).
+  *
+  * @param input
+  *   The input string to be deparsed.
+  * @return
+  *   A Result containing either a list of WaccError or a list of DeInstr.
+  */
+def deparseString(input: String): Result[List[WaccError], List[DeInstr]] =
+  program.parse[List[WaccError]](input)
+
 /** Parses a program consisting of a list of instructions.
   */
 private lazy val program: Parsley[List[DeInstr]] =
@@ -36,7 +47,7 @@ private lazy val program: Parsley[List[DeInstr]] =
 /** Parses a single instruction.
   */
 private lazy val instr: Parsley[DeInstr] = directive |
-  ("mov" | "movzx") ~> DeMov(dst <~ ",", operand) |
+  ("movzx" | "mov") ~> DeMov(dst <~ ",", operand) |
   "cmovne" ~> DeCMovNe(dst <~ ",", operand) |
   "cmovl" ~> DeCMovL(dst <~ ",", operand) |
   "cmovge" ~> DeCMovGe(dst <~ ",", operand) |
@@ -115,7 +126,7 @@ private lazy val memInner: Parsley[DeMem] =
       DeMem2(reg <~ pm, reg, pure[DeImm](DeImm(1)), pure[DeImm](DeImm(0)))
     ) |
     atomic(DeMem1(reg <~ pm, imm)) |
-    atomic(DMemLabel(reg <~ pm, label)) |
+    atomic(DeMemLabel(reg <~ pm, label)) |
     atomic(DeMem1(reg, pure[DeImm](DeImm(0))))
 
 /** Parses a register operand.

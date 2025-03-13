@@ -6,37 +6,7 @@ import scala.collection.mutable
 
 /** Represents a block in the Control Flow Analysis (CFA).
   */
-sealed trait CFABlock {
-
-  /** Prints the CFA block with the specified indentation.
-    * @param indent
-    *   The number of spaces to indent.
-    */
-  def printCFA(indent: Int = 0): Unit = {
-    val i = " ".repeat(indent)
-    this match {
-      case CFAInstrs(instrs) =>
-        println(i + ">>> Instructions:")
-        instrs.foreach(x => println(i + x))
-      case CFAIfElse(condition, ifBlock, elseBlock) =>
-        println(i + ">>> If-Else:")
-        println(i + "  Condition:")
-        condition.instrs.foreach(x => println(i + "  " + x))
-        println(i + "  If Block:")
-        ifBlock.printCFA(indent + 4)
-        println(i + "  Else Block:")
-        elseBlock.printCFA(indent + 4)
-      case CFALoop(precond, condition, body) =>
-        println(i + ">>> Loop:")
-        println(i + "  Precondition:")
-        precond.foreach(_.printCFA(indent + 4))
-        println(i + "  Condition:")
-        condition.instrs.foreach(x => println(i + "  " + x))
-        println(i + "  Body:")
-        body.foreach(_.printCFA(indent + 4))
-    }
-  }
-}
+sealed trait CFABlock
 
 /** Represents a sequence of instructions in the CFA.
   * @param instrs
@@ -50,26 +20,23 @@ case class CFAInstrs(
   * @param condition
   *   The condition of the if-else block.
   * @param ifBlock
-  *   The block of instructions to execute if the condition is true.
+  *   The blocks of instructions to execute if the condition is true.
   * @param elseBlock
-  *   The block of instructions to execute if the condition is false.
+  *   The blocks of instructions to execute if the condition is false.
   */
 case class CFAIfElse(
     val condition: CFAInstrs,
-    val ifBlock: CFABlock,
-    val elseBlock: CFABlock
+    val ifBlock: Seq[CFABlock],
+    val elseBlock: Seq[CFABlock]
 ) extends CFABlock
 
 /** Represents a loop in the CFA.
-  * @param precondition
-  *   The precondition blocks of the loop.
   * @param condition
   *   The condition of the loop.
   * @param body
   *   The body blocks of the loop.
   */
 case class CFALoop(
-    val precondition: Seq[CFABlock],
     val condition: CFAInstrs,
     val body: Seq[CFABlock]
 ) extends CFABlock
@@ -84,19 +51,7 @@ case class CFAFunction(
     val name: String,
     val isMain: Boolean,
     val blocks: Seq[CFABlock]
-) {
-
-  /** Prints the CFA of the function.
-    */
-  def printCFA(): Unit = {
-    println(s"Function: $name")
-    blocks.foreach(_.printCFA())
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-    println("-------------------------------------------------")
-  }
-}
+)
 
 /** Consumes the CFA conversion for the given CFG.
   * @param cfg
@@ -113,21 +68,19 @@ case class CFAFunction(
 def consumeCFAConversion(
     cfg: CFG,
     avail: Seq[Int],
-    loops: Set[(Seq[Int], Int, Seq[Int])],
-    ifElseBlocks: Set[(Int, Int, Int)]
+    loops: Set[(Int, Seq[Int])],
+    ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ): (CFABlock, Seq[Int]) = {
   val curr = avail.head
 
   // Check if the current block is a loop
-  if (loops.exists(_._1.head == curr)) {
-    val (loop, start, end) = loops.find(_._1.contains(curr)).get
-    val newLoops = loops.filterNot(_ == (loop, start, end))
-    val precond =
-      convertGroupToCFA(cfg, loop.takeWhile(_ != start), newLoops, ifElseBlocks)
+  if (loops.exists(_._1 == curr)) {
+    val (start, end) = loops.find(_._1 == curr).get
+    val newLoops = loops.filterNot(_ == (start, end))
     val condition = CFAInstrs(cfg.blocks(start).instructions)
     val body = convertGroupToCFA(cfg, end, newLoops, ifElseBlocks)
     return (
-      CFALoop(precond, condition, body),
+      CFALoop(condition, body),
       avail.dropWhile(_ != end.last) match {
         case Nil => Nil
         case x   => x.tail
@@ -140,11 +93,11 @@ def consumeCFAConversion(
     val (a, b, c) = ifElseBlocks.find(_._1 == curr).get
     val newIfElseBlocks = ifElseBlocks.filterNot(_ == (a, b, c))
     val condition = CFAInstrs(cfg.blocks(a).instructions)
-    val ifBlock = convertGroupToCFA(cfg, Seq(b), loops, newIfElseBlocks)
-    val elseBlock = convertGroupToCFA(cfg, Seq(c), loops, newIfElseBlocks)
+    val ifBlock = convertGroupToCFA(cfg, b, loops, newIfElseBlocks)
+    val elseBlock = convertGroupToCFA(cfg, c, loops, newIfElseBlocks)
     return (
-      CFAIfElse(condition, ifBlock.head, elseBlock.head),
-      avail.dropWhile(_ != Math.max(b, c)).tail
+      CFAIfElse(condition, ifBlock, elseBlock),
+      avail.dropWhile(_ != Math.max(b.last, c.last)).tail
     )
   }
 
@@ -167,8 +120,8 @@ def consumeCFAConversion(
 def convertGroupToCFA(
     cfg: CFG,
     a: Seq[Int],
-    loops: Set[(Seq[Int], Int, Seq[Int])],
-    ifElseBlocks: Set[(Int, Int, Int)]
+    loops: Set[(Int, Seq[Int])],
+    ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ): Seq[CFABlock] = {
   var avail = a
   val blocks = mutable.ListBuffer[CFABlock]()
@@ -195,10 +148,10 @@ def convertGroupToCFA(
   */
 def convertToCFA(
     cfg: CFG,
-    loops: Set[(Seq[Int], Int, Seq[Int])],
-    ifElseBlocks: Set[(Int, Int, Int)]
+    loops: Set[(Int, Seq[Int])],
+    ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ) = {
-  convertGroupToCFA(cfg, cfg.blocks.keys.toSeq, loops, ifElseBlocks)
+  convertGroupToCFA(cfg, cfg.blocks.keys.toSeq.sorted, loops, ifElseBlocks)
 }
 
 /** Extracts the function data from the given instructions.
@@ -214,33 +167,13 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
 
   val dominators = cfg.computeDominators()
 
-  val loops: Set[List[Int]] = cfg
+  val loops: Set[(Int, Seq[Int])] = cfg
     .findLoops(dominators, _.isInstanceOf[DeCall])
-    .map(cfg.orderLoopBlocks(_))
 
-  val controlDependencies: Set[(Int, Int, Int)] = cfg.detectIfThenElse()
+  val controlDependencies: Set[(Int, Seq[Int], Seq[Int])] =
+    cfg.detectIfThenElse()
 
-  var ifElseBlocks = controlDependencies
-  var loopBodies = Set[(Seq[Int], Int, Seq[Int])]()
-  for (loop <- loops) {
-    val next = loop.last + 1
-    for ((a, b, c) <- controlDependencies) {
-      if (loop.contains(a)) {
-        if (loop.contains(b) && c == next) {
-          loopBodies += ((loop, a, loop.dropWhile(_ != b)))
-          // ifElseBlocks -= ((a, b, c))
-        }
-        if (loop.contains(c) && b == next) {
-          loopBodies += ((loop, a, loop.dropWhile(_ != c)))
-          // ifElseBlocks -= ((a, b, c))
-        }
-      }
-    }
-  }
-
-  println(ifElseBlocks)
-
-  val cfaBlocks = convertToCFA(cfg, loopBodies, ifElseBlocks)
+  val cfaBlocks = convertToCFA(cfg, loops, controlDependencies)
 
   // TODO: Generic main functions with globl directive
   CFAFunction(name, name == "main", cfaBlocks)
@@ -250,8 +183,11 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   * @param funcs
   *   The sequence of sequence of instructions.
   * @return
-  *   The sequence of CFA functions.
+  *   A tuple containing the main function and the other functions.
   */
-def cfa(funcs: Seq[Seq[DeInstr]]): Seq[CFAFunction] = {
-  funcs.map(extractFuncData)
+def cfa(funcs: Seq[Seq[DeInstr]]): (CFAFunction, Seq[CFAFunction]) = {
+  // TODO: use globl directive to determine main function
+  val mainFunc = funcs.find(_.head.asInstanceOf[DeLabel].name == "main").get
+  val otherFuncs = funcs.filterNot(_ == mainFunc)
+  (extractFuncData(mainFunc), otherFuncs.map(extractFuncData))
 }

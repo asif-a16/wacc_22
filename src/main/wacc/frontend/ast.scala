@@ -37,6 +37,25 @@ object ast {
     */
   type SymbolTable = (Map[Ident, Symbol.Variable], Map[Ident, Symbol.Function])
 
+  /** Prints the entire symbol table.
+    * @param table
+    *   The symbol table to print.
+    * @return
+    *   The string representation of the symbol table.
+    */
+  def printSymbolTable(table: SymbolTable): String = {
+    val variables = table._1.map { case (ident, variable) =>
+      s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
+    }.mkString("\n")
+
+    val functions = table._2.map { case (ident, function) =>
+      val params = function.params.map(_.prettyPrint(0)).mkString(", ")
+      s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
+    }.mkString("\n")
+
+    s"Variables:\n$variables\n\nFunctions:\n$functions"
+  }
+
   /** Provides additional operations for the symbol table.
     * @param x
     *   The symbol table.
@@ -85,7 +104,7 @@ object ast {
     val stmts: List[Stmt.Stmt[StmtType]]
 
     def prettyPrint(i: Int): String =
-      stmts.map(_.prettyPrint(i)).mkString("\n")
+      stmts.map(_.prettyPrint(i)).mkString(";\n")
   }
 
   /** Represents a raw AST node. This node does not contain a symbol table.
@@ -124,6 +143,24 @@ object ast {
       */
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
       SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def :+[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
+      SymbolTabled(stmts :+ x.asInstanceOf[Stmt.Stmt[SymbolTabled]], table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def ++[T <: SymbolTableable](x: SymbolTabled): SymbolTabled =
+      SymbolTabled(stmts ++ x.stmts, table `merge` x.table)
   }
 
   /** Represents an identifier in the AST.
@@ -142,44 +179,43 @@ object ast {
     /** Represents an expression in the AST.
       */
     sealed trait Expr extends ASTLeaf {
-      def prettyPrint(i: Int): String =
-        ("\t" * i) + (this match {
-          case Not(e)        => s"!(${e.prettyPrint(i)})"
-          case Neg(e)        => s"-(${e.prettyPrint(i)})"
-          case Len(e)        => s"len ${e.prettyPrint(i)}"
-          case Ord(e)        => s"ord ${e.prettyPrint(i)}"
-          case Chr(e)        => s"chr ${e.prettyPrint(i)}"
-          case Mul(x, y)     => s"(${x.prettyPrint(i)} * ${y.prettyPrint(i)})"
-          case Div(x, y)     => s"(${x.prettyPrint(i)} / ${y.prettyPrint(i)})"
-          case Mod(x, y)     => s"(${x.prettyPrint(i)} % ${y.prettyPrint(i)})"
-          case Add(x, y)     => s"(${x.prettyPrint(i)} + ${y.prettyPrint(i)})"
-          case Sub(x, y)     => s"(${x.prettyPrint(i)} - ${y.prettyPrint(i)})"
-          case Greater(x, y) => s"(${x.prettyPrint(i)} > ${y.prettyPrint(i)})"
-          case GreaterEq(x, y) =>
-            s"(${x.prettyPrint(i)} >= ${y.prettyPrint(i)})"
-          case Less(x, y)     => s"(${x.prettyPrint(i)} < ${y.prettyPrint(i)})"
-          case LessEq(x, y)   => s"(${x.prettyPrint(i)} <= ${y.prettyPrint(i)})"
-          case Eq(x, y)       => s"(${x.prettyPrint(i)} == ${y.prettyPrint(i)})"
-          case Neq(x, y)      => s"(${x.prettyPrint(i)} != ${y.prettyPrint(i)})"
-          case And(x, y)      => s"(${x.prettyPrint(i)} && ${y.prettyPrint(i)})"
-          case Or(x, y)       => s"(${x.prettyPrint(i)} || ${y.prettyPrint(i)})"
-          case IntLiteral(x)  => x.toString
-          case BoolLiteral(b) => b.toString
-          case CharLiteral(c) => s"'$c'"
-          case StrLiteral(v)  => s""""$v""""
-          case Identifier(ident) => ident.prettyPrint(i)
-          case PairLiteral(_)    => "null"
-          case ArrayElem(x, es) =>
-            s"$x[${es.map(_.prettyPrint(i)).mkString(", ")}]"
-          case Fst(e)         => s"fst ${e.prettyPrint(i)}"
-          case Snd(e)         => s"snd ${e.prettyPrint(i)}"
-          case ArrayLiter(es) => s"[${es.map(_.prettyPrint(i)).mkString(", ")}]"
-          case NewPair(fst, snd) =>
-            s"newpair (${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
-          case Call(ident, args) =>
-            s"call $ident(${args.map(_.prettyPrint(i)).mkString(", ")})"
-          case _ => ""
-        })
+      def prettyPrint(i: Int): String = this match {
+        case Not(e)        => s"!(${e.prettyPrint(i)})"
+        case Neg(e)        => s"-(${e.prettyPrint(i)})"
+        case Len(e)        => s"len ${e.prettyPrint(i)}"
+        case Ord(e)        => s"ord ${e.prettyPrint(i)}"
+        case Chr(e)        => s"chr ${e.prettyPrint(i)}"
+        case Mul(x, y)     => s"(${x.prettyPrint(i)} * ${y.prettyPrint(i)})"
+        case Div(x, y)     => s"(${x.prettyPrint(i)} / ${y.prettyPrint(i)})"
+        case Mod(x, y)     => s"(${x.prettyPrint(i)} % ${y.prettyPrint(i)})"
+        case Add(x, y)     => s"(${x.prettyPrint(i)} + ${y.prettyPrint(i)})"
+        case Sub(x, y)     => s"(${x.prettyPrint(i)} - ${y.prettyPrint(i)})"
+        case Greater(x, y) => s"(${x.prettyPrint(i)} > ${y.prettyPrint(i)})"
+        case GreaterEq(x, y) =>
+          s"(${x.prettyPrint(i)} >= ${y.prettyPrint(i)})"
+        case Less(x, y)     => s"(${x.prettyPrint(i)} < ${y.prettyPrint(i)})"
+        case LessEq(x, y)   => s"(${x.prettyPrint(i)} <= ${y.prettyPrint(i)})"
+        case Eq(x, y)       => s"(${x.prettyPrint(i)} == ${y.prettyPrint(i)})"
+        case Neq(x, y)      => s"(${x.prettyPrint(i)} != ${y.prettyPrint(i)})"
+        case And(x, y)      => s"(${x.prettyPrint(i)} && ${y.prettyPrint(i)})"
+        case Or(x, y)       => s"(${x.prettyPrint(i)} || ${y.prettyPrint(i)})"
+        case IntLiteral(x)  => x.toString
+        case BoolLiteral(b) => b.toString
+        case CharLiteral(c) => s"'$c'"
+        case StrLiteral(v)  => s""""$v""""
+        case Identifier(ident) => ident.prettyPrint(i)
+        case PairLiteral(_)    => "null"
+        case ArrayElem(x, es) =>
+          s"$x[${es.map(_.prettyPrint(i)).mkString(", ")}]"
+        case Fst(e)         => s"fst ${e.prettyPrint(i)}"
+        case Snd(e)         => s"snd ${e.prettyPrint(i)}"
+        case ArrayLiter(es) => s"[${es.map(_.prettyPrint(i)).mkString(", ")}]"
+        case NewPair(fst, snd) =>
+          s"newpair (${fst.prettyPrint(i)}, ${snd.prettyPrint(i)})"
+        case Call(ident, args) =>
+          s"call $ident(${args.map(_.prettyPrint(i)).mkString(", ")})"
+        case _ => ""
+      }
     }
 
     /** Represents a binary operation in the AST.
@@ -579,7 +615,7 @@ object ast {
       */
     sealed trait Type extends ASTLeaf {
       def prettyPrint(i: Int): String =
-        ("\n" * i) + (this match {
+        this match {
           case TInt(_)    => "int"
           case TBool(_)   => "bool"
           case TChar(_)   => "char"
@@ -595,7 +631,7 @@ object ast {
           case TUnknown(_) => "unknown"
           case TFreeable   => "pair or array"
           case TErased     => "erased"
-        })
+        }
 
       def getNDimensionalUnknown(t: Type): Int = t match {
         case TUnknown(_) => 1
@@ -689,7 +725,8 @@ object ast {
   case class Program[T <: SymbolTableable](funcs: List[Func[T]], stmts: T)
       extends ASTLeaf {
     def prettyPrint(i: Int): String =
-      s"begin\n${funcs.map(f => f.prettyPrint(i)).mkString("\n")}\n${stmts.prettyPrint(i)}\nend"
+      s"begin\n${funcs.map(f => f.prettyPrint(i + 1)).mkString("\n")}\n${stmts
+          .prettyPrint(i + 1)}\nend"
   }
 
   object Program extends ParserBridge2[List[Func[Raw]], Raw, Program[Raw]] {
@@ -766,6 +803,8 @@ object ast {
                 .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
+          case Continue(_) => "perpetuate"
+          case FuncContinue(_) => "funcContinue"
           case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
@@ -882,6 +921,14 @@ object ast {
         override val pos: Pos
     ) extends Stmt[T]
 
+    /** Represents a continue statement in the AST.
+      */
+    case class Continue(override val pos: Pos) extends Stmt[Nothing]
+
+    /** Similar to how continue behaves for loops, this is a continue for functions.
+      */
+    case class FuncContinue(override val pos: Pos) extends Stmt[Nothing]
+
     /** Represents a begin statement in the AST.
       * @param stmt
       *   The body of the begin statement.
@@ -913,6 +960,8 @@ object ast {
       def apply(x1: Expr, x2: Raw)(pos: Pos): Stmt[Raw] =
         While[Raw](x1, x2)(pos)
     }
+    object Continue extends ParserBridgePos0[Stmt[Raw]]
+    object FuncContinue extends ParserBridgePos0[Stmt[Raw]]
     object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
       def apply(x1: Raw)(pos: Pos): Stmt[Raw] = Begin[Raw](x1)(pos)
     }

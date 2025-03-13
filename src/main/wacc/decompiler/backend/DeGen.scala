@@ -2,26 +2,27 @@ package wacc.decompiler.backend
 
 import wacc.decompiler.backend.cfa.cfa
 import wacc.decompiler.frontend.DeInstr
-import wacc.frontend.ast.Func
-import wacc.frontend.ast.Type
-import wacc.frontend.ast.Ident
-import wacc.frontend.ast.Param
-import wacc.frontend.ast.Raw
+import wacc.decompiler.backend.cfa.CFAFunction
+import wacc.decompiler.backend.map._
+import wacc.decompiler.backend.post.postStmts
+
+def getInstrs(func: CFAFunction)(using consts: Map[String, WaccExpr]): Seq[WaccStmt] = {
+  val procced = aet.Converter.processFunction(func, consts.keySet)
+  val stmts = map.mapFunc(procced.toList)
+  postStmts(typed(stmts, Map()))
+}
 
 def decodegen(instrs: Seq[DeInstr]): String = {
-  val funcs = splitFuncs(instrs)
-  val cfafuncs = cfa(funcs)
+  val (funcs, consts) = pre.splitFuncs(instrs)
+  val (mainfunc, cfafuncs) = cfa(funcs)
+  given c: Map[String, WaccExpr] = consts
   val fs = cfafuncs.map(f => {
-    val procced = aet.Converter.processFunction(f)
-    val stmts = map.mapInstrs(procced.toList)
-    Func(
-      Type.TUnknown(),
-      Ident(f.name): Ident,
-      Nil: List[Param],
-      Raw(stmts): Raw
-    ): Func[Raw]
-  })
-  fs.foreach(f => println(f.prettyPrint(0)))
+    Wacc.WFunc(Type.TNone, f.name, Nil, getInstrs(f))
+  }).filter(f => !f.stmts.isEmpty).toList
 
-  ""
+  val res = prettyPrint(fs, getInstrs(mainfunc))
+  println(res)
+  res
 }
+  
+

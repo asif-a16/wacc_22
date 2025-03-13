@@ -310,7 +310,7 @@ scopes:
     - valid/scope/scope.wacc
     - ;valid/scope/splitScope.wacc
     - valid/scope/ifNested2.wacc
-    - ;valid/scope/printAllTypes.wacc
+    - valid/scope/printAllTypes.wacc
   - name: array
     tests:
     - valid/array/arrayBasic.wacc

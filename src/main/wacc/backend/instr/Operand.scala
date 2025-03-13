@@ -39,7 +39,7 @@ object Operand {
     * @param value
     *   The immediate value.
     */
-  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.DWORD)
+  case class Imm[T <: Reg[T]](value: Int, size: Size = Size.QWORD)
       extends Operand[T] {
     override def getSize: Size = size
   }
@@ -54,7 +54,11 @@ object Operand {
     */
   case class MType[T <: Reg[T]](inner: MemoryOperand[T])
       extends MemoryOperand[T]
-      with Dst[T]
+      with Dst[T] {
+    if (inner.isInstanceOf[MType[T]]) {
+      throw new IllegalArgumentException("Cannot construct an MType of MType")
+    }
+  }
 
   /** Represents a memory operand with a base register and optional offset.
     * @param base

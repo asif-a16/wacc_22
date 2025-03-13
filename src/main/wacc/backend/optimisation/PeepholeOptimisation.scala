@@ -3,10 +3,9 @@ package wacc.backend.optimisation
 import wacc.backend._
 import wacc.backend.Instr._
 import wacc.backend.Size._
-import wacc.backend.PrettyPrinter._
-import wacc.backend.RealReg.areEqual
 import wacc.backend.RealReg.getType
 import wacc.backend.Operand._
+import wacc.util.min
 
 import scala.collection.mutable
 
@@ -28,78 +27,47 @@ class PeepholeOptimisation extends PostOpt {
   override def optimise(instrs: Seq[Instr[RealReg]]): Seq[Instr[RealReg]] = {
     val regsReplaced = mutable.Map.empty[String, RealReg]
     val operatedRegs = findAllOperatedRegs(instrs)
-
-    @scala.annotation.tailrec
-    def processInstructionsPushPop(
-        remaining: List[Instr[?]],
-        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
-    ): List[Instr[?]] = {
-      remaining match {
-
-        case (Push(reg) :: rest)
-            if (allRealRegs(reg) &&
-              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
-                reg.asInstanceOf[RealReg].regs.head
-              )) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
-
-        case (Pop(reg) :: rest)
-            if (allRealRegs(reg) &&
-              Set("rcx", "rdx", "rsi", "rdi", "r8", "r9").contains(
-                reg.asInstanceOf[RealReg].regs.head
-              )) =>
-          // Remove push instructions for caller-save registers
-          processInstructionsPushPop(rest, optimized)
-
-        case (instr :: rest) =>
-          processInstructionsPushPop(rest, optimized += instr)
-
-        case _ =>
-          optimized.result()
-
-      }
-    }
+    val usedLabels = findAllUsedLabels(instrs)
 
     @scala.annotation.tailrec
     def processInstructions(
-        remaining: List[Instr[?]],
-        optimized: mutable.Builder[Instr[?], List[Instr[?]]]
+        remaining: List[Instr[RealReg]],
+        optimized: mutable.Builder[Instr[RealReg], List[Instr[RealReg]]]
     ): List[Instr[?]] = {
       remaining match {
+
+        case ((label: JumpLabel[RealReg]) :: rest)
+            if !usedLabels.contains(label) =>
+          // Remove unused labels
+          processInstructions(rest, optimized)
+
+        case ((label: Jmp[RealReg]) :: (label2: Jmp[RealReg]) :: rest) =>
+          // Remove unused jumps
+          processInstructions(rest, optimized += label)
 
         case (Mov(reg1, reg0, _) ::
             Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
-              && areEqual(
-                reg1.asInstanceOf[RealReg],
-                r11.asInstanceOf[RealReg]
-              ) &&
-              areEqual(
-                reg3.asInstanceOf[RealReg],
-                r33.asInstanceOf[RealReg]
-              )) =>
+              && reg1 == r11 && reg3 == r33) =>
+                
           // Optimize redundant mov and cmp instructions
+          val minSize = min(reg2.getSize, reg0.getSize)
+          val sizedReg0 = reg0.asInstanceOf[RealReg].forceSize(minSize)
+          val sizedReg2 = reg2.asInstanceOf[RealReg].forceSize(minSize)
+
           val newCmp = Cmp[RealReg](
-            reg0.asInstanceOf[Operand[RealReg]],
-            reg2.asInstanceOf[Operand[RealReg]]
+            sizedReg0.asInstanceOf[Operand[RealReg]],
+            sizedReg2.asInstanceOf[Operand[RealReg]]
           )
           processInstructions(rest, optimized += newCmp)
 
         // Optimise Multiplications
         case (Mov(reg1, reg0, _) ::
-            Mov(reg3, reg2, _) :: IMul(r11, r33) :: rest)
+            Mov(reg3, reg2, _) :: IMul(r11, r33, _) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
-              && areEqual(
-                reg1.asInstanceOf[RealReg],
-                r33.asInstanceOf[RealReg]
-              ) &&
-              areEqual(
-                reg3.asInstanceOf[RealReg],
-                r11.asInstanceOf[RealReg]
-              )) =>
+              && reg1 == r33 && reg3 == r11) =>
           // Optimize redundant mov and IMul instructions
-          if (areEqual(reg0.asInstanceOf[RealReg], r11.asInstanceOf[RealReg])) {
+          if (reg0 == r11) {
             val newMul = IMul[RealReg](
               reg0.asInstanceOf[Dst[RealReg]],
               reg2.asInstanceOf[Operand[RealReg]]
@@ -123,73 +91,53 @@ class PeepholeOptimisation extends PostOpt {
         case (Mov(src1, Imm(value, size), s) ::
             Mov(dst, src2, _) :: rest)
             if (allRealRegs(src1, src2, dst) &&
-              areEqual(
-                src1.asInstanceOf[RealReg],
-                src2.asInstanceOf[RealReg]
-              ) &&
+              src1 == src2 &&
               !operatedRegs.contains(src1.asInstanceOf[RealReg])) =>
           // Replace immediate value mov with a single mov instruction
           val newMov =
             Mov(dst.forceSize(src1.getSize), Imm(value, size), s)
-          regsReplaced += (getType(src1.asInstanceOf[RealReg]) -> dst
-            .asInstanceOf[RealReg])
+
+          regsReplaced += (
+            getType(src1.asInstanceOf[RealReg]) ->
+              dst.asInstanceOf[RealReg]
+          )
+
           processInstructions(rest, optimized += newMov)
 
         case (Mov(src1, Imm(value, litSize), s) ::
             Mov(dst, src2, _) :: rest)
-            if (src1.isInstanceOf[RealReg] &&
-              src2.isInstanceOf[RealReg] &&
-              areEqual(
-                src1.asInstanceOf[RealReg],
-                src2.asInstanceOf[RealReg]
-              )) =>
+            if (allRealRegs(src1, src2) &&
+              src1 == src2) =>
           // Replace immediate value mov with a single mov instruction with QWORD size
           // Moving immediate value to memory location dst
           val newMov = Mov(dst, Imm(value, src2.getSize), s)
           processInstructions(rest, optimized += newMov)
 
-        case (Mov(dst1, src1, s) :: Mov(dst2, src2, _) :: rest)
-            if prettyOp1(dst1) == prettyOp1(dst2) && prettyOp1(
-              src1
-            ) == prettyOp1(src2) =>
-          // Remove redundant mov instructions (e.g., mov r1, r2; mov r1, r2)
-          processInstructions(rest, optimized += Mov(dst1, src1, s))
-
-        case (Mov(dst, src, _) :: rest) if prettyOp1(dst) == prettyOp1(src) =>
+        case (Mov(dst, src, _) :: rest) if dst == src =>
           // Remove identity moves (e.g., mov r1, r1)
           processInstructions(rest, optimized)
 
-        case (Add(dst, Imm(0, _)) :: rest) =>
+        case (Mov(dst1, src1, s) :: Mov(dst2, src2, _) :: rest)
+            if dst1 == dst2 && src1 == src2 =>
+          // Remove redundant mov instructions (e.g., mov r1, r2; mov r1, r2)
+          processInstructions(rest, optimized += Mov(dst1, src1, s))
+
+        case (Add(dst, Imm(0, _), _) :: rest) =>
           // Remove add r1, 0 (has no effect)
           processInstructions(rest, optimized)
 
         // Inc will not set the carry flag
-        case (Add(dst, Imm(1, _)) :: rest) if allRealRegs(dst) =>
+        case (Add(dst, Imm(1, _), _) :: rest) if allRealRegs(dst) =>
           // Remove [add r1, 1] with [inc r1]
           val newInstr = Inc(dst.asInstanceOf[RealReg])
           processInstructions(rest, optimized += newInstr)
-
-        case (Add(dst, src) :: rest) =>
-          if (
-            allRealRegs(dst) && regsReplaced.contains(
-              getType(dst.asInstanceOf[RealReg])
-            )
-          ) {
-            // Replace src with its replacement if it exists
-            val newReg = regsReplaced(getType(dst.asInstanceOf[RealReg]))
-            val newAdd =
-              Add[RealReg](newReg, src.asInstanceOf[Operand[RealReg]])
-            processInstructions(rest, optimized += newAdd)
-          } else {
-            processInstructions(rest, optimized += Add(dst, src))
-          }
 
         case (Sub(dst, Imm(0, _)) :: rest) =>
           // Remove sub r1, 0 (has no effect)
           processInstructions(rest, optimized)
 
         case (Sub(dst, Imm(1, _)) :: rest) if allRealRegs(dst) =>
-          // Remove sub r1, 1
+          // Change [sub r1, 1] with [dec r1]
           val newInstr = Dec(dst.asInstanceOf[RealReg])
           processInstructions(rest, optimized += newInstr)
 
@@ -213,8 +161,7 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    val passTwo =
-      processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
+    // val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }
@@ -226,10 +173,10 @@ class PeepholeOptimisation extends PostOpt {
     * @return
     *   A set of registers involved in operations.
     */
-  def findAllOperatedRegs(instrs: Seq[Instr[?]]): Set[RealReg] = {
+  private def findAllOperatedRegs(instrs: Seq[Instr[RealReg]]): Set[RealReg] = {
     instrs.foldLeft(Set.empty[RealReg]) { (acc, instr) =>
       instr match {
-        case Add(dst, _) if dst.isInstanceOf[RealReg] =>
+        case Add(dst, _, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]
         case Sub(dst, _) if dst.isInstanceOf[RealReg] =>
           acc + dst.asInstanceOf[RealReg]
@@ -239,6 +186,21 @@ class PeepholeOptimisation extends PostOpt {
     }
   }
 
+  /** Finds all used labels in a sequence of instructions.
+    *
+    * @param instrs
+    *   A sequence of instructions of type `Instr[RealReg]`.
+    * @return
+    *   A set of labels of type `Label[RealReg]` that are used in the given
+    *   instructions.
+    */
+  private def findAllUsedLabels(
+      instrs: Seq[Instr[RealReg]]
+  ): Set[Label[RealReg]] =
+    instrs.collect { case instr: Jump[RealReg] =>
+      instr.label
+    }.toSet
+
   /** Checks if all provided registers are instances of `RealReg`.
     *
     * @param regs
@@ -247,7 +209,7 @@ class PeepholeOptimisation extends PostOpt {
     *   `true` if all provided registers are instances of `RealReg`, otherwise
     *   `false`.
     */
-  def allRealRegs(regs: Any*): Boolean = {
+  private def allRealRegs(regs: Any*): Boolean = {
     regs.forall(_.isInstanceOf[RealReg])
   }
 }

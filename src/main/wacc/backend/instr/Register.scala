@@ -36,15 +36,9 @@ object GenericReg {
   import Size._
 
   val callerSavedGeneric: Seq[GenericReg] = Seq(
-    DestinationIndex(),
-    SourcePointer(),
-    Remainder(),
-    Count(),
-    Temp8(),
-    Temp9()
-  )
-  val calleeSavedGeneric: Seq[GenericReg] =
-    Seq(BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
+    DestinationIndex(), SourcePointer(), Remainder(), Counter(), Temp8(), Temp9())
+  val calleeSavedGeneric: Seq[GenericReg] = Seq(
+    BasePointer(), Base(), Temp12(), Temp13(), Temp14(), Temp15())
 
   /** Represents a generic register with a given identifier.
     * @param id
@@ -89,9 +83,6 @@ object GenericReg {
     */
   case class StackPointer(override val size: Size = QWORD)
       extends MappedGenericReg(size, RSP(_))
-
-  case class Count(override val size: Size = QWORD)
-      extends MappedGenericReg(size, RCX(_))
 
   case class Base(override val size: Size = QWORD)
       extends MappedGenericReg(size, RBX(_))
@@ -180,6 +171,8 @@ object GenericReg {
     */
   case class Temp15(override val size: Size = QWORD)
       extends MappedGenericReg(size, R15(_))
+
+  case class RSPOffset() extends GenericReg(QWORD)
 }
 
 /** Enumeration representing different sizes with their corresponding integer
@@ -298,6 +291,13 @@ class RealReg(val size: Size, val regs: String*) extends Reg[RealReg] {
   def getAsm: String = regs(size.ordinal)
   override def forceSize(s: Size = Size.QWORD): RealReg = RealReg(s, regs*)
   override def getSize = size
+
+  override def equals(obj: Any): Boolean = obj match {
+    case that: RealReg => this.regs.head == that.regs.head
+    case _ => false
+  }
+
+  override def hashCode(): Int = (regs, size).##
 }
 
 object RealReg {
@@ -309,18 +309,12 @@ object RealReg {
     R14(),
     R13(),
     R12(),
-    R11(),
-    R10(),
-    R9(),
     R8(),
     RDI(),
     RSI(),
     RCX(),
-    RBX()
+    RDX()
   )
-
-  val callerSaved = Seq(RCX(), RSI(), RDI(), R8(), R9(), R10(), R11())
-  val calleeSaved = Seq(RBP(), RBX(), R12(), R13(), R14(), R15())
 
   /** Represents the base pointer register (RBP).
     *

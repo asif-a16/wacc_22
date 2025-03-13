@@ -47,6 +47,13 @@ class FunctionCallErrorBuilder extends WaccErrorBuilder(FunctionCallError.apply)
 class IllegalReturnErrorBuilder
     extends WaccErrorBuilder(IllegalReturnError.apply)
 
+/** Builds illegal continue errors for the WACC language.
+  * @See
+  *   [[IllegalContinueError]]
+  */
+class IllegalContinueErrorBuilder
+    extends WaccErrorBuilder(IllegalContinueError.apply)
+
 /** Abstract base class for building WACC errors.
   * @tparam T
   *   The type of the WACC error.

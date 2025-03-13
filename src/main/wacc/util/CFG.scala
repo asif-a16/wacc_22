@@ -138,27 +138,31 @@ object CFG {
       *   A function that returns true if an instruction is a call (this cannot
       *   be a loop).
       * @return
-      *   A set of lists, where each inner list represents a loop in the CFG.
+      *   A set of pairs: (conditionBlockId, loopBody), where loopBody is the
+      *   list of blocks in the loop excluding the condition block.
       */
     def findLoops(
         dominators: Map[Int, Set[Int]],
         isCall: T => Boolean
-    ): Set[List[Int]] = {
-      var loops = Set[List[Int]]()
+    ): Set[(Int, Seq[Int])] = {
+      var loops = Set[(Int, List[Int])]()
 
       for ((blockId, block) <- blocks) {
         for (succ <- block.successors) {
           val lastInstr = block.instructions.lastOption
           lastInstr match {
-            case Some(x) if isCall(x) =>
+            case Some(instr) if isCall(instr) =>
+            // Ignore back edges if it's a call
             case _ =>
               if (dominators(blockId).contains(succ)) {
-                val loopBody = mutable.ListBuffer[Int](succ)
+                // Back edge found: blockId -> succ (succ dominates blockId)
+                val loopHeader = succ
+                val loopBody = mutable.ListBuffer[Int]()
 
                 val queue = mutable.Queue[Int](blockId)
                 while (queue.nonEmpty) {
                   val current = queue.dequeue()
-                  if (!loopBody.contains(current)) {
+                  if (!loopBody.contains(current) && current != loopHeader) {
                     loopBody.addOne(current)
                     queue.enqueueAll(
                       blocks(current).predecessors.filterNot(loopBody.contains)
@@ -166,8 +170,9 @@ object CFG {
                   }
                 }
 
-                if (loopBody.forall(b => dominators(b).contains(succ))) {
-                  loops += loopBody.result()
+                // Ensure all loop body blocks are dominated by the header
+                if (loopBody.forall(b => dominators(b).contains(loopHeader))) {
+                  loops += ((loopHeader, loopBody.toList.sorted))
                 }
               }
           }
@@ -266,40 +271,53 @@ object CFG {
       iPostDom.toMap
     }
 
-    /** Detects and returns a set of tuples representing if-then-else blocks in
-      * the control flow graph. Each tuple contains three integers: the block ID
-      * of the if block, the block ID of the then block, and the block ID of the
-      * else block.
-      *
-      * This method computes the post-dominators and immediate post-dominators
-      * of the blocks in the control flow graph to identify the merge points of
-      * the if-then-else structures.
-      *
-      * @return
-      *   A set of tuples (ifBlockId, thenBlockId, elseBlockId) representing the
-      *   detected if-then-else blocks.
-      */
-    def detectIfThenElse(): Set[(Int, Int, Int)] = {
+    def detectIfThenElse(): Set[(Int, Seq[Int], Seq[Int])] = {
       val postDominators = computePostDominators()
       val immediatePostDominators = computeImmediatePostDominators(
         postDominators
       )
 
-      val ifThenElseBlocks = mutable.Set[(Int, Int, Int)]()
+      val ifThenElseBlocks = mutable.Set[(Int, Seq[Int], Seq[Int])]()
+
+      // Helper to collect all blocks in a branch up to (but not including) the merge point
+      def collectBranchBlocks(start: Int, stop: Int): Set[Int] = {
+        val visited = mutable.Set[Int]()
+        val worklist = mutable.Stack(start)
+
+        while (worklist.nonEmpty) {
+          val current = worklist.pop()
+          if (current != stop && !visited.contains(current)) {
+            visited += current
+            worklist.pushAll(
+              blocks(current).successors.filterNot(visited.contains)
+            )
+          }
+        }
+
+        visited.toSet
+      }
 
       for ((blockId, block) <- blocks) {
         if (block.successors.size == 2) {
-          val (thenBlock, elseBlock) =
-            (block.successors.head, block.successors(1))
+          val thenBlock = block.successors.head
+          val elseBlock = block.successors(1)
 
-          val immediateMergePoint = immediatePostDominators.get(thenBlock)
-
-          immediateMergePoint match {
+          val maybeMerge = immediatePostDominators.get(thenBlock)
+          maybeMerge match {
             case Some(mergePoint)
                 if immediatePostDominators
                   .get(elseBlock)
                   .contains(mergePoint) =>
-              ifThenElseBlocks += ((blockId, thenBlock, elseBlock))
+              val thenBlocksRaw = collectBranchBlocks(thenBlock, mergePoint)
+              val elseBlocksRaw = collectBranchBlocks(elseBlock, mergePoint)
+
+              val common = thenBlocksRaw intersect elseBlocksRaw
+
+              val thenBlocks = (thenBlocksRaw -- common).toSeq.sorted
+              val elseBlocks = (elseBlocksRaw -- common).toSeq.sorted
+
+              if (thenBlocks.nonEmpty && elseBlocks.nonEmpty)
+                ifThenElseBlocks += ((blockId, thenBlocks, elseBlocks))
             case _ =>
           }
         }
@@ -307,6 +325,5 @@ object CFG {
 
       ifThenElseBlocks.toSet
     }
-
   }
 }

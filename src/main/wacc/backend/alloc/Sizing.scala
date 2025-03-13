@@ -24,6 +24,7 @@ def createSizeMap(
   def getter(reg: GenericReg): Size = reg match {
     case x: MappedGenericReg => reg.size
     case Generic(id, s)      => sizeMap.getOrElse(id, s)
+    case RSPOffset()         => QWORD
   }
 
   def add(x: GenericReg, size: Size): Boolean = x match {
