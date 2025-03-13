@@ -167,10 +167,8 @@ object Constants {
             // Now it has changed to an unknown value
             // If we are in a loop we would like to 
             // declare this non-constant before the loop
-            println(s"removing $l")
             val old = ctx.remove(l)
             if (ctx.inLoop && old != None) {
-              println(s"Adding $l to pre")
               stmt // Existing assignment
             } else {
               if (old != None) {
@@ -187,8 +185,7 @@ object Constants {
 
     case s @ Read(e) => {
       // Our variable is no longer constant
-      val newE = fold(e)
-      newE match {
+      e match {
         case id: Identifier => ctx.remove(id)
         // Cases for arrays/pairs
         case _ => ()
@@ -372,10 +369,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case x: Identifier     => {
-        println(s"Trying to fold $x ... ${ctx.get(x)}")
-        ctx.get(x).getOrElse(expr) // Propagation!
-      }
+      case x: Identifier     => ctx.get(x).getOrElse(expr) // Propagation!
       case _                 => expr
     }
 
