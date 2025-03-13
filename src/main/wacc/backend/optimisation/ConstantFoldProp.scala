@@ -15,6 +15,7 @@ import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
 import scala.collection.mutable.ListBuffer
+import scala.annotation.init.widen
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -224,13 +225,20 @@ object Constants {
       val newStmts = body.stmts.map(fold_stmt)
       ctx.inLoop = beforeInLoop
       ctx.pop()
+      
+      val whileStmt = While(cond, body.copy(stmts = newStmts))(stmt.pos)
 
+      // Add while now in case we need it later 
+      // so we can make use of the constant-time +=
+      ctx.pre += whileStmt
       val preStmts = ctx.pre.toList
+
+      // reset pre
       ctx.pre.clear()
       ctx.pre ++= oldPre
 
-      if (preStmts.isEmpty) {
-        While[SymbolTabled](cond, SymbolTabled(preStmts ++ newStmts, body.table))(stmt.pos)
+      if (preStmts.length == 1) {
+        whileStmt
       } else {
         Begin(SymbolTabled(preStmts, body.table))(stmt.pos)
       }
