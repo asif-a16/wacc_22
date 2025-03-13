@@ -362,7 +362,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case Identifier(x)     => ctx.tbl(x).getOrElse(expr) // Propagation!
+      case x: Identifier     => ctx.get(x).getOrElse(expr) // Propagation!
       case _                 => expr
     }
 
