@@ -114,9 +114,9 @@ def mapExpr(expr: AETExpr)(using consts: Map[String, WaccExpr]): WaccExpr =
     case AET.Or(e1, e2)  => WOr(mapExpr(e1), mapExpr(e2))
     case AET.Xor(e1, e2) =>
       mapExpr(
-        AET.And(
-          AET.Or(e1, e2),
-          AET.Not(AET.And(e1, e2))
+        AET.Or(
+          AET.And(e1, AET.Not(e2)),
+          AET.And(AET.Not(e1), e2)
         )
       )
     case v: AET.Var => mapVar(v)
