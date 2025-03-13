@@ -14,6 +14,7 @@ import wacc.error.WaccError
 import wacc.frontend.ast.Param
 //import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
+import scala.collection.mutable.ListBuffer
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -88,6 +89,7 @@ object Constants {
   ) {
     var inLoop = false
     private val stack: Stack[ConstantTable] = Stack(table)
+    val pre: ListBuffer[Stmt[SymbolTabled]] = ListBuffer.empty
     def tbl: ConstantTable = stack.top
     def pop() = stack.pop()
     def push(table: ConstantTable): Unit = stack.push(table)
@@ -209,13 +211,23 @@ object Constants {
     }
 
     case While[SymbolTabled](cond, body) => {
+      val beforeInLoop = ctx.inLoop
       ctx.inLoop = true
       // New constant scope
       ctx.push(scala.collection.mutable.Map.empty)
       val newStmts = body.stmts.map(fold_stmt)
-      ctx.inLoop = false
+      ctx.inLoop = beforeInLoop
       ctx.pop()
-      While[SymbolTabled](cond, SymbolTabled(newStmts, body.table))(stmt.pos)
+      // We have some statements in Pre which should be executed 
+      // before the loop (these should only be Declares for variables 
+      // which became unknown inside the loop)
+      val preStmts = ctx.pre.toList
+      ctx.pre.clear() // For next time
+      if (preStmts.isEmpty) {
+        While[SymbolTabled](cond, SymbolTabled(preStmts ++ newStmts, body.table))(stmt.pos)
+      } else {
+        Begin(SymbolTabled(preStmts, body.table))(stmt.pos)
+      }
     }
     case x => x
   }
