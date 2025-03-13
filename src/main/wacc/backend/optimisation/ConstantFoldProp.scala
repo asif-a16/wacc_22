@@ -96,7 +96,7 @@ object Constants {
     }
     // Reduce right to prioritise top of stack
     def get(e: Expr): Option[Literal] = e match {
-      case Identifier(id) => stack.reduceRight(_ ++ _)(id)
+      case Identifier(id) => stack.reduceRight(_ ++ _).get(id).flatten
       case _ => None
     }
 
