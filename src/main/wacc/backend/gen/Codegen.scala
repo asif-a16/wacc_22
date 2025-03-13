@@ -321,9 +321,9 @@ private def codegenStmts(
         }
 
         val (instrs, reg) = codegenExpr(rvalue, st)
-        val loc =
-          if (rvalue.isInstanceOf[Expr.ArrayLiter]) reg.asInstanceOf[GR]
-          else ctx.generateReg()
+        val loc = if (rvalue.isInstanceOf[Expr.ArrayLiter]) {reg.asInstanceOf[GR]}
+            else {ctx.generateReg()}
+            
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
         ctx.arrLocIdent += (MemoryBase(loc) -> ident)
@@ -743,7 +743,7 @@ def codegenExpr(
       val paramSizes = collectParamTypes(st)
 
       val numCallerRegs = 6
-      var instrs2: Seq[Instr[GR]] = Seq()
+      var overflowArgInstrs: Seq[Instr[GR]] = Seq()
       var stackSetter: Seq[Instr[GR]] = Seq()
       var resetStack: Seq[Instr[GR]] = Seq()
 
@@ -772,24 +772,19 @@ def codegenExpr(
           )
 
           offset -= 8
-          instrs2 = instrs2 ++ instr ++ extraInstr
+          overflowArgInstrs = overflowArgInstrs ++ instr ++ extraInstr
         }
       }
 
-      val instrs = es.zipWithIndex.take(6).flatMap { case (e, idx) =>
+      val instrs = es.zipWithIndex.take(numCallerRegs).flatMap { case (e, idx) =>
         val (instr, immReg) = codegenExpr(e, st)
-        var reg = immReg
-        val extra = reg match {
-          case tmp @ MemoryBase(_, _) =>
-            reg = ctx.generateReg()
-            Seq(Lea(reg, tmp))
-          case _ => Seq()
-        }
-        val res = instr ++ extra :+ Mov(
+
+        val res = instr :+ Mov(
           callerSavedGeneric(idx),
-          reg
+          immReg
         )
-        offset += reg.getSize.size
+
+        offset += immReg.getSize.size
         res
       }
 
@@ -800,8 +795,7 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
       ctx.varLocations = oldVarLocations
-      val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
-      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr)
+      val inside = (stackSetter ++ instrs ++ overflowArgInstrs :+ callInstr)
         ++ resetStack
 
       (codegenSaveAndLoadAllCallerRegs(inside) :+ loadInstr, reg)
