@@ -26,9 +26,12 @@ class RegisterFile(val consts: Set[String]) {
     */
   def copy(deep: Boolean = true): RegisterFile = {
     val newRF = RegisterFile(consts)
-    state.foreach { case (k, v) => newRF.parentState(k) = v }
-    if (deep)
+
+    if (deep) {
+      state.foreach { case (k, v) => newRF.parentState(k) = v }
       parentState.foreach { case (k, v) => newRF.parentState(k) = v }
+    }
+
     newRF.pushStack = pushStack
     newRF
   }
@@ -241,7 +244,7 @@ object Converter {
         conditionBlock.instrs.foreach(processInstr(_, state, builder))
         val c = AET.Not(state.jumpCond)
 
-        val bodyState = state.copy()
+        val bodyState = state.copy(deep = false)
         val i2 = bodyBlocks.flatMap(b => processBlock(b, bodyState))
 
         val original = state.state ++ state.parentState
