@@ -248,6 +248,11 @@ object Constants {
         elseBranch.copy(stmts = elseStmts)
       )(stmt.pos)
     }
+
+    case s@Begin[SymbolTabled](stmts) => {
+      val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
+      Begin[SymbolTabled](stmts.copy(stmts = newStmts))(stmt.pos)
+    }
     case x => x
   }
 
