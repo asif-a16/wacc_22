@@ -217,12 +217,12 @@ object Converter {
         newstate.createAsgns() ++ builder.result()
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
-        val i1 = processBlock(conditionBlock, state)
-        val c = state.jumpCond
+        val builder = mutable.ListBuffer[AETInstr]()
+        conditionBlock.instrs.foreach(processInstr(_, state, builder))
 
+        val c = state.jumpCond
         val ifState = state.copy()
         val elseState = state.copy()
-
         val i2 = ifBlocks.flatMap(processBlock(_, ifState))
         val i3 = elseBlocks.flatMap(processBlock(_, elseState))
 
@@ -230,14 +230,19 @@ object Converter {
         val ifDiff = (ifState.state.toMap ++ ifState.parentState.toMap).filter {
           case (k, v) => original.get(k) != Some(v)
         }
-        val elseDiff = (elseState.state.toMap ++ elseState.parentState.toMap).filter {
-          case (k, v) => original.get(k) != Some(v)
-        }
-        
-        ifDiff.foreach { case (k, _) => state.state.remove(k); state.parentState.remove(k) }
-        elseDiff.foreach { case (k, _) => state.state.remove(k); state.parentState.remove(k) }
+        val elseDiff =
+          (elseState.state.toMap ++ elseState.parentState.toMap).filter {
+            case (k, v) => original.get(k) != Some(v)
+          }
 
-        i1 ++ Seq(AET.IfElse(c, i2, i3))
+        ifDiff.foreach { case (k, _) =>
+          state.state.remove(k); state.parentState.remove(k)
+        }
+        elseDiff.foreach { case (k, _) =>
+          state.state.remove(k); state.parentState.remove(k)
+        }
+
+        builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
         val i2 = processBlock(conditionBlock, state, isLoop = true)
@@ -404,6 +409,15 @@ def simplifyExpr(expr: AETExpr): AETExpr = expr match {
     AET.Add(simplifyExpr(e), AET.Imm(x - y))
   case AET.Add(AET.Add(e, AET.Imm(x)), AET.Imm(y)) =>
     AET.Add(simplifyExpr(e), AET.Imm(x + y))
+
+  case AET.Sub(AET.Imm(x), AET.Sub(e, AET.Imm(y))) =>
+    AET.Sub(AET.Imm(x + y), simplifyExpr(e))
+  case AET.Add(AET.Imm(x), AET.Sub(e, AET.Imm(y))) =>
+    AET.Add(AET.Imm(x + y), simplifyExpr(e))
+  case AET.Sub(AET.Imm(x), AET.Add(e, AET.Imm(y))) =>
+    AET.Sub(AET.Imm(x - y), simplifyExpr(e))
+  case AET.Add(AET.Imm(x), AET.Add(e, AET.Imm(y))) =>
+    AET.Add(AET.Imm(x + y), simplifyExpr(e))
 
   case e => e
 }

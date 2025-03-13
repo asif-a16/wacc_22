@@ -87,5 +87,13 @@ def simplifyExpr(expr: WaccExpr): WaccExpr = expr match {
   case WOr(l, r)  => WOr(simplifyExpr(l), simplifyExpr(r))
   case WAnd(l, r) => WAnd(simplifyExpr(l), simplifyExpr(r))
   case WNot(e)    => WNot(simplifyExpr(e))
-  case other      => other
+
+  case WAdd(WInt(x), WInt(y)) => WInt(x + y)
+  case WSub(WInt(x), WInt(y)) => WInt(x - y)
+  case WMul(WInt(x), WInt(y)) => WInt(x * y)
+  case WDiv(WInt(x), WInt(y)) => WInt(x / y)
+  case WMod(WInt(x), WInt(y)) => WInt(x % y)
+  case WNeg(WInt(x))          => WInt(-x)
+
+  case other => other
 }
