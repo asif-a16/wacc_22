@@ -80,8 +80,11 @@ snd((x,2)) = 2
  */
 
 object Constants {
-  type ConstantTable = scala.collection.mutable.Map[Ident, Literal];
-  class FoldCtx(val errors: Errors, table: ConstantTable = scala.collection.mutable.Map.empty) {
+  type ConstantTable = scala.collection.mutable.Map[Ident, Option[Literal]];
+  class FoldCtx(
+      val errors: Errors,
+      table: ConstantTable = scala.collection.mutable.Map.empty
+  ) {
     var inLoop = false
     private val stack: Stack[ConstantTable] = Stack(table)
     def tbl: ConstantTable = stack.top
@@ -92,36 +95,42 @@ object Constants {
       stack.push(table)
     }
     // Reduce right to prioritise top of stack
-    def get(id: Ident): Literal = stack.reduceRight(_++_)(id)
+    def get(e: Expr): Option[Literal] = e match {
+      case Identifier(id) => stack.reduceRight(_ ++ _)(id)
+      case _ => None
+    }
 
-    def update(e: Expr, l: Literal) = e match {
+    def update(e: Expr, l: Option[Literal]): Option[Literal] = e match {
       case Identifier(id) =>
         stack.filter(_.contains(id)).headOption match {
           // This ensures we update the most recent scope
-          case Some(m) => m(id) = l
-          case None => throw RuntimeException(s"Tried to update value of non-existent identifier $id")
+          case Some(m) => {
+            val old = m(id)
+            m(id) = l
+            old
+          }
+          case None =>
+            throw RuntimeException(
+              s"Tried to update value of non-existent identifier $id"
+            )
         }
-      // Cases for arrays and pairs 
-      case _ => ()
+      // Cases for arrays and pairs
+      case _ => None
     }
 
-    def remove(e: Expr): Literal = e match {
-      case Identifier(id) =>
-        stack.filter(_.contains(id)).headOption match {
-          case Some(m) => m.remove(id).get
-          case None => throw RuntimeException(s"Tried to remove value of non-existent identifier $id")
-        }
-      // Cases for arrays and pairs 
-      case _ => ???
-    }
+    def update(e: Expr, l: Literal): Option[Literal] = update(e, Some(l))
+
+    def remove(e: Expr): Option[Literal] = update(e, None)
   }
 
   def fold(ast: AST): Result[List[WaccError], AST] = {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
-    val newStmts = ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+    val newStmts =
+      ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
-      val newStmts = f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+      val newStmts =
+        f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
       f.copy(stmts = f.stmts.copy(newStmts))
     })
     return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
@@ -132,47 +141,59 @@ object Constants {
   )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
     case Declare(t, id, e) => {
       val newE = fold(e)
-      
+
       // Don't need to bother declaring if it begins life as constant
       if (newE.isConstant() && !ctx.inLoop) {
+        // If e is constant and not in a loop
         // Add to our constant table
-        ctx.tbl(id) = newE.asInstanceOf[Literal]
-        Skip
+        ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
+        // Skip
+        // Debugging - for now give it a declare
+        Declare(t, id, newE)(stmt.pos).stbled
       } else Declare(t, id, newE)(stmt.pos).stbled
 
     }
-    case Asgn(l, r)         => {
-      val newR = fold(r)
-      if (newR.isConstant()) {
-        // Then update the value
-        ctx.update(l, newR.asInstanceOf[Literal])
-      } else {
-        // Now it has changed to an unknown 
-        // value. We should remove it and also 
-        // change it to declaration
-        val old = ctx.remove(l)
-        l match {
-          case Identifier(id) => Declare(old.getType(), id, newR)
-          // Cases for pairs and arrays 
-          case _ => stmt
+    case Asgn(_l, _r) =>
+      val l = fold(_l)
+      val r = fold(_r)
+      l match {
+        case Identifier(id) =>
+          if (r.isConstant()) {
+            // Then update the value
+            ctx.update(l, r.asInstanceOf[Literal])
+            Skip // Don't need this in assembly
+          } else {
+            // Now it has changed to an unknown
+            // value. We should remove it and also
+            // change it to declaration
+            ctx.get(l) match {
+              case Some(v) => {
+                ctx.remove(l)
+                Declare(v.getType(), id, r)
+              }
+              case None => stmt
+            }
+            Asgn(l, r)(stmt.pos).stbled
         }
-      }
-      Asgn(l, newR)(stmt.pos).stbled
+
+      case _ => Asgn(l, r)(stmt.pos).stbled
     }
+
     case s @ Read(e) => {
       // Our variable is no longer constant
       val newE = fold(e)
       newE match {
-        case Identifier(id) => ctx.tbl.remove(id)
-        // Cases for arrays/pairs 
+        case id: Identifier => ctx.remove(id)
+        // Cases for arrays/pairs
         case _ => ()
       }
       val res = Read(e)(s.pos).asInstanceOf[Read]
       res.t = s.t
       res
     }
-    case Free(e)   => Free(fold(e))(stmt.pos).stbled
-    case Return(e) => Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
+    case Free(e) => Free(fold(e))(stmt.pos).stbled
+    case Return(e) =>
+      Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
     case s @ Print(e) => {
       val res = Print(fold(e))(s.pos).asInstanceOf[Print]
       res.t = s.t
@@ -284,7 +305,7 @@ object Constants {
             (l, r) match {
               case (Mul(a, x1), Mul(b, x2)) if x1 == x2 =>
                 fold(Mul(Sub(a, b): Expr, x1): Expr) // ax-bx = (a-b)x
-              case _ => e                  // which also handles x-x=0
+              case _ => e // which also handles x-x=0
             }
         }
 
@@ -341,7 +362,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case Identifier(x)     => ctx.tbl.getOrElse(x, expr) // Propagation!
+      case Identifier(x)     => ctx.tbl(x).getOrElse(expr) // Propagation!
       case _                 => expr
     }
 
@@ -507,19 +528,15 @@ object Constants {
   //   ctx.replace(newTbl)
   // }
 
-  def giveValue(id: Ident, e: Expr, shadowed: Boolean = false)(using ctx: FoldCtx): Unit = {
+  // Give id a value of e
+  def giveValue(id: Ident, e: Expr)(using
+      ctx: FoldCtx
+  ): Unit = {
     e match {
       case l: Literal => {
         if (!ctx.inLoop) {
           // Don't propagate constants in loops
-          if (shadowed) {
-            // Variable is shadowed, need new constant table
-            val newTbl = ctx.tbl.clone()
-            newTbl(id) = l
-            ctx.push(newTbl)
-          } else {
-            ctx.tbl(id) = l
-          }
+          ctx.tbl(id) = Some(l)
         }
       }
       case _ => // Do nothing, not constant
@@ -529,13 +546,13 @@ object Constants {
   extension (e: Expr) {
     def isConstant(): Boolean = e match {
       case _: Literal => true
-      case _ => false
+      case _          => false
     }
   }
 
   extension (l: Literal) {
     def getType(): Type.Type = l match {
-      case IntLiteral(_) => TInt()
+      case IntLiteral(_)  => TInt()
       case BoolLiteral(_) => TBool()
       case CharLiteral(_) => TChar()
     }
