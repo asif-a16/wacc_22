@@ -120,16 +120,6 @@ class RegisterFile(val consts: Set[String]) {
     }
   }
 
-  /** Gets the final expression for a register.
-    * @param reg
-    *   The register name.
-    * @return
-    *   An option containing the final AETExpr.
-    */
-  def finalExpr(reg: String): Option[AETExpr] = {
-    (state ++ parentState).get(reg)
-  }
-
   /** Updates the jump condition using a comparison unit.
     * @param cons
     *   The comparison function.
@@ -152,7 +142,7 @@ class RegisterFile(val consts: Set[String]) {
 /** A map of built-in functions with their corresponding AETInstr generators.
   */
 val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
-  "_exit".r -> ((_, r) => AET.Exit(r.finalExpr("rdi").getOrElse(AET.Imm(0)))),
+  "_exit".r -> ((_, r) => AET.Exit(AET.Var("rdi"))),
   "_read[ic]".r -> ((s, r) => {
     val t = if (s.endsWith("i")) Type.TInt else Type.TChar
     r.write("rax", AET.Var("input"))
