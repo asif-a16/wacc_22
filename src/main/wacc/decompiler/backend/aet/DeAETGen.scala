@@ -181,7 +181,7 @@ object Converter {
       return Nil
     }
     val state = RegisterFile(consts)
-    func.blocks.flatMap(processBlock(_, state, isTopLevel = true))
+    func.blocks.flatMap(processBlock(_, state))
   }
 
   /** Processes a CFA block and converts it to a sequence of AET instructions.
@@ -189,17 +189,12 @@ object Converter {
     *   The CFA block.
     * @param state
     *   The current RegisterFile state.
-    * @param isTopLevel
-    *   Whether the block is at the top level.
-    * @param isLoop
-    *   Whether the block is part of a loop.
     * @return
     *   A sequence of AET instructions.
     */
   def processBlock(
       block: CFABlock,
-      state: RegisterFile,
-      isTopLevel: Boolean = false
+      state: RegisterFile
   ): Seq[AETInstr] = {
     block match {
       case CFAInstrs(instrs) =>
@@ -244,16 +239,14 @@ object Converter {
         asgns ++ builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
-        println(conditionBlock)
+        val state2 = state.copy()
         val builder = mutable.ListBuffer[AETInstr]()
-        conditionBlock.last
-          .asInstanceOf[CFAInstrs]
-          .instrs
-          .foreach(processInstr(_, state, builder))
-        val c = AET.Not(state.jumpCond)
+        processAsCondition(builder, state2, conditionBlock)
+        val c = state2.jumpCond
 
         val bodyState = state.copy(deep = false)
-        val i2 = bodyBlocks.flatMap(b => processBlock(b, bodyState))
+        val i2 = bodyBlocks.flatMap(processBlock(_, bodyState))
+        println(i2)
 
         val original = state.state ++ state.parentState
         val bodyDiff =
@@ -261,12 +254,33 @@ object Converter {
             case (k, v) => original.get(k) != Some(v)
           }
 
+        val asgns = state2.createAsgns().collect {
+          case x @ AET.Asgn(AET.Var(n), _) if getAllRegs(c).contains(n) => x
+        }
+
         bodyDiff.foreach { case (k, _) =>
           state.state.remove(k); state.parentState.remove(k)
         }
 
-        builder.result() ++ Seq(AET.While(c, i2))
+        asgns ++ builder.result() ++ Seq(AET.While(c, i2))
     }
+  }
+
+  def processAsCondition(
+      builder: mutable.ListBuffer[AETInstr],
+      state: RegisterFile,
+      blocks: Seq[CFABlock]
+  ) = {
+    blocks.foreach {
+      case CFAInstrs(instrs) =>
+        println(state.jumpCond)
+        instrs.foreach(processInstr(_, state, builder, false))
+      case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
+        throw new RuntimeException("huh")
+      case CFALoop(conditionBlock, bodyBlocks) =>
+        throw new RuntimeException("what the fuck????")
+    }
+    state.jumpCond
   }
 
   /** Processes a single CFA instruction and updates the RegisterFile state.
@@ -276,11 +290,14 @@ object Converter {
     *   The current RegisterFile state.
     * @param nodes
     *   A buffer to collect AET instructions.
+    * @param resetCmp
+    *   Whether to reset the cmp on encounter
     */
   def processInstr(
       instr: DeInstr,
       regs: RegisterFile,
-      nodes: mutable.ListBuffer[AETInstr]
+      nodes: mutable.ListBuffer[AETInstr],
+      resetCmp: Boolean = true
   ) = instr match {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
     case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
@@ -305,7 +322,8 @@ object Converter {
     case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
     case DeCmp(s1, s2) =>
-      regs.jumpCond = AET.Imm(0)
+      if (resetCmp)
+        regs.jumpCond = AET.Imm(0)
       regs.cmpUnit.push((regs.lea(s1), regs.lea(s2)))
 
     case DePush(s) =>
@@ -316,10 +334,11 @@ object Converter {
       regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
     case DeJmp(_) =>
-      regs.jumpCond = AET.Imm(1)
+    // TODO: Do we just ignore this?
+    // regs.jumpCond = AET.Imm(1)
 
     case DeJe(_) =>
-      regs.cmpUnitOr(AET.Eq(_, _), true)
+      regs.cmpUnitOr(AET.Eq(_, _), false)
 
     case DeJne(_) =>
       regs.cmpUnitOr(AET.Neq(_, _), false)

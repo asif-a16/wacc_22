@@ -75,10 +75,8 @@ def consumeCFAConversion(
 
   // Check if the current block is a loop
   if (loops.exists(_._1.head == curr)) {
-    val (start, end) = loops.find(_._1.head == curr).get
-    val newLoops = loops.filterNot(_ == (start, end))
-    println(cfg.blocks(start(0)).successors)
-    println(end)
+    val l@(start, end) = loops.find(_._1.head == curr).get
+    val newLoops = loops.filter(_ != l)
     val condition = convertGroupToCFA(cfg, start, newLoops, ifElseBlocks)
     val body = convertGroupToCFA(cfg, end, newLoops, ifElseBlocks)
     return (
@@ -92,8 +90,8 @@ def consumeCFAConversion(
 
   // Check if the current block is an if-else block
   if (ifElseBlocks.exists(_._1 == curr)) {
-    val (a, b, c) = ifElseBlocks.find(_._1 == curr).get
-    val newIfElseBlocks = ifElseBlocks.filterNot(_ == (a, b, c))
+    val i@(a, b, c) = ifElseBlocks.find(_._1 == curr).get
+    val newIfElseBlocks = ifElseBlocks.filter(_ != i)
     val condition = CFAInstrs(cfg.blocks(a).instructions)
     val ifBlock = convertGroupToCFA(cfg, b, loops, newIfElseBlocks)
     val elseBlock = convertGroupToCFA(cfg, c, loops, newIfElseBlocks)
@@ -198,6 +196,8 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
   val cfg = buildCFG(instrs, ignoreUnlinked = true)
 
   val dominators = cfg.computeDominators()
+
+  
 
   val loops: Set[(Seq[Int], Seq[Int])] = cfg
     .findLoops(dominators, _.isInstanceOf[DeCall])
