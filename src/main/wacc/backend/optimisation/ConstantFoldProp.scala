@@ -14,7 +14,6 @@ import wacc.error.WaccError
 import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
-import wacc.frontend.ast.SymbolTable
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -85,7 +84,7 @@ object Constants {
   type ConstantTable = scala.collection.mutable.Map[Ident, Option[Literal]];
   class FoldCtx(
       val errors: Errors,
-      table: ConstantTable = scala.collection.mutable.Map.empty,
+      table: ConstantTable = scala.collection.mutable.Map.empty
   ) {
     var inLoop = false
     private val stack: Stack[ConstantTable] = Stack(table)
@@ -98,7 +97,8 @@ object Constants {
     }
     // Reduce right to prioritise top of stack
     def get(e: Expr): Option[Literal] = e match {
-      case Identifier(id) => stack.filter(_.contains(id)).headOption.map(_(id)).flatten
+      case Identifier(id) =>
+        stack.filter(_.contains(id)).headOption.map(_(id)).flatten
       case _ => None
     }
 
@@ -114,7 +114,7 @@ object Constants {
           // Cases for arrays and pairs
           case None => None
         }
-      // Cases for arrays and pairs 
+      // Cases for arrays and pairs
       case _ => None
     }
 
@@ -126,13 +126,17 @@ object Constants {
   def fold(ast: AST): Result[List[WaccError], AST] = {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
     val newStmts =
-      ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]]).removeDeclarations()
+      ast.stmts.stmts
+        .map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+        .removeDeclarations()
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
       // Set parameters as unknown variables
       f.params.foreach((p: Param) => ctx.tbl(p.ident) = None)
       val newStmts =
-        f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]]).removeDeclarations()
+        f.stmts.stmts
+          .map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+          .removeDeclarations()
       f.copy(stmts = f.stmts.copy(newStmts))
     })
     return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
@@ -150,7 +154,7 @@ object Constants {
         // Add to our constant table
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
       } else {
-        // Make sure we know it's unknown in the future 
+        // Make sure we know it's unknown in the future
         ctx.tbl(id) = None
       }
       Declare(t, id, newE)(stmt.pos).stbled
@@ -165,7 +169,7 @@ object Constants {
             Skip // Don't need this in assembly
           } else {
             // Now it has changed to an unknown value
-            // If we are in a loop we would like to 
+            // If we are in a loop we would like to
             // declare this non-constant before the loop
             val old = ctx.remove(l)
             if (ctx.inLoop && old != None) {
@@ -178,10 +182,10 @@ object Constants {
                 stmt
               }
             }
-        }
+          }
         // TODO: Cases for pairs and arrays
-      case _ => Asgn(l, r)(stmt.pos).stbled
-    }
+        case _ => Asgn(l, r)(stmt.pos).stbled
+      }
 
     case s @ Read(e) => {
       // Our variable is no longer constant
@@ -219,6 +223,29 @@ object Constants {
       ctx.pop()
 
       While(cond, body.copy(stmts = newStmts))(stmt.pos)
+    }
+
+    case If[SymbolTabled](cond, thenBranch, elseBranch) => {
+      val thenConsts: ConstantTable = scala.collection.mutable.Map()
+      val elseConsts: ConstantTable = scala.collection.mutable.Map()
+
+      val oldLoop = ctx.inLoop
+      ctx.inLoop =
+        true // So that changed values are automatically not propagated
+      ctx.push(thenConsts)
+      val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
+
+      ctx.replace(elseConsts)
+      val elseStmts = elseBranch.stmts.map(fold_stmt).removeDeclarations()
+
+      ctx.pop()
+      ctx.inLoop = oldLoop
+
+      If(
+        fold(cond),
+        thenBranch.copy(stmts = thenStmts),
+        elseBranch.copy(stmts = elseStmts)
+      )(stmt.pos)
     }
     case x => x
   }
@@ -570,9 +597,12 @@ object Constants {
 
   extension (stmts: List[Stmt[SymbolTabled]]) {
     // Any declarations that end up being constant can be removed
-    def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] = stmts.map( s => s match {
-      case Declare(t, id, e) => if (ctx.tbl(id) == None) s else Skip
-      case _ => s
-    })
+    def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] =
+      stmts.map(s =>
+        s match {
+          case Declare(t, id, e) => if (ctx.tbl(id) == None) s else Skip
+          case _                 => s
+        }
+      )
   }
 }
