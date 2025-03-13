@@ -153,8 +153,7 @@ object Constants {
       } else Declare(t, id, newE)(stmt.pos).stbled
 
     }
-    case Asgn(_l, _r) =>
-      val l = fold(_l)
+    case Asgn(l, _r) =>
       val r = fold(_r)
       l match {
         case Identifier(id) =>
@@ -169,13 +168,14 @@ object Constants {
             ctx.get(l) match {
               case Some(v) => {
                 ctx.remove(l)
-                Declare(v.getType(), id, r)
+                // Declare(v.getType(), id, r)
+                stmt
               }
-              case None => stmt
+              case None => stmt // It was already removed
             }
             Asgn(l, r)(stmt.pos).stbled
         }
-
+        // TODO: Cases for pairs and arrays
       case _ => Asgn(l, r)(stmt.pos).stbled
     }
 
