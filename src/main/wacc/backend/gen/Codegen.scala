@@ -1024,7 +1024,8 @@ private def codegenArrayLiter(
     es: List[Expr.Expr],
     st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-  val loc = ctx.generateReg()
+
+  val arrayAddress = ctx.generateReg()
   val elemSize = ctx.arrElemSize
 
   var instrs: Seq[Instr[GR]] = Seq(
@@ -1043,36 +1044,23 @@ private def codegenArrayLiter(
   }
 
   instrs = optionallySaveRegsAndEvalStmts ++ Seq(
-    Mov(loc, Return(), Some(QWORD)),
+    Mov(arrayAddress, Return(), Some(QWORD)),
     Comment(
       "# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"
     ),
-    Add(loc, Imm(4, QWORD)),
+    Add(arrayAddress, Imm(4, QWORD)),
     Mov(
-      MType(MemoryBase(loc, Imm(-4))),
+      MType(MemoryBase(arrayAddress, Imm(-4))),
       Imm(es.size),
       Some(DWORD)
     ) // used to store the size of array
   )
   instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
-    val dst = MType(MemoryBase(loc, Imm(index * elemSize.toBytes)))
-    e match {
-      // case Expr.IntLiteral(i) =>
-      //   Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
-      // case Expr.Identifier(i) =>
-      //   Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
-      case _ =>
-        val (instr, reg) = codegenExpr(e, st)
-        if (reg.isInstanceOf[MemoryOperand[GR]]) {
-          // Then we have mem to mem so we should use a tmp reg
-          val tmp = ctx.generateReg()
-          instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(elemSize))
-        } else {
-          instr :+ Mov(dst, reg, Some(elemSize))
-        }
-    }
+    val dst = MType(MemoryBase(arrayAddress, Imm(index * elemSize.toBytes)))
+    val (instr, reg) = codegenExpr(e, st)
+    instr :+ Mov(dst, reg, Some(elemSize))
   }
-  (instrs, loc)
+  (instrs, arrayAddress)
 }
 
 /** Generates the code for declaring an arrayLiter.
