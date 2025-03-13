@@ -160,7 +160,7 @@ object Constants {
       val r = fold(_r)
       l match {
         case Identifier(id) =>
-          if (r.isConstant()) {
+          if (r.isConstant() && !ctx.inLoop) {
             // Then update the value
             ctx.update(l, r.asInstanceOf[Literal])
             Skip // Don't need this in assembly
@@ -213,6 +213,7 @@ object Constants {
       // New constant scope
       ctx.push(scala.collection.mutable.Map.empty)
       val newStmts = body.stmts.map(fold_stmt)
+      ctx.inLoop = false
       ctx.pop()
       While[SymbolTabled](cond, SymbolTabled(newStmts, body.table))(stmt.pos)
     }
