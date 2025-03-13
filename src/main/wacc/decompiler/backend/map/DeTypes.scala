@@ -518,7 +518,22 @@ private def transformStatement(
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
-      var transformedBody = body.flatMap(s =>
+      val transformedBody = body.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes.clone(),
+          conversionMap.clone()
+        )
+      )
+
+      if (transformedBody.isEmpty) {
+        Seq(WSkip())
+      } else {
+        Seq(WWhile(transformedCond, transformedBody))
+      }
+
+    case WBegin(bodyStmts) =>
+      var transformedBody = bodyStmts.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
@@ -530,22 +545,7 @@ private def transformStatement(
         transformedBody = Seq(WSkip())
       }
 
-      Seq(WWhile(transformedCond, transformedBody))
-
-    case WBegin(bodyStmts) =>
-      val transformedBody = bodyStmts.flatMap(s =>
-        transformStatement(
-          s,
-          varTypes.clone(),
-          conversionMap.clone()
-        )
-      )
-
-      if (transformedBody.isEmpty) {
-        Seq(WSkip())
-      } else {
-        Seq(WBegin(transformedBody))
-      }
+      Seq(WBegin(transformedBody))
 
     case WFree(expr) =>
       Seq(

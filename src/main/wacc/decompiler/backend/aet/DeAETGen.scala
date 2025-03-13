@@ -196,8 +196,7 @@ object Converter {
   def processBlock(
       block: CFABlock,
       state: RegisterFile,
-      isTopLevel: Boolean = false,
-      isLoop: Boolean = false
+      isTopLevel: Boolean = false
   ): Seq[AETInstr] = {
     block match {
       case CFAInstrs(instrs) =>
@@ -238,14 +237,24 @@ object Converter {
         builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
-        val i2 = processBlock(conditionBlock, state, isLoop = true)
+        val builder = mutable.ListBuffer[AETInstr]()
+        conditionBlock.instrs.foreach(processInstr(_, state, builder))
         val c = state.jumpCond
 
         val bodyState = state.copy()
-        val i3 =
-          bodyBlocks.flatMap(b => processBlock(b, bodyState, isLoop = true))
+        val i2 = bodyBlocks.flatMap(b => processBlock(b, bodyState))
 
-        i2 ++ Seq(AET.While(c, i3))
+        val original = state.state ++ state.parentState
+        val bodyDiff =
+          (bodyState.state.toMap ++ bodyState.parentState.toMap).filter {
+            case (k, v) => original.get(k) != Some(v)
+          }
+
+        bodyDiff.foreach { case (k, _) =>
+          state.state.remove(k); state.parentState.remove(k)
+        }
+
+        builder.result() ++ Seq(AET.While(c, i2))
     }
   }
 
