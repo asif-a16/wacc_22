@@ -148,16 +148,12 @@ object Constants {
       if (newE.isConstant() && !ctx.inLoop) {
         // If e is constant and not in a loop
         // Add to our constant table
-        println(s"Adding $id as constant $newE")
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
-        println(s"Now trying to get $id: ${ctx.get(Identifier(id))}")
-        Skip
       } else {
         // Make sure we know it's unknown in the future 
         ctx.tbl(id) = None
-        Declare(t, id, newE)(stmt.pos).stbled
       }
-
+      Declare(t, id, newE)(stmt.pos).stbled
     }
     case Asgn(l, _r) =>
       val r = if (ctx.inLoop) _r else fold(_r)
