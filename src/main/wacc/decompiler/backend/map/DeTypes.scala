@@ -155,10 +155,9 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ =>
-      TInt
+    _ => TInt
 
-    // Comparison operations
+  // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))
@@ -800,7 +799,18 @@ def resolveType(
     stmts: Seq[WaccStmt],
     varTypes: Map[String, Type]
 ): Type = stmts match {
-  case WAsgn(WVar(id), expr) :: _ => getExpressionType(expr, varTypes)
+  case WAsgn(WVar(`id`), expr) :: rest =>
+    val t = getExpressionType(expr, varTypes)
+    if (t == TNone)
+      resolveType(id, rest, varTypes)
+    else
+      t
+  case WAsgn(expr, WVar(`id`)) :: rest =>
+    val t = getExpressionType(expr, varTypes)
+    if (t == TNone)
+      resolveType(id, rest, varTypes)
+    else
+      t
   case WIfElse(cond, ifBlock, elseBlock) :: rest =>
     val ifblock = resolveType(id, ifBlock, varTypes)
     if (ifblock != TNone) {
@@ -848,10 +858,28 @@ def resolveMalleables(
     case other => other
   }
 
-  // Remove any stmts that contain a dead var
-  scanned.filter {
-    case WAsgn(WVar(id), _) => !deadVars.contains(id)
-    case WRead(_, WVar(id), _) => !deadVars.contains(id)
-    case _ => true
+  def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss.collect {
+    case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
+    case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
+    case WIfElse(cond, ifBlock, elseBlock) =>
+      WIfElse(
+        cond,
+        filter(ifBlock),
+        filter(elseBlock)
+      )
+    case WWhile(cond, body) =>
+      WWhile(
+        cond,
+        filter(body)
+      )
+    case WBegin(stmts) =>
+      WBegin(
+        filter(stmts)
+      )
+    case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn | WSkip) =>
+      x
   }
+
+  // Remove any stmts that contain a dead var
+  filter(scanned)
 }
