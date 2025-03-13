@@ -154,7 +154,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
   "_read[ic]".r -> ((s, r) => {
     val t = if (s.endsWith("i")) Type.TInt else Type.TChar
     r.write("rax", AET.Var("input"))
-    AET.Read(t, AET.Var("rax"))
+    AET.Read(t, AET.Var("input"))
   }),
   "_print[ibsc]".r -> ((s, r) =>
     val t = s.last match {
