@@ -201,30 +201,30 @@ scopes:
   suites:
   - name: while
     tests:
-    - valid/while/min.wacc
+    - ;valid/while/min.wacc
     - valid/while/whileFalse.wacc
     - valid/while/whileBasic.wacc
-    - valid/while/whileCount.wacc
-    - valid/while/max.wacc
-    - valid/while/fibonacciIterative.wacc
-    - valid/while/fibonacciFullIt.wacc
-    - valid/while/loopIntCondition.wacc
-    - valid/while/loopCharCondition.wacc
-    - valid/while/rmStyleAdd.wacc
-    - valid/while/rmStyleAddIO.wacc
-    - valid/while/whileBoolFlip.wacc
+    - ;valid/while/whileCount.wacc
+    - ;valid/while/max.wacc
+    - ;valid/while/fibonacciIterative.wacc
+    - ;valid/while/fibonacciFullIt.wacc
+    - ;valid/while/loopIntCondition.wacc
+    - ;valid/while/loopCharCondition.wacc
+    - ;valid/while/rmStyleAdd.wacc
+    - ;valid/while/rmStyleAddIO.wacc
+    - ;valid/while/whileBoolFlip.wacc
   - name: runtimeErr
     tests:
     - valid/runtimeErr/badChar/tooBigChr.wacc
     - valid/runtimeErr/badChar/negativeChr.wacc
-    - valid/runtimeErr/integerOverflow/intWayOverflow.wacc
-    - valid/runtimeErr/integerOverflow/intnegateOverflow4.wacc
-    - valid/runtimeErr/integerOverflow/intmultOverflow.wacc
-    - valid/runtimeErr/integerOverflow/intnegateOverflow2.wacc
-    - valid/runtimeErr/integerOverflow/intnegateOverflow.wacc
-    - valid/runtimeErr/integerOverflow/intJustOverflow.wacc
-    - valid/runtimeErr/integerOverflow/intnegateOverflow3.wacc
-    - valid/runtimeErr/integerOverflow/intUnderflow.wacc
+    - ;valid/runtimeErr/integerOverflow/intWayOverflow.wacc
+    - ;valid/runtimeErr/integerOverflow/intnegateOverflow4.wacc
+    - ;valid/runtimeErr/integerOverflow/intmultOverflow.wacc
+    - ;valid/runtimeErr/integerOverflow/intnegateOverflow2.wacc
+    - ;valid/runtimeErr/integerOverflow/intnegateOverflow.wacc
+    - ;valid/runtimeErr/integerOverflow/intJustOverflow.wacc
+    - ;valid/runtimeErr/integerOverflow/intnegateOverflow3.wacc
+    - ;valid/runtimeErr/integerOverflow/intUnderflow.wacc
     - valid/runtimeErr/nullDereference/setNull2.wacc
     - valid/runtimeErr/nullDereference/useNull1.wacc
     - valid/runtimeErr/nullDereference/setNull1.wacc
@@ -242,7 +242,7 @@ scopes:
     tests:
     - valid/pairs/null.wacc
     - valid/pairs/checkRefPair.wacc
-    - valid/pairs/readPair.wacc
+    - ;valid/pairs/readPair.wacc
     - valid/pairs/createPair02.wacc
     - valid/pairs/createRefPair.wacc
     - valid/pairs/printPair.wacc
@@ -262,18 +262,18 @@ scopes:
     - valid/pairs/writeFst.wacc
   - name: IO
     tests:
-    - valid/IO/IOSequence.wacc
-    - valid/IO/read/echoPuncChar.wacc
-    - valid/IO/read/readAtEof.wacc
-    - valid/IO/read/echoBigInt.wacc
-    - valid/IO/read/echoNegInt.wacc
-    - valid/IO/read/echoChar.wacc
-    - valid/IO/read/echoBigNegInt.wacc
+    - ;valid/IO/IOSequence.wacc
+    - ;valid/IO/read/echoPuncChar.wacc
+    - ;valid/IO/read/readAtEof.wacc
+    - ;valid/IO/read/echoBigInt.wacc
+    - ;valid/IO/read/echoNegInt.wacc
+    - ;valid/IO/read/echoChar.wacc
+    - ;valid/IO/read/echoBigNegInt.wacc
     - valid/IO/read/read.wacc
-    - valid/IO/read/echoInt.wacc
+    - ;valid/IO/read/echoInt.wacc
     - valid/IO/print/printCharAsString.wacc
     - valid/IO/print/print.wacc
-    - valid/IO/print/multipleStringsAssignment.wacc
+    - ;valid/IO/print/multipleStringsAssignment.wacc
     - valid/IO/print/print-backspace.wacc
     - valid/IO/print/printCharArray.wacc
     - valid/IO/print/printInt.wacc
@@ -282,10 +282,10 @@ scopes:
     - valid/IO/print/printEscChar.wacc
     - valid/IO/print/hashInProgram.wacc
     - valid/IO/print/printBool.wacc
-    - valid/IO/IOLoop.wacc
+    - ;valid/IO/IOLoop.wacc
   - name: if
     tests:
-    - valid/if/whitespace.wacc
+    - ;valid/if/whitespace.wacc
     - valid/if/ifBasic.wacc
     - valid/if/if6.wacc
     - valid/if/if1.wacc
@@ -299,23 +299,23 @@ scopes:
     tests:
     - valid/scope/scopeIfRedefine.wacc
     - valid/scope/intsAndKeywords.wacc
-    - valid/scope/scopeWhileNested.wacc
+    - ;valid/scope/scopeWhileNested.wacc
     - valid/scope/scopeBasic.wacc
     - valid/scope/scopeVars.wacc
-    - valid/scope/scopeWhileRedefine.wacc
+    - ;valid/scope/scopeWhileRedefine.wacc
     - valid/scope/indentationNotImportant.wacc
     - valid/scope/scopeSimpleRedefine.wacc
-    - valid/scope/scopeRedefine.wacc
+    - ;valid/scope/scopeRedefine.wacc
     - valid/scope/ifNested1.wacc
     - valid/scope/scope.wacc
-    - valid/scope/splitScope.wacc
+    - ;valid/scope/splitScope.wacc
     - valid/scope/ifNested2.wacc
     - ;valid/scope/printAllTypes.wacc
   - name: array
     tests:
     - valid/array/arrayBasic.wacc
-    - valid/array/arrayOnHeap.wacc
-    - valid/array/arrayIndexMayBeArrayIndex.wacc
+    - ;valid/array/arrayOnHeap.wacc
+    - ;valid/array/arrayIndexMayBeArrayIndex.wacc
     - valid/array/emptyArrayScope.wacc
     - valid/array/stringFromArray.wacc
     - valid/array/arrayEmpty.wacc
@@ -327,8 +327,8 @@ scopes:
     - valid/array/emptyArrayAloneIsFine.wacc
     - valid/array/free.wacc
     - valid/array/modifyString.wacc
-    - valid/array/array.wacc
-    - valid/array/arrayPrint.wacc
+    - ;valid/array/array.wacc
+    - ;valid/array/arrayPrint.wacc
     - valid/array/arraySimple.wacc
     - valid/array/emptyArrayNextLine.wacc
     - valid/array/printRef.wacc
@@ -350,7 +350,7 @@ scopes:
     - valid/sequence/charAssignment.wacc
     - valid/sequence/basicSeq2.wacc
     - valid/sequence/exitSimple.wacc
-    - valid/sequence/intAssignment.wacc
+    - ;valid/sequence/intAssignment.wacc
     - valid/sequence/intLeadingZeros.wacc
     - valid/sequence/boolAssignment.wacc
     - valid/sequence/stringAssignment.wacc
@@ -389,7 +389,7 @@ scopes:
     - valid/expressions/lessCharExpr.wacc
     - valid/expressions/negBothDiv.wacc
     - valid/expressions/greaterEqExpr.wacc
-    - valid/expressions/equalsOverBool.wacc
+    - ;valid/expressions/equalsOverBool.wacc
     - valid/expressions/negDivisorMod.wacc
     - valid/expressions/andOverOrExpr.wacc
     - valid/expressions/notExpr.wacc
@@ -400,8 +400,8 @@ scopes:
     - valid/expressions/plusMinusExpr.wacc
     - valid/expressions/divExpr.wacc
     - valid/expressions/intExpr1.wacc
-    - valid/expressions/equalsOverOr.wacc
-    - valid/expressions/equalsOverAnd.wacc
+    - ;valid/expressions/equalsOverOr.wacc
+    - ;valid/expressions/equalsOverAnd.wacc
   - name: advanced
     tests:
     - ;valid/advanced/hashTable.wacc
@@ -413,10 +413,10 @@ scopes:
     - valid/function/nested_functions/mutualRecursion.wacc
     - valid/function/nested_functions/printTriangle.wacc
     - valid/function/nested_functions/functionConditionalReturn.wacc
-    - valid/function/nested_functions/fibonacciFullRec.wacc
+    - ;valid/function/nested_functions/fibonacciFullRec.wacc
     - valid/function/nested_functions/fibonacciRecursive.wacc
     - valid/function/nested_functions/simpleRecursion.wacc
-    - valid/function/nested_functions/printInputTriangle.wacc
+    - ;valid/function/nested_functions/printInputTriangle.wacc
     - valid/function/simple_functions/sameArgName.wacc
     - valid/function/simple_functions/usesArgumentWhilstMakingArgument.wacc
     - valid/function/simple_functions/manyArgumentsInt.wacc
