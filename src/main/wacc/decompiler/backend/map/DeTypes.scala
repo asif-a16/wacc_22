@@ -286,7 +286,8 @@ private def transformStatements(
     transformedStmts = transformedStmts ++ transformed
   }
 
-  transformedStmts
+  // Third pass: Remove all Malleable types
+  resolveMalleables(transformedStmts, varTypes.toMap)
 }
 
 private def transformStatement(
@@ -706,6 +707,7 @@ private def convertValue(
       case TPair(_, _) => WNull()
       case _           => WEmpty()
     }
+  case (_, TMalleable) => expr
   // Int conversions
   case (TInt, TBool) => WNeq(expr, WInt(0))
   case (TInt, TChar) => WChr(expr)
@@ -790,5 +792,66 @@ def getVar(
     WVar(conversionMap(id).headOption.getOrElse(id))
   } else {
     WVar(id)
+  }
+}
+
+def resolveType(
+    id: String,
+    stmts: Seq[WaccStmt],
+    varTypes: Map[String, Type]
+): Type = stmts match {
+  case WAsgn(WVar(id), expr) :: _ => getExpressionType(expr, varTypes)
+  case WIfElse(cond, ifBlock, elseBlock) :: rest =>
+    val ifblock = resolveType(id, ifBlock, varTypes)
+    if (ifblock != TNone) {
+      ifblock
+    } else {
+      val elseblock = resolveType(id, elseBlock, varTypes)
+      if (elseblock != TNone) {
+        elseblock
+      } else {
+        resolveType(id, rest, varTypes)
+      }
+    }
+  case WWhile(cond, stmts) :: rest =>
+    val whileblock = resolveType(id, stmts, varTypes)
+    if (whileblock != TNone) {
+      whileblock
+    } else {
+      resolveType(id, rest, varTypes)
+    }
+  case WBegin(stmts) :: rest =>
+    val beginblock = resolveType(id, stmts, varTypes)
+    if (beginblock != TNone) {
+      beginblock
+    } else {
+      resolveType(id, rest, varTypes)
+    }
+  case _ :: rest => resolveType(id, rest, varTypes)
+  case Nil       => TNone
+}
+
+def resolveMalleables(
+    stmts: Seq[WaccStmt],
+    varTypes: Map[String, Type]
+): Seq[WaccStmt] = {
+  val deadVars = mutable.Set.empty[String]
+  val scanned = stmts.map {
+    case WDeclare(TMalleable, WVar(id), WEmpty()) =>
+      val t = resolveType(id, stmts, varTypes)
+      if (t == TNone) {
+        deadVars.add(id)
+        WSkip()
+      } else {
+        WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
+      }
+    case other => other
+  }
+
+  // Remove any stmts that contain a dead var
+  scanned.filter {
+    case WAsgn(WVar(id), _) => !deadVars.contains(id)
+    case WRead(_, WVar(id), _) => !deadVars.contains(id)
+    case _ => true
   }
 }

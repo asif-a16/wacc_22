@@ -8,7 +8,7 @@ sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
-    case WEmpty()     => "0"
+    case WEmpty()     => "???"
     case WInt(value)  => value.toString
     case WBool(value) => value.toString
     case WChar(value) => s"'$value'"
@@ -180,8 +180,8 @@ enum Type {
     case TString         => "string"
     case TArray(elem)    => s"${elem.toString}[]"
     case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
-    case TNone           => "undefined"
-    case TMalleable      => "int"
+    case TNone           => "unknown"
+    case TMalleable      => "any"
   }
 
   def <*>(other: Type): Type = this match {

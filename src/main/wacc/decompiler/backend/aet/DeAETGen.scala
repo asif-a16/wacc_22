@@ -38,7 +38,7 @@ class RegisterFile(val consts: Set[String]) {
 
   /** Creates assignments from the current state.
     * @return
-    *   A tuple containing a sequence of AETInstre.
+    *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
     state
@@ -111,7 +111,7 @@ class RegisterFile(val consts: Set[String]) {
   def lea(op: DeOperand): AETExpr = op match {
     case DeMemLabel(DeReg("rip"), x) if consts.contains(x) => AET.Const(x)
     case r: DeDst                                          => AET.Var(r.repr)
-    case i: DeImm                                          => AET.Imm(i.value)
+    case DeImm(i)                                          => AET.Imm(i)
   }
 
   /** Dumps the final register state to the console.
@@ -216,6 +216,7 @@ object Converter {
         conditionBlock.instrs.foreach(processInstr(_, state, builder))
 
         val c = state.jumpCond
+        val rs = getAllRegs(c)
         val ifState = state.copy()
         val elseState = state.copy()
         val i2 = ifBlocks.flatMap(processBlock(_, ifState))
@@ -229,6 +230,9 @@ object Converter {
           (elseState.state.toMap ++ elseState.parentState.toMap).filter {
             case (k, v) => original.get(k) != Some(v)
           }
+        val asgns = state.createAsgns().collect {
+          case x @ AET.Asgn(AET.Var(n), _) if rs.contains(n) => x
+        }
 
         ifDiff.foreach { case (k, _) =>
           state.state.remove(k); state.parentState.remove(k)
@@ -237,7 +241,7 @@ object Converter {
           state.state.remove(k); state.parentState.remove(k)
         }
 
-        builder.result() ++ Seq(AET.IfElse(c, i2, i3))
+        asgns ++ builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
         val builder = mutable.ListBuffer[AETInstr]()
@@ -298,7 +302,7 @@ object Converter {
 
     case DeCmp(s1, s2) =>
       regs.jumpCond = AET.Imm(0)
-      regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
+      regs.cmpUnit.push((regs.lea(s1), regs.lea(s2)))
 
     case DePush(s) =>
       regs.write(s"stack_${regs.pushStack}", regs.get(s))
