@@ -165,24 +165,21 @@ object Constants {
             ctx.update(l, r.asInstanceOf[Literal])
             Skip // Don't need this in assembly
           } else {
-            // Now it has changed to an unknown
-            // value. We should remove it and also
-            // change it to declaration
-            ctx.get(l) match {
-              case Some(v) => {
-                // If we are in a loop we would like to 
-                // declare this non-constant before the loop
-                val old = ctx.remove(l)
-                if (ctx.inLoop && old != None) {
-                  ctx.pre += Declare(old.get.getType(), id, old.get)(stmt.pos).stbled
-                  stmt // Existing assignment
-                } else {
-                  Declare(v.getType(), id, r)(stmt.pos).stbled
-                }
+            // Now it has changed to an unknown value
+            // If we are in a loop we would like to 
+            // declare this non-constant before the loop
+            val old = ctx.remove(l)
+            if (ctx.inLoop && old != None) {
+              ctx.pre += Declare(old.get.getType(), id, old.get)(stmt.pos).stbled
+              stmt // Existing assignment
+            } else {
+              if (old != None) {
+                Declare(old.get.getType(), id, r)(stmt.pos).stbled
+              } else {
+                // Don't redeclare
+                stmt
               }
-              case None => stmt // It was already removed
             }
-            Asgn(l, r)(stmt.pos).stbled
         }
         // TODO: Cases for pairs and arrays
       case _ => Asgn(l, r)(stmt.pos).stbled
