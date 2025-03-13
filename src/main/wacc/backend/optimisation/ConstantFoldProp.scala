@@ -226,6 +226,7 @@ object Constants {
     }
 
     case If[SymbolTabled](cond, thenBranch, elseBranch) => {
+      val newCond = fold(cond)
       val thenConsts: ConstantTable = scala.collection.mutable.Map()
       val elseConsts: ConstantTable = scala.collection.mutable.Map()
 
@@ -242,7 +243,7 @@ object Constants {
       ctx.inLoop = oldLoop
 
       If(
-        fold(cond),
+        newCond,
         thenBranch.copy(stmts = thenStmts),
         elseBranch.copy(stmts = elseStmts)
       )(stmt.pos)
@@ -453,11 +454,13 @@ object Constants {
     l match {
       case IntLiteral(x)  => Some(x.asInstanceOf[T])
       case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case CharLiteral(x) => Some(x.asInstanceOf[T])
       case _              => None
     },
     r match {
       case IntLiteral(y)  => Some(y.asInstanceOf[T])
       case BoolLiteral(y) => Some(y.asInstanceOf[T])
+      case CharLiteral(x) => Some(x.asInstanceOf[T])
       case _              => None
     }
   )
@@ -508,7 +511,7 @@ object Constants {
           case _                         => e
         }
       case TChar(_) => {
-        val (lc, rc) = getVals(l, r)
+        val (lc, rc) = getVals(fold(l), fold(r))
         if (lc != None && rc != None) {
           BoolLiteral(lc.get == rc.get ^ negate)
         } else {
