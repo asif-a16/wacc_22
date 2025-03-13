@@ -14,7 +14,7 @@ import wacc.error.WaccError
 import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
-import scala.collection.mutable.ListBuffer
+import wacc.frontend.ast.SymbolTable
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -85,11 +85,10 @@ object Constants {
   type ConstantTable = scala.collection.mutable.Map[Ident, Option[Literal]];
   class FoldCtx(
       val errors: Errors,
-      table: ConstantTable = scala.collection.mutable.Map.empty
+      table: ConstantTable = scala.collection.mutable.Map.empty,
   ) {
     var inLoop = false
     private val stack: Stack[ConstantTable] = Stack(table)
-    val pre: ListBuffer[Stmt[SymbolTabled]] = ListBuffer.empty
     def tbl: ConstantTable = stack.top
     def pop() = stack.pop()
     def push(table: ConstantTable): Unit = stack.push(table)
@@ -99,7 +98,7 @@ object Constants {
     }
     // Reduce right to prioritise top of stack
     def get(e: Expr): Option[Literal] = e match {
-      case Identifier(id) => stack.reduceRight(_ ++ _).get(id).flatten
+      case Identifier(id) => stack.filter(_.contains(id)).headOption.map(_(id)).flatten
       case _ => None
     }
 
@@ -127,13 +126,13 @@ object Constants {
   def fold(ast: AST): Result[List[WaccError], AST] = {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
     val newStmts =
-      ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+      ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]]).removeDeclarations()
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
       // Set parameters as unknown variables
       f.params.foreach((p: Param) => ctx.tbl(p.ident) = None)
       val newStmts =
-        f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+        f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]]).removeDeclarations()
       f.copy(stmts = f.stmts.copy(newStmts))
     })
     return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
@@ -149,7 +148,9 @@ object Constants {
       if (newE.isConstant() && !ctx.inLoop) {
         // If e is constant and not in a loop
         // Add to our constant table
+        println(s"Adding $id as constant $newE")
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
+        println(s"Now trying to get $id: ${ctx.get(Identifier(id))}")
         Skip
       } else {
         // Make sure we know it's unknown in the future 
@@ -170,9 +171,10 @@ object Constants {
             // Now it has changed to an unknown value
             // If we are in a loop we would like to 
             // declare this non-constant before the loop
+            println(s"removing $l")
             val old = ctx.remove(l)
             if (ctx.inLoop && old != None) {
-              ctx.pre += Declare(old.get.getType(), id, old.get)(stmt.pos).stbled
+              println(s"Adding $l to pre")
               stmt // Existing assignment
             } else {
               if (old != None) {
@@ -218,29 +220,12 @@ object Constants {
       ctx.inLoop = true
       // New constant scope
       ctx.push(scala.collection.mutable.Map.empty)
-      val oldPre = ctx.pre.clone()
-      ctx.pre.clear()
 
-      val newStmts = body.stmts.map(fold_stmt)
+      val newStmts = body.stmts.map(fold_stmt).removeDeclarations()
       ctx.inLoop = beforeInLoop
       ctx.pop()
-      
-      val whileStmt = While(cond, body.copy(stmts = newStmts))(stmt.pos)
 
-      // Add while now in case we need it later 
-      // so we can make use of the constant-time +=
-      ctx.pre += whileStmt
-      val preStmts = ctx.pre.toList
-
-      // reset pre
-      ctx.pre.clear()
-      ctx.pre ++= oldPre
-
-      if (preStmts.length == 1) {
-        whileStmt
-      } else {
-        Begin(SymbolTabled(preStmts, body.table))(stmt.pos)
-      }
+      While(cond, body.copy(stmts = newStmts))(stmt.pos)
     }
     case x => x
   }
@@ -391,7 +376,10 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case x: Identifier     => ctx.get(x).getOrElse(expr) // Propagation!
+      case x: Identifier     => {
+        println(s"Trying to fold $x ... ${ctx.get(x)}")
+        ctx.get(x).getOrElse(expr) // Propagation!
+      }
       case _                 => expr
     }
 
@@ -588,5 +576,13 @@ object Constants {
 
   extension (s: Stmt[Raw]) {
     def stbled: Stmt[SymbolTabled] = s.asInstanceOf[Stmt[SymbolTabled]]
+  }
+
+  extension (stmts: List[Stmt[SymbolTabled]]) {
+    // Any declarations that end up being constant can be removed
+    def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] = stmts.map( s => s match {
+      case Declare(t, id, e) => if (ctx.tbl(id) == None) s else Skip
+      case _ => s
+    })
   }
 }
