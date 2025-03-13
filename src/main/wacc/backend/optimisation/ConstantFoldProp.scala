@@ -11,6 +11,7 @@ import wacc.frontend.ast.Type.TBool
 import wacc.frontend.ast.AST
 import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError
+import wacc.frontend.ast.Param
 //import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
 
@@ -129,6 +130,8 @@ object Constants {
       ast.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
+      // Set parameters as unknown variables
+      f.params.foreach((p: Param) => ctx.tbl(p.ident) = None)
       val newStmts =
         f.stmts.stmts.map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
       f.copy(stmts = f.stmts.copy(newStmts))
