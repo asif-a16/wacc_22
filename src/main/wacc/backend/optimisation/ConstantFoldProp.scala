@@ -250,8 +250,10 @@ object Constants {
     }
 
     case s@Begin[SymbolTabled](stmts) => {
-      val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
-      Begin[SymbolTabled](stmts.copy(stmts = newStmts))(stmt.pos)
+      ctx.push(scala.collection.mutable.Map())
+      val newStmts = stmts.stmts.map(fold_stmt)
+      ctx.pop()
+      Begin[SymbolTabled](stmts.copy(stmts = newStmts.removeDeclarations()))(stmt.pos)
     }
     case x => x
   }
@@ -608,8 +610,20 @@ object Constants {
     def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] =
       stmts.map(s =>
         s match {
-          case Declare(t, id, e) => if (ctx.tbl(id) == None) s else Skip
-          case _                 => s
+          case Declare(t, id, e) => if (ctx.get(Identifier(id)) == None) s else Skip
+          case b: Begin[SymbolTabled] => b.redefiner match {
+            case Some(id) => {
+              // If this begin exists to redefine id then we should 
+              // check if id still has a declaration in this scope:
+              if (ctx.tbl.get(id) != None) {
+                // Has no redeclaration
+                b.redefiner = None
+              }
+              b
+            }
+            case None => s
+          }
+          case _ => s
         }
       )
   }
