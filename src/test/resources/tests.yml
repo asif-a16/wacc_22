@@ -201,18 +201,18 @@ scopes:
   suites:
   - name: while
     tests:
-    - ;valid/while/min.wacc
-    - ;valid/while/whileFalse.wacc
-    - ;valid/while/whileBasic.wacc
-    - ;valid/while/whileCount.wacc
-    - ;valid/while/max.wacc
-    - ;valid/while/fibonacciIterative.wacc
-    - ;valid/while/fibonacciFullIt.wacc
-    - ;valid/while/loopIntCondition.wacc
-    - ;valid/while/loopCharCondition.wacc
-    - ;valid/while/rmStyleAdd.wacc
-    - ;valid/while/rmStyleAddIO.wacc
-    - ;valid/while/whileBoolFlip.wacc
+    - valid/while/min.wacc
+    - valid/while/whileFalse.wacc
+    - valid/while/whileBasic.wacc
+    - valid/while/whileCount.wacc
+    - valid/while/max.wacc
+    - valid/while/fibonacciIterative.wacc
+    - valid/while/fibonacciFullIt.wacc
+    - valid/while/loopIntCondition.wacc
+    - valid/while/loopCharCondition.wacc
+    - valid/while/rmStyleAdd.wacc
+    - valid/while/rmStyleAddIO.wacc
+    - valid/while/whileBoolFlip.wacc
   - name: runtimeErr
     tests:
     - ;valid/runtimeErr/badChar/tooBigChr.wacc

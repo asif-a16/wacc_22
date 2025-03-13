@@ -21,7 +21,7 @@ def decodegen(instrs: Seq[DeInstr]): String = {
   }).filter(f => !f.stmts.isEmpty).toList
 
   val res = prettyPrint(fs, getInstrs(mainfunc))
-  println(res)
+  // println(res)
   res
 }
   

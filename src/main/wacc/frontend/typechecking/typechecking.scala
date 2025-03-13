@@ -33,15 +33,11 @@ object typechecking {
     * @return
     *   The type-checked AST.
     */
-  def typecheck(err: ErrorContext)(ast: Errorable[AST]): Errorable[AST] = {
-    given ErrorContext = err
+  def typecheck(ast: Errorable[AST])(using ErrorContext): Errorable[AST] = {
     ast.t.funcs.map(f =>
-      checkStmts(f.stmts)(using
-        TypeCtx(ast.errors, f.stmts.table, Some(f.t)),
-        err
-      )
+      checkStmts(f.stmts, TypeCtx(ast.errors, f.stmts.table, Some(f.t)))
     )
-    checkStmts(ast.t.stmts)(using TypeCtx(ast.errors, ast.t.stmts.table))
+    checkStmts(ast.t.stmts, TypeCtx(ast.errors, ast.t.stmts.table))
     ast
   }
 
@@ -54,8 +50,9 @@ object typechecking {
     *   The error context.
     */
   def checkStmts(
-      stmts: SymbolTabled
-  )(using ctx: TypeCtx, err: ErrorContext) = {
+      stmts: SymbolTabled,
+      ctx: TypeCtx
+  )(using err: ErrorContext) = {
     stmts.stmts.foreach(checkStmt(_, TypeCtx(ctx.errors, stmts.table, ctx.ret)))
   }
 
@@ -70,16 +67,15 @@ object typechecking {
   def checkStmt(
       stmt: Stmt[SymbolTabled],
       ctx: TypeCtx
-  )(using err: ErrorContext): Unit = {
-    given TypeCtx = ctx
+  )(using ErrorContext): Unit = {
     stmt match {
       // Skip statement has no semantic errors
       case Stmt.Skip => ()
 
       // Assignment statement: check that the right-hand side expression has the same type as the left-hand side expression
       case Stmt.Asgn(l: Expr, r: Expr) =>
-        var lt = getExprType(l)
-        val rt = getExprType(r)
+        var lt = getExprType(l, ctx)
+        val rt = getExprType(r, ctx)
 
         // Check for erased pair swapping
         if (lt == TErased) {
@@ -97,7 +93,7 @@ object typechecking {
         // Check for string array assignment
         l match {
           case Expr.ArrayElem(a, _) =>
-            if (getExprType(Expr.Identifier(a)) ~~> TString()) {
+            if (getExprType(Expr.Identifier(a), ctx) ~~> TString()) {
               ctx.errors ++= TypeError.basic(
                 l.pos,
                 "array",
@@ -107,44 +103,44 @@ object typechecking {
             }
           case _ =>
         }
-        assertType(r, lt)
+        assertType(r, lt, ctx)
 
       // Begin statement: type check the list of statements within the begin-end block
-      case Stmt.Begin(stmts) => checkStmts(stmts)
+      case Stmt.Begin(stmts) => checkStmts(stmts, ctx)
 
       // Declare statement: check that the expression being assigned to the variable has the same type as the variable
       case Stmt.Declare(t: Type, _, e: Expr) =>
-        assertType(e, t)
+        assertType(e, t, ctx)
 
       // Exit statement: check that the expression being passed to the exit statement is of type TInt
-      case Stmt.Exit(e) => assertType(e, TInt())
+      case Stmt.Exit(e) => assertType(e, TInt(), ctx)
 
       // Free statement: check that the expression being freed is of a freeable type (array or pair)
-      case Stmt.Free(e: Expr) => assertType(e, TFreeable)
+      case Stmt.Free(e: Expr) => assertType(e, TFreeable, ctx)
 
       // If statement: check that the condition expression is of type TBool, and type check the then and else branches
       case Stmt.If(e, stmts1, stmts2) =>
-        assertType(e, TBool())
-        checkStmts(stmts1)
-        checkStmts(stmts2)
+        assertType(e, TBool(), ctx)
+        checkStmts(stmts1, ctx)
+        checkStmts(stmts2, ctx)
 
       // Print statement: check that the expression being printed is of an unknown type (any type)
       case s @ Stmt.Print(e: Expr) =>
-        assertType(e, TUnknown()) match {
+        assertType(e, TUnknown(), ctx) match {
           case Some(t) => s.t = t
           case None    => // Can't infer type
         }
 
       // Println statement: check that the expression being printed is of an unknown type (any type)
       case s @ Stmt.Println(e: Expr) =>
-        assertType(e, TUnknown()) match {
+        assertType(e, TUnknown(), ctx) match {
           case Some(t) => s.t = t
           case None    => // Can't infer type
         }
 
       // Read statement: check that the expression being read into is of type TInt or TChar
       case r @ Stmt.Read(e: Expr) =>
-        val t = getExprType(e)
+        val t = getExprType(e, ctx)
         if (t == TErased) {
           ctx.errors ++= TypeError.special(
             e.pos,
@@ -171,7 +167,7 @@ object typechecking {
       // Return statement: check that the expression being returned has the same type as the return type of the function
       case Stmt.Return(e: Expr) =>
         ctx.ret match {
-          case Some(f) => assertType(e, f)
+          case Some(f) => assertType(e, f, ctx)
           case None    => ctx.errors ++= IllegalReturnError.basic(stmt.pos)
         }
 
@@ -180,8 +176,8 @@ object typechecking {
         // there could be a while loop inside a while loop
         val oldLoop = ctx.loopCheck
         ctx.loopCheck = true
-        assertType(e, TBool())
-        checkStmts(stmts)
+        assertType(e, TBool(), ctx)
+        checkStmts(stmts, ctx)
         ctx.loopCheck = oldLoop
 
       // Continue statement: check that the statement is within a loop
@@ -189,9 +185,11 @@ object typechecking {
         if (!ctx.loopCheck) {
           ctx.errors ++= IllegalContinueError.basic(stmt.pos)
         }
-      
+
       case Stmt.FuncContinue(_) =>
-        throw new RuntimeException("FuncContinue should not be in the AST at this point")
+        throw new RuntimeException(
+          "FuncContinue should not be in the AST at this point"
+        )
     }
   }
 
@@ -206,9 +204,9 @@ object typechecking {
     *   The type of the function, if found.
     */
   def getFunctionType(
-      ident: Ident
+      ident: Ident,
+      ctx: TypeCtx
   )(using
-      ctx: TypeCtx,
       err: ErrorContext
   ): Option[Symbol.Function] = {
     ctx.tbl._2.get(ident) match {
@@ -229,14 +227,13 @@ object typechecking {
     * @param err
     *   The error context.
     */
-  def assertType(e: Expr, t: Type)(using
-      ctx: TypeCtx,
+  def assertType(e: Expr, t: Type, ctx: TypeCtx)(using
       err: ErrorContext
   ): Option[Type] =
     e match {
       // Pair literal: check that the type of the pair literal matches the expected type
       case Expr.PairLiteral(_) =>
-        if (mustBe(e, t, TPair(TUnknown(), TUnknown())))
+        if (mustBe(e, t, TPair(TUnknown(), TUnknown()), ctx))
           Some(TPair(TUnknown(), TUnknown()))
         else None
 
@@ -248,15 +245,15 @@ object typechecking {
         } else {
           ret = Some(op.expectedType)
         }
-        assertType(op.left, op.leftType)
-        assertType(op.right, op.rightType)
+        assertType(op.left, op.leftType, ctx)
+        assertType(op.right, op.rightType, ctx)
         ret
       }
 
       // Comparison binary operation: check that the left and right operands are of type TInt or TChar, and that the result is of type TBool
       case op: ComparisonBinOp => {
         var ret: Option[Type] = Some(TBool())
-        val t1 = getExprType(op.left)
+        val t1 = getExprType(op.left, ctx)
         if (t1 !~> TInt() && t1 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
             op.left.pos,
@@ -265,7 +262,7 @@ object typechecking {
           )
           ret = None
         }
-        val t2 = getExprType(op.right)
+        val t2 = getExprType(op.right, ctx)
         if (t2 !~> TInt() && t2 !~> TChar()) {
           ctx.errors ++= TypeError.basic(
             op.right.pos,
@@ -277,6 +274,7 @@ object typechecking {
 
         // Check that the types of the left and right operands match
         if (t1 !~> t2 || t2 !~> t1) {
+          println(e.pos)
           ctx.errors ++= TypeError.basic(
             e.pos,
             t1,
@@ -298,27 +296,27 @@ object typechecking {
 
       // Equality binary operation: check that the right operand has the same type as the left operand, and that the result is of type TBool
       case op: EqualityBinOp => {
-        val cmpType = getExprType(op.left)
-        assertType(op.right, cmpType)
+        val cmpType = getExprType(op.left, ctx)
+        assertType(op.right, cmpType, ctx)
         cmpType match {
           case TUnknown(_) => throw RuntimeException(s"$op was unknown type")
           case _           => op.t = Some(cmpType)
         }
-        if (mustBe(e, t, TBool())) Some(Type.TBool()) else None
+        if (mustBe(e, t, TBool(), ctx)) Some(Type.TBool()) else None
       }
 
       // Unary operation: check that the operand has the expected input type, and that the result has the expected output type
       case op: UnaryOp => {
-        assertType(op.e, op.input)
-        if (mustBe(e, t, op.output)) Some(op.output) else None
+        assertType(op.e, op.input, ctx)
+        if (mustBe(e, t, op.output, ctx)) Some(op.output) else None
       }
 
       // Literal: check that the type of the literal matches the expected type
-      case l: Literal => if (mustBe(e, t, l.t)) Some(l.t) else None
+      case l: Literal => if (mustBe(e, t, l.t, ctx)) Some(l.t) else None
 
       // Identifier: check that the type of the identifier matches the expected type
       case Expr.Identifier(ident) => {
-        val actualType = getExprType(e)
+        val actualType = getExprType(e, ctx)
         if (
           actualType !~> t && !(t ~~> TString() && actualType ~~> TArray(
             TChar()
@@ -344,15 +342,15 @@ object typechecking {
             TUnknown(e.pos)
           }
         }
-        indices.foreach(idx => { assertType(idx, TInt()) })
+        indices.foreach(idx => { assertType(idx, TInt(), ctx) })
 
-        val innerType = reduceArrayType(arrayType, indices.length)
+        val innerType = reduceArrayType(arrayType, indices.length, ctx)
 
         val array = (1 to indices.size).foldLeft(t) { case (a, _) =>
           TArray(a)
         }
 
-        if (mustBe(e, array, arrayType)) Some(innerType) else None
+        if (mustBe(e, array, arrayType, ctx)) Some(innerType) else None
       }
 
       // Array literal: check that the type of the array literal matches the expected type
@@ -360,9 +358,9 @@ object typechecking {
         // Check that all of the values are the same type
         es match {
           case head :: _ =>
-            val target = getExprType(head)
+            val target = getExprType(head, ctx)
             val alltypes = es.foldLeft(Set[Type](target)) { (acc, e1) =>
-              val real = getExprType(e1)
+              val real = getExprType(e1, ctx)
               if (
                 (target !~> TArray(
                   TChar()
@@ -385,21 +383,21 @@ object typechecking {
             }
           case _ =>
         }
-        val arrType = getExprType(l)
-        if (mustBe(e, t, arrType)) Some(arrType) else None
+        val arrType = getExprType(l, ctx)
+        if (mustBe(e, t, arrType, ctx)) Some(arrType) else None
 
       // New pair: check that the type of the new pair matches the expected type
       case Expr.NewPair(e1, e2) => {
-        val lt = getExprType(e1)
-        val rt = getExprType(e2)
-        if (mustBe(e, t, TPair(lt, rt))) Some(TPair(lt, rt)) else None
+        val lt = getExprType(e1, ctx)
+        val rt = getExprType(e2, ctx)
+        if (mustBe(e, t, TPair(lt, rt), ctx)) Some(TPair(lt, rt)) else None
       }
 
       // Function call: check that the type of the function call matches the expected type, and that the arguments have the expected types
       case Expr.Call(ident, args) =>
-        getFunctionType(ident) match {
+        getFunctionType(ident, ctx) match {
           case Some(Symbol.Function(tFunc, tArgs)) =>
-            mustBe(e, t, tFunc)
+            mustBe(e, t, tFunc, ctx)
             if (args.size != tArgs.size) {
               ctx.errors ++= FunctionCallError.argCount(
                 e.pos,
@@ -409,7 +407,7 @@ object typechecking {
               )
             }
             args.zip(tArgs).foreach { case (arg, tArg) =>
-              assertType(arg, tArg)
+              assertType(arg, tArg, ctx)
             }
             Some(tFunc)
           case None => None
@@ -428,8 +426,9 @@ object typechecking {
     *   The type of the expression.
     */
   def getExprType(
-      e: Expr
-  )(using ctx: TypeCtx, err: ErrorContext): Type =
+      e: Expr,
+      ctx: TypeCtx
+  )(using err: ErrorContext): Type =
     e match {
       // Integer literal: return TInt
       case _: Expr.IntLiteral => TInt()
@@ -447,7 +446,7 @@ object typechecking {
 
       case Expr.ArrayLiter(es) =>
         es match {
-          case e :: _ => TArray(getExprType(e))
+          case e :: _ => TArray(getExprType(e, ctx))
           case _      => TArray(TUnknown())
         }
 
@@ -464,7 +463,7 @@ object typechecking {
       // Array element: return the type of the array element from the symbol table, reduced by the number of indices
       case Expr.ArrayElem(ident: Ident, exprs: List[Expr]) =>
         ctx.tbl._1.get(ident) match {
-          case Some(t) => reduceArrayType(t.ty, exprs.size)
+          case Some(t) => reduceArrayType(t.ty, exprs.size, ctx)
           case None => {
             ctx.errors ++= ScopeError.basic(ident)
             TUnknown(e.pos)
@@ -473,7 +472,7 @@ object typechecking {
 
       // First element of a pair: return the type of the first element of the pair
       case Expr.Fst(e: Expr) =>
-        getExprType(e) match {
+        getExprType(e, ctx) match {
           case t @ TPair(x, _) => x
           case TErasedPair     => TErased
           case x => {
@@ -484,7 +483,7 @@ object typechecking {
 
       // Second element of a pair: return the type of the second element of the pair
       case Expr.Snd(e: Expr) =>
-        getExprType(e) match {
+        getExprType(e, ctx) match {
           case t @ TPair(_, y) => y
           case TErasedPair     => TErased
           case x => {
@@ -510,14 +509,13 @@ object typechecking {
     * @return
     *   The reduced type.
     */
-  def reduceArrayType(t: Type, i: Int)(using
-      ctx: TypeCtx,
+  def reduceArrayType(t: Type, i: Int, ctx: TypeCtx)(using
       err: ErrorContext
   ): Type = {
     if (i == 0) return t
     t match {
-      case TArray(newT) => reduceArrayType(newT, i - 1)
-      case TString(pos) => reduceArrayType(TChar(pos), i - 1)
+      case TArray(newT) => reduceArrayType(newT, i - 1, ctx)
+      case TString(pos) => reduceArrayType(TChar(pos), i - 1, ctx)
       case _ => {
         TypeError.special(t.pos, "Illegal array indexing")
         TUnknown(t.pos)
@@ -537,8 +535,7 @@ object typechecking {
     * @param err
     *   The error context.
     */
-  def mustBe(e: Expr, t: Type, acc: Type)(using
-      ctx: TypeCtx,
+  def mustBe(e: Expr, t: Type, acc: Type, ctx: TypeCtx)(using
       err: ErrorContext
   ): Boolean = {
     val equiv = t ~~> acc

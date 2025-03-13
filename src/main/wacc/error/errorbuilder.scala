@@ -114,7 +114,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
           col - 1,
           1
         )
-      case _ => Seq("Position information out of bounds")
+      case _ => Nil
     }
 
   /** @inheritdoc */
