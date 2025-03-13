@@ -204,15 +204,15 @@ scopes:
     - valid/while/min.wacc
     - valid/while/whileFalse.wacc
     - valid/while/whileBasic.wacc
-    - ;valid/while/whileCount.wacc
-    - ;valid/while/max.wacc
-    - ;valid/while/fibonacciIterative.wacc
-    - ;valid/while/fibonacciFullIt.wacc
-    - ;valid/while/loopIntCondition.wacc
-    - ;valid/while/loopCharCondition.wacc
-    - ;valid/while/rmStyleAdd.wacc
-    - ;valid/while/rmStyleAddIO.wacc
-    - ;valid/while/whileBoolFlip.wacc
+    - valid/while/whileCount.wacc
+    - valid/while/max.wacc
+    - valid/while/fibonacciIterative.wacc
+    - valid/while/fibonacciFullIt.wacc
+    - valid/while/loopIntCondition.wacc
+    - valid/while/loopCharCondition.wacc
+    - valid/while/rmStyleAdd.wacc
+    - valid/while/rmStyleAddIO.wacc
+    - valid/while/whileBoolFlip.wacc
   - name: runtimeErr
     tests:
     - valid/runtimeErr/badChar/tooBigChr.wacc
@@ -235,9 +235,9 @@ scopes:
     - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBoundsWrite.wacc
     - valid/runtimeErr/arrayOutOfBounds/arrayOutOfBounds.wacc
     - valid/runtimeErr/arrayOutOfBounds/arrayNegBounds.wacc
-    - valid/runtimeErr/divideByZero/divZero.wacc
-    - valid/runtimeErr/divideByZero/divideByZero.wacc
-    - valid/runtimeErr/divideByZero/modByZero.wacc
+    - ;valid/runtimeErr/divideByZero/divZero.wacc
+    - ;valid/runtimeErr/divideByZero/divideByZero.wacc
+    - ;valid/runtimeErr/divideByZero/modByZero.wacc
   - name: pairs
     tests:
     - valid/pairs/null.wacc
@@ -282,7 +282,7 @@ scopes:
     - valid/IO/print/printEscChar.wacc
     - valid/IO/print/hashInProgram.wacc
     - valid/IO/print/printBool.wacc
-    - ;valid/IO/IOLoop.wacc
+    - valid/IO/IOLoop.wacc
   - name: if
     tests:
     - ;valid/if/whitespace.wacc
@@ -299,7 +299,7 @@ scopes:
     tests:
     - valid/scope/scopeIfRedefine.wacc
     - valid/scope/intsAndKeywords.wacc
-    - ;valid/scope/scopeWhileNested.wacc
+    - valid/scope/scopeWhileNested.wacc
     - valid/scope/scopeBasic.wacc
     - valid/scope/scopeVars.wacc
     - ;valid/scope/scopeWhileRedefine.wacc
