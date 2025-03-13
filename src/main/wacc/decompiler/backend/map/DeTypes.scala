@@ -853,40 +853,49 @@ def resolveMalleables(
     varTypes: Map[String, Type]
 ): Seq[WaccStmt] = {
   val deadVars = mutable.Set.empty[String]
+  val mutVarTypes = mutable.Map.empty[String, Type]
+  mutVarTypes.addAll(varTypes)
   val scanned = stmts.map {
     case WDeclare(TMalleable, WVar(id), WEmpty()) =>
-      val t = resolveType(id, stmts, varTypes)
+      val t = resolveType(id, stmts, mutVarTypes.toMap)
       if (t == TNone) {
         deadVars.add(id)
         WSkip()
       } else {
+        mutVarTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
     case other => other
   }
 
-  def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss.collect {
-    case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
-    case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
-    case WIfElse(cond, ifBlock, elseBlock) =>
-      WIfElse(
-        cond,
-        filter(ifBlock),
-        filter(elseBlock)
-      )
-    case WWhile(cond, body) =>
-      WWhile(
-        cond,
-        filter(body)
-      )
-    case WBegin(stmts) =>
-      WBegin(
-        filter(stmts)
-      )
-    case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn |
-          WSkip) =>
-      x
-  }
+  def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss
+    .collect {
+      case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
+      case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
+      case WIfElse(cond, ifBlock, elseBlock) =>
+        WIfElse(
+          cond,
+          filter(ifBlock),
+          filter(elseBlock)
+        )
+      case WWhile(cond, body) =>
+        WWhile(
+          cond,
+          filter(body)
+        )
+      case WBegin(stmts) =>
+        WBegin(
+          filter(stmts)
+        )
+      case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn |
+            WSkip) =>
+        x
+    }
+    .filter {
+      case x @ WAsgn(WVar(i1), WVar(i2)) =>
+        mutVarTypes.getOrElse(i1, TNone) == mutVarTypes.getOrElse(i2, TNone)
+      case _ => true
+    }
 
   // Remove any stmts that contain a dead var
   filter(scanned)

@@ -43,10 +43,11 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    val s = if (inLoop)
-      this.stateHistory.toSeq.reverse
-    else
-      this.state.toSeq
+    val s =
+      if (inLoop)
+        this.stateHistory.toSeq.reverse
+      else
+        this.state.toSeq
 
     s
       .collect { case (reg, expr) =>
@@ -71,15 +72,20 @@ class RegisterFile(val consts: Set[String]) {
     this.pushStack = newstate.pushStack
   }
 
+  /** A flag indicating whether the current context is within a loop.
+    */
   var inLoop = false
 
-  def startLoop(): Unit = {
+  /** Marks the beginning of a loop context by setting the `inLoop` flag to
+    * true.
+    */
+  def startLoop(): Unit =
     inLoop = true
-  }
 
-  def endLoop(): Unit = {
+  /** Marks the end of a loop context by setting the `inLoop` flag to false.
+    */
+  def endLoop(): Unit =
     inLoop = false
-  }
 
   /** Writes an expression to a register.
     * @param reg
