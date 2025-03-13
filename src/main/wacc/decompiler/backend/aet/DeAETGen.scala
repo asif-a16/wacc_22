@@ -244,8 +244,12 @@ object Converter {
         asgns ++ builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
+        println(conditionBlock)
         val builder = mutable.ListBuffer[AETInstr]()
-        conditionBlock.instrs.foreach(processInstr(_, state, builder))
+        conditionBlock.last
+          .asInstanceOf[CFAInstrs]
+          .instrs
+          .foreach(processInstr(_, state, builder))
         val c = AET.Not(state.jumpCond)
 
         val bodyState = state.copy(deep = false)

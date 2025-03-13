@@ -155,9 +155,10 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ => TInt
+    _ =>
+      TInt
 
-  // Comparison operations
+    // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))
@@ -425,20 +426,25 @@ private def transformStatement(
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
+      val cmap1 = conversionMap.clone()
+      val cmap2 = conversionMap.clone()
+
       var transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
-          conversionMap.clone()
+          cmap1
         )
       )
       var transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
           varTypes.clone(),
-          conversionMap.clone()
+          cmap2
         )
       )
+
+      val cmap = cmap1 ++ cmap2
 
       if (transformedIfBlock.isEmpty) {
         transformedIfBlock = Seq(WSkip())
@@ -477,7 +483,7 @@ private def transformStatement(
             val originalId = id.split("_").head
             conversionMap.put(
               originalId,
-              id :: conversionMap.getOrElse(originalId, List.empty)
+              id :: cmap.getOrElse(originalId, List.empty)
             )
             varTypes.put(id, ifDeclare.t)
             WDeclare(
@@ -876,7 +882,8 @@ def resolveMalleables(
       WBegin(
         filter(stmts)
       )
-    case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn | WSkip) =>
+    case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn |
+          WSkip) =>
       x
   }
 

@@ -37,7 +37,7 @@ case class CFAIfElse(
   *   The body blocks of the loop.
   */
 case class CFALoop(
-    val condition: CFAInstrs,
+    val condition: Seq[CFABlock],
     val body: Seq[CFABlock]
 ) extends CFABlock
 
@@ -68,16 +68,18 @@ case class CFAFunction(
 def consumeCFAConversion(
     cfg: CFG,
     avail: Seq[Int],
-    loops: Set[(Int, Seq[Int])],
+    loops: Set[(Seq[Int], Seq[Int])],
     ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ): (CFABlock, Seq[Int]) = {
   val curr = avail.head
 
   // Check if the current block is a loop
-  if (loops.exists(_._1 == curr)) {
-    val (start, end) = loops.find(_._1 == curr).get
+  if (loops.exists(_._1.head == curr)) {
+    val (start, end) = loops.find(_._1.head == curr).get
     val newLoops = loops.filterNot(_ == (start, end))
-    val condition = CFAInstrs(cfg.blocks(start).instructions)
+    println(cfg.blocks(start(0)).successors)
+    println(end)
+    val condition = convertGroupToCFA(cfg, start, newLoops, ifElseBlocks)
     val body = convertGroupToCFA(cfg, end, newLoops, ifElseBlocks)
     return (
       CFALoop(condition, body),
@@ -120,7 +122,7 @@ def consumeCFAConversion(
 def convertGroupToCFA(
     cfg: CFG,
     a: Seq[Int],
-    loops: Set[(Int, Seq[Int])],
+    loops: Set[(Seq[Int], Seq[Int])],
     ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ): Seq[CFABlock] = {
   var avail = a
@@ -148,10 +150,40 @@ def convertGroupToCFA(
   */
 def convertToCFA(
     cfg: CFG,
-    loops: Set[(Int, Seq[Int])],
+    loops: Set[(Seq[Int], Seq[Int])],
     ifElseBlocks: Set[(Int, Seq[Int], Seq[Int])]
 ) = {
   convertGroupToCFA(cfg, cfg.blocks.keys.toSeq.sorted, loops, ifElseBlocks)
+}
+
+/** Finds the parts of a loop within a given sequence of block IDs in a control
+  * flow graph (CFG).
+  *
+  * @param blockIds
+  *   A sequence of block IDs representing the blocks in the loop.
+  * @param cfg
+  *   The control flow graph containing the blocks.
+  * @return
+  *   A tuple containing two sequences of block IDs:
+  *   - The first sequence contains the condition blocks of the loop.
+  *   - The second sequence contains the body blocks of the loop.
+  */
+def findLoopParts(blockIds: Seq[Int], cfg: CFG): (Seq[Int], Seq[Int]) = {
+  val exitConditions = blockIds.filter(id => {
+    val successors = cfg.blocks(id).successors
+    successors.size > 1 && successors.exists(!blockIds.contains(_))
+  })
+
+  if (exitConditions.isEmpty) {
+    return (Seq.empty, blockIds)
+  }
+
+  val exitBlock = exitConditions.maxBy(blockIds.indexOf)
+  val exitBlockIndex = blockIds.indexOf(exitBlock)
+  val conditionBlocks = blockIds.take(exitBlockIndex + 1)
+  val bodyBlocks = blockIds.drop(exitBlockIndex + 1)
+
+  (conditionBlocks, bodyBlocks)
 }
 
 /** Extracts the function data from the given instructions.
@@ -167,8 +199,9 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
 
   val dominators = cfg.computeDominators()
 
-  val loops: Set[(Int, Seq[Int])] = cfg
+  val loops: Set[(Seq[Int], Seq[Int])] = cfg
     .findLoops(dominators, _.isInstanceOf[DeCall])
+    .map(x => findLoopParts(x, cfg))
 
   val controlDependencies: Set[(Int, Seq[Int], Seq[Int])] =
     cfg.detectIfThenElse()

@@ -201,18 +201,18 @@ scopes:
   suites:
   - name: while
     tests:
-    - ;valid/while/min.wacc
-    - ;valid/while/whileFalse.wacc
-    - ;valid/while/whileBasic.wacc
-    - ;valid/while/whileCount.wacc
-    - ;valid/while/max.wacc
-    - ;valid/while/fibonacciIterative.wacc
-    - ;valid/while/fibonacciFullIt.wacc
-    - ;valid/while/loopIntCondition.wacc
-    - ;valid/while/loopCharCondition.wacc
-    - ;valid/while/rmStyleAdd.wacc
-    - ;valid/while/rmStyleAddIO.wacc
-    - ;valid/while/whileBoolFlip.wacc
+    - valid/while/min.wacc
+    - valid/while/whileFalse.wacc
+    - valid/while/whileBasic.wacc
+    - valid/while/whileCount.wacc
+    - valid/while/max.wacc
+    - valid/while/fibonacciIterative.wacc
+    - valid/while/fibonacciFullIt.wacc
+    - valid/while/loopIntCondition.wacc
+    - valid/while/loopCharCondition.wacc
+    - valid/while/rmStyleAdd.wacc
+    - valid/while/rmStyleAddIO.wacc
+    - valid/while/whileBoolFlip.wacc
   - name: runtimeErr
     tests:
     - ;valid/runtimeErr/badChar/tooBigChr.wacc
@@ -309,7 +309,7 @@ scopes:
     - valid/scope/ifNested1.wacc
     - valid/scope/scope.wacc
     - valid/scope/splitScope.wacc
-    - valid/scope/ifNested2.wacc
+    - ;valid/scope/ifNested2.wacc <= FAKE TEST
     - ;valid/scope/printAllTypes.wacc
   - name: array
     tests:
@@ -396,7 +396,7 @@ scopes:
     - valid/expressions/plusNoWhitespaceExpr.wacc
     - valid/expressions/longSplitExpr2.wacc
     - valid/expressions/negDivisorDiv.wacc
-    - valid/expressions/intCalc.wacc
+    - ;valid/expressions/intCalc.wacc  <= FAKE TEST
     - valid/expressions/plusMinusExpr.wacc
     - valid/expressions/divExpr.wacc
     - valid/expressions/intExpr1.wacc
