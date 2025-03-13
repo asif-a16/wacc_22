@@ -406,15 +406,14 @@ private def codegenStmts(
     case stmt: Stmt.Free    => handleFree(stmt, st)
     case stmt: Stmt.Return  => handleReturn(stmt, st, last, stack)
     case stmt: Stmt.Exit    => handleExit(stmt, st)
-    case stmt: Stmt.Continue     => handleContinue()
-    case stmt: Stmt.FuncContinue => handleFuncContinue()
-    
-    case stmt: Stmt.Begin[_] =>
-      handleBegin(stmt.asInstanceOf[Stmt.Begin[SymbolTabled]], st, last, stack)
     case stmt: Stmt.If[_] =>
       handleIf(stmt.asInstanceOf[Stmt.If[SymbolTabled]], st, last, stack)
     case stmt: Stmt.While[_] =>
       handleWhile(stmt.asInstanceOf[Stmt.While[SymbolTabled]], st, last, stack)
+    case stmt: Stmt.Continue     => handleContinue()
+    case stmt: Stmt.FuncContinue => handleFuncContinue()
+    case stmt: Stmt.Begin[_] =>
+      handleBegin(stmt.asInstanceOf[Stmt.Begin[SymbolTabled]], st, last, stack)
   }
 
   while (stmts.nonEmpty && !returnFlag) {
