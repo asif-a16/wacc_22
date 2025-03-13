@@ -282,7 +282,7 @@ scopes:
     - valid/IO/print/printEscChar.wacc
     - valid/IO/print/hashInProgram.wacc
     - valid/IO/print/printBool.wacc
-    - ;valid/IO/IOLoop.wacc
+    - valid/IO/IOLoop.wacc
   - name: if
     tests:
     - valid/if/whitespace.wacc

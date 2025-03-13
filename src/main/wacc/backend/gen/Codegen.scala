@@ -321,9 +321,9 @@ private def codegenStmts(
         }
 
         val (instrs, reg) = codegenExpr(rvalue, st)
-        val loc =
-          if (rvalue.isInstanceOf[Expr.ArrayLiter]) reg.asInstanceOf[GR]
-          else ctx.generateReg()
+        val loc = if (rvalue.isInstanceOf[Expr.ArrayLiter]) {reg.asInstanceOf[GR]}
+            else {ctx.generateReg()}
+            
         val allocInstr = codegenLoadToReg(loc, reg)
         ctx.varLocations += (ident -> loc)
         ctx.arrLocIdent += (MemoryBase(loc) -> ident)
@@ -360,15 +360,7 @@ private def codegenStmts(
         val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
         val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
 
-        // No need to save and load if we are not inside of a function or in the main scope
-        val optionallySaveRegsAndEvalStmts =
-          if (ctx.insideFunc || ctx.insideScope) {
-            codegenFullSaveAndLoadR11(regsToSave, inside)
-          } else {
-            inside
-          }
-
-        instrAccum = instrAccum ++ instrs ++ optionallySaveRegsAndEvalStmts
+        instrAccum = instrAccum ++ instrs ++ codegenSaveAndLoadAllCallerRegs(inside)
 
       case r: Stmt.Read =>
         val (instr, reg) = r.t match {
@@ -407,7 +399,8 @@ private def codegenStmts(
             }
           case _ => throw new Exception("Invalid read location")
         }
-        instrAccum = instrAccum ++ loads ++ Seq(instr, save)
+        val inside = Seq(instr, save)
+        instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) 
 
       case Stmt.Free(e) =>
         val (instrs, _) = codegenFree(e, st)
@@ -574,7 +567,7 @@ def codegenBuiltin(
 
       // No need to save and load if we are not inside of a function or in the main scope
       val optionallySaveRegsAndEvalStmts =
-        if (ctx.insideFunc || ctx.insideScope) {
+        if (true) {
           codegenFullSaveAndLoadR11(regsToSave, inside)
         } else {
           Seq(Push(Temp8())) ++ inside ++ Seq(Pop(Temp8()))
@@ -713,7 +706,7 @@ def codegenExpr(
     case Expr.LessEq(e1, e2) =>
       codegenCompare(e1, e2, Jl(_), Some(Je(_)), st)
     case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, st)
-    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jnz(_), None, st)
+    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jne(_), None, st)
 
     case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
     case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
@@ -750,7 +743,7 @@ def codegenExpr(
       val paramSizes = collectParamTypes(st)
 
       val numCallerRegs = 6
-      var instrs2: Seq[Instr[GR]] = Seq()
+      var overflowArgInstrs: Seq[Instr[GR]] = Seq()
       var stackSetter: Seq[Instr[GR]] = Seq()
       var resetStack: Seq[Instr[GR]] = Seq()
 
@@ -779,24 +772,19 @@ def codegenExpr(
           )
 
           offset -= 8
-          instrs2 = instrs2 ++ instr ++ extraInstr
+          overflowArgInstrs = overflowArgInstrs ++ instr ++ extraInstr
         }
       }
 
-      val instrs = es.zipWithIndex.take(6).flatMap { case (e, idx) =>
+      val instrs = es.zipWithIndex.take(numCallerRegs).flatMap { case (e, idx) =>
         val (instr, immReg) = codegenExpr(e, st)
-        var reg = immReg
-        val extra = reg match {
-          case tmp @ MemoryBase(_, _) =>
-            reg = ctx.generateReg()
-            Seq(Lea(reg, tmp))
-          case _ => Seq()
-        }
-        val res = instr ++ extra :+ Mov(
+
+        val res = instr :+ Mov(
           callerSavedGeneric(idx),
-          reg
+          immReg
         )
-        offset += reg.getSize.size
+
+        offset += immReg.getSize.size
         res
       }
 
@@ -807,19 +795,10 @@ def codegenExpr(
       val reg = ctx.generateReg()
       val loadInstr = Mov(reg, Return())
       ctx.varLocations = oldVarLocations
-      val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
-      val inside = (stackSetter ++ instrs ++ instrs2 :+ callInstr)
+      val inside = (stackSetter ++ instrs ++ overflowArgInstrs :+ callInstr)
         ++ resetStack
 
-      // No need to save and load if we are not inside of a function or in the main scope
-      val optionallySaveRegsAndEvalStmts =
-        if (ctx.insideFunc || ctx.insideScope) {
-          codegenFullSaveAndLoadR11(regsToSave, inside)
-        } else {
-          inside
-        }
-
-      (optionallySaveRegsAndEvalStmts :+ loadInstr, reg)
+      (codegenSaveAndLoadAllCallerRegs(inside) :+ loadInstr, reg)
 
     case _ => throw new Exception("invalid expression for codegen")
   }
@@ -1039,7 +1018,8 @@ private def codegenArrayLiter(
     es: List[Expr.Expr],
     st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-  val loc = ctx.generateReg()
+
+  val arrayAddress = ctx.generateReg()
   val elemSize = ctx.arrElemSize
 
   var instrs: Seq[Instr[GR]] = Seq(
@@ -1058,36 +1038,23 @@ private def codegenArrayLiter(
   }
 
   instrs = optionallySaveRegsAndEvalStmts ++ Seq(
-    Mov(loc, Return(), Some(QWORD)),
+    Mov(arrayAddress, Return(), Some(QWORD)),
     Comment(
       "# array pointers are shifted forwards by 4 bytes (to store number of elements in just before actual array)"
     ),
-    Add(loc, Imm(4, QWORD)),
+    Add(arrayAddress, Imm(4, QWORD)),
     Mov(
-      MType(MemoryBase(loc, Imm(-4))),
+      MType(MemoryBase(arrayAddress, Imm(-4))),
       Imm(es.size),
       Some(DWORD)
     ) // used to store the size of array
   )
   instrs = instrs ++ es.zipWithIndex.flatMap { case (e, index) =>
-    val dst = MType(MemoryBase(loc, Imm(index * elemSize.toBytes)))
-    e match {
-      // case Expr.IntLiteral(i) =>
-      //   Seq(Mov(MType(dst), Imm(i), Some(elemSize)))
-      // case Expr.Identifier(i) =>
-      //   Seq(Mov(MType(dst), ctx.varLocations(i), Some(elemSize)))
-      case _ =>
-        val (instr, reg) = codegenExpr(e, st)
-        if (reg.isInstanceOf[MemoryOperand[GR]]) {
-          // Then we have mem to mem so we should use a tmp reg
-          val tmp = ctx.generateReg()
-          instr :+ Mov(tmp, reg) :+ Mov(dst, tmp, Some(elemSize))
-        } else {
-          instr :+ Mov(dst, reg, Some(elemSize))
-        }
-    }
+    val dst = MType(MemoryBase(arrayAddress, Imm(index * elemSize.toBytes)))
+    val (instr, reg) = codegenExpr(e, st)
+    instr :+ Mov(dst, reg, Some(elemSize))
   }
-  (instrs, loc)
+  (instrs, arrayAddress)
 }
 
 /** Generates the code for declaring an arrayLiter.
