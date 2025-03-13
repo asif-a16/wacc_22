@@ -5,8 +5,6 @@ import wacc.frontend.ast.Stmt.Declare
 import wacc.frontend.ast.Stmt.Asgn
 import wacc.frontend.ast.Stmt.Return
 
-import scala.annotation.tailrec
-
 class TailRecursionOptimisation {
 
     var currentFuncIdent: Ident = Ident("")
@@ -149,22 +147,22 @@ class TailRecursionOptimisation {
             case Stmt.If(e, s1, s2) :: ss =>
                 val newS1 = funcReplacement(s1)
                 val newS2 = funcReplacement(s2)
-                SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(Stmt.If(e, newS1, newS2)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss, (Map.empty, Map.empty)))
             
             case Stmt.While(e, stmt) :: ss => 
                 val newStmts = funcReplacement(stmt)
-                SymbolTabled(List(Stmt.While(e, newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(Stmt.While(e, newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss, (Map.empty, Map.empty)))
 
         
             case Stmt.Begin(stmt) :: ss =>
                 val newStmts = funcReplacement(stmt)
-                SymbolTabled(List(Stmt.Begin(newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(Stmt.Begin(newStmts)(0,0)), st.table) ++ funcReplacement(SymbolTabled(ss, (Map.empty, Map.empty)))
             
             case (a @ Stmt.Exit(_)) :: _ =>
                 SymbolTabled(List(a), st.table)
             
             case s :: ss =>
-                SymbolTabled(List(s), st.table) ++ funcReplacement(SymbolTabled(ss,st.table))
+                SymbolTabled(List(s), st.table) ++ funcReplacement(SymbolTabled(ss, (Map.empty, Map.empty)))
             
             case Nil => st
         }
@@ -209,14 +207,3 @@ class TailRecursionOptimisation {
     }
         
 }
-
-@tailrec
-def f(n: Int): Int =
-    while (n > 0) {
-        if (n == 0) {
-            return 2
-        } else {
-            return 3
-        }
-    }
-    return f(n+1)
