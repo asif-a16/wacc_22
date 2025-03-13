@@ -141,6 +141,24 @@ object ast {
       */
     def <+>[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
       SymbolTabled(x.asInstanceOf[Stmt.Stmt[SymbolTabled]] :: stmts, table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def :+[T <: SymbolTableable](x: Stmt.Stmt[T]): SymbolTabled =
+      SymbolTabled(stmts :+ x.asInstanceOf[Stmt.Stmt[SymbolTabled]], table)
+
+    /** Adds a statement to the node.
+      * @param x
+      *   The statement to add.
+      * @return
+      *   The updated node.
+      */
+    def ++[T <: SymbolTableable](x: SymbolTabled): SymbolTabled =
+      SymbolTabled(stmts ++ x.stmts, table `merge` x.table)
   }
 
   /** Represents an identifier in the AST.
@@ -783,6 +801,8 @@ object ast {
                 .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
+          case Continue(_) => "perpetuate"
+          case FuncContinue(_) => "funcContinue"
           case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
@@ -899,6 +919,14 @@ object ast {
         override val pos: Pos
     ) extends Stmt[T]
 
+    /** Represents a continue statement in the AST.
+      */
+    case class Continue(override val pos: Pos) extends Stmt[Nothing]
+
+    /** Similar to how continue behaves for loops, this is a continue for functions.
+      */
+    case class FuncContinue(override val pos: Pos) extends Stmt[Nothing]
+
     /** Represents a begin statement in the AST.
       * @param stmt
       *   The body of the begin statement.
@@ -930,6 +958,8 @@ object ast {
       def apply(x1: Expr, x2: Raw)(pos: Pos): Stmt[Raw] =
         While[Raw](x1, x2)(pos)
     }
+    object Continue extends ParserBridgePos0[Stmt[Raw]]
+    object FuncContinue extends ParserBridgePos0[Stmt[Raw]]
     object Begin extends ParserBridgePos1[Raw, Stmt[Raw]] {
       def apply(x1: Raw)(pos: Pos): Stmt[Raw] = Begin[Raw](x1)(pos)
     }

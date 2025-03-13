@@ -115,10 +115,12 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
   }
 
   // TODO: Should we merge consecutive blocks with jumps to the same label?
-  blocks.toSeq.sliding(2).foreach {
-    case Seq((id1, block1), (id2, block2)) =>
-      if (block1.instructions.lastOption.exists(_.isInstanceOf[DeJump]) &&
-          block2.instructions.headOption.exists(_.isInstanceOf[DeJump])) {
+  if (blocks.toSeq.length > 1) {
+    blocks.toSeq.sliding(2).foreach { case Seq((id1, block1), (id2, block2)) =>
+      if (
+        block1.instructions.lastOption.exists(_.isInstanceOf[DeJump]) &&
+        block2.instructions.headOption.exists(_.isInstanceOf[DeJump])
+      ) {
         val jump = block1.instructions.last.asInstanceOf[DeJump]
         val jump2 = block2.instructions.head.asInstanceOf[DeJump]
 
@@ -129,6 +131,7 @@ def buildCFG(instrs: Seq[DeInstr], ignoreUnlinked: Boolean = false): CFG = {
           blocks(id2) = block2.copy(instructions = Seq())
         }
       }
+    }
   }
 
   ControlFlowGraph[DeInstr](blocks.toMap)
