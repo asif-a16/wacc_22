@@ -14,7 +14,7 @@ import wacc.decompiler.backend.aet.AET.Add
   *   A set of constant strings.
   */
 class RegisterFile(val consts: Set[String]) {
-  private val parentState = mutable.Map[String, AETExpr]()
+  val parentState = mutable.Map[String, AETExpr]()
   val state = mutable.Map[String, AETExpr]()
   val pushStack: mutable.Stack[AETExpr] = mutable.Stack()
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
@@ -24,18 +24,20 @@ class RegisterFile(val consts: Set[String]) {
     * @return
     *   A new RegisterFile instance.
     */
-  def copy(): RegisterFile = {
+  def copy(deep: Boolean = true): RegisterFile = {
     val newRF = RegisterFile(consts)
     state.foreach { case (k, v) => newRF.parentState(k) = v }
+    if (deep)
+      parentState.foreach { case (k, v) => newRF.parentState(k) = v }
     newRF
   }
 
   /** Creates assignments from the current state.
     * @return
-    *   A tuple containing a sequence of AETInstr and a map of final state.
+    *   A tuple containing a sequence of AETInstre.
     */
-  def createAsgns(): (Seq[AETInstr], Map[String, AETExpr]) = {
-    val asgns = state
+  def createAsgns(): Seq[AETInstr] = {
+    state
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
@@ -44,22 +46,14 @@ class RegisterFile(val consts: Set[String]) {
         case _                                          => true
       }
       .toSeq
-
-    val finalState = state.map { case (reg, _) =>
-      reg -> AET.Var(reg)
-    }.toMap
-
-    (asgns, finalState)
   }
 
   /** Merges the state from another RegisterFile.
-    * @param other
-    *   The other state to merge from.
     * @param newstate
     *   The new RegisterFile state.
     */
-  def mergeFrom(other: Map[String, AETExpr], newstate: RegisterFile): Unit = {
-    other.foreach { case (reg, expr) =>
+  def mergeFrom(newstate: RegisterFile): Unit = {
+    newstate.state.foreach { case (reg, expr) =>
       parentState(reg) = expr
     }
     this.jumpCond = newstate.jumpCond
@@ -74,7 +68,7 @@ class RegisterFile(val consts: Set[String]) {
   def write(reg: String, expr: AETExpr): Unit = {
     var e = expr
     if (getAllRegs(e).contains(reg)) {
-      e = simplifyExpr(replaceInExpr(e, reg, read(reg)))
+      e = replaceInExpr(e, reg, read(reg))
     }
     state(reg) = simplifyExpr(e)
   }
@@ -169,7 +163,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
       case 's' => Type.TString
       case 'c' => Type.TChar
     }
-    AET.Print(t, r.finalExpr("rdi").getOrElse(AET.Var("rdi")))
+    AET.Print(t, AET.Var("rdi"))
   ),
   "_println".r -> ((_, _) => AET.Println())
 )
@@ -219,9 +213,8 @@ object Converter {
         val newstate = state.copy()
         instrs.foreach(processInstr(_, newstate, builder))
 
-        val (stmts, updates) = newstate.createAsgns()
-        state.mergeFrom(newstate.state.toMap, newstate)
-        stmts ++ builder.result()
+        state.mergeFrom(newstate)
+        newstate.createAsgns() ++ builder.result()
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
         val i1 = processBlock(conditionBlock, state)
@@ -233,14 +226,24 @@ object Converter {
         val i2 = ifBlocks.flatMap(processBlock(_, ifState))
         val i3 = elseBlocks.flatMap(processBlock(_, elseState))
 
+        val original = state.state ++ state.parentState
+        val ifDiff = (ifState.state.toMap ++ ifState.parentState.toMap).filter {
+          case (k, v) => original.get(k) != Some(v)
+        }
+        val elseDiff = (elseState.state.toMap ++ elseState.parentState.toMap).filter {
+          case (k, v) => original.get(k) != Some(v)
+        }
+        
+        ifDiff.foreach { case (k, _) => state.state.remove(k); state.parentState.remove(k) }
+        elseDiff.foreach { case (k, _) => state.state.remove(k); state.parentState.remove(k) }
+
         i1 ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
-        val condState = state.copy()
-        val i2 = processBlock(conditionBlock, condState, isLoop = true)
-        val c = condState.jumpCond
+        val i2 = processBlock(conditionBlock, state, isLoop = true)
+        val c = state.jumpCond
 
-        val bodyState = condState.copy()
+        val bodyState = state.copy()
         val i3 =
           bodyBlocks.flatMap(b => processBlock(b, bodyState, isLoop = true))
 
