@@ -360,15 +360,7 @@ private def codegenStmts(
         val regsToSave = callerSavedGeneric.take(ctx.funcParamsNum)
         val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
 
-        // No need to save and load if we are not inside of a function or in the main scope
-        val optionallySaveRegsAndEvalStmts =
-          if (true) {
-            codegenFullSaveAndLoadR11(regsToSave, inside)
-          } else {
-            inside
-          }
-
-        instrAccum = instrAccum ++ instrs ++ optionallySaveRegsAndEvalStmts
+        instrAccum = instrAccum ++ instrs ++ codegenSaveAndLoadAllCallerRegs(inside)
 
       case r: Stmt.Read =>
         val (instr, reg) = r.t match {
@@ -407,7 +399,8 @@ private def codegenStmts(
             }
           case _ => throw new Exception("Invalid read location")
         }
-        instrAccum = instrAccum ++ loads ++ Seq(instr, save)
+        val inside = Seq(instr, save)
+        instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) 
 
       case Stmt.Free(e) =>
         val (instrs, _) = codegenFree(e, st)
