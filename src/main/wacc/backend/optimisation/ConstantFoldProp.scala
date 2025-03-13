@@ -152,9 +152,7 @@ object Constants {
         // If e is constant and not in a loop
         // Add to our constant table
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
-        // Skip
-        // Debugging - for now give it a declare
-        Declare(t, id, newE)(stmt.pos).stbled
+        Skip
       } else Declare(t, id, newE)(stmt.pos).stbled
 
     }
@@ -172,9 +170,15 @@ object Constants {
             // change it to declaration
             ctx.get(l) match {
               case Some(v) => {
-                ctx.remove(l)
-                // Declare(v.getType(), id, r)
-                stmt
+                // If we are in a loop we would like to 
+                // declare this non-constant before the loop
+                val old = ctx.remove(l)
+                if (ctx.inLoop && old != None) {
+                  ctx.pre += Declare(old.get.getType(), id, old.get)(stmt.pos).stbled
+                  stmt // Existing assignment
+                } else {
+                  Declare(v.getType(), id, r)(stmt.pos).stbled
+                }
               }
               case None => stmt // It was already removed
             }
@@ -215,14 +219,17 @@ object Constants {
       ctx.inLoop = true
       // New constant scope
       ctx.push(scala.collection.mutable.Map.empty)
+      val oldPre = ctx.pre.clone()
+      ctx.pre.clear()
+
       val newStmts = body.stmts.map(fold_stmt)
       ctx.inLoop = beforeInLoop
       ctx.pop()
-      // We have some statements in Pre which should be executed 
-      // before the loop (these should only be Declares for variables 
-      // which became unknown inside the loop)
+
       val preStmts = ctx.pre.toList
-      ctx.pre.clear() // For next time
+      ctx.pre.clear()
+      ctx.pre ++= oldPre
+
       if (preStmts.isEmpty) {
         While[SymbolTabled](cond, SymbolTabled(preStmts ++ newStmts, body.table))(stmt.pos)
       } else {
