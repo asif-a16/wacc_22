@@ -38,12 +38,12 @@ def getAllVars(instrs: Seq[AETInstr]): Set[AET.Var] = instrs.flatMap {
   case AET.Asgn(v, e) => getAllVars(e) :+ v
   case AET.IfElse(e, s1, s2) =>
     getAllVars(e) ++ getAllVars(s1) ++ getAllVars(s2)
-  case AET.While(e, s) => getAllVars(e) ++ getAllVars(s)
-  case AET.Call(_, a)  => a.flatMap(getAllVars)
-  case AET.Read(_, v)  => Seq(v)
-  case AET.Print(_, e) => getAllVars(e)
-  case AET.Println()   => Nil
-  case AET.Exit(e)     => getAllVars(e)
+  case AET.While(e, s)   => getAllVars(e) ++ getAllVars(s)
+  case AET.Call(_, a)    => a.flatMap(getAllVars)
+  case AET.Read(_, v, _) => Seq(v)
+  case AET.Print(_, e)   => getAllVars(e)
+  case AET.Println()     => Nil
+  case AET.Exit(e)       => getAllVars(e)
 }.toSet
 
 /** Retrieves all variables used in an AET expression.
@@ -76,11 +76,11 @@ def mapInstrs(func: Seq[AETInstr])(using Map[String, WaccExpr]): Seq[WaccStmt] =
       WIfElse(mapExpr(e), mapInstrs(s1), mapInstrs(s2))
     case AET.While(e, s) =>
       WWhile(mapExpr(e), mapInstrs(s))
-    case AET.Exit(e)     => WExit(mapExpr(e))
-    case AET.Read(t, v)  => WRead(t, mapVar(v))
-    case AET.Print(t, e) => WPrint(t, mapExpr(e))
-    case AET.Println()   => WPrintln(TString, WString(""))
-    case AET.Call(_, _)  => println("Call not supported yet"); WSkip()
+    case AET.Exit(e)       => WExit(mapExpr(e))
+    case AET.Read(t, v, e) => WRead(t, mapVar(v), mapExpr(e))
+    case AET.Print(t, e)   => WPrint(t, mapExpr(e))
+    case AET.Println()     => WPrintln(TString, WString(""))
+    case AET.Call(_, _)    => println("Call not supported yet"); WSkip()
   }
 
 /** Maps an AET expression to a Wacc expression.

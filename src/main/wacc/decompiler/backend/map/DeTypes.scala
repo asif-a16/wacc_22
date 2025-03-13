@@ -54,7 +54,7 @@ private def collect(
       Is(pair, x => TPair(TNone, inferExprType(expr, builder)(x)))
     )
 
-  case WRead(t, id) =>
+  case WRead(t, id, _) =>
     builder.addOne(isType(id, t))
 
   case WPrint(t, expr) =>
@@ -370,7 +370,7 @@ private def transformStatement(
         )
       )
 
-    case WRead(t, WVar(id)) =>
+    case WRead(t, WVar(id), e) =>
       val newId = s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
       conversionMap.put(
         id,
@@ -379,10 +379,15 @@ private def transformStatement(
       varTypes.put(newId, t)
 
       Seq(
-        WDeclare(t, WVar(newId), convertValue(WEmpty(), TMalleable, t)),
+        WDeclare(
+          t,
+          WVar(newId),
+          transformExpression(e, varTypes.toMap, conversionMap.toMap, t)
+        ),
         WRead(
           t,
-          WVar(newId)
+          WVar(newId),
+          WEmpty()
         )
       )
 

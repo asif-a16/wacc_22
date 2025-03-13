@@ -214,12 +214,19 @@ object AET {
   case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
 
   /** Represents a read instruction in the AET.
+    * @param t
+    *   the type of the variable to read into
     * @param v
     *   the variable to read into
+    * @param default
+    *   the default value to use if the read fails
     */
-  case class Read(val t: Type, val v: Var) extends AETInstr
+  case class Read(val t: Type, val v: Var, val default: AETExpr)
+      extends AETInstr
 
   /** Represents a print instruction in the AET.
+    * @param t
+    *   the type of the expression to print
     * @param expr
     *   the expression to print
     */
