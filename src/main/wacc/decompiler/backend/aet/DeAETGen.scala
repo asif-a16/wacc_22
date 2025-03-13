@@ -239,7 +239,7 @@ object Converter {
       case CFALoop(conditionBlock, bodyBlocks) =>
         val builder = mutable.ListBuffer[AETInstr]()
         conditionBlock.instrs.foreach(processInstr(_, state, builder))
-        val c = state.jumpCond
+        val c = AET.Not(state.jumpCond)
 
         val bodyState = state.copy()
         val i2 = bodyBlocks.flatMap(b => processBlock(b, bodyState))
@@ -311,7 +311,7 @@ object Converter {
       regs.cmpUnitOr(AET.Eq(_, _), true)
 
     case DeJne(_) =>
-      regs.cmpUnitOr(AET.Neq(_, _), true)
+      regs.cmpUnitOr(AET.Neq(_, _), false)
 
     case DeJg(_) =>
       regs.cmpUnitOr(AET.Gt(_, _), false)
