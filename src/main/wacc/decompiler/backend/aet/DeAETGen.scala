@@ -16,6 +16,7 @@ import wacc.decompiler.backend.aet.AET.Add
 class RegisterFile(val consts: Set[String]) {
   val parentState = mutable.Map[String, AETExpr]()
   val state = mutable.Map[String, AETExpr]()
+  var stateHistory = mutable.Seq[(String, AETExpr)]()
   var pushStack: Int = 0
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
@@ -33,6 +34,7 @@ class RegisterFile(val consts: Set[String]) {
     }
 
     newRF.pushStack = pushStack
+    newRF.inLoop = inLoop
     newRF
   }
 
@@ -41,7 +43,12 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    state
+    val s = if (inLoop)
+      this.stateHistory.toSeq.reverse
+    else
+      this.state.toSeq
+
+    s
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
@@ -64,6 +71,16 @@ class RegisterFile(val consts: Set[String]) {
     this.pushStack = newstate.pushStack
   }
 
+  var inLoop = false
+
+  def startLoop(): Unit = {
+    inLoop = true
+  }
+
+  def endLoop(): Unit = {
+    inLoop = false
+  }
+
   /** Writes an expression to a register.
     * @param reg
     *   The register name.
@@ -75,7 +92,9 @@ class RegisterFile(val consts: Set[String]) {
     if (getAllRegs(e).contains(reg)) {
       e = replaceInExpr(e, reg, read(reg))
     }
-    state(reg) = simplifyExpr(e)
+    e = simplifyExpr(e)
+    state(reg) = e
+    stateHistory :+= (reg, e)
   }
 
   /** Reads an expression from a register.
@@ -85,6 +104,9 @@ class RegisterFile(val consts: Set[String]) {
     *   The expression read from the register.
     */
   def read(reg: String): AETExpr = {
+    if (inLoop) {
+      return AET.Var(reg)
+    }
     state.getOrElse(
       reg,
       parentState.getOrElse(reg, AET.Var(reg))
@@ -117,8 +139,7 @@ class RegisterFile(val consts: Set[String]) {
   /** Dumps the final register state to the console.
     */
   def dump(): Unit = {
-    println("=== Final Register State ===")
-    state.foreach { case (reg, expr) =>
+    (state ++ parentState).foreach { case (reg, expr) =>
       println(s"$reg = ${expr}")
     }
   }
@@ -245,8 +266,9 @@ object Converter {
         val c = state2.jumpCond
 
         val bodyState = state.copy(deep = false)
+        bodyState.startLoop()
         val i2 = bodyBlocks.flatMap(processBlock(_, bodyState))
-        println(i2)
+        bodyState.endLoop()
 
         val original = state.state ++ state.parentState
         val bodyDiff =
@@ -273,7 +295,6 @@ object Converter {
   ) = {
     blocks.foreach {
       case CFAInstrs(instrs) =>
-        println(state.jumpCond)
         instrs.foreach(processInstr(_, state, builder, false))
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
         throw new RuntimeException("huh")
