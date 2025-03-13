@@ -12,7 +12,7 @@ import wacc.frontend.ast.AST
 import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError
 import wacc.frontend.ast.Param
-//import wacc.error.WaccError.DivByZeroError
+import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
 import scala.collection.mutable.ListBuffer
 
@@ -112,12 +112,10 @@ object Constants {
             m(id) = l
             old
           }
-          case None =>
-            throw RuntimeException(
-              s"Tried to update value of non-existent identifier $id"
-            )
+          // Cases for arrays and pairs
+          case None => None
         }
-      // Cases for arrays and pairs
+      // Cases for arrays and pairs 
       case _ => None
     }
 
@@ -153,7 +151,11 @@ object Constants {
         // Add to our constant table
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
         Skip
-      } else Declare(t, id, newE)(stmt.pos).stbled
+      } else {
+        // Make sure we know it's unknown in the future 
+        ctx.tbl(id) = None
+        Declare(t, id, newE)(stmt.pos).stbled
+      }
 
     }
     case Asgn(l, _r) =>
@@ -248,7 +250,7 @@ object Constants {
       case e @ Div(l, r) =>
         handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
           case (Some(0), true, _) => {
-            // ctx.errors += DivByZeroError(e.pos, None)
+            ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
@@ -263,7 +265,7 @@ object Constants {
                 case IntLiteral(0) => true
                 case _             => false
               } => {
-            // ctx.errors += DivByZeroError(e.pos, None)
+            ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (_, true, _) if b match {
@@ -416,7 +418,7 @@ object Constants {
         constructor(op(lVal.get, rVal.get))
       } catch {
         case _: ArithmeticException => {
-          // ctx.errors += DivByZeroError(right.pos, None)
+          ctx.errors += DivByZeroError(right.pos, None)
           original
         }
       }
@@ -434,7 +436,6 @@ object Constants {
   /*
         Returns l and r, but if their value is known, then Some(x: Int)
         Otherwise, None
-        Also returns the constructor for a literal of that type
    */
   private def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
     l match {
@@ -444,7 +445,7 @@ object Constants {
     },
     r match {
       case IntLiteral(y)  => Some(y.asInstanceOf[T])
-      case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case BoolLiteral(y) => Some(y.asInstanceOf[T])
       case _              => None
     }
   )
