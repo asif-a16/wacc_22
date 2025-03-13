@@ -48,7 +48,6 @@ class RegisterFile(val consts: Set[String]) {
         this.stateHistory.toSeq.reverse
       else
         this.state.toSeq
-
     s
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
@@ -266,7 +265,7 @@ object Converter {
         asgns ++ builder.result() ++ Seq(AET.IfElse(c, i2, i3))
 
       case CFALoop(conditionBlock, bodyBlocks) =>
-        val state2 = state.copy()
+        val state2 = state.copy(deep = false)
         val builder = mutable.ListBuffer[AETInstr]()
         processAsCondition(builder, state2, conditionBlock)
         val c = state2.jumpCond
@@ -325,7 +324,8 @@ object Converter {
       regs: RegisterFile,
       nodes: mutable.ListBuffer[AETInstr],
       resetCmp: Boolean = true
-  ) = instr match {
+  ) =
+    instr match {
     case DeMov(d, s) => regs.write(d.repr, regs.get(s))
     case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
 
@@ -351,7 +351,7 @@ object Converter {
     case DeCmp(s1, s2) =>
       if (resetCmp)
         regs.jumpCond = AET.Imm(0)
-      regs.cmpUnit.push((regs.lea(s1), regs.lea(s2)))
+      regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
     case DePush(s) =>
       regs.write(s"stack_${regs.pushStack}", regs.get(s))
@@ -362,7 +362,7 @@ object Converter {
 
     case DeJmp(_) =>
     // TODO: Do we just ignore this?
-    // regs.jumpCond = AET.Imm(1)
+      // regs.jumpCond = AET.Not(regs.jumpCond)
 
     case DeJe(_) =>
       regs.cmpUnitOr(AET.Eq(_, _), false)

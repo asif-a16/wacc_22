@@ -155,9 +155,10 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ => TInt
+    _ =>
+      TInt
 
-  // Comparison operations
+    // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))
@@ -286,7 +287,7 @@ private def transformStatements(
   }
 
   // Third pass: Remove all Malleable types
-  resolveMalleables(transformedStmts, varTypes.toMap)
+  resolveMalleables(transformedStmts, mutVarTypes)
 }
 
 private def transformStatement(
@@ -431,14 +432,14 @@ private def transformStatement(
       var transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
+          varTypes,
           cmap1
         )
       )
       var transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
+          varTypes,
           cmap2
         )
       )
@@ -528,7 +529,7 @@ private def transformStatement(
       val transformedBody = body.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
+          varTypes,
           cmap
         )
       )
@@ -543,7 +544,7 @@ private def transformStatement(
       var transformedBody = bodyStmts.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
+          varTypes,
           conversionMap.clone()
         )
       )
@@ -850,23 +851,24 @@ def resolveType(
 
 def resolveMalleables(
     stmts: Seq[WaccStmt],
-    varTypes: Map[String, Type]
+    varTypes: mutable.Map[String, Type]
 ): Seq[WaccStmt] = {
   val deadVars = mutable.Set.empty[String]
-  val mutVarTypes = mutable.Map.empty[String, Type]
-  mutVarTypes.addAll(varTypes)
   val scanned = stmts.map {
     case WDeclare(TMalleable, WVar(id), WEmpty()) =>
-      val t = resolveType(id, stmts, mutVarTypes.toMap)
+      val t = resolveType(id, stmts, varTypes.toMap)
       if (t == TNone) {
         deadVars.add(id)
         WSkip()
       } else {
-        mutVarTypes.put(id, t)
+        varTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
     case other => other
   }
+
+  println(varTypes)
+  val vt = varTypes.toMap
 
   def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss
     .collect {
@@ -892,11 +894,12 @@ def resolveMalleables(
         x
     }
     .filter {
-      case x @ WAsgn(WVar(i1), WVar(i2)) =>
-        mutVarTypes.getOrElse(i1, TNone) == mutVarTypes.getOrElse(i2, TNone)
+      case WAsgn(WVar(i1), WVar(i2)) =>
+        vt.getOrElse(i1, TNone) == vt.getOrElse(i2, TNone)
       case _ => true
     }
 
   // Remove any stmts that contain a dead var
   filter(scanned)
+
 }
