@@ -72,7 +72,7 @@ private def codegenFuncs(
   *   function.
   */
 private def codegenFunc(
-  func: Func[SymbolTabled]
+    func: Func[SymbolTabled]
 )(using ctx: CodegenCtx): Seq[Instr[GR]] = {
   val oldVarLocations = ctx.varLocations.clone()
   ctx.insideFunc = true
@@ -165,181 +165,256 @@ private def codegenStmts(
   var instrAccum: Seq[Instr[GR]] = Seq()
   var returnFlag: Boolean = false
 
+  def handleBegin(
+      stmt: Stmt.Begin[SymbolTabled],
+      st: SymbolTable,
+      last: Label[GR],
+      stack: Seq[Instr[GR]]
+  )(using ctx: CodegenCtx): Unit = {
+    val (saveInstrs, restoreInstrs) = stmt.redefiner match {
+      case Some(v) =>
+        (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
+      case None =>
+        (Seq.empty[Instr[GR]], Seq.empty[Instr[GR]])
+    }
+
+    // Save varLocations before entering the block
+    val oldVarLocations = ctx.varLocations.clone()
+    ctx.scopeNested += 1
+
+    // Recursive call for nested statements
+    val (instrs, _) =
+      codegenStmts(
+        stmt.stmt.stmts,
+        stmt.stmt.table,
+        last,
+        stack ++ restoreInstrs
+      )
+
+    ctx.scopeNested -= 1
+    ctx.varLocations = oldVarLocations
+
+    instrAccum = instrAccum ++ saveInstrs ++ instrs ++ restoreInstrs
+  }
+
+  def handleSkip(): Unit = {
+    // No instructions to add
+  }
+
+  def handleDeclare(stmt: Stmt.Declare, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    if (stmt.t.isInstanceOf[TArray]) {
+      ctx.arrElemSize = arrElemSize(stmt.t)
+    }
+    if (stmt.t.isInstanceOf[TPair]) {
+      ctx.pairElemSizeFst = pairElemFstSize(stmt.t)
+      ctx.pairElemSizeSnd = pairElemSndSize(stmt.t)
+    }
+
+    val (instrs, reg) = codegenExpr(stmt.rvalue, st)
+    val loc = if (stmt.rvalue.isInstanceOf[Expr.ArrayLiter]) {
+      reg.asInstanceOf[GR]
+    } else { ctx.generateReg() }
+
+    val allocInstr = codegenLoadToReg(loc, reg)
+    ctx.varLocations += (stmt.ident -> loc)
+    ctx.arrLocIdent += (MemoryBase(loc) -> stmt.ident)
+    instrAccum = instrAccum ++ instrs ++ Seq(allocInstr)
+  }
+
+  def handleAsgn(stmt: Stmt.Asgn, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val (rInstrs, rReg) = codegenExpr(stmt.r, st)
+    val lInstr = stmt.l match {
+      case Expr.Identifier(ident) =>
+        Seq(Mov(ctx.varLocations(ident), rReg))
+
+      case Expr.ArrayElem(ident, es) =>
+        val (instr, op) = codegenArrayElemAddr(ident, es, rReg, st)
+        instr :+ Mov(op, rReg)
+
+      case Expr.Fst(e) =>
+        val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
+        instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
+
+      case Expr.Snd(e) =>
+        val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
+        instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
+
+      case _ => throw new Exception("Invalid assignment")
+    }
+    instrAccum = instrAccum ++ rInstrs ++ lInstr
+  }
+
+  def handlePrint(stmt: Stmt.Print, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val instrs = codegenPrint(stmt.t, stmt.e, st)
+    instrAccum = instrAccum ++ instrs
+  }
+
+  def handlePrintln(stmt: Stmt.Println, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val instrs = codegenPrint(stmt.t, stmt.e, st)
+    val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
+
+    instrAccum = instrAccum ++ instrs ++ codegenSaveAndLoadAllCallerRegs(inside)
+  }
+
+  def handleRead(stmt: Stmt.Read, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val (instr, reg) = stmt.t match {
+      case Type.TInt(_) =>
+        (Call[GR](ReadiWidget()), Return(DWORD))
+      case Type.TChar(_) =>
+        (Call[GR](ReadcWidget()), Return(BYTE))
+      case _ => throw new Exception("Invalid read type")
+    }
+
+    val (loads: Seq[Instr[GR]], save) = stmt.l match {
+      case Expr.Identifier(ident) =>
+        val o = ctx.varLocations(ident)
+        (Seq(codegenLoadToReg(DestinationIndex(reg.size), o)), Mov(o, reg))
+
+      case Expr.Fst(e @ Expr.Identifier(p)) =>
+        st._1(p).ty match {
+          case Type.TPair(_, _) =>
+            val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
+            (
+              instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+              Mov(op, reg)
+            )
+          case _ => throw new Exception("Invalid read location")
+        }
+
+      case Expr.Snd(e @ Expr.Identifier(p)) =>
+        st._1(p).ty match {
+          case Type.TPair(_, _) =>
+            val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
+            (
+              instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
+              Mov(op, reg)
+            )
+          case _ => throw new Exception("Invalid read location")
+        }
+      case _ => throw new Exception("Invalid read location")
+    }
+    val inside = Seq(instr, save)
+    instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside)
+  }
+
+  def handleFree(stmt: Stmt.Free, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val (instrs, _) = codegenFree(stmt.e, st)
+    instrAccum = instrAccum ++ instrs
+  }
+
+  def handleReturn(
+      stmt: Stmt.Return,
+      st: SymbolTable,
+      last: Label[GR],
+      stack: Seq[Instr[GR]]
+  )(using ctx: CodegenCtx): Unit = {
+    val (instrs, rid) = codegenExpr(stmt.e, st)
+    instrAccum =
+      instrAccum ++ instrs ++ Seq(Mov(Return(), rid)) ++ stack :+ Jmp(last)
+    returnFlag = true
+  }
+
+  def handleExit(stmt: Stmt.Exit, st: SymbolTable)(using
+      ctx: CodegenCtx
+  ): Unit = {
+    val instrs = codegenBuiltin(stmt.e, ExitWidget(), QWORD, st)
+    instrAccum = instrAccum ++ instrs
+    returnFlag = true
+  }
+
+  def handleIf(
+      stmt: Stmt.If[SymbolTabled],
+      st: SymbolTable,
+      last: Label[GR],
+      stack: Seq[Instr[GR]]
+  )(using ctx: CodegenCtx): Unit = {
+    val (instrs, rid) = codegenExpr(stmt.e, st)
+
+    // These are recursive calls for nested statements
+    val (xinstrs, xrid) =
+      codegenStmts(stmt.stmt1.stmts, stmt.stmt1.table, last, stack)
+    val (yinstrs, _) =
+      codegenStmts(stmt.stmt2.stmts, stmt.stmt2.table, last, stack)
+
+    val thenBranch: Label[GR] = ctx.generateLabel()
+    val elseBranch: Label[GR] = ctx.generateLabel()
+
+    instrAccum = instrAccum ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++
+      (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
+      (yinstrs :+ thenBranch)
+  }
+
+  def handleWhile(
+      stmt: Stmt.While[SymbolTabled],
+      st: SymbolTable,
+      last: Label[GR],
+      stack: Seq[Instr[GR]]
+  )(using ctx: CodegenCtx): Unit = {
+    val start: Label[GenericReg] = ctx.generateLabel()
+    val end: Label[GenericReg] = ctx.generateLabel()
+
+    val oldJumpLabel = ctx.continueJumpLabel
+    ctx.continueJumpLabel = Some(start)
+
+    val (instrs, rid) = codegenExpr(stmt.e, st)
+    // Recursive call for nested statements
+    val (xinstrs, _) =
+      codegenStmts(stmt.stmt.stmts, stmt.stmt.table, last, stack)
+
+    ctx.continueJumpLabel = oldJumpLabel
+
+    instrAccum = instrAccum ++ Seq(start) ++
+      (instrs :+ Cmp(rid, Imm(0)) :+ Je(end)) ++
+      (xinstrs :+ Jmp(start) :+ end)
+  }
+
+  def handleContinue()(using ctx: CodegenCtx): Unit = {
+    ctx.continueJumpLabel match {
+      case Some(label) => instrAccum = instrAccum :+ Jmp(label)
+      case None        => throw new Exception("Continue outside of loop")
+    }
+    returnFlag = true
+  }
+
+  def handleFuncContinue()(using ctx: CodegenCtx): Unit = {
+    ctx.funcContinueJumpLabel match {
+      case Some(label) => instrAccum = instrAccum :+ Jmp(label)
+      case None => throw new Exception("FuncContinue outside of function")
+    }
+    returnFlag = true
+  }
+
   val stmtHandlers: PartialFunction[Stmt.Stmt[SymbolTabled], Unit] = {
-    case Stmt.Skip => // No instructions to add
-
-    case Stmt.Declare(t, ident, rvalue) =>
-      if (t.isInstanceOf[TArray]) {
-        ctx.arrElemSize = arrElemSize(t)
-      }
-      if (t.isInstanceOf[TPair]) {
-        ctx.pairElemSizeFst = pairElemFstSize(t)
-        ctx.pairElemSizeSnd = pairElemSndSize(t)
-      }
-
-      val (instrs, reg) = codegenExpr(rvalue, st)
-      val loc = if (rvalue.isInstanceOf[Expr.ArrayLiter]) {reg.asInstanceOf[GR]}
-          else {ctx.generateReg()}
-          
-      val allocInstr = codegenLoadToReg(loc, reg)
-      ctx.varLocations += (ident -> loc)
-      ctx.arrLocIdent += (MemoryBase(loc) -> ident)
-      instrAccum = instrAccum ++ instrs ++ Seq(allocInstr)
-
-    case Stmt.Asgn(l, r) =>
-      val (rInstrs, rReg) = codegenExpr(r, st)
-      val lInstr = l match {
-        case Expr.Identifier(ident) =>
-          Seq(Mov(ctx.varLocations(ident), rReg))
-
-        case Expr.ArrayElem(ident, es) =>
-          val (instr, op) = codegenArrayElemAddr(ident, es, rReg, st)
-          instr :+ Mov(op, rReg)
-
-        case Expr.Fst(e) =>
-          val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
-          instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
-
-        case Expr.Snd(e) =>
-          val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
-          instr :+ Mov(MemoryBase(op.asInstanceOf[GR]), rReg)
-
-        case _ => throw new Exception("Invalid assignment")
-      }
-      instrAccum = instrAccum ++ rInstrs ++ lInstr
-
-    case p: Stmt.Print =>
-      val instrs = codegenPrint(p.t, p.e, st)
-      instrAccum = instrAccum ++ instrs
-
-    case p: Stmt.Println =>
-      val instrs = codegenPrint(p.t, p.e, st)
-      val inside: Seq[Instr[GR]] = Seq(Call(PrintlnWidget()))
-
-      instrAccum = instrAccum ++ instrs ++ codegenSaveAndLoadAllCallerRegs(inside)
-
-    case r: Stmt.Read =>
-      val (instr, reg) = r.t match {
-        case Type.TInt(_) =>
-          (Call[GR](ReadiWidget()), Return(DWORD))
-        case Type.TChar(_) =>
-          (Call[GR](ReadcWidget()), Return(BYTE))
-        case _ => throw new Exception("Invalid read type")
-      }
-
-      val (loads: Seq[Instr[GR]], save) = r.l match {
-        case Expr.Identifier(ident) =>
-          val o = ctx.varLocations(ident)
-          (Seq(codegenLoadToReg(DestinationIndex(reg.size), o)), Mov(o, reg))
-
-        case Expr.Fst(e @ Expr.Identifier(p)) =>
-          st._1(p).ty match {
-            case Type.TPair(_, _) =>
-              val (instr, op) = codegenPairElem(e, st, 0, Lea(_, _))
-              (
-                instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
-                Mov(op, reg)
-              )
-            case _ => throw new Exception("Invalid read location")
-          }
-
-        case Expr.Snd(e @ Expr.Identifier(p)) =>
-          st._1(p).ty match {
-            case Type.TPair(_, _) =>
-              val (instr, op) = codegenPairElem(e, st, 1, Lea(_, _))
-              (
-                instr :+ codegenLoadToReg(DestinationIndex(reg.size), op),
-                Mov(op, reg)
-              )
-            case _ => throw new Exception("Invalid read location")
-          }
-        case _ => throw new Exception("Invalid read location")
-      }
-      val inside = Seq(instr, save)
-      instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) 
-
-    case Stmt.Free(e) =>
-      val (instrs, _) = codegenFree(e, st)
-      instrAccum = instrAccum ++ instrs
-
-    case Stmt.Return(e) =>
-      val (instrs, rid) = codegenExpr(e, st)
-      instrAccum =
-        instrAccum ++ instrs ++ Seq(Mov(Return(), rid)) ++ stack :+ Jmp(last)
-      returnFlag = true
-
-    case Stmt.Exit(e) =>
-      val instrs = codegenBuiltin(e, ExitWidget(), QWORD, st)
-      instrAccum = instrAccum ++ instrs
-      returnFlag = true
-
-    case Stmt.If(e, stmt1, stmt2) =>
-      val (instrs, rid) = codegenExpr(e, st)
-
-      // These are recursive calls for nested statements
-      val (xinstrs, xrid) =
-        codegenStmts(stmt1.stmts, stmt1.table, last, stack)
-      val (yinstrs, _) = codegenStmts(stmt2.stmts, stmt2.table, last, stack)
-
-      val thenBranch: Label[GR] = ctx.generateLabel()
-      val elseBranch: Label[GR] = ctx.generateLabel()
-
-      instrAccum =
-        instrAccum ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++
-          (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
-          (yinstrs :+ thenBranch)
-
-    case Stmt.While(e, stmt) =>
-      val start: Label[GenericReg] = ctx.generateLabel()
-      val end: Label[GenericReg] = ctx.generateLabel()
-
-      val oldJumpLabel = ctx.continueJumpLabel
-      ctx.continueJumpLabel = Some(start)
-
-      val (instrs, rid) = codegenExpr(e, st)
-      // Recursive call for nested statements
-      val (xinstrs, _) = codegenStmts(stmt.stmts, stmt.table, last, stack)
-
-      ctx.continueJumpLabel = oldJumpLabel
-
-      instrAccum = instrAccum ++ Seq(start) ++
-        (instrs :+ Cmp(rid, Imm(0)) :+ Je(end)) ++
-        (xinstrs :+ Jmp(start) :+ end)
-
-    case Stmt.Continue(_) =>
-      ctx.continueJumpLabel match {
-        case Some(label) => instrAccum = instrAccum :+ Jmp(label)
-        case None        => throw new Exception("Continue outside of loop")
-      }
-      returnFlag = true
-
-    case Stmt.FuncContinue(_) =>
-      ctx.funcContinueJumpLabel match {
-        case Some(label) => instrAccum = instrAccum :+ Jmp(label)
-        case None => throw new Exception("FuncContinue outside of function")
-      }
-      returnFlag = true
-
-    case x @ Stmt.Begin(stmt) =>
-      val (saveInstrs, restoreInstrs) = x.redefiner match {
-        case Some(v) =>
-          (Seq(Push(ctx.varLocations(v))), Seq(Pop(ctx.varLocations(v))))
-        case None =>
-          (Seq.empty[Instr[GR]], Seq.empty[Instr[GR]])
-      }
-
-      // Save varLocations before entering the block
-      val oldVarLocations = ctx.varLocations.clone()
-      ctx.scopeNested += 1
-
-      // Recursive call for nested statements
-      val (instrs, _) =
-        codegenStmts(stmt.stmts, stmt.table, last, stack ++ restoreInstrs)
-
-      ctx.scopeNested -= 1
-      ctx.varLocations = oldVarLocations
-
-      instrAccum = instrAccum ++ saveInstrs ++ instrs ++ restoreInstrs
+    case Stmt.Skip          => handleSkip()
+    case stmt: Stmt.Declare => handleDeclare(stmt, st)
+    case stmt: Stmt.Asgn    => handleAsgn(stmt, st)
+    case stmt: Stmt.Print   => handlePrint(stmt, st)
+    case stmt: Stmt.Println => handlePrintln(stmt, st)
+    case stmt: Stmt.Read    => handleRead(stmt, st)
+    case stmt: Stmt.Free    => handleFree(stmt, st)
+    case stmt: Stmt.Return  => handleReturn(stmt, st, last, stack)
+    case stmt: Stmt.Exit    => handleExit(stmt, st)
+    case stmt: Stmt.Continue     => handleContinue()
+    case stmt: Stmt.FuncContinue => handleFuncContinue()
+    
+    case stmt: Stmt.Begin[_] =>
+      handleBegin(stmt.asInstanceOf[Stmt.Begin[SymbolTabled]], st, last, stack)
+    case stmt: Stmt.If[_] =>
+      handleIf(stmt.asInstanceOf[Stmt.If[SymbolTabled]], st, last, stack)
+    case stmt: Stmt.While[_] =>
+      handleWhile(stmt.asInstanceOf[Stmt.While[SymbolTabled]], st, last, stack)
   }
 
   while (stmts.nonEmpty && !returnFlag) {
@@ -637,17 +712,18 @@ def codegenExpr(
         }
       }
 
-      val instrs = es.zipWithIndex.take(numCallerRegs).flatMap { case (e, idx) =>
-        val (instr, immReg) = codegenExpr(e, st)
+      val instrs =
+        es.zipWithIndex.take(numCallerRegs).flatMap { case (e, idx) =>
+          val (instr, immReg) = codegenExpr(e, st)
 
-        val res = instr :+ Mov(
-          callerSavedGeneric(idx),
-          immReg
-        )
+          val res = instr :+ Mov(
+            callerSavedGeneric(idx),
+            immReg
+          )
 
-        offset += immReg.getSize.size
-        res
-      }
+          offset += immReg.getSize.size
+          res
+        }
 
       // Call the function
       val callInstr = Call[GR](ident)
