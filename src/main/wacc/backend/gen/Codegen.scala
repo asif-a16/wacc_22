@@ -71,36 +71,39 @@ private def codegenFuncs(
   *   function.
   */
 private def codegenFunc(
-    func: Func[SymbolTabled]
+  func: Func[SymbolTabled]
 )(using ctx: CodegenCtx): Seq[Instr[GR]] = {
   val oldVarLocations = ctx.varLocations.clone()
   ctx.insideFunc = true
   ctx.isNested = false
 
-  func.params.take(6).zipWithIndex.map { case (p, index) =>
+  val maxCallerSavedRegs = 6
+  val paramSize = 8
+
+  func.params.take(maxCallerSavedRegs).zipWithIndex.foreach { case (p, index) =>
     ctx.varLocations += (p.ident -> callerSavedGeneric(index))
   }
 
-  func.params.take(6).zipWithIndex.map { case (p, index) =>
+  func.params.take(maxCallerSavedRegs).zipWithIndex.foreach { case (p, index) =>
     ctx.nestedVarLocations += (p.ident -> MType(
-      MemoryBase(Temp11(), Imm(index * 8))
+      MemoryBase(Temp11(), Imm(index * paramSize))
     ))
   }
 
   val numParams = func.params.size
   ctx.funcParamsNum = numParams
 
-  if (numParams > 6) {
-    val overFlowArgs = numParams - 6
-    val stackOffset = (overFlowArgs - 1) * 8
+  if (numParams > maxCallerSavedRegs) {
+    val overFlowArgs = numParams - maxCallerSavedRegs
+    val stackOffset = (overFlowArgs - 1) * paramSize
 
-    var offset = calleeSavedGeneric.size * 8 + stackOffset
-    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.map {
+    var offset = calleeSavedGeneric.size * paramSize + stackOffset
+    func.params.takeRight(overFlowArgs).reverse.zipWithIndex.foreach {
       case (p, index) =>
         ctx.varLocations += (p.ident -> MType(
           MemoryBase(BasePointer(), Imm(offset))
         ))
-        offset += 8
+        offset += paramSize
     }
   }
 
@@ -116,7 +119,7 @@ private def codegenFunc(
 
   var regsToPush: Seq[GR] = Seq()
 
-  if (ctx.isNested && numParams <= 6) {
+  if (ctx.isNested && numParams <= maxCallerSavedRegs) {
     regsToPush = callerSavedGeneric.take(numParams)
   }
 
