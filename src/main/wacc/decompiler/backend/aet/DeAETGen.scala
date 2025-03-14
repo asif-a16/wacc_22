@@ -154,7 +154,7 @@ class RegisterFile(val consts: Set[String]) {
     */
   def get(op: DeOperand): AETExpr = op match {
     case DeImm(imm) => AET.Imm(imm)
-    case r: DeDst   => read(r.repr(this))
+    case r: DeDst   => read(r.repr)
   }
 
   /** Gets a load effective address (LEA) expression from a DeOperand.
@@ -165,7 +165,7 @@ class RegisterFile(val consts: Set[String]) {
     */
   def lea(op: DeOperand): AETExpr = op match {
     case DeMemLabel(DeReg("rip"), x) if consts.contains(x) => AET.Const(x)
-    case r: DeDst                                          => AET.Var(r.repr(this))
+    case r: DeDst                                          => AET.Var(r.repr)
     case DeImm(i)                                          => AET.Imm(i)
   }
 
@@ -258,8 +258,6 @@ object Converter {
       return Nil
     }
     val state = RegisterFile(consts)
-    state.write("rsp", AET.Imm(0))
-    state.write("rbp", AET.Imm(0))
     val res = func.blocks.flatMap(processBlock(_, state))
     if (isMain) {
       res
@@ -387,12 +385,12 @@ object Converter {
     instr match {
       case DeMov(DeMem1(DeReg(id), _), s) if regs.isArrayCons(id) =>
         regs.write(id, regs.setArrayCons(id, 8, regs.get(s)))
-      case DeMov(d, s) => regs.write(d.repr(regs), regs.get(s))
-      case DeLea(d, s) => regs.write(d.repr(regs), regs.lea(s))
+      case DeMov(d, s) => regs.write(d.repr, regs.get(s))
+      case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
 
-      case DeAdd(d, s)  => regs.write(d.repr(regs), AET.Add(regs.get(d), regs.get(s)))
-      case DeSub(d, s)  => regs.write(d.repr(regs), AET.Sub(regs.get(d), regs.get(s)))
-      case DeIMul(d, s) => regs.write(d.repr(regs), AET.Mul(regs.get(d), regs.get(s)))
+      case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+      case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+      case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
 
       // Divides register rax by the source operand and stores the result in rax
       case DeIDiv(src) =>
@@ -402,12 +400,12 @@ object Converter {
         regs.write("rax", AET.Div(prevRax, divisor))
         regs.write("rdx", AET.Mod(prevRax, divisor))
 
-      case DeAnd(d, s) => regs.write(d.repr(regs), AET.And(regs.get(d), regs.get(s)))
-      case DeOr(d, s)  => regs.write(d.repr(regs), AET.Or(regs.get(d), regs.get(s)))
-      case DeXor(d, s) => regs.write(d.repr(regs), AET.Xor(regs.get(d), regs.get(s)))
+      case DeAnd(d, s) => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+      case DeOr(d, s)  => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+      case DeXor(d, s) => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
 
-      case DeNeg(d) => regs.write(d.repr(regs), AET.Neg(regs.get(d)))
-      case DeNot(d) => regs.write(d.repr(regs), AET.Not(regs.get(d)))
+      case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
+      case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
       case DeCmp(s1, s2) =>
         if (resetCmp)
@@ -419,7 +417,7 @@ object Converter {
         regs.pushStack += 1
       case DePop(d) if (regs.pushStack > 0) =>
         regs.pushStack -= 1
-        regs.write(d.repr(regs), AET.Var(s"stack_${regs.pushStack}"))
+        regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
       case DeJmp(_) =>
       // TODO: Do we just ignore this?
@@ -463,17 +461,20 @@ object Converter {
 
     // Update call stack
     instr match {
-      case DeMov(d, s) => s match {
-          case _: DeImm => regs.callStack.push((d.repr(regs), regs.get(s)))
-          case x: DeDst =>
-            if (!regs.callStack.isEmpty && regs.callStack.top._1 == x.repr(regs)) {
-              regs.callStack.pop()
-            }
-            if (!regs.callStack.isEmpty || x.repr(regs) == "rdi")
-              regs.callStack.push((d.repr(regs), regs.get(s)))
+      case DeMov(d, s) => 
+        d match {
+          case DeMem1(DeReg("rsp"), _) => ()
+          case _ => s match {
+            case _: DeImm => regs.callStack.push((d.repr, regs.get(s)))
+            case x: DeDst =>
+              if (!regs.callStack.isEmpty && regs.callStack.top._1 == x.repr) {
+                regs.callStack.pop()
+              }
+              regs.callStack.push((d.repr, regs.get(s)))
+          }
         }
       case DeLea(d, s) =>
-        regs.callStack.push((d.repr(regs), regs.get(s)))
+        regs.callStack.push((d.repr, regs.get(s)))
         
       case _ => regs.callStack.clear()
     }
