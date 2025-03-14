@@ -1,0 +1,16 @@
+# regular function with no recursive call
+
+# Output:
+# 6
+#
+
+# Program:
+
+begin
+    int f(int n) is
+        return n + 1
+    end
+
+    int i = call f(5);
+    println i
+end
