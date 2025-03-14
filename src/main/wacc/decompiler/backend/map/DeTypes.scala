@@ -683,8 +683,8 @@ private def transformLhs(
     getVar(id, conversionMap, varTypes, expectedType)
   case WArrAccess(arr, index) =>
     WArrAccess(
-      transformExpression(arr, varTypes, conversionMap, TNone),
-      transformExpression(index, varTypes, conversionMap, TNone)
+      transformExpression(arr, varTypes, conversionMap, TArray(TNone)),
+      transformExpression(index, varTypes, conversionMap, TInt)
     )
   case WPairAccess(pair, isFirst) =>
     WPairAccess(
@@ -748,7 +748,7 @@ def getExpressionType(
         elems
           .map(e => getExpressionType(e, varTypes))
           .headOption
-          .getOrElse(TNone)
+          .getOrElse(TInt)
       )
     case WArrAccess(arr, _) =>
       getExpressionType(arr, varTypes) match {
