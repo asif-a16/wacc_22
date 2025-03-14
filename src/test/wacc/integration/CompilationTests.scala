@@ -77,7 +77,7 @@ abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFl
 
       val compiled =
         try {
-          comp(s"test_integration/$test", Int.MaxValue)
+          comp(s"test_integration/$test", 2)
         } catch {
           case x =>
             println("ERROR:")
