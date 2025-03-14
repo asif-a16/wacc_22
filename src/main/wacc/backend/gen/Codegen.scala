@@ -1007,37 +1007,6 @@ private def codegenArrayElem(
     es: List[Expr.Expr],
     st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) = {
-  // val ret = ctx.generateReg()
-  // var loc = ret
-  // var instrs: Seq[Instr[GR]] = Seq()
-  // var arrayAddress = ctx.varLocations(i)
-  // var t = st._1(i).ty
-  // for (e <- es) {
-  //   loc = ctx.generateReg()
-  //   e match
-  //     case Expr.IntLiteral(i) =>
-  //       instrs = instrs :+
-  //         Mov(Temp9(QWORD), arrayAddress) :+
-  //         Mov(Temp10(DWORD), Imm(i)) :+
-  //         chooseArrLoad(t) :+ Mov(ret, Temp9())
-  //         arrayAddress = loc
-  //         t = t match {
-  //           case TArray(t2) => t2
-  //           case _          => t
-  //         }
-  //     case _ =>
-  //         val (instr, reg) = codegenExpr(e, st)
-  //         instrs = instrs ++ instr :+
-  //         Mov(Temp9(QWORD), arrayAddress) :+
-  //         Mov(Temp10(DWORD), reg) :+
-  //         chooseArrLoad(t) :+ Mov(ret, Tempc9())
-  //         arrayAddress = loc
-  //         t = t match {
-  //           case TArray(t2) => t2
-  //           case _          => t
-  //         }
-  // }
-  // (instrs, ret)
   var instrs: Seq[Instr[GR]] = Seq()
   var loc = ctx.varLocations(i)
   var ret = ctx.generateReg()

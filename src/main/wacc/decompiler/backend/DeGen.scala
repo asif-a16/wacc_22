@@ -16,7 +16,7 @@ def getInstrs(
   given Map[String, WaccExpr] = consts
   val procced = aet.Converter.processFunction(func, params, consts.keySet, main)
   val stmts = map.mapFunc(procced.toList)
-  val (t, stmts2) = typed(stmts, consts.map((x, y) => (x, Type.TNone)))
+  val (_, stmts2) = typed(stmts, consts.map((x, y) => (x, Type.TNone)))
 
   val stmts3 = stmts2.filter {
     case Wacc.WDeclare(_, Wacc.WVar(id), _) if consts.keySet.contains(id) =>

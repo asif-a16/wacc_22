@@ -207,7 +207,7 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
 
     instrs.exists {
       case Call(_, s)           => s
-      case Ret                  => true
+      case Ret()                => true
       case j: Jump[GenericReg]  => j.sideEffect
       case o: Instr[GenericReg] => o.dsts.exists(isUsed)
     }
