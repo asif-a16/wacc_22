@@ -43,12 +43,7 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    val s =
-      if (inLoop)
-        this.stateHistory.toSeq.reverse
-      else
-        this.state.toSeq
-    s
+    this.stateHistory.toSeq.reverse
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
