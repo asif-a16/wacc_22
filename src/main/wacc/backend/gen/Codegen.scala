@@ -875,16 +875,6 @@ private def codegenCompare(
   val (instr3, op3) = codegenExpr(e2, st)
   val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
-  // val setInstr = instr match {
-  // case Jg(_) => Setg(op)
-  // case Jge(_) => Setge(op)
-  // case Jl(_) => Setl(op)
-  // case Jle(_) => Setle(op)
-  // case Je(_) => Sete(op)
-  // case Jne(_) => Setne(op)
-  // case _ => throw new Exception("Unsupported comparison instruction")
-  // }
-
   (
     instrs :+ instr(op),
     op
