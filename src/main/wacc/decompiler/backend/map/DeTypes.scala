@@ -909,7 +909,7 @@ def resolveMalleables(
       }
     case x@WDeclare(_, WVar(id), _) =>
       val t = resolveType(id, stmts, varTypes.toMap)
-      println(s"$id is $t")
+      // println(s"$id is $t")
       if (t == TArray(TNone)) {
         deadVars.add(id)
         WSkip()
