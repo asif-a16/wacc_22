@@ -10,7 +10,7 @@ def postStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] =
 def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
   var changed: Boolean = true
   var optimisingInstrs: List[WaccStmt] = stmts.toList
-  val unusedVars: mutable.Set[WVar] = mutable.Set()
+  val unusedVars: mutable.Set[WVar] = mutable.Set(WVar("rsp"))
 
     def processInstructions(
         remaining: List[WaccStmt],
