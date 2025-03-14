@@ -231,12 +231,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
     None
   }),
   "_arrLoad[1248]".r -> ((s, r) => {
-    val t: Int = s.last - '0'
     r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
     None
   }),
   "_arrStore[1248]".r -> ((s, r) => {
-    val t: Int = s.last - '0'
     Some(AET.Asgn(AET.ArrAccess(AET.Var("r9"), r.read("r10")), r.read("rax")))
   })
 )
@@ -475,7 +473,8 @@ object Converter {
         if (matches.size > 1) {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
-          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1))))
+          regs.write("rax", AET.Var(s"call_$label"))
+          nodes += AET.Call(AET.Var(s"call_$label"), label, regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1))))
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr

@@ -237,7 +237,6 @@ private def buildTypeMap(
     typeMap: Map[String, Type]
 ): Map[String, Type] = {
   var varTypes = typeMap
-  var tempVarCounter = 0
   var arrayElemTypes = Map.empty[String, Type]
 
   // First, collect array element types

@@ -224,12 +224,14 @@ object AET {
   case class While(val cond: AETExpr, val body: Seq[AETInstr]) extends AETInstr
 
   /** Represents a function call instruction in the AET.
+    * @param v
+    *  the variable to assign the result to
     * @param id
     *   the function identifier
     * @param args
     *   the arguments to pass to the function
     */
-  case class Call(val id: String, val args: Seq[(String, AETExpr)]) extends AETInstr
+  case class Call(val v: AETExpr, val id: String, val args: Seq[(String, AETExpr)]) extends AETInstr
 
   /** Represents a read instruction in the AET.
     * @param t
