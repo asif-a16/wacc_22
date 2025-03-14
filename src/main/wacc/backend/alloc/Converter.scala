@@ -143,6 +143,14 @@ extension (instr: Instr[GenericReg]) {
       instrs :+ cons(dst)
     }
 
+    def mapFlagInstr(
+        d: Dst[GenericReg],
+        cons: Dst[RealReg] => Flag[RealReg]
+    ): Seq[Instr[RealReg]] = {
+      val (instrs, dst) = mapDst(d)
+      instrs :+ cons(dst)
+    }
+
     // Match and map the instruction based on its type
     instr match {
       case Mov(dest, src, force) =>
@@ -197,12 +205,13 @@ extension (instr: Instr[GenericReg]) {
       case x: Shr[GenericReg]  => mapBinaryInstr(x, Shr(_, _))
       case x: Cmp[GenericReg]  => mapCompareInstr(x, Cmp(_, _))
       case x: Test[GenericReg] => mapCompareInstr(x, Test(_, _))
-      case Sete(dest) =>
-        val (instrs, realDest) = mapDst(dest)
-        instrs :+ Sete(realDest)
-      case Setz(dest) =>
-        val (instrs, realDest) = mapDst(dest)
-        instrs :+ Setz(realDest)
+      case Sete(dest) => mapFlagInstr(dest, Sete(_))
+      case Setne(dest) => mapFlagInstr(dest, Setne(_))
+      case Setg(dest) => mapFlagInstr(dest, Setg(_))
+      case Setl(dest) => mapFlagInstr(dest, Setl(_))
+      case Setge(dest) => mapFlagInstr(dest, Setge(_))
+      case Setle(dest) => mapFlagInstr(dest, Setle(_))
+      case Setz(dest) => mapFlagInstr(dest, Setz(_))
       case x => x.asInstanceOf[Instr[RealReg]] :: Nil
     }
   }
