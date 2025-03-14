@@ -4,6 +4,8 @@ import scala.collection.mutable
 import wacc.decompiler.backend.map._
 import wacc.decompiler.backend.map.Wacc._
 
+import scala.language.implicitConversions
+
 def postStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] =
   repeatSimplify(stmts.toList)
   
@@ -17,6 +19,9 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
         optimized: mutable.Builder[WaccStmt, List[WaccStmt]]
     ): List[WaccStmt] = {
       remaining match {
+
+        case (WPrint(ty, expr) :: WPrintln(_, x: WString) :: rest) if x.value == "" =>
+          processInstructions(rest, optimized += WPrintln(ty, expr))
 
         case(WSkip() :: rest) =>
           changed = true
