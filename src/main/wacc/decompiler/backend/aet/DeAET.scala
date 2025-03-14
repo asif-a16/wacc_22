@@ -47,6 +47,22 @@ object AET {
     */
   case class Const(val id: String) extends AETExpr
 
+  /** Represents an array access expression in the AET.
+    *
+    * @param arr
+    *   The variable representing the array being accessed.
+    * @param index
+    *   The expression representing the index at which the array is accessed.
+    */
+  case class ArrAccess(val arr: AETExpr, val index: AETExpr) extends AETExpr
+
+  /** Represents an array in the AET.
+    *
+    * @param elems
+    *   The elements of the array, represented as an AET expression.
+    */
+  case class Array(val elems: Seq[AETExpr]) extends AETExpr
+
   /** Represents an empty expression in the AET.
     */
   case class Empty() extends AETExpr
@@ -181,7 +197,9 @@ object AET {
     * @param expr
     *   the expression to assign
     */
-  case class Asgn(val v: Var, val expr: AETExpr) extends AETInstr
+  case class Asgn(val v: AETExpr, val expr: AETExpr) extends AETInstr
+
+  case class Declare(val t: Type, val v: AETExpr) extends AETInstr
 
   /** Represents an if-else instruction in the AET.
     * @param cond
@@ -206,20 +224,29 @@ object AET {
   case class While(val cond: AETExpr, val body: Seq[AETInstr]) extends AETInstr
 
   /** Represents a function call instruction in the AET.
+    * @param v
+    *  the variable to assign the result to
     * @param id
     *   the function identifier
     * @param args
     *   the arguments to pass to the function
     */
-  case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
+  case class Call(val v: AETExpr, val id: String, val args: Seq[(String, AETExpr)]) extends AETInstr
 
   /** Represents a read instruction in the AET.
+    * @param t
+    *   the type of the variable to read into
     * @param v
     *   the variable to read into
+    * @param default
+    *   the default value to use if the read fails
     */
-  case class Read(val t: Type, val v: Var) extends AETInstr
+  case class Read(val t: Type, val v: Var, val default: AETExpr)
+      extends AETInstr
 
   /** Represents a print instruction in the AET.
+    * @param t
+    *   the type of the expression to print
     * @param expr
     *   the expression to print
     */
@@ -234,4 +261,11 @@ object AET {
     *   the expression to evaluate for the exit code
     */
   case class Exit(val expr: AETExpr) extends AETInstr
+
+  /**
+   * Represents a return instruction in the AET.
+   *
+   * @param expr The expression to be returned.
+   */
+  case class Return(val expr: AETExpr) extends AETInstr
 }

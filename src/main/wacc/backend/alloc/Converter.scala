@@ -6,6 +6,7 @@ import wacc.backend.Operand.MemoryBaseIndex
 import wacc.backend.RealReg.RAX
 import wacc.backend.RealReg.R11
 import wacc.backend.RealReg.R9
+import wacc.util.min
 
 /** Extension method for the `Instr[GenericReg]` class that provides a method to
   * map instructions with generic registers to instructions with real registers.
@@ -116,15 +117,22 @@ extension (instr: Instr[GenericReg]) {
     ): Seq[Instr[RealReg]] = {
       val (srcInstrs1, src1) = mapOperand(instr.fst)
       val (srcInstrs2, src2) = mapOperand(instr.snd)
+      val size = min(src1.getSize, src2.getSize)
       val (extra1, s1) = src1 match {
-        case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(), mem)), RAX())
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(size), mem, Some(size))), RAX(size))
         case _                           => (Nil, src1)
       }
       val (extra2, s2) = src2 match {
-        case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(), mem)), R9())
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(size), mem, Some(size))), R9(size))
         case _                           => (Nil, src2)
       }
-      srcInstrs1 ++ srcInstrs2 ++ extra1 ++ extra2 :+ cons(s1, s2)
+      srcInstrs1 ++ srcInstrs2 ++ extra1 ++ extra2 :+ cons(s1 match {
+        case x: Dst[RealReg] => x.forceSize(size)
+        case x => x
+      }, s2 match {
+        case x: Dst[RealReg] => x.forceSize(size)
+        case x => x
+      })
     }
 
     def mapUnaryInstr(
@@ -132,6 +140,14 @@ extension (instr: Instr[GenericReg]) {
         cons: Dst[RealReg] => UnOp[RealReg]
     ): Seq[Instr[RealReg]] = {
       val (instrs, dst) = mapDst(instr.d)
+      instrs :+ cons(dst)
+    }
+
+    def mapFlagInstr(
+        d: Dst[GenericReg],
+        cons: Dst[RealReg] => Flag[RealReg]
+    ): Seq[Instr[RealReg]] = {
+      val (instrs, dst) = mapDst(d)
       instrs :+ cons(dst)
     }
 
@@ -189,12 +205,13 @@ extension (instr: Instr[GenericReg]) {
       case x: Shr[GenericReg]  => mapBinaryInstr(x, Shr(_, _))
       case x: Cmp[GenericReg]  => mapCompareInstr(x, Cmp(_, _))
       case x: Test[GenericReg] => mapCompareInstr(x, Test(_, _))
-      case Sete(dest) =>
-        val (instrs, realDest) = mapDst(dest)
-        instrs :+ Sete(realDest)
-      case Setz(dest) =>
-        val (instrs, realDest) = mapDst(dest)
-        instrs :+ Setz(realDest)
+      case Sete(dest) => mapFlagInstr(dest, Sete(_))
+      case Setne(dest) => mapFlagInstr(dest, Setne(_))
+      case Setg(dest) => mapFlagInstr(dest, Setg(_))
+      case Setl(dest) => mapFlagInstr(dest, Setl(_))
+      case Setge(dest) => mapFlagInstr(dest, Setge(_))
+      case Setle(dest) => mapFlagInstr(dest, Setle(_))
+      case Setz(dest) => mapFlagInstr(dest, Setz(_))
       case x => x.asInstanceOf[Instr[RealReg]] :: Nil
     }
   }

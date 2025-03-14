@@ -85,6 +85,11 @@ object PrettyPrinter {
 
     // Flags
     case Sete(_) => "sete"
+    case Setne(_) => "setne"
+    case Setg(_)  => "setg"
+    case Setl(_)  => "setl"
+    case Setge(_) => "setge"
+    case Setle(_) => "setle"
     case Setz(_) => "setz"
 
     // Conversion

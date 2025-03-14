@@ -33,7 +33,8 @@ private val desc = LexicalDesc.plain.copy(
         "f" -> 0x000c,
         "r" -> 0x000d
       )
-    )
+    ),
+    graphicCharacter = Basic(c => c < 0x7f)
   )
 )
 

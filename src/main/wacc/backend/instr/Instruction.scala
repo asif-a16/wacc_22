@@ -861,6 +861,46 @@ object Instr {
     */
   case class Sete[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
 
+  /** Represents a SETNE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setne[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETG instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setg[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETL instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setl[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETGE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setge[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETLE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setle[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+  
   /** Represents a SETZ instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]

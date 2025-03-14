@@ -160,7 +160,6 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    // val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }

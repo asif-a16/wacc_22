@@ -63,6 +63,9 @@ abstract class AbstractCompilationTests(comp: CompilationFunc)
       ignore should s"compile for ${test}" in {
         assume(!ignored, "Test is ignored")
       }
+      ignore should s"assemble for ${test}" in {
+        assume(!ignored, "Test is ignored")
+      }
       ignore should s"give correct output for ${test}" in {
         assume(!ignored, "Test is ignored")
       }
@@ -75,11 +78,12 @@ abstract class AbstractCompilationTests(comp: CompilationFunc)
 
       val compiled =
         try {
-          comp(s"test_integration/$test", Int.MaxValue)
+          comp(s"test_integration/$test", 2)
         } catch {
           case x =>
             println("ERROR:")
-            println(x)
+            println(x.toString())
+            x.printStackTrace()
             println("------")
             Failure(List())
         }

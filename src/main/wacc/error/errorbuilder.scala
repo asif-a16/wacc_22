@@ -105,7 +105,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
   def createLineInfo(using pos: (Int, Int), ctx: ErrorContext): LineInfo =
     pos match {
       case (0, 0) => throw Exception("missing position information")
-      case (line, col) =>
+      case (line, col) if ctx.lines.length >= line =>
         lineInfo(
           ctx.lines(line - 1),
           ctx.lines.slice(math.max(line - before - 1, 0), line - 1),
@@ -114,6 +114,7 @@ private abstract class WaccErrorBuilder[T <: WaccError](
           col - 1,
           1
         )
+      case _ => Seq("Position information out of bounds")
     }
 
   /** @inheritdoc */

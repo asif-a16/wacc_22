@@ -81,17 +81,22 @@ private def make[T](x: T): Errorable[T] =
 
 /** Creates an ErrorContext from the input file.
   * @param input
-  *   The input file path.
+  *   The input file path (left) for source code (right).
   * @return
   *   The ErrorContext containing the filename and lines of the file.
   */
-private def makectx(input: String): ErrorContext = {
-  val file = Source.fromFile(input)
-  val filename = input.split("/").last
-  val lines =
-    try file.getLines.toSeq
-    finally file.close()
-  ErrorContext(Some(filename), lines)
+private def makectx(input: Either[String, String]): ErrorContext = input match {
+  case Left(i) =>
+    val file = Source.fromFile(i)
+    val filename = i.split("/").last
+    val lines =
+      try file.getLines.toSeq
+      finally file.close()
+    ErrorContext(Some(filename), lines)
+  case Right(i) =>
+    val filename = "stdin"
+    val lines = i.split("\n").toSeq
+    ErrorContext(Some(filename), lines)
 }
 
 /** Performs semantic analysis on the given parse tree.
@@ -103,7 +108,7 @@ private def makectx(input: String): ErrorContext = {
   *   The result containing either the AST or a list of errors.
   */
 private def semantic(
-    input: String
+    input: Either[String, String]
 )(original: ParseTree): Result[List[WaccError], AST] = {
   val ctx = makectx(input)
   val sem = make(original) ->> symbol(ctx) ->> typecheck(ctx)
@@ -120,7 +125,7 @@ private def semantic(
   * @return
   *   The result containing either the AST or a list of errors.
   */
-def analysis(i: String) = (read ->> parser.parse ->> semantic(i))(i)
+def analysis(i: String) = (read ->> parser.parse ->> semantic(Left(i)))(i)
 
 /** Converts the input file into an abstract syntax tree.
   * @param input
@@ -170,15 +175,16 @@ def compileDecompileCompile(
     o: Int
 ): Result[List[WaccError], String] =
   compile(i, o) match {
-    case Success(ast) =>
-      deparseString(ast) match {
-        case Success(ast) =>
-          parseString(decodegen(ast)) match {
-            case Success(ast) =>
-              semantic(i)(ast) match {
-                case Success(ast) =>
-                  Success(prettyPrint(codegen(ast, o > 0, o > 1)))
-                case x @ Failure(err) => x
+    case Success(ast1) =>
+      deparseString(ast1) match {
+        case Success(ast2) =>
+          parseString(decodegen(ast2)) match {
+            case Success(ast3) =>
+              semantic(Right(i))(ast3) match {
+                case Success(ast4) =>
+                  Success(prettyPrint(codegen(ast4, o > 0, o > 1)))
+                case x @ Failure(err) =>
+                  x
               }
             case x @ Failure(err) => x
           }

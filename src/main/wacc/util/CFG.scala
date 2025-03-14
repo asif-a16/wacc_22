@@ -144,8 +144,8 @@ object CFG {
     def findLoops(
         dominators: Map[Int, Set[Int]],
         isCall: T => Boolean
-    ): Set[(Int, Seq[Int])] = {
-      var loops = Set[(Int, List[Int])]()
+    ): Set[Seq[Int]] = {
+      var loops = Set[Seq[Int]]()
 
       for ((blockId, block) <- blocks) {
         for (succ <- block.successors) {
@@ -172,7 +172,7 @@ object CFG {
 
                 // Ensure all loop body blocks are dominated by the header
                 if (loopBody.forall(b => dominators(b).contains(loopHeader))) {
-                  loops += ((loopHeader, loopBody.toList.sorted))
+                  loops += ((loopHeader :: loopBody.toList).sorted)
                 }
               }
           }
