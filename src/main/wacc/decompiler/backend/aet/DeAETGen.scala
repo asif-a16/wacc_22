@@ -214,7 +214,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
     val v = s"tmp_${r.printCounter}"
     r.printCounter += 1
     r.write(v, r.read("rdi"))
-    Some(      AET.Print(        t,        AET.Var(v)      )    )
+    Some(AET.Print(t, AET.Var(v)))
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
@@ -246,15 +246,22 @@ object Converter {
     *   The CFA function.
     * @param consts
     *   A set of constant strings.
+    * @param
+    *  Whether the function is the main function.
     * @return
     *   A sequence of AET instructions.
     */
-  def processFunction(func: CFAFunction, consts: Set[String]): Seq[AETInstr] = {
+  def processFunction(func: CFAFunction, consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = RegisterFile(consts)
-    func.blocks.flatMap(processBlock(_, state))
+    val res = func.blocks.flatMap(processBlock(_, state))
+    if (isMain) {
+      res
+    } else {
+      res :+ AET.Return(AET.Var("rax"))
+    }
   }
 
   /** Processes a CFA block and converts it to a sequence of AET instructions.

@@ -21,7 +21,7 @@ private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
   override def resolve(t: Type, varTypes: Map[String, Type]): Type = TNone
 }
 
-def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
+def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): (Type, Seq[WaccStmt]) = {
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder))
 
@@ -212,7 +212,7 @@ private def resolveConstraints(
     stmts: Seq[WaccStmt],
     constraints: Seq[Constraint],
     typeMap: Map[String, Type]
-): Seq[WaccStmt] = {
+): (Type, Seq[WaccStmt]) = {
   // First pass: Build a map of variable types and required conversions
   val varTypes = buildTypeMap(constraints, typeMap)
 
@@ -306,7 +306,7 @@ private def transformStatements(
     stmts: Seq[WaccStmt],
     varTypes: Map[String, Type],
     conversionMap: Map[String, List[String]]
-): Seq[WaccStmt] = {
+): (Type, Seq[WaccStmt]) = {
   var transformedStmts = Seq.empty[WaccStmt]
 
   val mutConv = mutable.Map.empty[String, List[String]]
@@ -322,7 +322,14 @@ private def transformStatements(
   }
 
   // Third pass: Remove all Malleable types
-  resolveMalleables(transformedStmts, mutVarTypes)
+  val f = resolveMalleables(transformedStmts, mutVarTypes)
+
+  // Last pass: Find return type by looking through returns
+  val returnType = f.collectFirst {
+    case WReturn(expr) => getExpressionType(expr, mutVarTypes.toMap)
+  }.getOrElse(TNone)
+
+  (returnType, f)
 }
 
 private def transformStatement(

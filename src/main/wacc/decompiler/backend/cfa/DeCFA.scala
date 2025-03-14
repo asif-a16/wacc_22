@@ -97,7 +97,10 @@ def consumeCFAConversion(
     val elseBlock = convertGroupToCFA(cfg, c, loops, newIfElseBlocks)
     return (
       CFAIfElse(condition, ifBlock, elseBlock),
-      avail.dropWhile(_ != Math.max(b.last, c.last)).tail
+      avail.dropWhile(_ != Math.max(b.last, c.last)) match {
+        case Nil => Nil
+        case x   => x.tail
+      }
     )
   }
 
@@ -204,7 +207,9 @@ def extractFuncData(instrs: Seq[DeInstr]): CFAFunction = {
     .map(x => findLoopParts(x, cfg))
 
   val controlDependencies: Set[(Int, Seq[Int], Seq[Int])] =
-    cfg.detectIfThenElse()
+    cfg.detectIfThenElse().filter {
+      case (a, b, c) => b.nonEmpty && c.nonEmpty
+    }
 
   val cfaBlocks = convertToCFA(cfg, loops, controlDependencies)
 

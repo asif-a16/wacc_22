@@ -257,4 +257,11 @@ object AET {
     *   the expression to evaluate for the exit code
     */
   case class Exit(val expr: AETExpr) extends AETInstr
+
+  /**
+   * Represents a return instruction in the AET.
+   *
+   * @param expr The expression to be returned.
+   */
+  case class Return(val expr: AETExpr) extends AETInstr
 }
