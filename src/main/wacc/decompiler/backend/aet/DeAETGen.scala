@@ -51,7 +51,7 @@ class RegisterFile(val consts: Set[String]) {
       }
       .filter {
         case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _ => true
+        case _                                          => true
       }
   }
 
@@ -202,7 +202,12 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
       case 'c' => Type.TChar
       case 'p' => Type.TArray(Type.TMalleable)
     }
-    Some(AET.Print(t, r.read("rdi")))
+    Some(
+      AET.Print(
+        t,
+        AET.Var("rdi")
+      )
+    )
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {

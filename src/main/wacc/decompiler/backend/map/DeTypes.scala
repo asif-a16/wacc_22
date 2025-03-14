@@ -40,11 +40,11 @@ private def collect(
     builder.addOne(SameType(id, expr))
     builder.addOne(Is(id, inferExprType(expr, builder)))
 
-  case WAsgn(a @ WArrAccess(arr, index), expr) =>
+  case WAsgn(WArrAccess(arr, index), expr) =>
     builder.addOne(isType(index, TInt))
-    builder.addOne(SameType(a, expr))
-    val exprType = inferExprType(expr, builder)
-    builder.addOne(Is(arr, x => TArray(exprType(x))))
+    val elemType = inferExprType(expr, builder)
+    builder.addOne(Is(expr, elemType))
+    builder.addOne(Is(arr, x => TArray(elemType(x))))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
     builder.addOne(
@@ -228,6 +228,20 @@ private def buildTypeMap(
   var varTypes = typeMap
   var sameMap = Map.empty[String, String]
   var tempVarCounter = 0
+  var arrayElemTypes = Map.empty[String, Type] // Track element types for arrays
+
+  // First pass: collect array element types
+  for (constraint <- constraints) {
+    constraint match {
+      case Is(WArrAccess(WVar(id), _), types @ _*) =>
+        val expectedType = constraint.resolve(TNone, varTypes)
+        if (expectedType.isSome && expectedType != TNone) {
+          // Track the element type for this array
+          arrayElemTypes = arrayElemTypes + (id -> expectedType)
+        }
+      case _ => // Continue
+    }
+  }
 
   // First pass to collect all variables and their expected types
   for (constraint <- constraints) {
@@ -235,16 +249,30 @@ private def buildTypeMap(
       case Is(WVar(id), types @ _*) =>
         val expectedType = constraint.resolve(TNone, varTypes)
         if (expectedType.isSome) {
-          varTypes.get(id) match {
-            case Some(existingType) =>
-              if (existingType != expectedType) {
-                // Need type conversion, create a new variable
-                val newVarName = s"${id}_conv_$tempVarCounter"
-                tempVarCounter += 1
-                varTypes = varTypes + (newVarName -> expectedType)
-              }
-            case None =>
-              varTypes = varTypes + (id -> expectedType)
+          // Check if this is an array variable with known element type
+          if (expectedType == TArray(TNone) && arrayElemTypes.contains(id)) {
+            // Use the collected element type instead of TNone
+            varTypes = varTypes + (id -> TArray(arrayElemTypes(id)))
+          } else {
+            varTypes.get(id) match {
+              case Some(existingType) =>
+                if (existingType != expectedType) {
+                  if (
+                    existingType == TArray(TNone) && expectedType
+                      .isInstanceOf[TArray]
+                  ) {
+                    // Update array with more specific element type
+                    varTypes = varTypes + (id -> expectedType)
+                  } else {
+                    // Need type conversion, create a new variable
+                    val newVarName = s"${id}_conv_$tempVarCounter"
+                    tempVarCounter += 1
+                    varTypes = varTypes + (newVarName -> expectedType)
+                  }
+                }
+              case None =>
+                varTypes = varTypes + (id -> expectedType)
+            }
           }
         }
       case SameType(WVar(x), WVar(y)) =>
@@ -266,7 +294,13 @@ private def buildTypeMap(
     }
   }
 
-  varTypes
+  val finalVarTypes = varTypes.map {
+    case (id, TArray(TNone)) if arrayElemTypes.contains(id) =>
+      (id, TArray(arrayElemTypes(id)))
+    case other => other
+  }
+
+  finalVarTypes
 }
 
 private def transformStatements(
@@ -856,6 +890,7 @@ def resolveType(
   case _ :: rest => resolveType(id, rest, varTypes)
   case Nil       => TNone
 }
+
 
 def resolveMalleables(
     stmts: Seq[WaccStmt],

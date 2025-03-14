@@ -271,18 +271,18 @@ scopes:
           - valid/IO/read/echoBigNegInt.wacc
           - valid/IO/read/read.wacc
           - valid/IO/read/echoInt.wacc
-          - ;valid/IO/print/printCharAsString.wacc
+          - valid/IO/print/printCharAsString.wacc
           - valid/IO/print/print.wacc
           - valid/IO/print/multipleStringsAssignment.wacc
           - valid/IO/print/print-backspace.wacc
-          - ;valid/IO/print/printCharArray.wacc
+          - valid/IO/print/printCharArray.wacc
           - valid/IO/print/printInt.wacc
           - valid/IO/print/println.wacc
           - valid/IO/print/printChar.wacc
           - valid/IO/print/printEscChar.wacc
           - valid/IO/print/hashInProgram.wacc
           - valid/IO/print/printBool.wacc
-          - ;valid/IO/IOLoop.wacc
+          - valid/IO/IOLoop.wacc
       - name: if
         tests:
           - valid/if/whitespace.wacc
