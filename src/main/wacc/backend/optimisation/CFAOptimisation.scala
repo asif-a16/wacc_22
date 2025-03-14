@@ -171,6 +171,10 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
         block.instructions,
         usedRegs
       )
+      if (block.instructions.exists(_.isInstanceOf[Ret[GenericReg]])) {
+        cache(blockId) = true
+        return true
+      }
       block.successors.foreach(
         hasEffects(_, usedRegs ++ block.instructions.flatMap(_.dstRegs).toSet)
       )
@@ -178,7 +182,7 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
       effect
     }
 
-    cfg.blocks.keys.map(id => id -> hasEffects(id, Set.empty)).toMap
+    cfg.blocks.keys.map(id => id -> (hasEffects(id, Set.empty))).toMap
   }
 
   /** Determines if the given sequence of instructions has any effects based on
@@ -203,6 +207,7 @@ class CFAOptimisation(val cfg: Graph) extends PreOpt {
 
     instrs.exists {
       case Call(_, s)           => s
+      case Ret                  => true
       case j: Jump[GenericReg]  => j.sideEffect
       case o: Instr[GenericReg] => o.dsts.exists(isUsed)
     }
