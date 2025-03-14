@@ -265,8 +265,8 @@ object Converter {
     case DeAnd(d, s)  => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
     case DeOr(d, s)   => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
     case DeXor(d, s)  => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
-    case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
-    case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
+    case DeNeg(d)     => regs.write(d.repr, AET.Neg(regs.get(d)))
+    case DeNot(d)     => regs.write(d.repr, AET.Not(regs.get(d)))
 
     case DeCmp(s1, s2) =>
       regs.jumpCond = AET.Imm(0)

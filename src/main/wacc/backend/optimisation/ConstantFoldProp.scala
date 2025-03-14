@@ -249,14 +249,18 @@ object Constants {
       )(stmt.pos)
     }
 
-    case s@Begin[SymbolTabled](stmts) => {
+    case s @ Begin[SymbolTabled](stmts) => {
       val old = ctx.inLoop
       ctx.inLoop = if (s.redefiner == None) old else false
       ctx.push(scala.collection.mutable.Map())
       val newStmts = stmts.stmts.map(fold_stmt)
       ctx.pop()
       ctx.inLoop = old
-      Begin[SymbolTabled](stmts.copy(stmts = if (s.redefiner == None) newStmts else newStmts.removeDeclarations()))(stmt.pos)
+      Begin[SymbolTabled](
+        stmts.copy(stmts =
+          if (s.redefiner == None) newStmts else newStmts.removeDeclarations()
+        )
+      )(stmt.pos)
     }
     case x => x
   }
@@ -370,8 +374,8 @@ object Constants {
       case x @ GreaterEq(l, r) => fold_cmp(r, l, true, x)
       case x @ Less(l, r)      => fold_cmp(l, r, false, x)
       case x @ LessEq(l, r)    => fold_cmp(l, r, true, x)
-      case x @ Eq(l, r)    => fold_eq(l, r, false, x)
-      case x @ Neq(l, r)   => fold_eq(l, r, true, x)
+      case x @ Eq(l, r)        => fold_eq(l, r, false, x)
+      case x @ Neq(l, r)       => fold_eq(l, r, true, x)
       case Not(e) =>
         fold(e) match {
           case x @ Eq(l, r) => {
@@ -477,7 +481,12 @@ object Constants {
 
   // Considers form e < 0 or e <= 0
   // Where e = l - r
-  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean, expr: ComparisonBinOp)(using
+  private def fold_cmp(
+      l: Expr,
+      r: Expr,
+      inclusive: Boolean,
+      expr: ComparisonBinOp
+  )(using
       FoldCtx
   ): Expr = expr.t.get match {
     case TInt(_) => {
@@ -488,9 +497,15 @@ object Constants {
         case _             => denormaliseCmp(e, inclusive)
       }
     }
-    case TBool(_) => { 
-      handleBinaryOp[Boolean](l, r, (l: Boolean, r: Boolean) => l < r || (inclusive && l == r), expr, BoolLiteral(_)) {
-        case _                         => expr
+    case TBool(_) => {
+      handleBinaryOp[Boolean](
+        l,
+        r,
+        (l: Boolean, r: Boolean) => l < r || (inclusive && l == r),
+        expr,
+        BoolLiteral(_)
+      ) { case _ =>
+        expr
       }
     }
     case TChar(_) => {
@@ -629,21 +644,32 @@ object Constants {
     def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] =
       stmts.map(s =>
         s match {
-          case Declare(t, id, e) => if (ctx.get(Identifier(id)) == None) s else Skip
-          case b: Begin[SymbolTabled] => b.redefiner match {
-            case Some(id) => {
-              // If this begin exists to redefine id then we should 
-              // check if id still has a declaration in this scope:
-              if (ctx.tbl.get(id) != None) {
-                // Has no redeclaration
-                b.redefiner = None
+          case Declare(t, id, e) =>
+            if (ctx.get(Identifier(id)) == None || !t.isPrimitive) s else Skip
+          case b: Begin[SymbolTabled] =>
+            b.redefiner match {
+              case Some(id) => {
+                // If this begin exists to redefine id then we should
+                // check if id still has a declaration in this scope:
+                if (ctx.tbl.get(id) != None) {
+                  // Has no redeclaration
+                  b.redefiner = None
+                }
+                b
               }
-              b
+              case None => s
             }
-            case None => s
-          }
           case _ => s
         }
       )
+  }
+
+  extension (t: Type.Type) {
+    def isPrimitive: Boolean = t match {
+      case TInt(_)  => true
+      case TBool(_) => true
+      case TChar(_) => true
+      case _        => false
+    }
   }
 }

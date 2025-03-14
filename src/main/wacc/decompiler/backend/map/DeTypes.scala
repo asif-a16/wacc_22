@@ -156,10 +156,9 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ =>
-      TInt
+    _ => TInt
 
-    // Comparison operations
+  // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))

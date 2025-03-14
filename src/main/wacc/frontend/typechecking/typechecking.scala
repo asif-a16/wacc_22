@@ -9,7 +9,7 @@ import wacc.error._
 
 object typechecking {
 
-  private var loopCheck: Boolean = false 
+  private var loopCheck: Boolean = false
 
   /** Represents the context for type checking.
     * @param errors
@@ -191,9 +191,11 @@ object typechecking {
         if (!loopCheck) {
           ctx.errors ++= IllegalContinueError.basic(stmt.pos)
         }
-      
+
       case Stmt.FuncContinue(_) =>
-        throw new RuntimeException("FuncContinue should not be in the AST at this point")
+        throw new RuntimeException(
+          "FuncContinue should not be in the AST at this point"
+        )
     }
   }
 

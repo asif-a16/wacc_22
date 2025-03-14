@@ -44,14 +44,18 @@ object ast {
     *   The string representation of the symbol table.
     */
   def printSymbolTable(table: SymbolTable): String = {
-    val variables = table._1.map { case (ident, variable) =>
-      s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
-    }.mkString("\n")
+    val variables = table._1
+      .map { case (ident, variable) =>
+        s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
+      }
+      .mkString("\n")
 
-    val functions = table._2.map { case (ident, function) =>
-      val params = function.params.map(_.prettyPrint(0)).mkString(", ")
-      s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
-    }.mkString("\n")
+    val functions = table._2
+      .map { case (ident, function) =>
+        val params = function.params.map(_.prettyPrint(0)).mkString(", ")
+        s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
+      }
+      .mkString("\n")
 
     s"Variables:\n$variables\n\nFunctions:\n$functions"
   }
@@ -805,9 +809,9 @@ object ast {
                 .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
-          case Continue(_) => "perpetuate"
+          case Continue(_)     => "perpetuate"
           case FuncContinue(_) => "funcContinue"
-          case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
+          case Begin(stmt)     => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
 
@@ -927,7 +931,8 @@ object ast {
       */
     case class Continue(override val pos: Pos) extends Stmt[Nothing]
 
-    /** Similar to how continue behaves for loops, this is a continue for functions.
+    /** Similar to how continue behaves for loops, this is a continue for
+      * functions.
       */
     case class FuncContinue(override val pos: Pos) extends Stmt[Nothing]
 

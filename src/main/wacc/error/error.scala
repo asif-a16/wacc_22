@@ -198,7 +198,7 @@ object error {
       */
     case class DivByZeroError(pos: Pos, src: Option[String])
         extends SemanticError("DivBy0", src, pos, "Division or Modulo by 0")
-      
+
     /** Represents an illegal continue error in the WACC language. This occurs
       * when a continue statement is used outside of a loop.
       * @param pos
@@ -208,8 +208,11 @@ object error {
       * @param error
       *   The error message.
       */
-    case class IllegalContinueError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("Illegal continue", src, pos, error)
+    case class IllegalContinueError(
+        pos: Pos,
+        src: Option[String],
+        error: String
+    ) extends SemanticError("Illegal continue", src, pos, error)
   }
 
   given ErrorBuilder[List[WaccError.SyntaxError]] =
@@ -511,8 +514,8 @@ object error {
   object IllegalContinueError {
     var b = IllegalContinueErrorBuilder()
 
-    /** Creates an illegal continue error. This is used when a continue statement is
-      * used outside of a loop.
+    /** Creates an illegal continue error. This is used when a continue
+      * statement is used outside of a loop.
       * @param pos
       *   The position of the error.
       * @param ctx
