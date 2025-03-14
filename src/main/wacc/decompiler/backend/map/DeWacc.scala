@@ -103,7 +103,14 @@ object Wacc {
   case class WBool(val value: Boolean) extends WaccExpr
   case class WChar(val value: Char) extends WaccExpr
   case class WString(val value: String) extends WaccExpr
-  case class WVar(val id: String) extends WaccExpr
+  
+  case class WVar(val id: String) extends WaccExpr {
+    override def equals(obj: Any): Boolean = obj match {
+      case WVar(otherId) => id == otherId
+      case _             => false
+    }
+  }
+
   case class WNull() extends WaccExpr
 
   case class WPair(val fst: WaccExpr, val snd: WaccExpr) extends WaccExpr
