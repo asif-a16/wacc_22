@@ -550,7 +550,7 @@ object Constants {
         }
       }
       case TBool(_) =>
-        handleBinaryOp[Boolean](l, r, _ ^ _ ^ negate, e, BoolLiteral(_)) {
+        handleBinaryOp[Boolean](l, r, _ == _ ^ negate, e, BoolLiteral(_)) {
           case (Some(true), _, unknown)  => unknown
           case (Some(false), _, unknown) => Neg(unknown)
           case _                         => e
