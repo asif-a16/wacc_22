@@ -7,10 +7,6 @@ import wacc.decompiler.backend.map.Wacc._
 import scala.language.implicitConversions
 
 def postStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] =
-<<<<<<< HEAD
-repeatSimplify(stmts.toList)
-// stmts.toList
-=======
   repeatSimplify(stmts.toList)
   
 def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
@@ -157,4 +153,3 @@ def usedInExpr(id: WVar, expr: WaccExpr): Boolean = {
     case WCall(_, args) => args.exists(arg => usedInExpr(id, arg._3))
   }
 }
->>>>>>> master
