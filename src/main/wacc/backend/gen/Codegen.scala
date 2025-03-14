@@ -351,7 +351,7 @@ private def codegenStmts(
     val thenBranch: Label[GR] = ctx.generateLabel()
     val elseBranch: Label[GR] = ctx.generateLabel()
 
-    instrAccum = instrAccum ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++
+    instrAccum = instrAccum ++ (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(elseBranch)) ++
       (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
       (yinstrs :+ thenBranch)
   }
@@ -376,7 +376,7 @@ private def codegenStmts(
     ctx.continueJumpLabel = oldJumpLabel
 
     instrAccum = instrAccum ++ Seq(start) ++
-      (instrs :+ Cmp(rid, Imm(0)) :+ Je(end)) ++
+      (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(end)) ++
       (xinstrs :+ Jmp(start) :+ end)
   }
 

@@ -411,8 +411,8 @@ object Converter {
       case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
       case DeCmp(s1, s2) =>
-        if (resetCmp)
-          regs.jumpCond = AET.Imm(0)
+        // if (resetCmp)
+        //   regs.jumpCond = AET.Imm(0)
         regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
       case DePush(s) =>
@@ -445,27 +445,27 @@ object Converter {
 
       case DeSete(d) =>
         regs.cmpUnitOr(AET.Eq(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeSetne(d) =>
         regs.cmpUnitOr(AET.Neq(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeSetg(d) =>
         regs.cmpUnitOr(AET.Gt(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeSetge(d) =>
         regs.cmpUnitOr(AET.Gte(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeSetl(d) =>
         regs.cmpUnitOr(AET.Lt(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeSetle(d) =>
         regs.cmpUnitOr(AET.Lte(_, _), false)
-        regs.write(d.repr, regs.jumpCond)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeCall(label) =>
         val matches = builtins.keySet.filter(_.matches(label))
