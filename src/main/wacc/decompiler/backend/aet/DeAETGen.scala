@@ -446,7 +446,7 @@ object Converter {
         if (matches.size > 1) {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
-          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => x._1 -> regs.read(x._1)).toMap)
+          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1))))
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr

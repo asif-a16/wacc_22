@@ -3,7 +3,7 @@ package wacc.decompiler.backend.pre
 import wacc.decompiler.backend.map._
 import wacc.decompiler.backend.map.Wacc._
 
-type ArgMap = Map[String, Map[String, (Type, WaccExpr)]]
+type ArgMap = Map[String, Seq[(String, Type, WaccExpr)]]
 
 def findArgs(expr: WaccExpr): ArgMap = expr match {
     case WCall(name, args) => Map(name -> args)

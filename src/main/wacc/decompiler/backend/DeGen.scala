@@ -36,9 +36,9 @@ def decodegen(instrs: Seq[DeInstr]): String = {
 
   // Phase 3:
   val fs = cfafuncs.map(f => {
-    val extra = args.getOrElse(f.name, Map())
-    val (t, stmts) = getInstrs(f, false, consts ++ extra.map(x => (x._1, x._2._2)))
-    Wacc.WFunc(t, f.name, extra.toSeq.map(x => (x._2._1, Wacc.WVar(x._1))), optimise(stmts))
+    val extra = args.getOrElse(f.name, Seq())
+    val (t, stmts) = getInstrs(f, false, consts ++ extra.map(x => (x._1 -> x._3)).toMap)
+    Wacc.WFunc(t, f.name, extra.map(x => (x._2, Wacc.WVar(x._1))), optimise(stmts))
   }).filter(f => !f.stmts.isEmpty).toList
   val (_, waccStmts) = getInstrs(mainfunc, true, consts)
   val optimisedWaccStmts = optimise(waccStmts)

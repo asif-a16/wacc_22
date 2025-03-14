@@ -207,7 +207,7 @@ def usedInExpr(id: WVar, rest: WaccExpr): Boolean = {
       }
 
     case WCall(_, args) => 
-      args.exists(arg => usedInExpr(id, arg._2._2))
+      args.exists(arg => usedInExpr(id, arg._3))
   }
   false
 }

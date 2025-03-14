@@ -55,7 +55,7 @@ sealed trait WaccExpr extends WaccNode {
     case WChr(expr) => s"chr (${expr.name()})"
 
     case WCall(id, args) =>
-      s"call $id(${args.map(_._2._2.name()).mkString(", ")})"
+      s"call $id(${args.map(_._3.name()).mkString(", ")})"
   }
 }
 
@@ -139,7 +139,7 @@ object Wacc {
   case class WOrd(e: WaccExpr) extends WaccUnOp(e, Type.TChar)
   case class WChr(e: WaccExpr) extends WaccUnOp(e, Type.TInt)
 
-  case class WCall(val id: String, val args: Map[String, (Type, WaccExpr)]) extends WaccExpr
+  case class WCall(val id: String, val args: Seq[(String, Type, WaccExpr)]) extends WaccExpr
 
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt

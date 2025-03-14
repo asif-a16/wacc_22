@@ -701,13 +701,13 @@ private def transformExpression(
       )
 
     case WCall(name, args) =>
-      def getArg(arg: (Type, WaccExpr)): (Type, WaccExpr) = {
-        val t = getExpressionType(arg._2, varTypes)
-        (t, transformExpression(arg._2, varTypes, conversionMap, t))
+      def getArg(arg: (String, Type, WaccExpr)): (String, Type, WaccExpr) = {
+        val t = getExpressionType(arg._3, varTypes)
+        (arg._1, t, transformExpression(arg._3, varTypes, conversionMap, t))
       }
       WCall(
         name,
-        args.map((a, b) => a -> getArg(b))
+        args.map(getArg)
       )
 
     case other => other
@@ -1003,7 +1003,7 @@ def resolveMalleables(
     case WLen(e)        => findUsedVarsInExpr(e)
     case WOrd(e)        => findUsedVarsInExpr(e)
     case WChr(e)        => findUsedVarsInExpr(e)
-    case WCall(_, args) => args.values.foreach(x => findUsedVarsInExpr(x._2))
+    case WCall(_, args) => args.foreach(x => findUsedVarsInExpr(x._3))
     case _              => // Other expression types don't use variables
   }
 
