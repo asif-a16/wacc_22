@@ -12,11 +12,11 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
   var changed: Boolean = true
   var optimisingInstrs: List[WaccStmt] = stmts.toList
 
-  println()
-  println("=============================")
-  declaredVars.map { v => println(v)}
-  println("=============================")
-  println()
+  // println()
+  // println("=============================")
+  // declaredVars.map { v => println(v)}
+  // println("=============================")
+  // println()
   
 
   @scala.annotation.tailrec
