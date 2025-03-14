@@ -48,7 +48,8 @@ abstract class ArrWidget(override val name: String) extends Widget {
   *   The size of the elements to be loaded.
   */
 case class ArrLoadWidget(val s: Size) extends ArrWidget(s"arrLoad${s.size}") {
-  val func = Mov(R9(s), MType(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size, s))))
+  val func =
+    Mov(R9(s), MType(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size, s))))
 }
 
 /** Class representing a widget for storing array elements.
@@ -57,5 +58,6 @@ case class ArrLoadWidget(val s: Size) extends ArrWidget(s"arrLoad${s.size}") {
   *   The size of the elements to be stored.
   */
 case class ArrStoreWidget(val s: Size) extends ArrWidget(s"arrStore${s.size}") {
-  val func = Mov(MType(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size))), RAX(s))
+  val func =
+    Mov(MType(MemoryBaseIndex(R9(QWORD), R10(QWORD), Imm(s.size))), RAX(s))
 }

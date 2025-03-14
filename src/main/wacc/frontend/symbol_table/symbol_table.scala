@@ -137,7 +137,7 @@ object symbol_table {
       case Nil => SymbolTabled(Nil, currentSymbolTable)
       case stmt :: rest =>
         stmt match {
-          case Stmt.Declare(t: Type, ident: Ident, _) =>
+          case Declare(t: Type, ident: Ident, _) =>
             if (currentSymbolTable._1.contains(ident)) {
               errors ++= RedefinitionError.basic(
                 ident,
@@ -152,7 +152,7 @@ object symbol_table {
                 currentSymbolTable `merge` parentSymbolTable + (ident -> Symbol
                   .Variable(t))
               val newtabled = createSymbolTable(rest, newTable, errors) <+> stmt
-              val newstmt = Stmt.Begin[SymbolTabled](newtabled)(newtabled.pos)
+              val newstmt = Begin[SymbolTabled](newtabled)(newtabled.pos)
               if (isPrimitive(t))
                 newstmt.redefiner = Some(ident)
               SymbolTabled(newstmt :: Nil, currentSymbolTable)
@@ -164,8 +164,8 @@ object symbol_table {
               ) <+> stmt
             }
 
-          case Stmt.Begin(sub: Raw) =>
-            val newstmt = Stmt.Begin(
+          case Begin(sub: Raw) =>
+            val newstmt = Begin(
               createSymbolTable(
                 sub,
                 parentSymbolTable `merge` currentSymbolTable,
@@ -174,8 +174,8 @@ object symbol_table {
             )(stmt.pos)
             process(rest, currentSymbolTable, tabledStmts) <+> newstmt
 
-          case Stmt.While(e: Expr, sub: Raw) =>
-            val newstmt = Stmt.While(
+          case While(e: Expr, sub: Raw) =>
+            val newstmt = While(
               e,
               createSymbolTable(
                 sub,
@@ -185,11 +185,11 @@ object symbol_table {
             )(stmt.pos)
             process(rest, currentSymbolTable, tabledStmts) <+> newstmt
 
-          case Stmt.If(e: Expr, x1: Raw, x2: Raw) =>
+          case If(e: Expr, x1: Raw, x2: Raw) =>
             val table = parentSymbolTable `merge` currentSymbolTable
             val thenSymbolTable = createSymbolTable(x1, table, errors)
             val elseSymbolTable = createSymbolTable(x2, table, errors)
-            process(rest, currentSymbolTable, tabledStmts) <+> Stmt.If(
+            process(rest, currentSymbolTable, tabledStmts) <+> If(
               e,
               thenSymbolTable,
               elseSymbolTable

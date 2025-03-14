@@ -122,4 +122,3 @@ def buildCFG[T <: Reg[T]](instrs: Seq[Instr[T]]): CFG[T] = {
 
   ControlFlowGraph[Instr[T]](blocks.toMap)
 }
-

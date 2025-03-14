@@ -68,10 +68,10 @@ class CodegenCtx() {
     */
   def generateReg(forcedSize: Option[Size] = None): GenericReg = {
     val reg = forcedSize match {
-    case Some(x) => Generic(regCount, x)
-    case None    => Generic(regCount)
+      case Some(x) => Generic(regCount, x)
+      case None    => Generic(regCount)
     }
-    
+
     regCount += 1
     reg
   }
@@ -106,7 +106,7 @@ class CodegenCtx() {
   var varLocations: mutable.Map[Ident, Dst[GenericReg]] = mutable.Map()
   var arrElemSizes: mutable.Map[Ident, Int] = mutable.Map()
   var arrLocIdent: mutable.Map[MemoryOperand[GenericReg], Ident] = mutable.Map()
-  
+
   // stores the size of an element of an array
   var arrElemSize: Size = DWORD
 

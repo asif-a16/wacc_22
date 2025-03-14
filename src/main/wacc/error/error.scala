@@ -198,7 +198,15 @@ object error {
       */
     case class DivByZeroError(pos: Pos, src: Option[String])
         extends SemanticError("DivBy0", src, pos, "Division or Modulo by 0")
-      
+
+    case class ArithmeticError(pos: Pos, src: Option[String])
+        extends SemanticError(
+          "Arithmetic",
+          src,
+          pos,
+          "Arithmetic error, e.g., integer under- or overflow"
+        )
+
     /** Represents an illegal continue error in the WACC language. This occurs
       * when a continue statement is used outside of a loop.
       * @param pos
@@ -208,8 +216,11 @@ object error {
       * @param error
       *   The error message.
       */
-    case class IllegalContinueError(pos: Pos, src: Option[String], error: String)
-        extends SemanticError("Illegal continue", src, pos, error)
+    case class IllegalContinueError(
+        pos: Pos,
+        src: Option[String],
+        error: String
+    ) extends SemanticError("Illegal continue", src, pos, error)
   }
 
   given ErrorBuilder[List[WaccError.SyntaxError]] =
@@ -323,7 +334,9 @@ object error {
     def special(pos: (Int, Int), ex: Type, reasons: Seq[String])(using
         ctx: ErrorContext
     ) =
-      b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(using pos)
+      b.vanilla(None, Some(s"expected ${ex.prettyPrint(0)}"), reasons)(using
+        pos
+      )
   }
 
   /*  Common error builders for Scope errors. */
@@ -509,8 +522,8 @@ object error {
   object IllegalContinueError {
     var b = IllegalContinueErrorBuilder()
 
-    /** Creates an illegal continue error. This is used when a continue statement is
-      * used outside of a loop.
+    /** Creates an illegal continue error. This is used when a continue
+      * statement is used outside of a loop.
       * @param pos
       *   The position of the error.
       * @param ctx

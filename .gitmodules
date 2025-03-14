@@ -1,3 +1,6 @@
 [submodule "wacc-examples"]
 	path = test_integration
 	url = https://gitlab.doc.ic.ac.uk/lab2425_spring/wacc-examples.git
+[submodule "test_integration"]
+	path = test_integration
+	url = https://gitlab.doc.ic.ac.uk/lab2425_spring/wacc-examples.git

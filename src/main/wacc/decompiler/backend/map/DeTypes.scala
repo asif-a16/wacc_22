@@ -19,13 +19,15 @@ private def isType(e: WaccExpr, t: Type*) =
 
 private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
   override def resolve(t: Type, varTypes: Map[String, Type]): Type = {
-    val leftType  = getExpressionType(lhs, varTypes)
+    val leftType = getExpressionType(lhs, varTypes)
     val rightType = getExpressionType(rhs, varTypes)
     if (leftType != TNone && rightType == TNone) {
       leftType
     } else if (rightType != TNone && leftType == TNone) {
       rightType
-    } else if (leftType != TNone && rightType != TNone && leftType == rightType) {
+    } else if (
+      leftType != TNone && rightType != TNone && leftType == rightType
+    ) {
       leftType
     } else {
       TNone
@@ -33,7 +35,10 @@ private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
   }
 }
 
-def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): (Type, Seq[WaccStmt]) = {
+def typed(
+    stmts: Seq[WaccStmt],
+    assumed: Map[String, Type]
+): (Type, Seq[WaccStmt]) = {
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder))
 
@@ -254,7 +259,7 @@ private def buildTypeMap(
   var changed = true
   var iterations = 0
   val maxIterations = 10
-  
+
   while (changed && iterations < maxIterations) {
     changed = false
     iterations += 1
@@ -263,7 +268,12 @@ private def buildTypeMap(
       constraint match {
         case Is(WVar(id), _*) =>
           val expectedType = constraint.resolve(TNone, varTypes)
-          if ((expectedType.isSome) && varTypes.getOrElse(id, TNone) != expectedType) {
+          if (
+            (expectedType.isSome) && varTypes.getOrElse(
+              id,
+              TNone
+            ) != expectedType
+          ) {
             varTypes = varTypes + (id -> expectedType)
             changed = true
           }
@@ -335,9 +345,11 @@ private def transformStatements(
   val f = resolveMalleables(transformedStmts, mutVarTypes)
 
   // Last pass: Find return type by looking through returns
-  val returnType = f.collectFirst {
-    case WReturn(expr) => getExpressionType(expr, mutVarTypes.toMap)
-  }.getOrElse(TNone)
+  val returnType = f
+    .collectFirst { case WReturn(expr) =>
+      getExpressionType(expr, mutVarTypes.toMap)
+    }
+    .getOrElse(TNone)
 
   (returnType, f)
 }

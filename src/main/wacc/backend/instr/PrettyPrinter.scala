@@ -63,18 +63,18 @@ object PrettyPrinter {
 
     // Arithmetic & Logic
     case Add(_, _, _)  => "add"
-    case Sub(_, _)  => "sub"
+    case Sub(_, _)     => "sub"
     case IMul(_, _, _) => "imul"
-    case And(_, _)  => "and"
-    case Or(_, _)   => "or"
-    case Xor(_, _)  => "xor"
-    case Shl(_, _)  => "shl"
-    case Shr(_, _)  => "shr"
-    case IDiv(_, _) => "idiv"
-    case Not(_)     => "not"
-    case Neg(_)     => "neg"
-    case Inc(_)     => "inc"
-    case Dec(_)     => "dec"
+    case And(_, _)     => "and"
+    case Or(_, _)      => "or"
+    case Xor(_, _)     => "xor"
+    case Shl(_, _)     => "shl"
+    case Shr(_, _)     => "shr"
+    case IDiv(_, _)    => "idiv"
+    case Not(_)        => "not"
+    case Neg(_)        => "neg"
+    case Inc(_)        => "inc"
+    case Dec(_)        => "dec"
 
     // Comparisons
     case Cmp(_, _)  => "cmp"
@@ -84,13 +84,13 @@ object PrettyPrinter {
     case j: Jump[_] => j.jump
 
     // Flags
-    case Sete(_) => "sete"
+    case Sete(_)  => "sete"
     case Setne(_) => "setne"
     case Setg(_)  => "setg"
     case Setl(_)  => "setl"
     case Setge(_) => "setge"
     case Setle(_) => "setle"
-    case Setz(_) => "setz"
+    case Setz(_)  => "setz"
 
     // Conversion
     case Conv(dest) =>

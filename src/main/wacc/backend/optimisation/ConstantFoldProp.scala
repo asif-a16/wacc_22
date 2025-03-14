@@ -1,15 +1,20 @@
 package wacc.backend.optimisation
 
-import parsley.{Success,  Result}
-import wacc.error.{WaccError, Errors}
-import wacc.frontend.ast.{AST, SymbolTabled, SymbolTable, Raw, Type}
+import parsley.{Success, Result, Failure}
+import wacc.error.{Errors}
+import wacc.frontend.ast.{Raw, Type, Ident}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
-import wacc.frontend.ast.Type.TInt
-import wacc.frontend.ast.Type.TBool
-//import wacc.error.WaccError.DivByZeroError
+import wacc.frontend.ast.Type.{TInt, TBool, TString}
+import wacc.frontend.ast.AST
+import wacc.frontend.ast.SymbolTabled
+import wacc.error.WaccError
+import wacc.frontend.ast.Param
+import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
+import wacc.error.WaccError.ArithmeticError
+import scala.reflect.ClassTag
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -77,71 +82,205 @@ snd((x,2)) = 2
  */
 
 object Constants {
-  class FoldCtx(val errors: Errors, table: SymbolTable) {
-    private val stack: Stack[SymbolTable] = Stack(table)
-    def tbl: SymbolTable = stack.top
+  type ConstantTable = scala.collection.mutable.Map[Ident, Option[Literal]];
+  class FoldCtx(
+      val errors: Errors,
+      table: ConstantTable = scala.collection.mutable.Map.empty
+  ) {
+    var inLoop = false
+    var inIf = false
+    def inCond = inLoop || inIf
+    private val stack: Stack[ConstantTable] = Stack(table)
+    def tbl: ConstantTable = stack.top
     def pop() = stack.pop()
-    def push(table: SymbolTable) = stack.push(table)
-    def replace(table: SymbolTable) = {
+    def push(table: ConstantTable): Unit = stack.push(table)
+    def replace(table: ConstantTable) = {
       stack.pop()
       stack.push(table)
     }
+    // Reduce right to prioritise top of stack
+    def get(e: Expr): Option[Literal] = e match {
+      case Identifier(id) =>
+        stack.filter(_.contains(id)).headOption.map(_(id)).flatten
+      case _ => None
+    }
+
+    def update(e: Expr, l: Option[Literal]): Option[Literal] = e match {
+      case Identifier(id) =>
+        stack.filter(_.contains(id)).headOption match {
+          // This ensures we update the most recent scope
+          case Some(m) => {
+            val old = m(id)
+            if (old != None) m(id) = l
+            old
+          }
+          case None => None
+        }
+      case _ => None
+    }
+
+    def update(e: Expr, l: Literal): Option[Literal] = update(e, Some(l))
+
+    def remove(e: Expr): Option[Literal] = update(e, None)
   }
 
   def fold(ast: AST): Result[List[WaccError], AST] = {
-    given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError], ast.stmts.table)
-    val newStmts = ast.stmts.stmts.map(fold_stmt)
+    given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
+    val newStmts =
+      ast.stmts.stmts
+        .map(fold_stmt(_))
+        .removeDeclarations()
+
     ast.funcs.map(f => {
-      ctx.replace(f.stmts.table)
-      val newStmts = f.stmts.stmts.map(fold_stmt)
+      ctx.replace(scala.collection.mutable.Map.empty)
+      // Set parameters as unknown variables
+      f.params.foreach((p: Param) => ctx.tbl(p.ident) = None)
+      val newStmts =
+        f.stmts.stmts
+          .map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
+          .removeDeclarations()
       f.copy(stmts = f.stmts.copy(newStmts))
     })
-    return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
+    val errs = ctx.errors.result()
+    if (errs.size > 0) {
+      return Failure(errs)
+    } else return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
   def fold_stmt(
       stmt: Stmt[SymbolTabled]
-  )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-    case Declare(t, id, rv) => Declare(t, id, fold(rv))(stmt.pos).stbled
-    case Asgn(l, r)         => Asgn(l, fold(r))(stmt.pos).stbled
-    case s@Read(e)            => {
-      val res = Read(fold(e))(s.pos).asInstanceOf[Read]
-      res.t = s.t
-      res
+  )(using ctx: FoldCtx, ct: ClassTag[SymbolTabled]): Stmt[SymbolTabled] =
+    stmt match {
+      case Declare(t, id, e) => {
+        val newE = fold(e)
+
+        // Don't need to bother declaring if it begins life as constant
+        if (newE.isConstant() && !ctx.inCond) {
+          // If e is constant and not in a loop
+          // Add to our constant table
+          ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
+        } else {
+          // Make sure we know it's unknown in the future
+          ctx.tbl(id) = None
+        }
+        Declare(t, id, newE)(stmt.pos).stbled
+      }
+      case Asgn(l, _r) =>
+        val r = if (ctx.inCond) _r else fold(_r)
+        val newStmt = Asgn(l, r)(stmt.pos).stbled
+        l match {
+          case Identifier(id) =>
+            if (r.isConstant() && !ctx.inCond) {
+              // Then update the value
+              ctx.update(l, r.asInstanceOf[Literal])
+              newStmt
+            } else {
+              // Now it has changed to an unknown value
+
+              val old = ctx.remove(l)
+              if (ctx.inCond && old != None) {
+                newStmt
+              } else {
+                if (old != None) {
+                  Declare(old.get.getType(), id, r)(stmt.pos).stbled
+                } else {
+                  // Don't redeclare
+                  newStmt
+                }
+              }
+            }
+          case _ => Asgn(l, r)(stmt.pos).stbled
+        }
+
+      case s @ Read(e) => {
+        // Our variable is no longer constant
+        e match {
+          case id: Identifier => ctx.remove(id)
+          // Cases for arrays/pairs
+          case _ => ()
+        }
+        val res = Read(e)(s.pos).asInstanceOf[Read]
+        res.t = s.t
+        res
+      }
+      case Free(e) => Free(fold(e))(stmt.pos).stbled
+      case Return(e) =>
+        Return(fold(e))(stmt.pos).stbled
+      case s @ Print(e) => {
+        val res = Print(fold(e))(s.pos).asInstanceOf[Print]
+        res.t = s.t
+        res
+      }
+      case s @ Println(e) => {
+        val res = Println(fold(e))(s.pos).asInstanceOf[Println]
+        res.t = s.t
+        res
+      }
+
+      case While(cond, body)
+          if ct.runtimeClass.isAssignableFrom(classOf[SymbolTabled]) => {
+        val beforeInLoop = ctx.inLoop
+        ctx.inLoop = true
+        // New constant scope
+        ctx.push(scala.collection.mutable.Map.empty)
+
+        val newStmts = body.stmts.map(fold_stmt).removeDeclarations()
+        ctx.inLoop = beforeInLoop
+        ctx.pop()
+
+        While(cond, body.copy(stmts = newStmts))(stmt.pos)
+      }
+
+      case If(cond, thenBranch, elseBranch)
+          if ct.runtimeClass.isAssignableFrom(classOf[SymbolTabled]) => {
+        val newCond = fold(cond)
+        val thenConsts: ConstantTable = scala.collection.mutable.Map()
+        val elseConsts: ConstantTable = scala.collection.mutable.Map()
+
+        val oldIf = ctx.inIf
+        ctx.inIf =
+          true // So that changed values are automatically not propagated
+        ctx.push(thenConsts)
+        val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
+
+        ctx.replace(elseConsts)
+        val elseStmts = elseBranch.stmts.map(fold_stmt).removeDeclarations()
+
+        ctx.pop()
+        ctx.inIf = oldIf
+
+        If(
+          newCond,
+          thenBranch.copy(stmts = thenStmts),
+          elseBranch.copy(stmts = elseStmts)
+        )(stmt.pos)
+      }
+
+      case s @ Begin[SymbolTabled](stmts) => {
+        val oldLoop = ctx.inLoop
+        val oldIf = ctx.inIf
+        ctx.inLoop = oldLoop
+        ctx.inIf = oldIf
+        ctx.push(scala.collection.mutable.Map())
+        val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
+        ctx.pop()
+        ctx.inLoop = oldLoop
+        ctx.inIf = oldIf
+        Begin[SymbolTabled](
+          stmts.copy(stmts = newStmts)
+        )(stmt.pos)
+      }
+
+      case Exit(e) => Exit(fold(e))(stmt.pos).stbled
+
+      case x => x
+
     }
-    case Free(e)            => Free(fold(e))(stmt.pos).stbled
-    case Return(e)          => Return(fold(e))(stmt.pos).stbled
-    case s @ Print(e) => {
-      val res = Print(fold(e))(s.pos).asInstanceOf[Print]
-      res.t = s.t
-      res
-    }
-    case s @ Println(e) => {
-      val res = Println(fold(e))(s.pos).asInstanceOf[Println]
-      res.t = s.t
-      res
-    }
-    case ifStmt: If[_] =>
-      val If(cond, l, r) = ifStmt
-      ctx.push(ctx.tbl)
-      val lStmts = l.stmts.map(fold_stmt)
-      ctx.replace(ctx.tbl)
-      val rStmts = r.stmts.map(fold_stmt)
-      ctx.pop()
-      If[SymbolTabled](fold(cond), l.copy(lStmts), r.copy(rStmts))(stmt.pos)
-    case w: While[_] =>
-      val While(cond, body) = w
-      ctx.push(body.table)
-      val newStmts = body.stmts.map(fold_stmt)
-      ctx.pop()
-      While[SymbolTabled](fold(cond), body.copy(newStmts))(stmt.pos)
-    case x => x
-  }
 
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
     expr match {
       case e @ Mul(l, r) =>
-        handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, math.multiplyExact(_, _), e, IntLiteral(_)) {
           case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
           case (Some(1), _, unknown) => unknown // 1*x = x
           case _                     => e
@@ -150,7 +289,7 @@ object Constants {
       case e @ Div(l, r) =>
         handleBinaryOp[Int](l, r, _ / _, e, IntLiteral(_)) {
           case (Some(0), true, _) => {
-            // ctx.errors += DivByZeroError(e.pos, None)
+            ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (Some(0), false, _)      => IntLiteral(0) // 0/x = 0
@@ -165,7 +304,7 @@ object Constants {
                 case IntLiteral(0) => true
                 case _             => false
               } => {
-            // ctx.errors += DivByZeroError(e.pos, None)
+            ctx.errors += DivByZeroError(e.pos, None)
             e
           }
           case (_, true, _) if b match {
@@ -177,7 +316,7 @@ object Constants {
         }
 
       case e @ Add(l, r) =>
-        handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, Math.addExact(_, _), e, IntLiteral(_)) {
           case (Some(0), _, unknown) => unknown // 0+x = x
           case (_, false, unknown) if r match {
                 case Neg(y) => true
@@ -202,7 +341,7 @@ object Constants {
         }
 
       case e @ Sub(l, r) =>
-        handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, math.subtractExact(_, _), e, IntLiteral(_)) {
           case (_, true, _) if r match {
                 case IntLiteral(0) => true
                 case _             => false
@@ -227,7 +366,7 @@ object Constants {
             (l, r) match {
               case (Mul(a, x1), Mul(b, x2)) if x1 == x2 =>
                 fold(Mul(Sub(a, b): Expr, x1): Expr) // ax-bx = (a-b)x
-              case _ => e
+              case _ => e // which also handles x-x=0
             }
         }
 
@@ -243,12 +382,12 @@ object Constants {
           case (Some(false), _, unknown) => unknown // false || x = x
           case _                         => e
         }
-      case Greater(l, r)   => fold_cmp(r, l, false) // l > r => r - l < 0
-      case GreaterEq(l, r) => fold_cmp(r, l, true)
-      case Less(l, r)      => fold_cmp(l, r, false)
-      case LessEq(l, r)    => fold_cmp(l, r, true)
-      case x @ Eq(l, r)    => fold_eq(l, r, false, x)
-      case x @ Neq(l, r)   => fold_eq(l, r, true, x)
+      case x @ Greater(l, r)   => fold_cmp(r, l, false, x) // l > r => r - l < 0
+      case x @ GreaterEq(l, r) => fold_cmp(r, l, true, x)
+      case x @ Less(l, r)      => fold_cmp(l, r, false, x)
+      case x @ LessEq(l, r)    => fold_cmp(l, r, true, x)
+      case x @ Eq(l, r)        => fold_eq(l, r, false, x)
+      case x @ Neq(l, r)       => fold_eq(l, r, true, x)
       case Not(e) =>
         fold(e) match {
           case x @ Eq(l, r) => {
@@ -283,8 +422,13 @@ object Constants {
       case Snd(e)            => Snd(fold(e))
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
-      case Call(id, args)    => Call(id, args.map(fold))
-      case _                 => expr
+      case c @ Call(id, args) => {
+        val res = c.copy(args = args.map(fold))(c.pos)
+        res
+      }
+      case x: Identifier =>
+        if (ctx.inLoop) expr else ctx.get(x).getOrElse(expr) // Propagation!
+      case _ => expr
     }
 
   /** Helper for handling binary operations with constant folding
@@ -317,7 +461,11 @@ object Constants {
         constructor(op(lVal.get, rVal.get))
       } catch {
         case _: ArithmeticException => {
-          // ctx.errors += DivByZeroError(right.pos, None)
+          if (rVal == IntLiteral(0)) {
+            ctx.errors += DivByZeroError(right.pos, None)
+          } else {
+            ctx.errors += ArithmeticError(left.pos, None)
+          }
           original
         }
       }
@@ -333,39 +481,62 @@ object Constants {
   }
 
   /*
-        Stmt[Raw] -> Stmt[SymbolTabled] because of type weirdness
-   */
-  extension (stmt: Stmt[Raw]) def stbled = stmt.asInstanceOf[Stmt[SymbolTabled]]
-
-  /*
         Returns l and r, but if their value is known, then Some(x: Int)
         Otherwise, None
-        Also returns the constructor for a literal of that type
    */
   private def getVals[T](l: Expr, r: Expr): (Option[T], Option[T]) = (
     l match {
       case IntLiteral(x)  => Some(x.asInstanceOf[T])
       case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case CharLiteral(x) => Some(x.asInstanceOf[T])
       case _              => None
     },
     r match {
       case IntLiteral(y)  => Some(y.asInstanceOf[T])
-      case BoolLiteral(x) => Some(x.asInstanceOf[T])
+      case BoolLiteral(y) => Some(y.asInstanceOf[T])
+      case CharLiteral(x) => Some(x.asInstanceOf[T])
       case _              => None
     }
   )
 
   // Considers form e < 0 or e <= 0
   // Where e = l - r
-  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using
+  private def fold_cmp(
+      l: Expr,
+      r: Expr,
+      inclusive: Boolean,
+      expr: ComparisonBinOp
+  )(using
       FoldCtx
-  ): Expr = {
-    val e: Expr = fold(Sub(l, r): Expr)
-    // Now we have a simplified e, we can compare to 0
-    e match {
-      case IntLiteral(x) => BoolLiteral(if (inclusive) x <= 0 else x < 0)
-      case _             => denormaliseCmp(e, inclusive)
+  ): Expr = expr.t.get match {
+    case TInt(_) => {
+      val e: Expr = fold(Sub(l, r): Expr)
+      // Now we have a simplified e, we can compare to 0
+      e match {
+        case IntLiteral(x) => BoolLiteral(if (inclusive) x <= 0 else x < 0)
+        case _             => denormaliseCmp(e, inclusive)
+      }
     }
+    case TBool(_) => {
+      handleBinaryOp[Boolean](
+        l,
+        r,
+        (l: Boolean, r: Boolean) => l < r || (inclusive && l == r),
+        expr,
+        BoolLiteral(_)
+      ) { case _ =>
+        expr
+      }
+    }
+    case TChar(_) => {
+      val (lc, rc) = getVals[Char](fold(l), fold(r))
+      if (lc != None && rc != None) {
+        BoolLiteral((lc.get < rc.get) || (inclusive && lc.get == rc.get))
+      } else {
+        expr
+      }
+    }
+    case _ => expr
   }
 
   // Take comparison of form e < 0 or e <= 0
@@ -395,20 +566,21 @@ object Constants {
         }
       }
       case TBool(_) =>
-        handleBinaryOp[Boolean](l, r, _ ^ _ ^ negate, e, BoolLiteral(_)) {
+        handleBinaryOp[Boolean](l, r, _ == _ ^ negate, e, BoolLiteral(_)) {
           case (Some(true), _, unknown)  => unknown
           case (Some(false), _, unknown) => Neg(unknown)
           case _                         => e
         }
       case TChar(_) => {
-        val (lc, rc) = getVals(l, r)
+        val (lc, rc) = getVals[Char](fold(l), fold(r))
         if (lc != None && rc != None) {
           BoolLiteral(lc.get == rc.get ^ negate)
         } else {
           e
         }
       }
-      case _ => e // If anything else (like pair or arr) we will just compare at runtime
+      case _ =>
+        e // If anything else (like pair or arr) we will just compare at runtime
     }
   }
 
@@ -429,4 +601,76 @@ object Constants {
       }
       case _ => e
     }
+
+  // Give id a value of e
+  def giveValue(id: Ident, e: Expr)(using
+      ctx: FoldCtx
+  ): Unit = {
+    e match {
+      case l: Literal => {
+        if (!ctx.inCond) {
+          // Don't propagate constants in loops
+          ctx.tbl(id) = Some(l)
+        }
+      }
+      case _ => // Do nothing, not constant
+    }
+  }
+
+  extension (e: Expr) {
+    def isConstant(): Boolean = e match {
+      case l: Literal => l.getType().isPrimitive
+      case _          => false
+    }
+  }
+
+  extension (l: Literal) {
+    def getType(): Type.Type = l match {
+      case IntLiteral(_)  => TInt()
+      case BoolLiteral(_) => TBool()
+      case CharLiteral(_) => TChar()
+      case StrLiteral(_)  => TString()
+    }
+  }
+
+  extension (s: Stmt[Raw]) {
+    def stbled: Stmt[SymbolTabled] = s.asInstanceOf[Stmt[SymbolTabled]]
+  }
+
+  extension (stmts: List[Stmt[SymbolTabled]]) {
+    // Any declarations that end up being constant can be removed
+    def removeDeclarations()(using ctx: FoldCtx): List[Stmt[SymbolTabled]] =
+      stmts.map(s =>
+        s match {
+          case Declare(t, id, e) =>
+            if (ctx.get(Identifier(id)) == None || !t.isPrimitive) s else Skip
+          case Asgn(l, r) => {
+            if (ctx.get(l) == None || !r.isConstant()) s else Skip
+          }
+          case b: Begin[SymbolTabled] =>
+            b.redefiner match {
+              case Some(id) => {
+                // If this begin exists to redefine id then we should
+                // check if id still has a declaration in this scope:
+                if (ctx.tbl.get(id) != None) {
+                  // Has no redeclaration
+                  b.redefiner = None
+                }
+                b
+              }
+              case None => s
+            }
+          case _ => s
+        }
+      )
+  }
+
+  extension (t: Type.Type) {
+    def isPrimitive: Boolean = t match {
+      case TInt(_)  => true
+      case TBool(_) => true
+      case TChar(_) => true
+      case _        => false
+    }
+  }
 }

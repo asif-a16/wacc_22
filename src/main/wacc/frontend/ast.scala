@@ -3,6 +3,7 @@ package wacc.frontend
 import scala.language.implicitConversions
 import wacc.util.bridges._
 import parsley.generic._
+import wacc.frontend.ast.Expr.Literal
 
 /** Contains the abstract syntax tree (AST) definitions for the WACC language.
   */
@@ -20,7 +21,8 @@ object ast {
       * @param ty
       *   The type of the variable.
       */
-    case class Variable(ty: Type.Type) extends Symbol
+    case class Variable(ty: Type.Type, val value: Option[Literal] = None)
+        extends Symbol
 
     /** Represents a function symbol.
       * @param ty
@@ -42,14 +44,18 @@ object ast {
     *   The string representation of the symbol table.
     */
   def printSymbolTable(table: SymbolTable): String = {
-    val variables = table._1.map { case (ident, variable) =>
-      s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
-    }.mkString("\n")
+    val variables = table._1
+      .map { case (ident, variable) =>
+        s"${ident.prettyPrint(0)}: ${variable.ty.prettyPrint(0)}"
+      }
+      .mkString("\n")
 
-    val functions = table._2.map { case (ident, function) =>
-      val params = function.params.map(_.prettyPrint(0)).mkString(", ")
-      s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
-    }.mkString("\n")
+    val functions = table._2
+      .map { case (ident, function) =>
+        val params = function.params.map(_.prettyPrint(0)).mkString(", ")
+        s"${ident.prettyPrint(0)}: ${function.ty.prettyPrint(0)}($params)"
+      }
+      .mkString("\n")
 
     s"Variables:\n$variables\n\nFunctions:\n$functions"
   }
@@ -249,7 +255,9 @@ object ast {
 
     /** Represents a comparison binary operation in the AST.
       */
-    sealed trait ComparisonBinOp extends BinOp
+    sealed trait ComparisonBinOp extends BinOp {
+      var t: Option[Type.Type] = None
+    }
 
     /** Represents an equality binary operation in the AST.
       */
@@ -801,9 +809,9 @@ object ast {
                 .prettyPrint(i + 1)}\n${("\t" * i)}fi"
           case While(e, stmt) =>
             s"while ${e.prettyPrint(i)} do\n${stmt.prettyPrint(i + 1)}\n${("\t" * i)}done"
-          case Continue(_) => "perpetuate"
+          case Continue(_)     => "perpetuate"
           case FuncContinue(_) => "funcContinue"
-          case Begin(stmt) => s"begin ${stmt.prettyPrint(i + 1)} end"
+          case Begin(stmt)     => s"begin ${stmt.prettyPrint(i + 1)} end"
         })
     }
 
@@ -923,7 +931,8 @@ object ast {
       */
     case class Continue(override val pos: Pos) extends Stmt[Nothing]
 
-    /** Similar to how continue behaves for loops, this is a continue for functions.
+    /** Similar to how continue behaves for loops, this is a continue for
+      * functions.
       */
     case class FuncContinue(override val pos: Pos) extends Stmt[Nothing]
 
