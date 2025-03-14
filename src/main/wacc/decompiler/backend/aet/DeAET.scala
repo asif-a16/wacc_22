@@ -54,7 +54,7 @@ object AET {
     * @param index
     *   The expression representing the index at which the array is accessed.
     */
-  case class ArrAccess(val arr: Var, val index: AETExpr) extends AETExpr
+  case class ArrAccess(val arr: AETExpr, val index: AETExpr) extends AETExpr
 
   /** Represents an array in the AET.
     *

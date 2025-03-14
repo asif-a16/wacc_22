@@ -206,12 +206,13 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   }),
   "_arrLoad[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
+    r.write("arrLoad", AET.Var("r9"))
+    r.write("r9", AET.ArrAccess(AET.Var("arrLoad"), AET.Var("r10")))
     None
   }),
   "_arrStore[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    Some(AET.ArrAsgn(AET.Var("r9"), r.read("r10"), r.read("rax")))
+    Some(AET.ArrAsgn(AET.Var("r9"), AET.Var("r10"), AET.Var("rax")))
   })
 )
 
@@ -431,6 +432,8 @@ object Converter {
 
 def getAllRegs(expr: AETExpr): Seq[String] = expr match {
   case AET.Var(id)      => Seq(id)
+  case AET.ArrAccess(v, e) => getAllRegs(v) ++ getAllRegs(e)
+  case AET.Array(s)     => s.flatMap(getAllRegs)
   case e: UnaryAETExpr  => getAllRegs(e.expr)
   case e: BinaryAETExpr => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
   case _                => Nil
@@ -438,6 +441,9 @@ def getAllRegs(expr: AETExpr): Seq[String] = expr match {
 
 def replaceInExpr(expr: AETExpr, v: String, n: AETExpr): AETExpr = expr match {
   case AET.Var(id) if id == v => n
+  case AET.ArrAccess(x, e) =>
+    AET.ArrAccess(replaceInExpr(x, v, n), replaceInExpr(e, v, n))
+  case AET.Array(s) => AET.Array(s.map(replaceInExpr(_, v, n)))
   case AET.Add(lhs, rhs) =>
     AET.Add(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
   case AET.Sub(lhs, rhs) =>
