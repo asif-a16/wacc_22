@@ -303,8 +303,8 @@ private def codegenStmts(
         }
       case _ => throw new Exception("Invalid read location")
     }
-    val inside = Seq(instr, save)
-    instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside)
+    val inside = Seq(instr)
+    instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) :+ save
   }
 
   def handleFree(stmt: Stmt.Free, st: SymbolTable)(using
