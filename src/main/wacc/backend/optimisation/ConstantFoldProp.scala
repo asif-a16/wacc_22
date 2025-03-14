@@ -87,7 +87,7 @@ object Constants {
       table: ConstantTable = scala.collection.mutable.Map.empty
   ) {
     var inLoop = false
-    var inIf = false 
+    var inIf = false
     def inCond = inLoop || inIf
     private val stack: Stack[ConstantTable] = Stack(table)
     def tbl: ConstantTable = stack.top
@@ -129,7 +129,8 @@ object Constants {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
     val newStmts =
       ast.stmts.stmts
-        .map(fold_stmt(_)).removeDeclarations()
+        .map(fold_stmt(_))
+        .removeDeclarations()
 
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
@@ -187,7 +188,6 @@ object Constants {
               }
             }
           }
-        // TODO: Cases for pairs and arrays
         case _ => Asgn(l, r)(stmt.pos).stbled
       }
 
@@ -204,7 +204,7 @@ object Constants {
     }
     case Free(e) => Free(fold(e))(stmt.pos).stbled
     case Return(e) =>
-      Return(fold(e))(stmt.pos).stbled // TODO: Constant functions
+      Return(fold(e))(stmt.pos).stbled
     case s @ Print(e) => {
       val res = Print(fold(e))(s.pos).asInstanceOf[Print]
       res.t = s.t
@@ -235,8 +235,7 @@ object Constants {
       val elseConsts: ConstantTable = scala.collection.mutable.Map()
 
       val oldIf = ctx.inIf
-      ctx.inIf =
-        true // So that changed values are automatically not propagated
+      ctx.inIf = true // So that changed values are automatically not propagated
       ctx.push(thenConsts)
       val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
 
@@ -260,8 +259,8 @@ object Constants {
         ctx.inLoop = oldLoop
         ctx.inIf = oldIf
       } else {
-        ctx.inLoop = false 
-        ctx.inIf = false 
+        ctx.inLoop = false
+        ctx.inIf = false
         ctx.push(scala.collection.mutable.Map())
       }
       val newStmts = stmts.stmts.map(fold_stmt)
@@ -269,9 +268,7 @@ object Constants {
       ctx.inLoop = oldLoop
       ctx.inIf = oldIf
       Begin[SymbolTabled](
-        stmts.copy(stmts =
-          newStmts.removeDeclarations()
-        )
+        stmts.copy(stmts = newStmts.removeDeclarations())
       )(stmt.pos)
     }
 
@@ -426,12 +423,13 @@ object Constants {
       case Snd(e)            => Snd(fold(e))
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
-      case c@Call(id, args)  => {
+      case c @ Call(id, args) => {
         val res = c.copy(args = args.map(fold))(c.pos)
         res
       }
-      case x: Identifier     => if (ctx.inLoop) expr else ctx.get(x).getOrElse(expr) // Propagation!
-      case _                 => expr
+      case x: Identifier =>
+        if (ctx.inLoop) expr else ctx.get(x).getOrElse(expr) // Propagation!
+      case _ => expr
     }
 
   /** Helper for handling binary operations with constant folding
@@ -655,7 +653,7 @@ object Constants {
       case IntLiteral(_)  => TInt()
       case BoolLiteral(_) => TBool()
       case CharLiteral(_) => TChar()
-      case StrLiteral(_) => TString()
+      case StrLiteral(_)  => TString()
     }
   }
 
@@ -671,7 +669,6 @@ object Constants {
           case Declare(t, id, e) =>
             if (ctx.get(Identifier(id)) == None || !t.isPrimitive) s else Skip
           case Asgn(l, r) => {
-            println(s"$l = $r")
             if (ctx.get(l) == None || !r.isConstant()) s else Skip
           }
           case b: Begin[SymbolTabled] =>

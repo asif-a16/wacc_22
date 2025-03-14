@@ -108,12 +108,12 @@ class RegisterFile(val consts: Set[String]) {
     e match {
       case AET.Sub(AET.Array(_), _) => arrayRegisters.add(reg)
       case AET.Array(_)             => arrayRegisters.add(reg)
-      case AET.Var(v)  =>
+      case AET.Var(v) =>
         arrayRegisters.remove(v)
-        // arrayRegisters.add(reg)
+      // arrayRegisters.add(reg)
       case AET.ArrAccess(AET.Var(v), _) =>
         arrayRegisters.remove(v)
-        // arrayRegisters.add(reg)
+      // arrayRegisters.add(reg)
       case _ => ()
     }
   }
@@ -247,21 +247,26 @@ object Converter {
     * instructions.
     * @param func
     *   The CFA function.
-    * @param
-    *  A sequence of function parameters.
+    * @param A
+    *   sequence of function parameters.
     * @param consts
     *   A set of constant strings.
-    * @param
-    *  Whether the function is the main function.
+    * @param Whether
+    *   the function is the main function.
     * @return
     *   A sequence of AET instructions.
     */
-  def processFunction(func: CFAFunction, params: Seq[(String, Type)], consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
+  def processFunction(
+      func: CFAFunction,
+      params: Seq[(String, Type)],
+      consts: Set[String],
+      isMain: Boolean
+  ): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = RegisterFile(consts)
-    val pre = params.map { case (n, t) => AET.Declare(t, AET.Var(n))}
+    val pre = params.map { case (n, t) => AET.Declare(t, AET.Var(n)) }
     val res = pre ++ func.blocks.flatMap(processBlock(_, state))
     if (isMain) {
       res
@@ -424,7 +429,7 @@ object Converter {
         regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
       case DeJmp(_) =>
-        // regs.jumpCond = AET.Imm(1)
+      // regs.jumpCond = AET.Imm(1)
 
       case DeJe(_) =>
         regs.cmpUnitOr(AET.Eq(_, _), false)
@@ -474,7 +479,11 @@ object Converter {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
           regs.write("rax", AET.Var(s"call_$label"))
-          nodes += AET.Call(AET.Var(s"call_$label"), label, regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1))))
+          nodes += AET.Call(
+            AET.Var(s"call_$label"),
+            label,
+            regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1)))
+          )
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr
@@ -489,21 +498,24 @@ object Converter {
 
     // Update call stack
     instr match {
-      case DeMov(d, s) => 
+      case DeMov(d, s) =>
         d match {
           case DeMem1(DeReg("rsp"), _) => ()
-          case _ => s match {
-            case _: DeImm => regs.callStack.push((d.repr, regs.get(s)))
-            case x: DeDst =>
-              if (!regs.callStack.isEmpty && regs.callStack.top._1 == x.repr) {
-                regs.callStack.pop()
-              }
-              regs.callStack.push((d.repr, regs.get(s)))
-          }
+          case _ =>
+            s match {
+              case _: DeImm => regs.callStack.push((d.repr, regs.get(s)))
+              case x: DeDst =>
+                if (
+                  !regs.callStack.isEmpty && regs.callStack.top._1 == x.repr
+                ) {
+                  regs.callStack.pop()
+                }
+                regs.callStack.push((d.repr, regs.get(s)))
+            }
         }
       case DeLea(d, s) =>
         regs.callStack.push((d.repr, regs.get(s)))
-        
+
       case _ => regs.callStack.clear()
     }
 }

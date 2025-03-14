@@ -304,7 +304,8 @@ private def codegenStmts(
       case _ => throw new Exception("Invalid read location")
     }
     val inside = Seq(instr)
-    instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) :+ save
+    instrAccum =
+      instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) :+ save
   }
 
   def handleFree(stmt: Stmt.Free, st: SymbolTable)(using
@@ -351,9 +352,12 @@ private def codegenStmts(
     val thenBranch: Label[GR] = ctx.generateLabel()
     val elseBranch: Label[GR] = ctx.generateLabel()
 
-    instrAccum = instrAccum ++ (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(elseBranch)) ++
-      (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
-      (yinstrs :+ thenBranch)
+    instrAccum =
+      instrAccum ++ (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(
+        elseBranch
+      )) ++
+        (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
+        (yinstrs :+ thenBranch)
   }
 
   def handleWhile(
@@ -861,10 +865,10 @@ private def codegenBinary(
   *   register.
   */
 private def codegenCompare(
-  e1: Expr.Expr,
-  e2: Expr.Expr,
-  instr: Dst[GR] => Instr[GR],
-  st: SymbolTable
+    e1: Expr.Expr,
+    e2: Expr.Expr,
+    instr: Dst[GR] => Instr[GR],
+    st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) =
   val op = ctx.generateReg()
   val (instr1, op1) = codegenExpr(e1, st)

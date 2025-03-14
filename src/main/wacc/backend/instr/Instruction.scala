@@ -900,7 +900,7 @@ object Instr {
     *   The destination operand.
     */
   case class Setle[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
-  
+
   /** Represents a SETZ instruction.
     * @tparam T
     *   the type of register being used, which must be a subtype of Reg[T]
