@@ -20,6 +20,7 @@ sealed trait WaccExpr extends WaccNode {
         case '\\' => "\\\\"
         case '\b' => "\\b"
         case '"'  => "\\\""
+        case '\''  => "\\'"
         case c    => c.toString
       } + "\""
     case WVar(id) => id
