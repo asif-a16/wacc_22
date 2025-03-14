@@ -20,9 +20,9 @@ def decodegen(instrs: Seq[DeInstr]): String = {
   given c: Map[String, WaccExpr] = consts
   val fs = cfafuncs.map(f => {
     val (t, stmts) = getInstrs(f, false)
-    Wacc.WFunc(t, f.name, Nil, stmts)
+    Wacc.WFunc(t, f.name, Nil, optimise(stmts))
   }).filter(f => !f.stmts.isEmpty).toList
-  val waccStmts = getInstrs(mainfunc)
+  val (_, waccStmts) = getInstrs(mainfunc, true)
   val optimisedWaccStmts = optimise(waccStmts)
   val res = prettyPrint(fs, optimisedWaccStmts)
   println(res)

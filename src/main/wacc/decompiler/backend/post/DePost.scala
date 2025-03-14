@@ -26,9 +26,9 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
     ): List[WaccStmt] = {
       remaining match {
 
-        case(WSkip() :: WSkip() :: rest) =>
+        case(WSkip() :: rest) =>
           changed = true
-          processInstructions(rest, optimized += WSkip())
+          processInstructions(rest, optimized)
 
         // case(WDeclare(t, id, expr) :: rest) =>
         //   val isUsed = usedInStmts(id.asInstanceOf[WVar], rest)
