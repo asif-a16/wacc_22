@@ -20,7 +20,7 @@ sealed trait WaccExpr extends WaccNode {
         case '\\' => "\\\\"
         case '\b' => "\\b"
         case '"'  => "\\\""
-        case '\''  => "\\'"
+        case '\'' => "\\'"
         case c    => c.toString
       } + "\""
     case WVar(id) => id
@@ -103,7 +103,7 @@ object Wacc {
   case class WBool(val value: Boolean) extends WaccExpr
   case class WChar(val value: Char) extends WaccExpr
   case class WString(val value: String) extends WaccExpr
-  
+
   case class WVar(val id: String) extends WaccExpr {
     override def equals(obj: Any): Boolean = obj match {
       case WVar(otherId) => id == otherId
@@ -139,7 +139,8 @@ object Wacc {
   case class WOrd(e: WaccExpr) extends WaccUnOp(e, Type.TChar)
   case class WChr(e: WaccExpr) extends WaccUnOp(e, Type.TInt)
 
-  case class WCall(val id: String, val args: Seq[(String, Type, WaccExpr)]) extends WaccExpr
+  case class WCall(val id: String, val args: Seq[(String, Type, WaccExpr)])
+      extends WaccExpr
 
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt

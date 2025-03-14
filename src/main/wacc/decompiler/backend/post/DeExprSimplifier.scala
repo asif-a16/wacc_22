@@ -59,12 +59,12 @@ def simplifyExpr(expr: WaccExpr): WaccExpr = expr match {
   case WEq(WArray(x), WArray(y))     => WBool(x == y)
   case WEq(WPair(x, y), WPair(z, w)) => WBool(x == z && y == w)
 
-  case WEq(a, WBool(true))  => simplifyExpr(a)
-  case WEq(WBool(true), b)  => simplifyExpr(b)
-  case WEq(a, WBool(false)) => WNot(simplifyExpr(a))
-  case WEq(WBool(false), b) => WNot(simplifyExpr(b))
-  case WNeq(a, WBool(true)) => WNot(simplifyExpr(a))
-  case WNeq(WBool(true), b) => WNot(simplifyExpr(b))
+  case WEq(a, WBool(true))   => simplifyExpr(a)
+  case WEq(WBool(true), b)   => simplifyExpr(b)
+  case WEq(a, WBool(false))  => WNot(simplifyExpr(a))
+  case WEq(WBool(false), b)  => WNot(simplifyExpr(b))
+  case WNeq(a, WBool(true))  => WNot(simplifyExpr(a))
+  case WNeq(WBool(true), b)  => WNot(simplifyExpr(b))
   case WNeq(a, WBool(false)) => simplifyExpr(a)
   case WNeq(WBool(false), b) => simplifyExpr(b)
 

@@ -84,13 +84,13 @@ object PrettyPrinter {
     case j: Jump[_] => j.jump
 
     // Flags
-    case Sete(_) => "sete"
+    case Sete(_)  => "sete"
     case Setne(_) => "setne"
     case Setg(_)  => "setg"
     case Setl(_)  => "setl"
     case Setge(_) => "setge"
     case Setle(_) => "setle"
-    case Setz(_) => "setz"
+    case Setz(_)  => "setz"
 
     // Conversion
     case Conv(dest) =>
