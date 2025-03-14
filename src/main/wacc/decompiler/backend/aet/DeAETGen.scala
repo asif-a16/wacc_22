@@ -20,6 +20,7 @@ class RegisterFile(val consts: Set[String]) {
   var pushStack: Int = 0
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
+  val arrayRegisters = mutable.Set[String]()
 
   /** Creates a copy of the current RegisterFile.
     * @return
@@ -31,6 +32,7 @@ class RegisterFile(val consts: Set[String]) {
     if (deep) {
       state.foreach { case (k, v) => newRF.parentState(k) = v }
       parentState.foreach { case (k, v) => newRF.parentState(k) = v }
+      arrayRegisters.foreach(newRF.arrayRegisters.add)
     }
 
     newRF.pushStack = pushStack
@@ -43,15 +45,14 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    this.stateHistory.toSeq.reverse
+    this.stateHistory.toSeq
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
       .filter {
         case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _                                          => true
+        case _ => true
       }
-      .toSeq
   }
 
   /** Merges the state from another RegisterFile.
@@ -62,6 +63,7 @@ class RegisterFile(val consts: Set[String]) {
     newstate.state.foreach { case (reg, expr) =>
       parentState(reg) = expr
     }
+    newstate.arrayRegisters.foreach(arrayRegisters.add)
     this.jumpCond = newstate.jumpCond
     this.pushStack = newstate.pushStack
   }
@@ -88,14 +90,19 @@ class RegisterFile(val consts: Set[String]) {
     *   The expression to write.
     */
   def write(reg: String, expr: AETExpr): Unit = {
-    println("Writing " + expr + " to " + reg)
     var e = expr
     if (getAllRegs(e).contains(reg)) {
       e = replaceInExpr(e, reg, read(reg))
     }
     e = simplifyExpr(e)
     state(reg) = e
-    stateHistory :+= (reg, e)
+    if (!arrayRegisters.contains(reg))
+      stateHistory :+= (reg, e)
+    expr match {
+      case AET.Sub(AET.Array(_), _) => arrayRegisters.add(reg)
+      case AET.Array(_)             => arrayRegisters.add(reg)
+      case _                        => arrayRegisters.remove(reg)
+    }
   }
 
   /** Reads an expression from a register.
@@ -214,7 +221,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   }),
   "_arrStore[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    Some(AET.Asgn(AET.ArrAccess(AET.Var("r9"), AET.Var("r10")), AET.Var("rax")))
+    Some(AET.Asgn(AET.ArrAccess(AET.Var("r9"), r.read("r10")), r.read("rax")))
   })
 )
 
@@ -259,7 +266,7 @@ object Converter {
         val res = builder.result()
 
         state.mergeFrom(newstate)
-        newstate.createAsgns().reverse ++ res
+        newstate.createAsgns() ++ res
 
       case CFAIfElse(conditionBlock, ifBlocks, elseBlocks) =>
         val builder = mutable.ListBuffer[AETInstr]()

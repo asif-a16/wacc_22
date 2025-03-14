@@ -105,7 +105,7 @@ def mapExpr(expr: AETExpr)(using consts: Map[String, WaccExpr]): WaccExpr =
     case AET.Sub(_: AET.Array, AET.Imm(4)) => WEmpty()
     case AET.Sub(AET.Array(x), AET.Imm(0)) =>
       if (x.length > 0) mapExpr(AET.Array(x.tail))
-      else WEmpty()
+      else WArray(Seq())
     case AET.Sub(e1, e2)                   => WSub(mapExpr(e1), mapExpr(e2))
     case AET.Mul(e1, e2)                   => WMul(mapExpr(e1), mapExpr(e2))
     case AET.Div(e1, e2)                   => WDiv(mapExpr(e1), mapExpr(e2))

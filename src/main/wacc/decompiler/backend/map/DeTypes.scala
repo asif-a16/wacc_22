@@ -815,7 +815,7 @@ def resolveType(
     stmts: Seq[WaccStmt],
     varTypes: Map[String, Type]
 ): Type = stmts match {
-  case WAsgn(WVar(`id`), expr) :: rest =>
+  case WAsgn(WVar(`id`), expr) :: rest if expr != WEmpty() =>
     val t = getExpressionType(expr, varTypes)
     if (t == TNone)
       resolveType(id, rest, varTypes)
@@ -869,6 +869,7 @@ def resolveMalleables(
         deadVars.add(id)
         WSkip()
       } else {
+        println(s"Resolved $id to $t")
         varTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
