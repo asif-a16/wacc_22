@@ -250,10 +250,13 @@ object Constants {
     }
 
     case s@Begin[SymbolTabled](stmts) => {
+      val old = ctx.inLoop
+      ctx.inLoop = if (s.redefiner == None) old else false
       ctx.push(scala.collection.mutable.Map())
       val newStmts = stmts.stmts.map(fold_stmt)
       ctx.pop()
-      Begin[SymbolTabled](stmts.copy(stmts = newStmts.removeDeclarations()))(stmt.pos)
+      ctx.inLoop = old
+      Begin[SymbolTabled](stmts.copy(stmts = if (s.redefiner == None) newStmts else newStmts.removeDeclarations()))(stmt.pos)
     }
     case x => x
   }
