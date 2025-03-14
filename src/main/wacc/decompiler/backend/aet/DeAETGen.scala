@@ -214,7 +214,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   }),
   "_arrStore[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    Some(AET.ArrAsgn(AET.Var("r9"), AET.Var("r10"), AET.Var("rax")))
+    Some(AET.Asgn(AET.ArrAccess(AET.Var("r9"), AET.Var("r10")), AET.Var("rax")))
   })
 )
 
