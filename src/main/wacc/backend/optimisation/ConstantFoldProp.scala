@@ -1,6 +1,6 @@
 package wacc.backend.optimisation
 
-import parsley.{Success, Result}
+import parsley.{Success, Result, Failure}
 import wacc.error.{Errors}
 import wacc.frontend.ast.{Raw, Type, Ident}
 import wacc.frontend.ast.Expr._
@@ -142,7 +142,10 @@ object Constants {
           .removeDeclarations()
       f.copy(stmts = f.stmts.copy(newStmts))
     })
-    return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
+    val errs = ctx.errors.result()
+    if (errs.size > 0) {
+      return Failure(errs)
+    } else return Success(ast.copy(stmts = ast.stmts.copy(newStmts)))
   }
 
   def fold_stmt(
