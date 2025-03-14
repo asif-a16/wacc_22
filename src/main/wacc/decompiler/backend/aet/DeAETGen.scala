@@ -23,7 +23,7 @@ class RegisterFile(val consts: Set[String]) {
   val arrayRegisters = mutable.Set[String]()
   val callStack = mutable.Stack[(String, AETExpr)]()
 
-  var printCounter = 0
+  var tmpCounter = 0
 
   /** Creates a copy of the current RegisterFile.
     * @return
@@ -191,7 +191,7 @@ class RegisterFile(val consts: Set[String]) {
       val (lhs, rhs) = cmpUnit.peek()
       jumpCond = AET.Or(cons(lhs, rhs), jumpCond)
     } else {
-      jumpCond = AET.Or(AET.Imm(if default then 1 else 0), jumpCond)
+      jumpCond = AET.Or(AET.Imm(0), jumpCond)
     }
   }
 }
@@ -213,8 +213,8 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
       case 'c' => Type.TChar
       case 'p' => Type.TArray(Type.TMalleable)
     }
-    val v = s"tmp_${r.printCounter}"
-    r.printCounter += 1
+    val v = s"tmp_${r.tmpCounter}"
+    r.tmpCounter += 1
     r.write(v, r.read("rdi"))
     Some(AET.Print(t, AET.Var(v)))
   ),
@@ -246,6 +246,8 @@ object Converter {
     * instructions.
     * @param func
     *   The CFA function.
+    * @param
+    *  A sequence of function parameters.
     * @param consts
     *   A set of constant strings.
     * @param
@@ -253,12 +255,13 @@ object Converter {
     * @return
     *   A sequence of AET instructions.
     */
-  def processFunction(func: CFAFunction, consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
+  def processFunction(func: CFAFunction, params: Seq[(String, Type)], consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = RegisterFile(consts)
-    val res = func.blocks.flatMap(processBlock(_, state))
+    val pre = params.map { case (n, t) => AET.Declare(t, AET.Var(n))}
+    val res = pre ++ func.blocks.flatMap(processBlock(_, state))
     if (isMain) {
       res
     } else {
@@ -420,8 +423,7 @@ object Converter {
         regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
       case DeJmp(_) =>
-      // TODO: Do we just ignore this?
-      // regs.jumpCond = AET.Not(regs.jumpCond)
+        // regs.jumpCond = AET.Imm(1)
 
       case DeJe(_) =>
         regs.cmpUnitOr(AET.Eq(_, _), false)
@@ -440,6 +442,30 @@ object Converter {
 
       case DeJle(_) =>
         regs.cmpUnitOr(AET.Lte(_, _), false)
+
+      case DeSete(d) =>
+        regs.cmpUnitOr(AET.Eq(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetne(d) =>
+        regs.cmpUnitOr(AET.Neq(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetg(d) =>
+        regs.cmpUnitOr(AET.Gt(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetge(d) =>
+        regs.cmpUnitOr(AET.Gte(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetl(d) =>
+        regs.cmpUnitOr(AET.Lt(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetle(d) =>
+        regs.cmpUnitOr(AET.Lte(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
 
       case DeCall(label) =>
         val matches = builtins.keySet.filter(_.matches(label))

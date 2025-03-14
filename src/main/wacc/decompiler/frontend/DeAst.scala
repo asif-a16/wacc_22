@@ -822,6 +822,67 @@ case class DeSete(d: DeDst)(override val pos: Pos) extends Flag(d)
   */
 object DeSete extends ParserBridgePos1[DeDst, DeSete]
 
+/** Represents a set if not equal instruction.
+  * @param d
+  *   the destination operand
+  * @param pos
+  *   the position in the source code
+  */
+case class DeSetne(d: DeDst)(override val pos: Pos) extends Flag(d)
+
+/** Parser bridge for DeSetne.
+  */
+object DeSetne extends ParserBridgePos1[DeDst, DeSetne]
+
+/** Represents a set if less instruction.
+  * @param d
+  *   the destination operand
+  * @param pos
+  *   the position in the source code
+  */
+case class DeSetl(d: DeDst)(override val pos: Pos) extends Flag(d)
+
+/** Parser bridge for DeSetl.
+  */
+object DeSetl extends ParserBridgePos1[DeDst, DeSetl]
+
+/** Represents a set if greater or equal instruction.
+  * @param d
+  *   the destination operand
+  * @param pos
+  *   the position in the source code
+  */
+case class DeSetge(d: DeDst)(override val pos: Pos) extends Flag(d)
+
+/** Parser bridge for DeSetge.
+  */
+object DeSetge extends ParserBridgePos1[DeDst, DeSetge]
+
+/** Represents a set if greater instruction.
+  * @param d
+  *   the destination operand
+  * @param pos
+  *   the position in the source code
+  */
+
+case class DeSetg(d: DeDst)(override val pos: Pos) extends Flag(d)
+
+/** Parser bridge for DeSetg.
+  */
+object DeSetg extends ParserBridgePos1[DeDst, DeSetg]
+
+/** Represents a set if less or equal instruction.
+  * @param d
+  *   the destination operand
+  * @param pos
+  *   the position in the source code
+  */
+case class DeSetle(d: DeDst)(override val pos: Pos) extends Flag(d)
+
+/** Parser bridge for DeSetle.
+  */
+object DeSetle extends ParserBridgePos1[DeDst, DeSetle]
+
 /** Represents a set if zero instruction.
   * @param d
   *   the destination operand
