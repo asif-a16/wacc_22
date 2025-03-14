@@ -44,6 +44,7 @@ def getAllVars(instrs: Seq[AETInstr]): Set[AET.Var] = instrs.flatMap {
   case AET.Print(_, e)   => getAllVars(e)
   case AET.Println()     => Nil
   case AET.Exit(e)       => getAllVars(e)
+  case AET.Return(e)     => getAllVars(e)
 }.toSet
 
 /** Retrieves all variables used in an AET expression.
@@ -80,7 +81,8 @@ def mapInstrs(func: Seq[AETInstr])(using Map[String, WaccExpr]): Seq[WaccStmt] =
     case AET.Read(t, v, e) => WRead(t, mapVar(v), mapExpr(e))
     case AET.Print(t, e)   => WPrint(t, mapExpr(e))
     case AET.Println()     => WPrintln(TString, WString(""))
-    case AET.Call(_, _)    => println("Call not supported yet"); WSkip()
+    case AET.Return(e)     => WReturn(mapExpr(e))
+    case AET.Call(id, e)   => WAsgn(WVar("rax"), WCall(id, e.map(mapExpr)))
   }
 
 /** Maps an AET expression to a Wacc expression.
