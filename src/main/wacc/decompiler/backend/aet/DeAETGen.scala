@@ -189,9 +189,9 @@ class RegisterFile(val consts: Set[String]) {
   ) = {
     if (cmpUnit.exists) {
       val (lhs, rhs) = cmpUnit.peek()
-      jumpCond = AET.Or(cons(lhs, rhs), jumpCond)
+      jumpCond = cons(lhs, rhs)
     } else {
-      jumpCond = AET.Or(AET.Imm(0), jumpCond)
+      jumpCond = AET.Imm(0)
     }
   }
 }
@@ -327,7 +327,7 @@ object Converter {
         val state2 = state.copy(deep = false)
         val builder = mutable.ListBuffer[AETInstr]()
         processAsCondition(builder, state2, conditionBlock)
-        val c = state2.jumpCond
+        val c = AET.Not(state2.jumpCond)
 
         val bodyState = state.copy(deep = false)
         bodyState.startLoop()
