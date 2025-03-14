@@ -295,6 +295,8 @@ object typechecking {
           ret = None
         }
 
+        op.t = Some(t1) // They should match now
+
         ret
       }
 

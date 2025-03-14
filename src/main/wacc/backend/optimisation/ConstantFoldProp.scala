@@ -366,10 +366,10 @@ object Constants {
           case (Some(false), _, unknown) => unknown // false || x = x
           case _                         => e
         }
-      case Greater(l, r)   => fold_cmp(r, l, false) // l > r => r - l < 0
-      case GreaterEq(l, r) => fold_cmp(r, l, true)
-      case Less(l, r)      => fold_cmp(l, r, false)
-      case LessEq(l, r)    => fold_cmp(l, r, true)
+      case x @ Greater(l, r)   => fold_cmp(r, l, false, x) // l > r => r - l < 0
+      case x @ GreaterEq(l, r) => fold_cmp(r, l, true, x)
+      case x @ Less(l, r)      => fold_cmp(l, r, false, x)
+      case x @ LessEq(l, r)    => fold_cmp(l, r, true, x)
       case x @ Eq(l, r)    => fold_eq(l, r, false, x)
       case x @ Neq(l, r)   => fold_eq(l, r, true, x)
       case Not(e) =>
@@ -477,15 +477,31 @@ object Constants {
 
   // Considers form e < 0 or e <= 0
   // Where e = l - r
-  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean)(using
+  private def fold_cmp(l: Expr, r: Expr, inclusive: Boolean, expr: ComparisonBinOp)(using
       FoldCtx
-  ): Expr = {
-    val e: Expr = fold(Sub(l, r): Expr)
-    // Now we have a simplified e, we can compare to 0
-    e match {
-      case IntLiteral(x) => BoolLiteral(if (inclusive) x <= 0 else x < 0)
-      case _             => denormaliseCmp(e, inclusive)
+  ): Expr = expr.t.get match {
+    case TInt(_) => {
+      val e: Expr = fold(Sub(l, r): Expr)
+      // Now we have a simplified e, we can compare to 0
+      e match {
+        case IntLiteral(x) => BoolLiteral(if (inclusive) x <= 0 else x < 0)
+        case _             => denormaliseCmp(e, inclusive)
+      }
     }
+    case TBool(_) => { 
+      handleBinaryOp[Boolean](l, r, (l: Boolean, r: Boolean) => l < r || (inclusive && l == r), expr, BoolLiteral(_)) {
+        case _                         => expr
+      }
+    }
+    case TChar(_) => {
+      val (lc, rc) = getVals[Char](fold(l), fold(r))
+      if (lc != None && rc != None) {
+        BoolLiteral((lc.get < rc.get) || (inclusive && lc.get == rc.get))
+      } else {
+        expr
+      }
+    }
+    case _ => expr
   }
 
   // Take comparison of form e < 0 or e <= 0
@@ -521,7 +537,7 @@ object Constants {
           case _                         => e
         }
       case TChar(_) => {
-        val (lc, rc) = getVals(fold(l), fold(r))
+        val (lc, rc) = getVals[Char](fold(l), fold(r))
         if (lc != None && rc != None) {
           BoolLiteral(lc.get == rc.get ^ negate)
         } else {

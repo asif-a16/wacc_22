@@ -251,7 +251,9 @@ object ast {
 
     /** Represents a comparison binary operation in the AST.
       */
-    sealed trait ComparisonBinOp extends BinOp
+    sealed trait ComparisonBinOp extends BinOp {
+      var t: Option[Type.Type] = None
+    }
 
     /** Represents an equality binary operation in the AST.
       */
