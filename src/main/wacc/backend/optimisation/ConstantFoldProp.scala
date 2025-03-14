@@ -14,6 +14,7 @@ import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
 import wacc.error.WaccError.ArithmeticError
+import scala.reflect.ClassTag
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -148,129 +149,133 @@ object Constants {
 
   def fold_stmt(
       stmt: Stmt[SymbolTabled]
-  )(using ctx: FoldCtx): Stmt[SymbolTabled] = stmt match {
-    case Declare(t, id, e) => {
-      val newE = fold(e)
+  )(using ctx: FoldCtx, ct: ClassTag[SymbolTabled]): Stmt[SymbolTabled] =
+    stmt match {
+      case Declare(t, id, e) => {
+        val newE = fold(e)
 
-      // Don't need to bother declaring if it begins life as constant
-      if (newE.isConstant() && !ctx.inCond) {
-        // If e is constant and not in a loop
-        // Add to our constant table
-        ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
-      } else {
-        // Make sure we know it's unknown in the future
-        ctx.tbl(id) = None
+        // Don't need to bother declaring if it begins life as constant
+        if (newE.isConstant() && !ctx.inCond) {
+          // If e is constant and not in a loop
+          // Add to our constant table
+          ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
+        } else {
+          // Make sure we know it's unknown in the future
+          ctx.tbl(id) = None
+        }
+        Declare(t, id, newE)(stmt.pos).stbled
       }
-      Declare(t, id, newE)(stmt.pos).stbled
-    }
-    case Asgn(l, _r) =>
-      val r = if (ctx.inCond) _r else fold(_r)
-      val newStmt = Asgn(l, r)(stmt.pos).stbled
-      l match {
-        case Identifier(id) =>
-          if (r.isConstant() && !ctx.inCond) {
-            // Then update the value
-            ctx.update(l, r.asInstanceOf[Literal])
-            newStmt
-          } else {
-            // Now it has changed to an unknown value
-
-            val old = ctx.remove(l)
-            if (ctx.inCond && old != None) {
+      case Asgn(l, _r) =>
+        val r = if (ctx.inCond) _r else fold(_r)
+        val newStmt = Asgn(l, r)(stmt.pos).stbled
+        l match {
+          case Identifier(id) =>
+            if (r.isConstant() && !ctx.inCond) {
+              // Then update the value
+              ctx.update(l, r.asInstanceOf[Literal])
               newStmt
             } else {
-              if (old != None) {
-                Declare(old.get.getType(), id, r)(stmt.pos).stbled
-              } else {
-                // Don't redeclare
+              // Now it has changed to an unknown value
+
+              val old = ctx.remove(l)
+              if (ctx.inCond && old != None) {
                 newStmt
+              } else {
+                if (old != None) {
+                  Declare(old.get.getType(), id, r)(stmt.pos).stbled
+                } else {
+                  // Don't redeclare
+                  newStmt
+                }
               }
             }
-          }
-        case _ => Asgn(l, r)(stmt.pos).stbled
+          case _ => Asgn(l, r)(stmt.pos).stbled
+        }
+
+      case s @ Read(e) => {
+        // Our variable is no longer constant
+        e match {
+          case id: Identifier => ctx.remove(id)
+          // Cases for arrays/pairs
+          case _ => ()
+        }
+        val res = Read(e)(s.pos).asInstanceOf[Read]
+        res.t = s.t
+        res
+      }
+      case Free(e) => Free(fold(e))(stmt.pos).stbled
+      case Return(e) =>
+        Return(fold(e))(stmt.pos).stbled
+      case s @ Print(e) => {
+        val res = Print(fold(e))(s.pos).asInstanceOf[Print]
+        res.t = s.t
+        res
+      }
+      case s @ Println(e) => {
+        val res = Println(fold(e))(s.pos).asInstanceOf[Println]
+        res.t = s.t
+        res
       }
 
-    case s @ Read(e) => {
-      // Our variable is no longer constant
-      e match {
-        case id: Identifier => ctx.remove(id)
-        // Cases for arrays/pairs
-        case _ => ()
+      case While(cond, body)
+          if ct.runtimeClass.isAssignableFrom(classOf[SymbolTabled]) => {
+        val beforeInLoop = ctx.inLoop
+        ctx.inLoop = true
+        // New constant scope
+        ctx.push(scala.collection.mutable.Map.empty)
+
+        val newStmts = body.stmts.map(fold_stmt).removeDeclarations()
+        ctx.inLoop = beforeInLoop
+        ctx.pop()
+
+        While(cond, body.copy(stmts = newStmts))(stmt.pos)
       }
-      val res = Read(e)(s.pos).asInstanceOf[Read]
-      res.t = s.t
-      res
+
+      case If(cond, thenBranch, elseBranch)
+          if ct.runtimeClass.isAssignableFrom(classOf[SymbolTabled]) => {
+        val newCond = fold(cond)
+        val thenConsts: ConstantTable = scala.collection.mutable.Map()
+        val elseConsts: ConstantTable = scala.collection.mutable.Map()
+
+        val oldIf = ctx.inIf
+        ctx.inIf =
+          true // So that changed values are automatically not propagated
+        ctx.push(thenConsts)
+        val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
+
+        ctx.replace(elseConsts)
+        val elseStmts = elseBranch.stmts.map(fold_stmt).removeDeclarations()
+
+        ctx.pop()
+        ctx.inIf = oldIf
+
+        If(
+          newCond,
+          thenBranch.copy(stmts = thenStmts),
+          elseBranch.copy(stmts = elseStmts)
+        )(stmt.pos)
+      }
+
+      case s @ Begin[SymbolTabled](stmts) => {
+        val oldLoop = ctx.inLoop
+        val oldIf = ctx.inIf
+        ctx.inLoop = oldLoop
+        ctx.inIf = oldIf
+        ctx.push(scala.collection.mutable.Map())
+        val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
+        ctx.pop()
+        ctx.inLoop = oldLoop
+        ctx.inIf = oldIf
+        Begin[SymbolTabled](
+          stmts.copy(stmts = newStmts)
+        )(stmt.pos)
+      }
+
+      case Exit(e) => Exit(fold(e))(stmt.pos).stbled
+
+      case x => x
+
     }
-    case Free(e) => Free(fold(e))(stmt.pos).stbled
-    case Return(e) =>
-      Return(fold(e))(stmt.pos).stbled
-    case s @ Print(e) => {
-      val res = Print(fold(e))(s.pos).asInstanceOf[Print]
-      res.t = s.t
-      res
-    }
-    case s @ Println(e) => {
-      val res = Println(fold(e))(s.pos).asInstanceOf[Println]
-      res.t = s.t
-      res
-    }
-
-    case While[SymbolTabled](cond, body) => {
-      val beforeInLoop = ctx.inLoop
-      ctx.inLoop = true
-      // New constant scope
-      ctx.push(scala.collection.mutable.Map.empty)
-
-      val newStmts = body.stmts.map(fold_stmt).removeDeclarations()
-      ctx.inLoop = beforeInLoop
-      ctx.pop()
-
-      While(cond, body.copy(stmts = newStmts))(stmt.pos)
-    }
-
-    case If[SymbolTabled](cond, thenBranch, elseBranch) => {
-      val newCond = fold(cond)
-      val thenConsts: ConstantTable = scala.collection.mutable.Map()
-      val elseConsts: ConstantTable = scala.collection.mutable.Map()
-
-      val oldIf = ctx.inIf
-      ctx.inIf = true // So that changed values are automatically not propagated
-      ctx.push(thenConsts)
-      val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
-
-      ctx.replace(elseConsts)
-      val elseStmts = elseBranch.stmts.map(fold_stmt).removeDeclarations()
-
-      ctx.pop()
-      ctx.inIf = oldIf
-
-      If(
-        newCond,
-        thenBranch.copy(stmts = thenStmts),
-        elseBranch.copy(stmts = elseStmts)
-      )(stmt.pos)
-    }
-
-    case s @ Begin[SymbolTabled](stmts) => {
-      val oldLoop = ctx.inLoop
-      val oldIf = ctx.inIf
-      ctx.inLoop = oldLoop
-      ctx.inIf = oldIf
-      ctx.push(scala.collection.mutable.Map())
-      val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
-      ctx.pop()
-      ctx.inLoop = oldLoop
-      ctx.inIf = oldIf
-      Begin[SymbolTabled](
-        stmts.copy(stmts = newStmts)
-      )(stmt.pos)
-    }
-
-    case Exit(e) => Exit(fold(e))(stmt.pos).stbled
-
-    case x => x
-
-  }
 
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
     expr match {
@@ -596,7 +601,6 @@ object Constants {
       }
       case _ => e
     }
-
 
   // Give id a value of e
   def giveValue(id: Ident, e: Expr)(using
