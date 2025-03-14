@@ -256,16 +256,21 @@ object Constants {
     case s @ Begin[SymbolTabled](stmts) => {
       val oldLoop = ctx.inLoop
       val oldIf = ctx.inIf
-      ctx.inLoop = if (s.redefiner == None) oldLoop else false
-      ctx.inIf = if (s.redefiner == None) oldIf else false
-      ctx.push(scala.collection.mutable.Map())
+      if (s.redefiner == None) {
+        ctx.inLoop = oldLoop
+        ctx.inIf = oldIf
+      } else {
+        ctx.inLoop = false 
+        ctx.inIf = false 
+        ctx.push(scala.collection.mutable.Map())
+      }
       val newStmts = stmts.stmts.map(fold_stmt)
-      ctx.pop()
+      if (s.redefiner != None) ctx.pop()
       ctx.inLoop = oldLoop
       ctx.inIf = oldIf
       Begin[SymbolTabled](
         stmts.copy(stmts =
-          if (s.redefiner == None) newStmts else newStmts.removeDeclarations()
+          newStmts.removeDeclarations()
         )
       )(stmt.pos)
     }
@@ -666,6 +671,7 @@ object Constants {
           case Declare(t, id, e) =>
             if (ctx.get(Identifier(id)) == None || !t.isPrimitive) s else Skip
           case Asgn(l, r) => {
+            println(s"$l = $r")
             if (ctx.get(l) == None || !r.isConstant()) s else Skip
           }
           case b: Begin[SymbolTabled] =>
