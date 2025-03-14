@@ -42,7 +42,9 @@ private def collect(
 
   case WAsgn(WArrAccess(arr, index), expr) =>
     builder.addOne(isType(index, TInt))
-    Is(arr, x => TArray(inferExprType(expr, builder)(x)))
+    val elemType = inferExprType(expr, builder)
+    builder.addOne(Is(expr, elemType))
+    builder.addOne(Is(arr, x => TArray(elemType(x))))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
     builder.addOne(
@@ -54,7 +56,7 @@ private def collect(
       Is(pair, x => TPair(TNone, inferExprType(expr, builder)(x)))
     )
 
-  case WRead(t, id) =>
+  case WRead(t, id, _) =>
     builder.addOne(isType(id, t))
 
   case WPrint(t, expr) =>
@@ -155,10 +157,9 @@ private def inferExprType(
     _ => TInt
   case WNeg(expr) =>
     builder.addOne(isType(expr, TInt))
-    _ =>
-      TInt
+    _ => TInt
 
-    // Comparison operations
+  // Comparison operations
   case WEq(lhs, rhs) =>
     builder.addOne(Is(rhs, inferExprType(lhs, builder)))
     builder.addOne(Is(lhs, inferExprType(rhs, builder)))
@@ -226,6 +227,20 @@ private def buildTypeMap(
   var varTypes = typeMap
   var sameMap = Map.empty[String, String]
   var tempVarCounter = 0
+  var arrayElemTypes = Map.empty[String, Type] // Track element types for arrays
+
+  // First pass: collect array element types
+  for (constraint <- constraints) {
+    constraint match {
+      case Is(WArrAccess(WVar(id), _), types @ _*) =>
+        val expectedType = constraint.resolve(TNone, varTypes)
+        if (expectedType.isSome && expectedType != TNone) {
+          // Track the element type for this array
+          arrayElemTypes = arrayElemTypes + (id -> expectedType)
+        }
+      case _ => // Continue
+    }
+  }
 
   // First pass to collect all variables and their expected types
   for (constraint <- constraints) {
@@ -233,16 +248,30 @@ private def buildTypeMap(
       case Is(WVar(id), types @ _*) =>
         val expectedType = constraint.resolve(TNone, varTypes)
         if (expectedType.isSome) {
-          varTypes.get(id) match {
-            case Some(existingType) =>
-              if (existingType != expectedType) {
-                // Need type conversion, create a new variable
-                val newVarName = s"${id}_conv_$tempVarCounter"
-                tempVarCounter += 1
-                varTypes = varTypes + (newVarName -> expectedType)
-              }
-            case None =>
-              varTypes = varTypes + (id -> expectedType)
+          // Check if this is an array variable with known element type
+          if (expectedType == TArray(TNone) && arrayElemTypes.contains(id)) {
+            // Use the collected element type instead of TNone
+            varTypes = varTypes + (id -> TArray(arrayElemTypes(id)))
+          } else {
+            varTypes.get(id) match {
+              case Some(existingType) =>
+                if (existingType != expectedType) {
+                  if (
+                    existingType == TArray(TNone) && expectedType
+                      .isInstanceOf[TArray]
+                  ) {
+                    // Update array with more specific element type
+                    varTypes = varTypes + (id -> expectedType)
+                  } else {
+                    // Need type conversion, create a new variable
+                    val newVarName = s"${id}_conv_$tempVarCounter"
+                    tempVarCounter += 1
+                    varTypes = varTypes + (newVarName -> expectedType)
+                  }
+                }
+              case None =>
+                varTypes = varTypes + (id -> expectedType)
+            }
           }
         }
       case SameType(WVar(x), WVar(y)) =>
@@ -264,7 +293,13 @@ private def buildTypeMap(
     }
   }
 
-  varTypes
+  val finalVarTypes = varTypes.map {
+    case (id, TArray(TNone)) if arrayElemTypes.contains(id) =>
+      (id, TArray(arrayElemTypes(id)))
+    case other => other
+  }
+
+  finalVarTypes
 }
 
 private def transformStatements(
@@ -286,7 +321,8 @@ private def transformStatements(
     transformedStmts = transformedStmts ++ transformed
   }
 
-  transformedStmts
+  // Third pass: Remove all Malleable types
+  resolveMalleables(transformedStmts, mutVarTypes)
 }
 
 private def transformStatement(
@@ -370,7 +406,7 @@ private def transformStatement(
         )
       )
 
-    case WRead(t, WVar(id)) =>
+    case WRead(t, WVar(id), e) =>
       val newId = s"${id}_conv_${conversionMap.getOrElse(id, List.empty).size}"
       conversionMap.put(
         id,
@@ -379,10 +415,15 @@ private def transformStatement(
       varTypes.put(newId, t)
 
       Seq(
-        WDeclare(t, WVar(newId), convertValue(WEmpty(), TMalleable, t)),
+        WDeclare(
+          t,
+          WVar(newId),
+          transformExpression(e, varTypes.toMap, conversionMap.toMap, t)
+        ),
         WRead(
           t,
-          WVar(newId)
+          WVar(newId),
+          WEmpty()
         )
       )
 
@@ -420,20 +461,25 @@ private def transformStatement(
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
+      val cmap1 = conversionMap.clone()
+      val cmap2 = conversionMap.clone()
+
       var transformedIfBlock = ifBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
-          conversionMap.clone()
+          varTypes,
+          cmap1
         )
       )
       var transformedElseBlock = elseBlock.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
-          conversionMap.clone()
+          varTypes,
+          cmap2
         )
       )
+
+      val cmap = cmap1 ++ cmap2
 
       if (transformedIfBlock.isEmpty) {
         transformedIfBlock = Seq(WSkip())
@@ -472,7 +518,7 @@ private def transformStatement(
             val originalId = id.split("_").head
             conversionMap.put(
               originalId,
-              id :: conversionMap.getOrElse(originalId, List.empty)
+              id :: cmap.getOrElse(originalId, List.empty)
             )
             varTypes.put(id, ifDeclare.t)
             WDeclare(
@@ -513,10 +559,27 @@ private def transformStatement(
       val transformedCond =
         transformExpression(cond, varTypes.toMap, conversionMap.toMap, TBool)
 
-      var transformedBody = body.flatMap(s =>
+      val cmap = conversionMap.clone()
+
+      val transformedBody = body.flatMap(s =>
         transformStatement(
           s,
-          varTypes.clone(),
+          varTypes,
+          cmap
+        )
+      )
+
+      if (transformedBody.isEmpty) {
+        Seq(WSkip())
+      } else {
+        Seq(WWhile(transformedCond, transformedBody))
+      }
+
+    case WBegin(bodyStmts) =>
+      var transformedBody = bodyStmts.flatMap(s =>
+        transformStatement(
+          s,
+          varTypes,
           conversionMap.clone()
         )
       )
@@ -525,22 +588,7 @@ private def transformStatement(
         transformedBody = Seq(WSkip())
       }
 
-      Seq(WWhile(transformedCond, transformedBody))
-
-    case WBegin(bodyStmts) =>
-      val transformedBody = bodyStmts.flatMap(s =>
-        transformStatement(
-          s,
-          varTypes.clone(),
-          conversionMap.clone()
-        )
-      )
-
-      if (transformedBody.isEmpty) {
-        Seq(WSkip())
-      } else {
-        Seq(WBegin(transformedBody))
-      }
+      Seq(WBegin(transformedBody))
 
     case WFree(expr) =>
       Seq(
@@ -624,8 +672,14 @@ private def transformExpression(
         elems.map(e => transformExpression(e, varTypes, conversionMap, TNone))
       )
     case WArrAccess(arr, index) =>
+      val arrExprType = getExpressionType(arr, varTypes)
+      val expectedArrType = arrExprType match {
+        case TArray(elemType) => TArray(elemType)
+        case _                => TArray(TNone)
+      }
+
       WArrAccess(
-        transformExpression(arr, varTypes, conversionMap, TNone),
+        transformExpression(arr, varTypes, conversionMap, expectedArrType),
         transformExpression(index, varTypes, conversionMap, TInt)
       )
     case WPair(fst, snd) =>
@@ -670,8 +724,8 @@ private def transformLhs(
     getVar(id, conversionMap, varTypes, expectedType)
   case WArrAccess(arr, index) =>
     WArrAccess(
-      transformExpression(arr, varTypes, conversionMap, TNone),
-      transformExpression(index, varTypes, conversionMap, TNone)
+      transformExpression(arr, varTypes, conversionMap, TArray(TMalleable)),
+      transformExpression(index, varTypes, conversionMap, TInt)
     )
   case WPairAccess(pair, isFirst) =>
     WPairAccess(
@@ -701,6 +755,7 @@ private def convertValue(
       case TPair(_, _) => WNull()
       case _           => WEmpty()
     }
+  case (_, TMalleable) => expr
   // Int conversions
   case (TInt, TBool) => WNeq(expr, WInt(0))
   case (TInt, TChar) => WChr(expr)
@@ -786,4 +841,226 @@ def getVar(
   } else {
     WVar(id)
   }
+}
+
+def resolveType(
+    id: String,
+    stmts: Seq[WaccStmt],
+    varTypes: Map[String, Type]
+): Type = stmts match {
+  case WAsgn(WVar(`id`), expr) :: rest if expr != WEmpty() =>
+    val t = getExpressionType(expr, varTypes)
+    if (t == TNone)
+      resolveType(id, rest, varTypes)
+    else
+      t
+  case WAsgn(expr, WVar(`id`)) :: rest =>
+    val t = getExpressionType(expr, varTypes)
+    if (t == TNone)
+      resolveType(id, rest, varTypes)
+    else
+      t
+  case WIfElse(cond, ifBlock, elseBlock) :: rest =>
+    val ifblock = resolveType(id, ifBlock, varTypes)
+    if (ifblock != TNone) {
+      ifblock
+    } else {
+      val elseblock = resolveType(id, elseBlock, varTypes)
+      if (elseblock != TNone) {
+        elseblock
+      } else {
+        resolveType(id, rest, varTypes)
+      }
+    }
+  case WWhile(cond, stmts) :: rest =>
+    val whileblock = resolveType(id, stmts, varTypes)
+    if (whileblock != TNone) {
+      whileblock
+    } else {
+      resolveType(id, rest, varTypes)
+    }
+  case WBegin(stmts) :: rest =>
+    val beginblock = resolveType(id, stmts, varTypes)
+    if (beginblock != TNone) {
+      beginblock
+    } else {
+      resolveType(id, rest, varTypes)
+    }
+  case _ :: rest => resolveType(id, rest, varTypes)
+  case Nil       => TNone
+}
+def resolveMalleables(
+    stmts: Seq[WaccStmt],
+    varTypes: mutable.Map[String, Type]
+): Seq[WaccStmt] = {
+  val deadVars = mutable.Set.empty[String]
+  val declaredVars = mutable.Set.empty[String]
+  val usedVars = mutable.Set.empty[String]
+
+  // First pass: identify all declared variables
+  def trackDeclaredVars(ss: Seq[WaccStmt]): Unit = ss.foreach {
+    case WDeclare(_, WVar(id), _) => declaredVars.add(id)
+    case WIfElse(_, ifBlock, elseBlock) =>
+      trackDeclaredVars(ifBlock)
+      trackDeclaredVars(elseBlock)
+    case WWhile(_, body) => trackDeclaredVars(body)
+    case WBegin(body)    => trackDeclaredVars(body)
+    case _               => // Skip other statement types
+  }
+
+  // Second pass: identify all variable usages
+  def trackUsedVars(ss: Seq[WaccStmt]): Unit = ss.foreach {
+    case WDeclare(_, _, expr) => findUsedVarsInExpr(expr)
+    case WAsgn(lhs, rhs) =>
+      findUsedVarsInExpr(rhs)
+      // For array access and similar cases in left-hand side
+      lhs match {
+        case WArrAccess(arr, idx) =>
+          findUsedVarsInExpr(arr)
+          findUsedVarsInExpr(idx)
+        case WPairAccess(pair, _) => findUsedVarsInExpr(pair)
+        case WVar(id)             => usedVars.add(id)
+      }
+    case WIfElse(cond, ifBlock, elseBlock) =>
+      findUsedVarsInExpr(cond)
+      trackUsedVars(ifBlock)
+      trackUsedVars(elseBlock)
+    case WWhile(cond, body) =>
+      findUsedVarsInExpr(cond)
+      trackUsedVars(body)
+    case WBegin(body)      => trackUsedVars(body)
+    case WPrint(_, expr)   => findUsedVarsInExpr(expr)
+    case WPrintln(_, expr) => findUsedVarsInExpr(expr)
+    case WRead(_, expr, _) => findUsedVarsInExpr(expr)
+    case WReturn(expr)     => findUsedVarsInExpr(expr)
+    case WExit(expr)       => findUsedVarsInExpr(expr)
+    case WFree(expr)       => findUsedVarsInExpr(expr)
+    case _                 => // Skip other statement types
+  }
+
+  def findUsedVarsInExpr(expr: WaccExpr): Unit = expr match {
+    case WVar(id) => usedVars.add(id)
+    case WPair(fst, snd) =>
+      findUsedVarsInExpr(fst)
+      findUsedVarsInExpr(snd)
+    case WArray(elems) => elems.foreach(findUsedVarsInExpr)
+    case WArrAccess(arr, idx) =>
+      findUsedVarsInExpr(arr)
+      findUsedVarsInExpr(idx)
+    case WPairAccess(pair, _) => findUsedVarsInExpr(pair)
+    case WAdd(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WSub(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WMul(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WDiv(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WMod(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WNeg(e) => findUsedVarsInExpr(e)
+    case WEq(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WNeq(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WLt(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WLte(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WGt(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WGte(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WAnd(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WOr(lhs, rhs) =>
+      findUsedVarsInExpr(lhs)
+      findUsedVarsInExpr(rhs)
+    case WNot(e)        => findUsedVarsInExpr(e)
+    case WLen(e)        => findUsedVarsInExpr(e)
+    case WOrd(e)        => findUsedVarsInExpr(e)
+    case WChr(e)        => findUsedVarsInExpr(e)
+    case WCall(_, args) => args.foreach(findUsedVarsInExpr)
+    case _              => // Other expression types don't use variables
+  }
+
+  // Run the analysis
+  trackDeclaredVars(stmts)
+  trackUsedVars(stmts)
+
+  // All declared variables that aren't used are dead
+  declaredVars.foreach { id =>
+    if (!usedVars.contains(id)) {
+      deadVars.add(id)
+    }
+  }
+
+  // Process statements, removing dead variable declarations
+  val scanned = stmts.map {
+    case WDeclare(TMalleable, WVar(id), WEmpty()) =>
+      val t = resolveType(id, stmts, varTypes.toMap)
+      if (t == TNone || t == TArray(TNone) || deadVars.contains(id)) {
+        deadVars.add(id)
+        WSkip()
+      } else {
+        varTypes.put(id, t)
+        WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
+      }
+    case decl @ WDeclare(_, WVar(id), _) =>
+      if (deadVars.contains(id)) {
+        WSkip()
+      } else {
+        decl
+      }
+    case other => other
+  }
+
+  val vt = varTypes.toMap
+
+  def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss
+    .collect {
+      case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
+      case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
+      case x @ WAsgn(WArrAccess(_, _), _)                   => x
+      case WIfElse(cond, ifBlock, elseBlock) =>
+        WIfElse(
+          cond,
+          filter(ifBlock),
+          filter(elseBlock)
+        )
+      case WWhile(cond, body) =>
+        WWhile(
+          cond,
+          filter(body)
+        )
+      case WBegin(stmts) =>
+        WBegin(
+          filter(stmts)
+        )
+      case x: (WDeclare | WExit | WFree | WPrint | WPrintln | WRead | WReturn |
+            WSkip) =>
+        x
+    }
+    .filter {
+      case WAsgn(WVar(i1), WVar(i2)) =>
+        vt.getOrElse(i1, TNone) == vt.getOrElse(i2, TNone)
+      case WAsgn(WVar(i1), WArrAccess(WVar(i2), e)) =>
+        TArray(vt.getOrElse(i1, TNone)) == vt.getOrElse(i2, TNone)
+      case _ => true
+    }
+
+  // Remove any stmts that contain a dead var
+  filter(scanned)
 }

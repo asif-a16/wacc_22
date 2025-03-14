@@ -8,7 +8,7 @@ sealed trait WaccExpr extends WaccNode {
   import Wacc._
 
   def name(): String = this match {
-    case WEmpty()     => "0"
+    case WEmpty()     => "???"
     case WInt(value)  => value.toString
     case WBool(value) => value.toString
     case WChar(value) => s"'$value'"
@@ -20,6 +20,7 @@ sealed trait WaccExpr extends WaccNode {
         case '\\' => "\\\\"
         case '\b' => "\\b"
         case '"'  => "\\\""
+        case '\''  => "\\'"
         case c    => c.toString
       } + "\""
     case WVar(id) => id
@@ -64,7 +65,7 @@ sealed trait WaccStmt extends WaccNode {
   def print(indent: Int): String = (tab * indent) + (this match {
     case WDeclare(t, id, expr) => s"${t.name} ${id.name()} = ${expr.name()}"
     case WAsgn(id, expr)       => s"${id.name()} = ${expr.name()}"
-    case WRead(_, id)          => s"read ${id.name()}"
+    case WRead(_, id, _)       => s"read ${id.name()}"
     case WPrint(_, expr)       => s"print ${expr.name()}"
     case WPrintln(_, expr)     => s"println ${expr.name()}"
     case WReturn(expr)         => s"return ${expr.name()}"
@@ -136,7 +137,8 @@ object Wacc {
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt
   case class WAsgn(val id: WaccExpr, val expr: WaccExpr) extends WaccStmt
-  case class WRead(val t: Type, val id: WaccExpr) extends WaccStmt
+  case class WRead(val t: Type, val id: WaccExpr, val default: WaccExpr)
+      extends WaccStmt
   case class WPrint(val t: Type, val expr: WaccExpr) extends WaccStmt
   case class WPrintln(val t: Type, val expr: WaccExpr) extends WaccStmt
   case class WReturn(val expr: WaccExpr) extends WaccStmt
@@ -177,10 +179,10 @@ enum Type {
     case TBool           => "bool"
     case TChar           => "char"
     case TString         => "string"
-    case TArray(elem)    => s"${elem.toString}[]"
-    case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
-    case TNone           => "undefined"
-    case TMalleable      => "int"
+    case TArray(elem)    => s"${elem.name}[]"
+    case TPair(fst, snd) => s"(${fst.name}, ${snd.name})"
+    case TNone           => "unknown"
+    case TMalleable      => "any"
   }
 
   def <*>(other: Type): Type = this match {
