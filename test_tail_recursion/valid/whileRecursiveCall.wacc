@@ -1,0 +1,21 @@
+# regular function with no recursive call
+
+# Output:
+# 0
+#
+
+# Program:
+
+begin
+    int f(int n) is
+        while (n < 5) do
+            n = n + 1;
+            int i = call f(n);
+            return i
+        done;
+        return 0
+    end
+
+    int i = call f(5);
+    println i
+end

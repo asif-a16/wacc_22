@@ -1,0 +1,21 @@
+# regular function using if statement with recursive call
+
+# Output:
+# 5
+#
+
+# Program:
+
+begin
+    int f(int n) is
+        if (n > 5) then
+            return n
+        else 
+            int i = call f(n + 1);
+            return i
+        fi
+    end
+
+    int i = call f(1);
+    println i
+end
