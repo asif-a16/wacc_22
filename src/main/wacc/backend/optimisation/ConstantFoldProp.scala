@@ -6,8 +6,7 @@ import wacc.frontend.ast.{Raw, Type, Ident}
 import wacc.frontend.ast.Expr._
 import wacc.frontend.ast.Stmt._
 import scala.collection.mutable.Stack
-import wacc.frontend.ast.Type.TInt
-import wacc.frontend.ast.Type.TBool
+import wacc.frontend.ast.Type.{TInt, TBool, TString}
 import wacc.frontend.ast.AST
 import wacc.frontend.ast.SymbolTabled
 import wacc.error.WaccError
@@ -172,6 +171,7 @@ object Constants {
             Skip // Don't need this in assembly
           } else {
             // Now it has changed to an unknown value
+
             // If we are in a loop we would like to
             // declare this non-constant before the loop
             val old = ctx.remove(l)
@@ -639,7 +639,7 @@ object Constants {
 
   extension (e: Expr) {
     def isConstant(): Boolean = e match {
-      case _: Literal => true
+      case l: Literal => l.getType().isPrimitive
       case _          => false
     }
   }
@@ -649,6 +649,7 @@ object Constants {
       case IntLiteral(_)  => TInt()
       case BoolLiteral(_) => TBool()
       case CharLiteral(_) => TChar()
+      case StrLiteral(_) => TString()
     }
   }
 
