@@ -874,6 +874,7 @@ def resolveMalleables(
     .collect {
       case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
       case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
+      case x @ WAsgn(WArrAccess(_, _), _) => x
       case WIfElse(cond, ifBlock, elseBlock) =>
         WIfElse(
           cond,
