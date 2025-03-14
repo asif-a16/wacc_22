@@ -1,0 +1,22 @@
+# recursive call that execute without being optimised
+
+# Output:
+# 2000000001
+#
+
+# Program:
+
+begin
+    int f(int n) is
+    println n;
+        if (n > 2000000000) then
+            return n
+        else 
+            int i = call f(n + 1);
+            return i
+        fi
+    end
+
+    int i = call f(0);
+    println i
+end
