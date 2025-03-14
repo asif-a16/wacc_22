@@ -14,6 +14,7 @@ import wacc.error.WaccError
 import wacc.frontend.ast.Param
 import wacc.error.WaccError.DivByZeroError
 import wacc.frontend.ast.Type.TChar
+import wacc.error.WaccError.ArithmeticError
 
 /*
 The things we can fold are listed below, in order of decreasing precedence
@@ -277,7 +278,7 @@ object Constants {
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
     expr match {
       case e @ Mul(l, r) =>
-        handleBinaryOp[Int](l, r, _ * _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, math.multiplyExact(_, _), e, IntLiteral(_)) {
           case (Some(0), _, _)       => IntLiteral(0) // 0*x = 0
           case (Some(1), _, unknown) => unknown // 1*x = x
           case _                     => e
@@ -313,7 +314,7 @@ object Constants {
         }
 
       case e @ Add(l, r) =>
-        handleBinaryOp[Int](l, r, _ + _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, Math.addExact(_, _), e, IntLiteral(_)) {
           case (Some(0), _, unknown) => unknown // 0+x = x
           case (_, false, unknown) if r match {
                 case Neg(y) => true
@@ -338,7 +339,7 @@ object Constants {
         }
 
       case e @ Sub(l, r) =>
-        handleBinaryOp[Int](l, r, _ - _, e, IntLiteral(_)) {
+        handleBinaryOp[Int](l, r, math.subtractExact(_, _), e, IntLiteral(_)) {
           case (_, true, _) if r match {
                 case IntLiteral(0) => true
                 case _             => false
@@ -457,7 +458,11 @@ object Constants {
         constructor(op(lVal.get, rVal.get))
       } catch {
         case _: ArithmeticException => {
-          ctx.errors += DivByZeroError(right.pos, None)
+          if (rVal == IntLiteral(0)) {
+            ctx.errors += DivByZeroError(right.pos, None)
+          } else {
+            ctx.errors += ArithmeticError(left.pos, None)
+          }
           original
         }
       }
