@@ -88,6 +88,7 @@ class RegisterFile(val consts: Set[String]) {
     *   The expression to write.
     */
   def write(reg: String, expr: AETExpr): Unit = {
+    println("Writing " + expr + " to " + reg)
     var e = expr
     if (getAllRegs(e).contains(reg)) {
       e = replaceInExpr(e, reg, read(reg))
@@ -186,12 +187,13 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
     r.write("rax", AET.Var("input"))
     Some(AET.Read(t, AET.Var("input"), AET.Var("rdi")))
   }),
-  "_print[ibsc]".r -> ((s, _) =>
+  "_print[ibspc]".r -> ((s, r) =>
     val t = s.last match {
       case 'i' => Type.TInt
       case 'b' => Type.TBool
       case 's' => Type.TString
       case 'c' => Type.TChar
+      case 'p' => Type.TArray(Type.TMalleable)
     }
     Some(AET.Print(t, AET.Var("rdi")))
   ),
@@ -431,12 +433,12 @@ object Converter {
 }
 
 def getAllRegs(expr: AETExpr): Seq[String] = expr match {
-  case AET.Var(id)      => Seq(id)
+  case AET.Var(id)         => Seq(id)
   case AET.ArrAccess(v, e) => getAllRegs(v) ++ getAllRegs(e)
-  case AET.Array(s)     => s.flatMap(getAllRegs)
-  case e: UnaryAETExpr  => getAllRegs(e.expr)
-  case e: BinaryAETExpr => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
-  case _                => Nil
+  case AET.Array(s)        => s.flatMap(getAllRegs)
+  case e: UnaryAETExpr     => getAllRegs(e.expr)
+  case e: BinaryAETExpr    => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
+  case _                   => Nil
 }
 
 def replaceInExpr(expr: AETExpr, v: String, n: AETExpr): AETExpr = expr match {

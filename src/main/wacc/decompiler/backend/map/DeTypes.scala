@@ -691,7 +691,7 @@ private def transformLhs(
     getVar(id, conversionMap, varTypes, expectedType)
   case WArrAccess(arr, index) =>
     WArrAccess(
-      transformExpression(arr, varTypes, conversionMap, TArray(TNone)),
+      transformExpression(arr, varTypes, conversionMap, TArray(TMalleable)),
       transformExpression(index, varTypes, conversionMap, TInt)
     )
   case WPairAccess(pair, isFirst) =>
@@ -756,7 +756,7 @@ def getExpressionType(
         elems
           .map(e => getExpressionType(e, varTypes))
           .headOption
-          .getOrElse(TInt)
+          .getOrElse(TNone)
       )
     case WArrAccess(arr, _) =>
       getExpressionType(arr, varTypes) match {
@@ -872,6 +872,10 @@ def resolveMalleables(
         varTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
+    case WDeclare(TArray(TNone), WVar(id), _) =>
+      deadVars.add(id)
+      WSkip()
+
     case other => other
   }
 
