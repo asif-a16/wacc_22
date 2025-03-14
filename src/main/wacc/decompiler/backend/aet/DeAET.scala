@@ -264,4 +264,16 @@ object AET {
    * @param expr The expression to be returned.
    */
   case class Return(val expr: AETExpr) extends AETInstr
+
+  def eval(expr: AETExpr): Int = {
+    expr match {
+      case Imm(value) => value
+      case Add(lhs, rhs) => eval(lhs) + eval(rhs)
+      case Sub(lhs, rhs) => eval(lhs) - eval(rhs)
+      case Mul(lhs, rhs) => eval(lhs) * eval(rhs)
+      case Div(lhs, rhs) => eval(lhs) / eval(rhs)
+      case Mod(lhs, rhs) => eval(lhs) % eval(rhs)
+      case _          => throw new IllegalArgumentException("Cannot evaluate non-immediate expression")
+    }
+  }
 }

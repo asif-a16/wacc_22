@@ -1,6 +1,8 @@
 package wacc.decompiler.frontend
 
 import wacc.util.bridges._
+import wacc.decompiler.backend.aet.RegisterFile
+import wacc.decompiler.backend.aet.AET
 
 /** Represents a position in the source code as a tuple of two integers. The
   * first integer typically represents the line number, and the second integer
@@ -28,15 +30,29 @@ protected trait DeASTLeaf {
 sealed trait DeOperand extends DeASTLeaf
 
 /** Represents a destination operand in the decompiler AST.
-  *
-  * @param repr
-  *   the string representation of the operand
   */
-sealed trait DeDst(val repr: String) extends DeOperand
+sealed trait DeDst extends DeOperand {
+
+  def repr(file: RegisterFile): String = {
+    
+    def calcMemPos(mem: DeReg, offset: Int) = 
+      (AET.eval(file.read(mem.repr(file))) + offset).toString().replace("-", "n")
+
+
+    this match {
+      case DeReg(name) => name
+      case DeMem1(reg, DeImm(x)) =>
+        s"mem_${{calcMemPos(reg, x)}}"
+      case DeMem2(reg, index, DeImm(s), DeImm(o)) =>
+        s"mem_${calcMemPos(reg, AET.eval(file.read(index.repr(file))) * s + o)}"
+    }
+  }
+
+}
 
 /** Represents a memory operand in the decompiler AST.
   */
-abstract class DeMem(repr: String) extends DeDst(s"m${repr}")
+abstract class DeMem extends DeDst
 
 /** Represents an immediate value operand.
   * @param value
@@ -56,7 +72,7 @@ object DeImm extends ParserBridgePos1[Int, DeImm]
   * @param pos
   *   the position in the source code
   */
-case class DeReg(name: String)(override val pos: Pos) extends DeDst(name)
+case class DeReg(name: String)(override val pos: Pos) extends DeDst
 
 /** Parser bridge for DeReg.
   */
@@ -72,7 +88,7 @@ object DeReg extends ParserBridgePos1[String, DeReg]
   *   The position information for this operand.
   */
 case class DeMem1(reg: DeReg, offset: DeImm)(override val pos: Pos)
-    extends DeMem(s"1_${reg.repr}_${offset.value.toString().replace("-", "n")}")
+    extends DeMem
 
 /** Parser bridge for DeMem.
   */
@@ -88,7 +104,7 @@ object DeMem1 extends ParserBridgePos2[DeReg, DeImm, DeMem1]
   *   The position information.
   */
 case class DeMemLabel(reg: DeReg, label: String)(override val pos: Pos)
-    extends DeMem(s"l_${reg.repr}_${label}")
+    extends DeMem
 
 /** Parser bridge for DeMemLabel.
   */
@@ -112,11 +128,7 @@ case class DeMem2(
     scale: DeImm,
     offset: DeImm
 )(override val pos: Pos)
-    extends DeMem(
-      s"2_${reg.repr}_${index.repr}_${scale.value
-          .toString()
-          .replace("-", "n")}_${offset.value.toString().replace("-", "n")}"
-    )
+    extends DeMem
 
 /** Parser bridge for DeMem.
   */
