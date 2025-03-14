@@ -41,7 +41,9 @@ def decodegen(instrs: Seq[DeInstr]): String = {
     Wacc.WFunc(t, f.name, extra.map(x => (x._2, Wacc.WVar(x._1))), optimise(stmts))
   }).filter(f => !f.stmts.isEmpty).toList
   val (_, waccStmts) = getInstrs(mainfunc, true, consts)
-  val optimisedWaccStmts = optimise(waccStmts)
+  
+  var optimisedWaccStmts = optimise(waccStmts)
+  if optimisedWaccStmts.isEmpty then optimisedWaccStmts = Seq(Wacc.WSkip())
 
   // Phase 4:
   val res = prettyPrint(fs, optimisedWaccStmts)

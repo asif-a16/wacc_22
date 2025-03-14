@@ -8,19 +8,10 @@ def postStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] =
   repeatSimplify(stmts.toList)
   
 def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
-  val declaredVars = extractDeclaredVars(stmts)
   var changed: Boolean = true
   var optimisingInstrs: List[WaccStmt] = stmts.toList
   val unusedVars: mutable.Set[WVar] = mutable.Set()
 
-  // println()
-  // println("=============================")
-  // declaredVars.map { v => println(v)}
-  // println("=============================")
-  // println()
-  
-
-  @scala.annotation.tailrec
     def processInstructions(
         remaining: List[WaccStmt],
         optimized: mutable.Builder[WaccStmt, List[WaccStmt]]
@@ -31,24 +22,52 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
           changed = true
           processInstructions(rest, optimized)
 
-        // case (WAsgn(id, expr) :: rest) =>
-        //   if (unusedVars.contains(id.asInstanceOf[WVar])) {
-        //     changed = true
-        //     processInstructions(rest, optimized)
-        //   } else {
-        //     processInstructions(rest, optimized += WAsgn(id, expr))
-        //   }
+        case(WIfElse(cond: WaccExpr, ifBlock: Seq[WaccStmt], elseBlock: Seq[WaccStmt]) :: rest) =>
+          val newIfBlock = processInstructions(ifBlock.toList, List.newBuilder)
+          val newElseBlock = processInstructions(elseBlock.toList, List.newBuilder)
 
-        // case(WDeclare(t, id, expr) :: rest) =>
-        //   val isUsed = usedInStmts(id.asInstanceOf[WVar], rest)
-        //   println(s"Variable $id is used: $isUsed")
-        //   if (usedInStmts(id.asInstanceOf[WVar], rest)) {
-        //     processInstructions(rest, optimized += WDeclare(t, id, expr))
-        //   } else {
-        //     changed = true
-        //     unusedVars += id.asInstanceOf[WVar]
-        //     processInstructions(rest, optimized)
-        //   }
+          if (newIfBlock.isEmpty && newElseBlock.isEmpty) {
+            changed = true
+            processInstructions(rest, optimized)
+          } else if (newIfBlock.isEmpty) {
+            changed = true
+            processInstructions(rest, optimized += WIfElse(cond, Seq(WSkip()), newElseBlock))
+          } else if (newElseBlock.isEmpty) {
+            changed = true
+            processInstructions(rest, optimized += WIfElse(cond, newIfBlock, Seq(WSkip())))
+          } else {
+            processInstructions(rest, optimized += WIfElse(cond, newIfBlock, newElseBlock))
+          }
+
+        case (WWhile(cond: WaccExpr, body: Seq[WaccStmt]) :: rest) =>
+          val newBody = processInstructions(body.toList, List.newBuilder)
+
+          if (newBody.isEmpty) {
+            changed = true
+            processInstructions(rest, optimized)
+          } else {
+            processInstructions(rest, optimized += WWhile(cond, newBody))
+          }
+
+        // Id could be of type WArrAccess
+        case (WAsgn(id, expr) :: rest) if (id.isInstanceOf[WVar]) =>
+          if (unusedVars.contains(id.asInstanceOf[WVar])) {
+            changed = true
+            processInstructions(rest, optimized)
+          } else {
+            processInstructions(rest, optimized += WAsgn(id, expr))
+          }
+
+        case(WDeclare(t, id, expr) :: rest) =>
+          val isUsed = usedInStmts(id.asInstanceOf[WVar], rest)
+          // println(s"Variable $id is used: $isUsed")
+          if (usedInStmts(id.asInstanceOf[WVar], rest)) {
+            processInstructions(rest, optimized += WDeclare(t, id, expr))
+          } else {
+            changed = true
+            unusedVars += id.asInstanceOf[WVar]
+            processInstructions(rest, optimized)
+          }
 
         case (instr :: rest) =>
           processInstructions(rest, optimized += instr)
@@ -97,104 +116,35 @@ def usedInStmts(id: WVar, rest: Seq[WaccStmt]): Boolean = {
 
 def usedInExpr(id: WVar, expr: WaccExpr): Boolean = {
   expr match {
-    case WVar(variable) => 
-      if (variable == id.id) {
-        return true
-      }
-    case WPair(fst, snd) => 
-      if (usedInExpr(id, fst) || usedInExpr(id, snd)) {
-        return true
-      }
-    case WAdd(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WSub(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WMul(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WDiv(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WMod(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WEq(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WNeq(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WLt(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WLte(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WGt(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WGte(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WAnd(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WOr(l, s) => 
-      if (usedInExpr(id, l) || usedInExpr(id, s)) {
-        return true
-      }
-    case WNeg(e) => 
-      if (usedInExpr(id, e)) {
-        return true
-      }
-    case WNot(e) => 
-      if (usedInExpr(id, e)) {
-        return true
-      }
-    case WLen(e) => 
-      if (usedInExpr(id, e)) {
-        return true
-      }
-    case WOrd(e) => 
-      if (usedInExpr(id, e)) {
-        return true
-      }
-    case WChr(e) => 
-      if (usedInExpr(id, e)) {
-        return true
-      }
+    case WVar(variable) => variable == id.id
+    case WPair(fst, snd) => usedInExpr(id, fst) || usedInExpr(id, snd)
+    case WAdd(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WSub(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WMul(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WDiv(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WMod(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WEq(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WNeq(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WLt(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WLte(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WGt(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WGte(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WAnd(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WOr(l, s) => usedInExpr(id, l) || usedInExpr(id, s)
+    case WNeg(e) => usedInExpr(id, e)
+    case WNot(e) => usedInExpr(id, e)
+    case WLen(e) => usedInExpr(id, e)
+    case WOrd(e) => usedInExpr(id, e)
+    case WChr(e) => usedInExpr(id, e)
     case WEmpty() => false
     case WInt(_) => false
     case WBool(_) => false
     case WChar(_) => false
     case WString(_) => false
     case WNull() => false
-    case WArray(elems) => 
-      elems.exists(usedInExpr(id, _))
-    case WArrAccess(arr, idx) => 
-      if (usedInExpr(id, arr) || usedInExpr(id, idx)) {
-        return true
-      }
-    case WPairAccess(pair, _) => 
-      if (usedInExpr(id, pair)) {
-        return true
-      }
-    case WCall(_, args) => 
-      args.exists(arg => usedInExpr(id, arg._3))
+    case WArray(elems) => elems.exists(usedInExpr(id, _))
+    case WArrAccess(arr, idx) => usedInExpr(id, arr) || usedInExpr(id, idx)
+    case WPairAccess(pair, _) => usedInExpr(id, pair)
+    case WCall(_, args) => args.exists(arg => usedInExpr(id, arg._3))
   }
-  false
 }
