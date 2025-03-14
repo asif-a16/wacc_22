@@ -4,8 +4,7 @@ import wacc.decompiler.backend.cfa.cfa
 import wacc.decompiler.frontend.DeInstr
 import wacc.decompiler.backend.cfa.CFAFunction
 import wacc.decompiler.backend.map._
-import wacc.decompiler.backend.post.postStmts
-import wacc.decompiler.backend.post.optimise
+import wacc.decompiler.backend.post._
 
 def getInstrs(
     func: CFAFunction,
@@ -60,7 +59,7 @@ def decodegen(instrs: Seq[DeInstr]): String = {
     .filter(f => !f.stmts.isEmpty)
     .toList
   val (_, waccStmts) = getInstrs(mainfunc, true, Nil, consts)
-
+  
   var optimisedWaccStmts = optimise(waccStmts)
   if optimisedWaccStmts.isEmpty then optimisedWaccStmts = Seq(Wacc.WSkip())
 
