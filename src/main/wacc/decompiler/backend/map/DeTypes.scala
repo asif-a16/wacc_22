@@ -900,17 +900,22 @@ def resolveMalleables(
   val scanned = stmts.map {
     case WDeclare(TMalleable, WVar(id), WEmpty()) =>
       val t = resolveType(id, stmts, varTypes.toMap)
-      if (t == TNone) {
+      if (t == TNone || t == TArray(TNone)) {
         deadVars.add(id)
         WSkip()
       } else {
-        println(s"Resolved $id to $t")
         varTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
-    case WDeclare(TArray(TNone), WVar(id), _) =>
-      deadVars.add(id)
-      WSkip()
+    case x@WDeclare(_, WVar(id), _) =>
+      val t = resolveType(id, stmts, varTypes.toMap)
+      println(s"$id is $t")
+      if (t == TArray(TNone)) {
+        deadVars.add(id)
+        WSkip()
+      } else {
+        x
+      }
 
     case other => other
   }
@@ -951,5 +956,6 @@ def resolveMalleables(
 
   // Remove any stmts that contain a dead var
   filter(scanned)
+  // stmts
 
 }

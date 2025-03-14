@@ -32,7 +32,6 @@ class RegisterFile(val consts: Set[String]) {
     if (deep) {
       state.foreach { case (k, v) => newRF.parentState(k) = v }
       parentState.foreach { case (k, v) => newRF.parentState(k) = v }
-      arrayRegisters.foreach(newRF.arrayRegisters.add)
     }
 
     newRF.pushStack = pushStack
@@ -45,7 +44,7 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    this.stateHistory.toSeq
+    (this.stateHistory.toSeq ++ this.arrayRegisters.map(x => (x, read(x))))
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
@@ -101,7 +100,9 @@ class RegisterFile(val consts: Set[String]) {
     expr match {
       case AET.Sub(AET.Array(_), _) => arrayRegisters.add(reg)
       case AET.Array(_)             => arrayRegisters.add(reg)
-      case _                        => arrayRegisters.remove(reg)
+      case AET.Var(v) if arrayRegisters.contains(v) =>
+        arrayRegisters.add(reg)
+      case _ => arrayRegisters.remove(reg)
     }
   }
 
