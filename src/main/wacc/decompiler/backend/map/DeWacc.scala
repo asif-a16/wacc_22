@@ -55,7 +55,7 @@ sealed trait WaccExpr extends WaccNode {
     case WChr(expr) => s"chr (${expr.name()})"
 
     case WCall(id, args) =>
-      s"$id(${args.map(_.name()).mkString(", ")})"
+      s"call $id(${args.map(_.name()).mkString(", ")})"
   }
 }
 

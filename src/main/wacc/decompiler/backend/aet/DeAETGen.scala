@@ -21,6 +21,7 @@ class RegisterFile(val consts: Set[String]) {
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
   val arrayRegisters = mutable.Set[String]()
+  val callStack = mutable.Stack[(String, AETExpr)]()
 
   var printCounter = 0
 
@@ -379,6 +380,7 @@ object Converter {
       nodes: mutable.ListBuffer[AETInstr],
       resetCmp: Boolean = true
   ) =
+    // Perform generation
     instr match {
       case DeMov(DeMem1(DeReg(id), _), s) if regs.isArrayCons(id) =>
         regs.write(id, regs.setArrayCons(id, 8, regs.get(s)))
@@ -443,7 +445,7 @@ object Converter {
         if (matches.size > 1) {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
-          nodes += AET.Call(label, Seq())
+          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => regs.read(x._1)))
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr
@@ -454,6 +456,26 @@ object Converter {
       case x: DeIgnore => ()
 
       case x => println(s"Unimplemented: $x")
+    }
+
+    // Update call stack
+    instr match {
+      case DeMov(d, s) => 
+        d match {
+          case DeMem1(DeReg("rsp"), _) => ()
+          case _ => s match {
+            case _: DeImm => regs.callStack.push((d.repr, regs.get(s)))
+            case x: DeDst =>
+              if (!regs.callStack.isEmpty && regs.callStack.top._1 == x.repr) {
+                regs.callStack.pop()
+              }
+              regs.callStack.push((d.repr, regs.get(s)))
+          }
+        }
+      case DeLea(d, s) =>
+        regs.callStack.push((d.repr, regs.get(s)))
+        
+      case _ => regs.callStack.clear()
     }
 }
 

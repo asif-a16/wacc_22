@@ -82,7 +82,7 @@ def mapInstrs(func: Seq[AETInstr])(using Map[String, WaccExpr]): Seq[WaccStmt] =
     case AET.Print(t, e)   => WPrint(t, mapExpr(e))
     case AET.Println()     => WPrintln(TString, WString(""))
     case AET.Return(e)     => WReturn(mapExpr(e))
-    case AET.Call(_, _)    => println("Call not supported yet"); WSkip()
+    case AET.Call(id, e)   => WAsgn(WVar("rax"), WCall(id, e.map(mapExpr)))
   }
 
 /** Maps an AET expression to a Wacc expression.
