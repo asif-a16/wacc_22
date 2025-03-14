@@ -52,7 +52,7 @@ object CodegenSave {
     }
     instrs += Sub(StackPointer(), RSPOffset())
     // Extra label required for CFA optimisation
-    instrs ++= inner
+    instrs ++= inner :+ last
     if (regs.size == 1) {
       instrs += Pop(regs.head)
     } else if (regs.size > 1) {
@@ -68,7 +68,7 @@ object CodegenSave {
       instrs += Add(StackPointer(), Imm(curr))
       instrs += Add(StackPointer(), RSPOffset())
     }
-    instrs.result :+ last
+    instrs.result
   }
 
   def codegenFullSaveAndLoadR11(
