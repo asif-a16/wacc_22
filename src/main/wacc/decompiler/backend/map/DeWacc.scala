@@ -55,7 +55,7 @@ sealed trait WaccExpr extends WaccNode {
     case WChr(expr) => s"chr (${expr.name()})"
 
     case WCall(id, args) =>
-      s"call $id(${args.map(_.name()).mkString(", ")})"
+      s"call $id(${args.map(_._2._2.name()).mkString(", ")})"
   }
 }
 
@@ -139,7 +139,7 @@ object Wacc {
   case class WOrd(e: WaccExpr) extends WaccUnOp(e, Type.TChar)
   case class WChr(e: WaccExpr) extends WaccUnOp(e, Type.TInt)
 
-  case class WCall(val id: String, val args: Seq[WaccExpr]) extends WaccExpr
+  case class WCall(val id: String, val args: Map[String, (Type, WaccExpr)]) extends WaccExpr
 
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt
@@ -237,7 +237,7 @@ def prettyPrint(funcs: Seq[Wacc.WFunc], main: Seq[WaccStmt]): String = {
   sb.append("begin\n")
   for (f <- funcs) {
     sb.append(s"$tab${f.t.name} ${f.id}(")
-    sb.append(f.params.map(p => s"${p._1.name} ${p._2}").mkString(", "))
+    sb.append(f.params.map(p => s"${p._1.name} ${p._2.name()}").mkString(", "))
     sb.append(") is\n")
     sb.append(prettyStmts(f.stmts, 1))
     sb.append(s"\n${tab}end\n\n")
