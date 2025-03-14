@@ -129,8 +129,8 @@ object Constants {
     given ctx: FoldCtx = FoldCtx(List.newBuilder[WaccError])
     val newStmts =
       ast.stmts.stmts
-        .map(fold_stmt(_).asInstanceOf[Stmt[SymbolTabled]])
-        .removeDeclarations()
+        .map(fold_stmt(_)).removeDeclarations()
+
     ast.funcs.map(f => {
       ctx.replace(scala.collection.mutable.Map.empty)
       // Set parameters as unknown variables
@@ -175,13 +175,13 @@ object Constants {
             // declare this non-constant before the loop
             val old = ctx.remove(l)
             if (ctx.inCond && old != None) {
-              stmt // Existing assignment
+              Asgn(l, r)(stmt.pos).stbled // Existing assignment
             } else {
               if (old != None) {
                 Declare(old.get.getType(), id, r)(stmt.pos).stbled
               } else {
                 // Don't redeclare
-                stmt
+                Asgn(l, r)(stmt.pos).stbled
               }
             }
           }
@@ -419,7 +419,10 @@ object Constants {
       case Snd(e)            => Snd(fold(e))
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
-      case Call(id, args)    => Call(id, args.map(fold))
+      case c@Call(id, args)  => {
+        val res = c.copy(args = args.map(fold))(c.pos)
+        res
+      }
       case x: Identifier     => if (ctx.inLoop) expr else ctx.get(x).getOrElse(expr) // Propagation!
       case _                 => expr
     }
