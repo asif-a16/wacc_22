@@ -241,14 +241,3 @@ class TailRecursionOptimisation {
   }
 
 }
-
-@tailrec
-def f(n: Int): Int =
-  while (n > 0) {
-    if (n == 0) {
-      return 2
-    } else {
-      return 3
-    }
-  }
-  return f(n + 1)
