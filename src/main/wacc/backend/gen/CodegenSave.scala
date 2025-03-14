@@ -66,8 +66,8 @@ object CodegenSave {
         curr += r.size.size
       }
       instrs += Add(StackPointer(), Imm(curr))
-      instrs += Add(StackPointer(), RSPOffset())
     }
+    instrs += Add(StackPointer(), RSPOffset())
     instrs.result
   }
 
