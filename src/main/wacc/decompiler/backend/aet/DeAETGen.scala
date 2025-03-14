@@ -202,7 +202,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
       case 'c' => Type.TChar
       case 'p' => Type.TArray(Type.TMalleable)
     }
-    Some(AET.Print(t, AET.Var("rdi")))
+    Some(AET.Print(t, r.read("rdi")))
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
@@ -215,8 +215,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   }),
   "_arrLoad[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    r.write("arrLoad", AET.Var("r9"))
-    r.write("r9", AET.ArrAccess(AET.Var("arrLoad"), AET.Var("r10")))
+    r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
     None
   }),
   "_arrStore[1248]".r -> ((s, r) => {
@@ -441,7 +440,7 @@ object Converter {
 
 def getAllRegs(expr: AETExpr): Seq[String] = expr match {
   case AET.Var(id)         => Seq(id)
-  case AET.ArrAccess(v, e) => getAllRegs(v) ++ getAllRegs(e)
+  case AET.ArrAccess(v, e) => getAllRegs(e)
   case AET.Array(s)        => s.flatMap(getAllRegs)
   case e: UnaryAETExpr     => getAllRegs(e.expr)
   case e: BinaryAETExpr    => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
