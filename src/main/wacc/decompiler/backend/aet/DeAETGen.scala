@@ -40,6 +40,7 @@ class RegisterFile(val consts: Set[String]) {
 
     newRF.pushStack = pushStack
     newRF.inLoop = inLoop
+    newRF.tmpCounter = tmpCounter
     newRF
   }
 
@@ -68,6 +69,7 @@ class RegisterFile(val consts: Set[String]) {
       parentState(reg) = expr
     }
     newstate.arrayRegisters.foreach(arrayRegisters.add)
+    this.tmpCounter = newstate.tmpCounter
     this.jumpCond = newstate.jumpCond
     this.pushStack = newstate.pushStack
   }
@@ -141,7 +143,6 @@ class RegisterFile(val consts: Set[String]) {
     reg
   ) match {
     case AET.Sub(AET.Array(xs), AET.Imm(x)) =>
-      val s = x / size
       AET.Sub(AET.Array(xs :+ value), AET.Imm(x))
     case x => x
   }
@@ -202,8 +203,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   "_exit".r -> ((_, _) => Some(AET.Exit(AET.Var("rdi")))),
   "_read[ic]".r -> ((s, r) => {
     val t = if (s.endsWith("i")) Type.TInt else Type.TChar
-    r.write("rax", AET.Var("input"))
-    Some(AET.Read(t, AET.Var("input"), AET.Var("rdi")))
+    val v = s"tmp_${r.tmpCounter}"
+    r.tmpCounter += 1
+    r.write("rax", AET.Var(v))
+    Some(AET.Read(t, AET.Var(v), AET.Var("rdi")))
   }),
   "_print[ibspc]".r -> ((s, r) =>
     val t = s.last match {
