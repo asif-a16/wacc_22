@@ -113,10 +113,8 @@ object Constants {
             if (old != None) m(id) = l
             old
           }
-          // Cases for arrays and pairs
           case None => None
         }
-      // Cases for arrays and pairs
       case _ => None
     }
 
@@ -177,8 +175,6 @@ object Constants {
           } else {
             // Now it has changed to an unknown value
 
-            // If we are in a loop we would like to
-            // declare this non-constant before the loop
             val old = ctx.remove(l)
             if (ctx.inCond && old != None) {
               newStmt
@@ -258,20 +254,15 @@ object Constants {
     case s @ Begin[SymbolTabled](stmts) => {
       val oldLoop = ctx.inLoop
       val oldIf = ctx.inIf
-      if (s.redefiner == None) {
-        ctx.inLoop = oldLoop
-        ctx.inIf = oldIf
-      } else {
-        ctx.inLoop = false
-        ctx.inIf = false
-        ctx.push(scala.collection.mutable.Map())
-      }
-      val newStmts = stmts.stmts.map(fold_stmt)
-      if (s.redefiner != None) ctx.pop()
+      ctx.inLoop = oldLoop
+      ctx.inIf = oldIf
+      ctx.push(scala.collection.mutable.Map())
+      val newStmts = stmts.stmts.map(fold_stmt).removeDeclarations()
+      ctx.pop()
       ctx.inLoop = oldLoop
       ctx.inIf = oldIf
       Begin[SymbolTabled](
-        stmts.copy(stmts = newStmts.removeDeclarations())
+        stmts.copy(stmts = newStmts)
       )(stmt.pos)
     }
 
@@ -606,28 +597,6 @@ object Constants {
       case _ => e
     }
 
-  // private def getValue(e: Expr)(using ctx: FoldCtx): Option[Literal] = e match {
-  //   case x: Literal => x
-  //   case Identifier(x) => ctx.tbl._1(x).value
-  //   case _ => None
-  // }
-
-  // E.g., x = 3
-  // l = x, y = 3
-  // NOTE: r should be folded before passed in
-  // (avoids duplicate folds)
-  // private def giveValue(l: Expr, r: Expr)(using ctx: FoldCtx): Unit = {
-  //   val value = getValue(r)
-  //   val newTbl = fold(l) match {
-  //     case Identifier(x) => {
-  //       val variable = ctx.tbl._1(x)
-  //       ctx.tbl.copy(_1 = ctx.tbl._1.updated(x, variable.copy(value = value)))
-  //     }
-  //     // Array and pair cases ...
-  //     case _ => ctx.tbl
-  //   }
-  //   ctx.replace(newTbl)
-  // }
 
   // Give id a value of e
   def giveValue(id: Ident, e: Expr)(using
