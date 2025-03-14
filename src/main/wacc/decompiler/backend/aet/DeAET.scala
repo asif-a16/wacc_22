@@ -47,6 +47,15 @@ object AET {
     */
   case class Const(val id: String) extends AETExpr
 
+  /** Represents an array access expression in the AET.
+    *
+    * @param arr
+    *   The variable representing the array being accessed.
+    * @param index
+    *   The expression representing the index at which the array is accessed.
+    */
+  case class ArrAccess(val arr: Var, val index: AETExpr) extends AETExpr
+
   /** Represents an empty expression in the AET.
     */
   case class Empty() extends AETExpr
@@ -182,6 +191,19 @@ object AET {
     *   the expression to assign
     */
   case class Asgn(val v: Var, val expr: AETExpr) extends AETInstr
+
+  /** Represents an array assignment instruction in the AET.
+    *
+    * @param arr
+    *   The variable representing the array to be assigned to.
+    * @param index
+    *   The expression representing the index in the array.
+    * @param expr
+    *   The expression representing the value to be assigned at the specified
+    *   index.
+    */
+  case class ArrAsgn(val arr: Var, val index: AETExpr, val expr: AETExpr)
+      extends AETInstr
 
   /** Represents an if-else instruction in the AET.
     * @param cond

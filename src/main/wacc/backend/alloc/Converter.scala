@@ -117,11 +117,11 @@ extension (instr: Instr[GenericReg]) {
       val (srcInstrs1, src1) = mapOperand(instr.fst)
       val (srcInstrs2, src2) = mapOperand(instr.snd)
       val (extra1, s1) = src1 match {
-        case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(), mem)), RAX())
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(RAX(Size.DWORD), mem, Some(Size.DWORD))), RAX(Size.DWORD))
         case _                           => (Nil, src1)
       }
       val (extra2, s2) = src2 match {
-        case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(), mem)), R9())
+        case mem: MemoryOperand[RealReg] => (Seq(Mov(R9(Size.DWORD), mem, Some(Size.DWORD))), R9(Size.DWORD))
         case _                           => (Nil, src2)
       }
       srcInstrs1 ++ srcInstrs2 ++ extra1 ++ extra2 :+ cons(s1, s2)
