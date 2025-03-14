@@ -227,7 +227,7 @@ object AET {
     * @param args
     *   the arguments to pass to the function
     */
-  case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
+  case class Call(val id: String, val args: Seq[(String, AETExpr)]) extends AETInstr
 
   /** Represents a read instruction in the AET.
     * @param t

@@ -53,8 +53,9 @@ class RegisterFile(val consts: Set[String]) {
         AET.Asgn(AET.Var(reg), expr)
       }
       .filter {
-        case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _                                          => true
+        case AET.Asgn(AET.Var(n), _) if consts.contains(n) => false
+        case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v    => false
+        case _                                             => true
       }
   }
 
@@ -445,7 +446,7 @@ object Converter {
         if (matches.size > 1) {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
-          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => regs.read(x._1)))
+          nodes += AET.Call(label, regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1))))
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr

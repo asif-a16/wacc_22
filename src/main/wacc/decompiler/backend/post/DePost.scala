@@ -13,11 +13,11 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
   var optimisingInstrs: List[WaccStmt] = stmts.toList
   val unusedVars: mutable.Set[WVar] = mutable.Set()
 
-  println()
-  println("=============================")
-  declaredVars.map { v => println(v)}
-  println("=============================")
-  println()
+  // println()
+  // println("=============================")
+  // declaredVars.map { v => println(v)}
+  // println("=============================")
+  // println()
   
 
   @scala.annotation.tailrec
@@ -194,7 +194,7 @@ def usedInExpr(id: WVar, expr: WaccExpr): Boolean = {
         return true
       }
     case WCall(_, args) => 
-      args.exists(usedInExpr(id, _))
+      args.exists(arg => usedInExpr(id, arg._3))
   }
   false
 }
