@@ -56,12 +56,12 @@ object AET {
     */
   case class ArrAccess(val arr: Var, val index: AETExpr) extends AETExpr
 
-  /** Represents an empty array with a specified size in the AET.
+  /** Represents an array in the AET.
     *
-    * @param size
-    *   The size of the empty array, represented as an AET expression.
+    * @param elems
+    *   The elements of the array, represented as an AET expression.
     */
-  case class EmptyArr(val size: AETExpr) extends AETExpr
+  case class Array(val elems: Seq[AETExpr]) extends AETExpr
 
   /** Represents an empty expression in the AET.
     */

@@ -118,6 +118,20 @@ class RegisterFile(val consts: Set[String]) {
     )
   }
 
+  def isArrayCons(reg: String): Boolean = read(reg) match {
+    case AET.Sub(AET.Array(_), AET.Imm(0)) => true
+    case _                                 => false
+  }
+
+  def setArrayCons(reg: String, size: Int, value: AETExpr): AETExpr = read(
+    reg
+  ) match {
+    case AET.Sub(AET.Array(xs), AET.Imm(x)) =>
+      val s = x / size
+      AET.Sub(AET.Array(xs :+ value), AET.Imm(x))
+    case x => x
+  }
+
   /** Gets an AETExpr from a DeOperand.
     * @param op
     *   The DeOperand.
@@ -188,7 +202,7 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
-    r.write("rax", AET.Sub(AET.EmptyArr(r.read("rdi")), AET.Imm(4)))
+    r.write("rax", AET.Sub(AET.Array(Nil), AET.Imm(4)))
     None
   }),
   "_free".r -> ((_, r) => {
@@ -343,6 +357,8 @@ object Converter {
       resetCmp: Boolean = true
   ) =
     instr match {
+      case DeMov(DeMem1(DeReg(id), _), s) if regs.isArrayCons(id) =>
+        regs.write(id, regs.setArrayCons(id, 8, regs.get(s)))
       case DeMov(d, s) => regs.write(d.repr, regs.get(s))
       case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
 
