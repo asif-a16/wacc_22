@@ -22,6 +22,8 @@ class RegisterFile(val consts: Set[String]) {
   var jumpCond: AETExpr = AET.Imm(0)
   val arrayRegisters = mutable.Set[String]()
 
+  var printCounter = 0
+
   /** Creates a copy of the current RegisterFile.
     * @return
     *   A new RegisterFile instance.
@@ -32,6 +34,7 @@ class RegisterFile(val consts: Set[String]) {
     if (deep) {
       state.foreach { case (k, v) => newRF.parentState(k) = v }
       parentState.foreach { case (k, v) => newRF.parentState(k) = v }
+      arrayRegisters.foreach(newRF.arrayRegisters.add)
     }
 
     newRF.pushStack = pushStack
@@ -95,14 +98,19 @@ class RegisterFile(val consts: Set[String]) {
     }
     e = simplifyExpr(e)
     state(reg) = e
-    if (!arrayRegisters.contains(reg))
+    // println(s"$expr has ${!getAllRegs(expr).contains(reg)}")
+    if (!arrayRegisters.contains(reg) || getAllRegs(expr).contains(reg))
       stateHistory :+= (reg, e)
-    expr match {
+    e match {
       case AET.Sub(AET.Array(_), _) => arrayRegisters.add(reg)
       case AET.Array(_)             => arrayRegisters.add(reg)
-      case AET.Var(v) if arrayRegisters.contains(v) =>
-        arrayRegisters.add(reg)
-      case _ => arrayRegisters.remove(reg)
+      case AET.Var(v)  =>
+        arrayRegisters.remove(v)
+        // arrayRegisters.add(reg)
+      case AET.ArrAccess(AET.Var(v), _) =>
+        arrayRegisters.remove(v)
+        // arrayRegisters.add(reg)
+      case _ => ()
     }
   }
 
@@ -203,12 +211,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
       case 'c' => Type.TChar
       case 'p' => Type.TArray(Type.TMalleable)
     }
-    Some(
-      AET.Print(
-        t,
-        AET.Var("rdi")
-      )
-    )
+    val v = s"tmp_${r.printCounter}"
+    r.printCounter += 1
+    r.write(v, r.read("rdi"))
+    Some(      AET.Print(        t,        AET.Var(v)      )    )
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
