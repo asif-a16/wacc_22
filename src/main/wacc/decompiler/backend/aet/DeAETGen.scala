@@ -443,6 +443,30 @@ object Converter {
       case DeJle(_) =>
         regs.cmpUnitOr(AET.Lte(_, _), false)
 
+      case DeSete(d) =>
+        regs.cmpUnitOr(AET.Eq(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetne(d) =>
+        regs.cmpUnitOr(AET.Neq(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetg(d) =>
+        regs.cmpUnitOr(AET.Gt(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetge(d) =>
+        regs.cmpUnitOr(AET.Gte(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetl(d) =>
+        regs.cmpUnitOr(AET.Lt(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
+      case DeSetle(d) =>
+        regs.cmpUnitOr(AET.Lte(_, _), false)
+        regs.write(d.repr, regs.jumpCond)
+
       case DeCall(label) =>
         val matches = builtins.keySet.filter(_.matches(label))
         if (matches.size > 1) {
