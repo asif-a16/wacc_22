@@ -262,7 +262,11 @@ object Constants {
         )
       )(stmt.pos)
     }
+
+    case Exit(e) => Exit(fold(e))(stmt.pos).stbled
+
     case x => x
+
   }
 
   def fold(expr: Expr)(using ctx: FoldCtx): Expr =
