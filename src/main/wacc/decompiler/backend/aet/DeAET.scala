@@ -199,6 +199,8 @@ object AET {
     */
   case class Asgn(val v: AETExpr, val expr: AETExpr) extends AETInstr
 
+  case class Declare(val t: Type, val v: AETExpr) extends AETInstr
+
   /** Represents an if-else instruction in the AET.
     * @param cond
     *   the condition expression

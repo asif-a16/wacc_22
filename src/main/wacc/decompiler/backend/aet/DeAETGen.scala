@@ -246,6 +246,8 @@ object Converter {
     * instructions.
     * @param func
     *   The CFA function.
+    * @param
+    *  A sequence of function parameters.
     * @param consts
     *   A set of constant strings.
     * @param
@@ -253,12 +255,13 @@ object Converter {
     * @return
     *   A sequence of AET instructions.
     */
-  def processFunction(func: CFAFunction, consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
+  def processFunction(func: CFAFunction, params: Seq[(String, Type)], consts: Set[String], isMain: Boolean): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = RegisterFile(consts)
-    val res = func.blocks.flatMap(processBlock(_, state))
+    val pre = params.map { case (n, t) => AET.Declare(t, AET.Var(n))}
+    val res = pre ++ func.blocks.flatMap(processBlock(_, state))
     if (isMain) {
       res
     } else {

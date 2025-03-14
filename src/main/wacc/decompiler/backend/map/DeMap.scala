@@ -36,6 +36,7 @@ def mapFunc(
   */
 def getAllVars(instrs: Seq[AETInstr]): Set[AET.Var] = instrs.flatMap {
   case AET.Asgn(v, e)       => getAllVars(e) ++ getAllVars(v)
+  case AET.Declare(_, v)    => getAllVars(v)
   case AET.IfElse(e, s1, s2) =>
     getAllVars(e) ++ getAllVars(s1) ++ getAllVars(s2)
   case AET.While(e, s)   => getAllVars(e) ++ getAllVars(s)
@@ -73,6 +74,7 @@ def getAllVars(expr: AETExpr): Seq[AET.Var] = expr match {
 def mapInstrs(func: Seq[AETInstr])(using Map[String, WaccExpr]): Seq[WaccStmt] =
   func.map {
     case AET.Asgn(v, e) => WAsgn(mapExpr(v), mapExpr(e))
+    case AET.Declare(t, v) => WDeclare(t, mapExpr(v), WEmpty())
     case AET.IfElse(e, s1, s2) =>
       WIfElse(mapExpr(e), mapInstrs(s1), mapInstrs(s2))
     case AET.While(e, s) =>
