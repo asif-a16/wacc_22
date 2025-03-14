@@ -110,7 +110,7 @@ object Constants {
           // This ensures we update the most recent scope
           case Some(m) => {
             val old = m(id)
-            m(id) = l
+            if (old != None) m(id) = l
             old
           }
           // Cases for arrays and pairs
@@ -163,12 +163,13 @@ object Constants {
     }
     case Asgn(l, _r) =>
       val r = if (ctx.inCond) _r else fold(_r)
+      val newStmt = Asgn(l, r)(stmt.pos).stbled
       l match {
         case Identifier(id) =>
           if (r.isConstant() && !ctx.inCond) {
             // Then update the value
             ctx.update(l, r.asInstanceOf[Literal])
-            Skip // Don't need this in assembly
+            newStmt
           } else {
             // Now it has changed to an unknown value
 
@@ -176,13 +177,13 @@ object Constants {
             // declare this non-constant before the loop
             val old = ctx.remove(l)
             if (ctx.inCond && old != None) {
-              Asgn(l, r)(stmt.pos).stbled // Existing assignment
+              newStmt
             } else {
               if (old != None) {
                 Declare(old.get.getType(), id, r)(stmt.pos).stbled
               } else {
                 // Don't redeclare
-                Asgn(l, r)(stmt.pos).stbled
+                newStmt
               }
             }
           }
@@ -664,6 +665,9 @@ object Constants {
         s match {
           case Declare(t, id, e) =>
             if (ctx.get(Identifier(id)) == None || !t.isPrimitive) s else Skip
+          case Asgn(l, r) => {
+            if (ctx.get(l) == None || !r.isConstant()) s else Skip
+          }
           case b: Begin[SymbolTabled] =>
             b.redefiner match {
               case Some(id) => {
