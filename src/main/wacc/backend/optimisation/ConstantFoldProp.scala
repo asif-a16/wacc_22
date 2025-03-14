@@ -87,6 +87,8 @@ object Constants {
       table: ConstantTable = scala.collection.mutable.Map.empty
   ) {
     var inLoop = false
+    var inIf = false 
+    def inCond = inLoop || inIf
     private val stack: Stack[ConstantTable] = Stack(table)
     def tbl: ConstantTable = stack.top
     def pop() = stack.pop()
@@ -149,7 +151,7 @@ object Constants {
       val newE = fold(e)
 
       // Don't need to bother declaring if it begins life as constant
-      if (newE.isConstant() && !ctx.inLoop) {
+      if (newE.isConstant() && !ctx.inCond) {
         // If e is constant and not in a loop
         // Add to our constant table
         ctx.tbl(id) = Some(newE.asInstanceOf[Literal])
@@ -160,10 +162,10 @@ object Constants {
       Declare(t, id, newE)(stmt.pos).stbled
     }
     case Asgn(l, _r) =>
-      val r = if (ctx.inLoop) _r else fold(_r)
+      val r = if (ctx.inCond) _r else fold(_r)
       l match {
         case Identifier(id) =>
-          if (r.isConstant() && !ctx.inLoop) {
+          if (r.isConstant() && !ctx.inCond) {
             // Then update the value
             ctx.update(l, r.asInstanceOf[Literal])
             Skip // Don't need this in assembly
@@ -172,7 +174,7 @@ object Constants {
             // If we are in a loop we would like to
             // declare this non-constant before the loop
             val old = ctx.remove(l)
-            if (ctx.inLoop && old != None) {
+            if (ctx.inCond && old != None) {
               stmt // Existing assignment
             } else {
               if (old != None) {
@@ -230,8 +232,8 @@ object Constants {
       val thenConsts: ConstantTable = scala.collection.mutable.Map()
       val elseConsts: ConstantTable = scala.collection.mutable.Map()
 
-      val oldLoop = ctx.inLoop
-      ctx.inLoop =
+      val oldIf = ctx.inIf
+      ctx.inIf =
         true // So that changed values are automatically not propagated
       ctx.push(thenConsts)
       val thenStmts = thenBranch.stmts.map(fold_stmt).removeDeclarations()
@@ -240,7 +242,7 @@ object Constants {
       val elseStmts = elseBranch.stmts.map(fold_stmt).removeDeclarations()
 
       ctx.pop()
-      ctx.inLoop = oldLoop
+      ctx.inIf = oldIf
 
       If(
         newCond,
@@ -415,7 +417,7 @@ object Constants {
       case ArrayLiter(es)    => ArrayLiter(es.map(fold))
       case NewPair(l, r)     => NewPair(fold(l), fold(r))
       case Call(id, args)    => Call(id, args.map(fold))
-      case x: Identifier     => ctx.get(x).getOrElse(expr) // Propagation!
+      case x: Identifier     => if (ctx.inLoop) expr else ctx.get(x).getOrElse(expr) // Propagation!
       case _                 => expr
     }
 
@@ -615,7 +617,7 @@ object Constants {
   ): Unit = {
     e match {
       case l: Literal => {
-        if (!ctx.inLoop) {
+        if (!ctx.inCond) {
           // Don't propagate constants in loops
           ctx.tbl(id) = Some(l)
         }
