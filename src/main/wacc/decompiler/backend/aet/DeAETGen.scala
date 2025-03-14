@@ -43,12 +43,7 @@ class RegisterFile(val consts: Set[String]) {
     *   A tuple containing a sequence of AETInstrs.
     */
   def createAsgns(): Seq[AETInstr] = {
-    val s =
-      if (inLoop)
-        this.stateHistory.toSeq.reverse
-      else
-        this.state.toSeq
-    s
+    this.stateHistory.toSeq.reverse
       .collect { case (reg, expr) =>
         AET.Asgn(AET.Var(reg), expr)
       }
@@ -93,6 +88,7 @@ class RegisterFile(val consts: Set[String]) {
     *   The expression to write.
     */
   def write(reg: String, expr: AETExpr): Unit = {
+    println("Writing " + expr + " to " + reg)
     var e = expr
     if (getAllRegs(e).contains(reg)) {
       e = replaceInExpr(e, reg, read(reg))
@@ -116,6 +112,20 @@ class RegisterFile(val consts: Set[String]) {
       reg,
       parentState.getOrElse(reg, AET.Var(reg))
     )
+  }
+
+  def isArrayCons(reg: String): Boolean = read(reg) match {
+    case AET.Sub(AET.Array(_), AET.Imm(0)) => true
+    case _                                 => false
+  }
+
+  def setArrayCons(reg: String, size: Int, value: AETExpr): AETExpr = read(
+    reg
+  ) match {
+    case AET.Sub(AET.Array(xs), AET.Imm(x)) =>
+      val s = x / size
+      AET.Sub(AET.Array(xs :+ value), AET.Imm(x))
+    case x => x
   }
 
   /** Gets an AETExpr from a DeOperand.
@@ -177,18 +187,19 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
     r.write("rax", AET.Var("input"))
     Some(AET.Read(t, AET.Var("input"), AET.Var("rdi")))
   }),
-  "_print[ibsc]".r -> ((s, _) =>
+  "_print[ibspc]".r -> ((s, r) =>
     val t = s.last match {
       case 'i' => Type.TInt
       case 'b' => Type.TBool
       case 's' => Type.TString
       case 'c' => Type.TChar
+      case 'p' => Type.TArray(Type.TMalleable)
     }
     Some(AET.Print(t, AET.Var("rdi")))
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
-    // TODO: Malloc
+    r.write("rax", AET.Sub(AET.Array(Nil), AET.Imm(4)))
     None
   }),
   "_free".r -> ((_, r) => {
@@ -197,15 +208,14 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   }),
   "_arrLoad[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
+    r.write("arrLoad", AET.Var("r9"))
+    r.write("r9", AET.ArrAccess(AET.Var("arrLoad"), AET.Var("r10")))
     None
   }),
   "_arrStore[1248]".r -> ((s, r) => {
     val t: Int = s.last - '0'
-    // r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
-    Some(AET.ArrAsgn(AET.Var("r9"), r.read("r10"), r.read("rax")))
-  }),
-
+    Some(AET.ArrAsgn(AET.Var("r9"), AET.Var("r10"), AET.Var("rax")))
+  })
 )
 
 /** Object containing methods to convert CFA to AET.
@@ -345,90 +355,97 @@ object Converter {
       resetCmp: Boolean = true
   ) =
     instr match {
-    case DeMov(d, s) => regs.write(d.repr, regs.get(s))
-    case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
+      case DeMov(DeMem1(DeReg(id), _), s) if regs.isArrayCons(id) =>
+        regs.write(id, regs.setArrayCons(id, 8, regs.get(s)))
+      case DeMov(d, s) => regs.write(d.repr, regs.get(s))
+      case DeLea(d, s) => regs.write(d.repr, regs.lea(s))
 
-    case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
-    case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
-    case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
+      case DeAdd(d, s)  => regs.write(d.repr, AET.Add(regs.get(d), regs.get(s)))
+      case DeSub(d, s)  => regs.write(d.repr, AET.Sub(regs.get(d), regs.get(s)))
+      case DeIMul(d, s) => regs.write(d.repr, AET.Mul(regs.get(d), regs.get(s)))
 
-    // Divides register rax by the source operand and stores the result in rax
-    case DeIDiv(src) =>
-      val prevRax = regs.read("rax")
-      val divisor = regs.get(src)
-      // Store the division expression
-      regs.write("rax", AET.Div(prevRax, divisor))
-      regs.write("rdx", AET.Mod(prevRax, divisor))
+      // Divides register rax by the source operand and stores the result in rax
+      case DeIDiv(src) =>
+        val prevRax = regs.read("rax")
+        val divisor = regs.get(src)
+        // Store the division expression
+        regs.write("rax", AET.Div(prevRax, divisor))
+        regs.write("rdx", AET.Mod(prevRax, divisor))
 
-    case DeAnd(d, s) => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
-    case DeOr(d, s)  => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
-    case DeXor(d, s) => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
+      case DeAnd(d, s) => regs.write(d.repr, AET.And(regs.get(d), regs.get(s)))
+      case DeOr(d, s)  => regs.write(d.repr, AET.Or(regs.get(d), regs.get(s)))
+      case DeXor(d, s) => regs.write(d.repr, AET.Xor(regs.get(d), regs.get(s)))
 
-    case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
-    case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
+      case DeNeg(d) => regs.write(d.repr, AET.Neg(regs.get(d)))
+      case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
-    case DeCmp(s1, s2) =>
-      if (resetCmp)
-        regs.jumpCond = AET.Imm(0)
-      regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
+      case DeCmp(s1, s2) =>
+        if (resetCmp)
+          regs.jumpCond = AET.Imm(0)
+        regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
-    case DePush(s) =>
-      regs.write(s"stack_${regs.pushStack}", regs.get(s))
-      regs.pushStack += 1
-    case DePop(d) if (regs.pushStack > 0) =>
-      regs.pushStack -= 1
-      regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
+      case DePush(s) =>
+        regs.write(s"stack_${regs.pushStack}", regs.get(s))
+        regs.pushStack += 1
+      case DePop(d) if (regs.pushStack > 0) =>
+        regs.pushStack -= 1
+        regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
-    case DeJmp(_) =>
-    // TODO: Do we just ignore this?
+      case DeJmp(_) =>
+      // TODO: Do we just ignore this?
       // regs.jumpCond = AET.Not(regs.jumpCond)
 
-    case DeJe(_) =>
-      regs.cmpUnitOr(AET.Eq(_, _), false)
+      case DeJe(_) =>
+        regs.cmpUnitOr(AET.Eq(_, _), false)
 
-    case DeJne(_) =>
-      regs.cmpUnitOr(AET.Neq(_, _), false)
+      case DeJne(_) =>
+        regs.cmpUnitOr(AET.Neq(_, _), false)
 
-    case DeJg(_) =>
-      regs.cmpUnitOr(AET.Gt(_, _), false)
+      case DeJg(_) =>
+        regs.cmpUnitOr(AET.Gt(_, _), false)
 
-    case DeJge(_) =>
-      regs.cmpUnitOr(AET.Gte(_, _), false)
+      case DeJge(_) =>
+        regs.cmpUnitOr(AET.Gte(_, _), false)
 
-    case DeJl(_) =>
-      regs.cmpUnitOr(AET.Lt(_, _), false)
+      case DeJl(_) =>
+        regs.cmpUnitOr(AET.Lt(_, _), false)
 
-    case DeJle(_) =>
-      regs.cmpUnitOr(AET.Lte(_, _), false)
+      case DeJle(_) =>
+        regs.cmpUnitOr(AET.Lte(_, _), false)
 
-    case DeCall(label) =>
-      val matches = builtins.keySet.filter(_.matches(label))
-      if (matches.size > 1) {
-        println(s"[WARNING] Multiple matches for $label: $matches")
-      } else if (matches.isEmpty) {
-        nodes += AET.Call(label, Seq())
-      } else {
-        builtins(matches.head)(label, regs) match {
-          case Some(instr) => nodes += instr
-          case None        => ()
+      case DeCall(label) =>
+        val matches = builtins.keySet.filter(_.matches(label))
+        if (matches.size > 1) {
+          println(s"[WARNING] Multiple matches for $label: $matches")
+        } else if (matches.isEmpty) {
+          nodes += AET.Call(label, Seq())
+        } else {
+          builtins(matches.head)(label, regs) match {
+            case Some(instr) => nodes += instr
+            case None        => ()
+          }
         }
-      }
 
-    case x: DeIgnore => ()
+      case x: DeIgnore => ()
 
-    case x => println(s"Unimplemented: $x")
-  }
+      case x => println(s"Unimplemented: $x")
+    }
 }
 
 def getAllRegs(expr: AETExpr): Seq[String] = expr match {
-  case AET.Var(id)      => Seq(id)
-  case e: UnaryAETExpr  => getAllRegs(e.expr)
-  case e: BinaryAETExpr => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
-  case _                => Nil
+  case AET.Var(id)         => Seq(id)
+  case AET.ArrAccess(v, e) => getAllRegs(v) ++ getAllRegs(e)
+  case AET.Array(s)        => s.flatMap(getAllRegs)
+  case e: UnaryAETExpr     => getAllRegs(e.expr)
+  case e: BinaryAETExpr    => getAllRegs(e.lhs) ++ getAllRegs(e.rhs)
+  case _                   => Nil
 }
 
 def replaceInExpr(expr: AETExpr, v: String, n: AETExpr): AETExpr = expr match {
   case AET.Var(id) if id == v => n
+  case AET.ArrAccess(x, e) =>
+    AET.ArrAccess(replaceInExpr(x, v, n), replaceInExpr(e, v, n))
+  case AET.Array(s) => AET.Array(s.map(replaceInExpr(_, v, n)))
   case AET.Add(lhs, rhs) =>
     AET.Add(replaceInExpr(lhs, v, n), replaceInExpr(rhs, v, n))
   case AET.Sub(lhs, rhs) =>

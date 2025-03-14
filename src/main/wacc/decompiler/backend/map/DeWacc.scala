@@ -178,8 +178,8 @@ enum Type {
     case TBool           => "bool"
     case TChar           => "char"
     case TString         => "string"
-    case TArray(elem)    => s"${elem.toString}[]"
-    case TPair(fst, snd) => s"(${fst.toString}, ${snd.toString})"
+    case TArray(elem)    => s"${elem.name}[]"
+    case TPair(fst, snd) => s"(${fst.name}, ${snd.name})"
     case TNone           => "unknown"
     case TMalleable      => "any"
   }

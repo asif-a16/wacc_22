@@ -40,9 +40,11 @@ private def collect(
     builder.addOne(SameType(id, expr))
     builder.addOne(Is(id, inferExprType(expr, builder)))
 
-  case WAsgn(WArrAccess(arr, index), expr) =>
+  case WAsgn(a @ WArrAccess(arr, index), expr) =>
     builder.addOne(isType(index, TInt))
-    Is(arr, x => TArray(inferExprType(expr, builder)(x)))
+    builder.addOne(SameType(a, expr))
+    val exprType = inferExprType(expr, builder)
+    builder.addOne(Is(arr, x => TArray(exprType(x))))
 
   case WAsgn(WPairAccess(pair, true), expr) =>
     builder.addOne(
@@ -637,8 +639,14 @@ private def transformExpression(
         elems.map(e => transformExpression(e, varTypes, conversionMap, TNone))
       )
     case WArrAccess(arr, index) =>
+      val arrExprType = getExpressionType(arr, varTypes)
+      val expectedArrType = arrExprType match {
+        case TArray(elemType) => TArray(elemType)
+        case _                => TArray(TNone)
+      }
+
       WArrAccess(
-        transformExpression(arr, varTypes, conversionMap, TNone),
+        transformExpression(arr, varTypes, conversionMap, expectedArrType),
         transformExpression(index, varTypes, conversionMap, TInt)
       )
     case WPair(fst, snd) =>
@@ -683,8 +691,8 @@ private def transformLhs(
     getVar(id, conversionMap, varTypes, expectedType)
   case WArrAccess(arr, index) =>
     WArrAccess(
-      transformExpression(arr, varTypes, conversionMap, TNone),
-      transformExpression(index, varTypes, conversionMap, TNone)
+      transformExpression(arr, varTypes, conversionMap, TArray(TMalleable)),
+      transformExpression(index, varTypes, conversionMap, TInt)
     )
   case WPairAccess(pair, isFirst) =>
     WPairAccess(
@@ -864,16 +872,20 @@ def resolveMalleables(
         varTypes.put(id, t)
         WDeclare(t, WVar(id), convertValue(WEmpty(), TMalleable, t))
       }
+    case WDeclare(TArray(TNone), WVar(id), _) =>
+      deadVars.add(id)
+      WSkip()
+
     case other => other
   }
 
-  println(varTypes)
   val vt = varTypes.toMap
 
   def filter(ss: Seq[WaccStmt]): Seq[WaccStmt] = ss
     .collect {
       case x @ WAsgn(WVar(id), _) if !deadVars.contains(id) => x
       case x @ WAsgn(_, WVar(id)) if !deadVars.contains(id) => x
+      case x @ WAsgn(WArrAccess(_, _), _)                   => x
       case WIfElse(cond, ifBlock, elseBlock) =>
         WIfElse(
           cond,
@@ -895,6 +907,8 @@ def resolveMalleables(
     }
     .filter {
       case WAsgn(WVar(i1), WVar(i2)) =>
+        vt.getOrElse(i1, TNone) == vt.getOrElse(i2, TNone)
+      case WAsgn(WVar(i1), WArrAccess(WVar(i2), e)) =>
         vt.getOrElse(i1, TNone) == vt.getOrElse(i2, TNone)
       case _ => true
     }
