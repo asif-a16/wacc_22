@@ -199,6 +199,8 @@ object AET {
     */
   case class Asgn(val v: AETExpr, val expr: AETExpr) extends AETInstr
 
+  case class Declare(val t: Type, val v: AETExpr) extends AETInstr
+
   /** Represents an if-else instruction in the AET.
     * @param cond
     *   the condition expression
@@ -222,12 +224,18 @@ object AET {
   case class While(val cond: AETExpr, val body: Seq[AETInstr]) extends AETInstr
 
   /** Represents a function call instruction in the AET.
+    * @param v
+    *   the variable to assign the result to
     * @param id
     *   the function identifier
     * @param args
     *   the arguments to pass to the function
     */
-  case class Call(val id: String, val args: Seq[AETExpr]) extends AETInstr
+  case class Call(
+      val v: AETExpr,
+      val id: String,
+      val args: Seq[(String, AETExpr)]
+  ) extends AETInstr
 
   /** Represents a read instruction in the AET.
     * @param t
@@ -257,4 +265,11 @@ object AET {
     *   the expression to evaluate for the exit code
     */
   case class Exit(val expr: AETExpr) extends AETInstr
+
+  /** Represents a return instruction in the AET.
+    *
+    * @param expr
+    *   The expression to be returned.
+    */
+  case class Return(val expr: AETExpr) extends AETInstr
 }

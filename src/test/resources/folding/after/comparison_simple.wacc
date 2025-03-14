@@ -5,42 +5,28 @@ begin
     # Equal comparison
     bool b1 = true;     # folded from 5 == 5
     bool b2 = false;    # folded from 5 == 6
-    println b1;
-    println b2;
 
     # Not equal comparison
     bool b3 = false;    # folded from 10 != 10
     bool b4 = true;     # folded from 10 != 15
-    println b3;
-    println b4;
 
     # Greater than
     bool b5 = true;     # folded from 20 > 10
     bool b6 = false;    # folded from 10 > 20
-    println b5;
-    println b6;
 
     # Less than
     bool b7 = true;     # folded from 5 < 10
     bool b8 = false;    # folded from 15 < 10
-    println b7;
-    println b8;
     
     # Greater than or equal
     bool b9 = true;     # folded from 10 >= 10
     bool b10 = false;   # folded from 5 >= 10
-    println b9;
-    println b10;
     
     # Less than or equal
     bool b11 = true;    # folded from 10 <= 10
     bool b12 = false;   # folded from 15 <= 10
-    println b11;
-    println b12;
     
     # Nested expressions
     bool b13 = true;    # folded from (5 + 5) == (2 * 5)
-    bool b14 = true;    # folded from (10 - 5) > (10 / 5)
-    println b13;
-    println b14
+    bool b14 = true    # folded from (10 - 5) > (10 / 5)
 end

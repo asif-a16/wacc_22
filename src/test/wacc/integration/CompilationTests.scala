@@ -18,7 +18,8 @@ type CompilationFunc = (String, Int) => Result[List[WaccError], String]
 
 class CompilationTests() extends AbstractCompilationTests(wacc.compile)
 
-abstract class AbstractCompilationTests(comp: CompilationFunc) extends IgnorerFlatSpec {
+abstract class AbstractCompilationTests(comp: CompilationFunc)
+    extends IgnorerFlatSpec {
   def extract(filename: String): CompilationData = {
     val fileContents = Source.fromFile(filename).getLines().toList
 

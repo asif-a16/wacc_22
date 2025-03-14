@@ -49,7 +49,6 @@ class PeepholeOptimisation extends PostOpt {
             Mov(reg3, reg2, _) :: Cmp(r11, r33) :: rest)
             if (allRealRegs(reg0, reg2, r11, r33, reg1, reg3)
               && reg1 == r11 && reg3 == r33) =>
-                
           // Optimize redundant mov and cmp instructions
           val minSize = min(reg2.getSize, reg0.getSize)
           val sizedReg0 = reg0.asInstanceOf[RealReg].forceSize(minSize)
@@ -161,7 +160,6 @@ class PeepholeOptimisation extends PostOpt {
       }
     }
     val instrPassOne = processInstructions(instrs.toList, List.newBuilder)
-    // val passTwo = processInstructionsPushPop(instrPassOne.toList, List.newBuilder)
 
     instrPassOne.asInstanceOf[Seq[Instr[RealReg]]]
   }

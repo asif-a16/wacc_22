@@ -189,9 +189,11 @@ object typechecking {
         if (!ctx.loopCheck) {
           ctx.errors ++= IllegalContinueError.basic(stmt.pos)
         }
-      
+
       case Stmt.FuncContinue(_) =>
-        throw new RuntimeException("FuncContinue should not be in the AST at this point")
+        throw new RuntimeException(
+          "FuncContinue should not be in the AST at this point"
+        )
     }
   }
 
@@ -292,6 +294,8 @@ object typechecking {
           )
           ret = None
         }
+
+        op.t = Some(t1) // They should match now
 
         ret
       }
@@ -454,7 +458,7 @@ object typechecking {
       // Identifier: return the type of the identifier from the symbol table
       case Expr.Identifier(ident: Ident) =>
         ctx.tbl._1.get(ident) match {
-          case Some(Symbol.Variable(t)) => t
+          case Some(Symbol.Variable(t, _)) => t
           case None => {
             ctx.errors ++= ScopeError.advanced(ident, ctx.tbl)
             TUnknown(e.pos)

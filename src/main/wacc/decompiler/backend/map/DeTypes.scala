@@ -18,10 +18,27 @@ private def isType(e: WaccExpr, t: Type*) =
   Is(e, t.map { x => (_: Map[String, Type]) => x }*)
 
 private case class SameType(lhs: WaccExpr, rhs: WaccExpr) extends Constraint {
-  override def resolve(t: Type, varTypes: Map[String, Type]): Type = TNone
+  override def resolve(t: Type, varTypes: Map[String, Type]): Type = {
+    val leftType = getExpressionType(lhs, varTypes)
+    val rightType = getExpressionType(rhs, varTypes)
+    if (leftType != TNone && rightType == TNone) {
+      leftType
+    } else if (rightType != TNone && leftType == TNone) {
+      rightType
+    } else if (
+      leftType != TNone && rightType != TNone && leftType == rightType
+    ) {
+      leftType
+    } else {
+      TNone
+    }
+  }
 }
 
-def typed(stmts: Seq[WaccStmt], assumed: Map[String, Type]): Seq[WaccStmt] = {
+def typed(
+    stmts: Seq[WaccStmt],
+    assumed: Map[String, Type]
+): (Type, Seq[WaccStmt]) = {
   val builder = mutable.ListBuffer[Constraint]()
   stmts.foreach(collect(_, builder))
 
@@ -212,7 +229,7 @@ private def resolveConstraints(
     stmts: Seq[WaccStmt],
     constraints: Seq[Constraint],
     typeMap: Map[String, Type]
-): Seq[WaccStmt] = {
+): (Type, Seq[WaccStmt]) = {
   // First pass: Build a map of variable types and required conversions
   val varTypes = buildTypeMap(constraints, typeMap)
 
@@ -225,74 +242,77 @@ private def buildTypeMap(
     typeMap: Map[String, Type]
 ): Map[String, Type] = {
   var varTypes = typeMap
-  var sameMap = Map.empty[String, String]
-  var tempVarCounter = 0
-  var arrayElemTypes = Map.empty[String, Type] // Track element types for arrays
+  var arrayElemTypes = Map.empty[String, Type]
 
-  // First pass: collect array element types
+  // First, collect array element types
   for (constraint <- constraints) {
     constraint match {
-      case Is(WArrAccess(WVar(id), _), types @ _*) =>
+      case Is(WArrAccess(WVar(id), _), _*) =>
         val expectedType = constraint.resolve(TNone, varTypes)
-        if (expectedType.isSome && expectedType != TNone) {
-          // Track the element type for this array
+        if (expectedType.isSome)
           arrayElemTypes = arrayElemTypes + (id -> expectedType)
-        }
-      case _ => // Continue
+      case _ =>
     }
   }
 
-  // First pass to collect all variables and their expected types
-  for (constraint <- constraints) {
-    constraint match {
-      case Is(WVar(id), types @ _*) =>
-        val expectedType = constraint.resolve(TNone, varTypes)
-        if (expectedType.isSome) {
-          // Check if this is an array variable with known element type
-          if (expectedType == TArray(TNone) && arrayElemTypes.contains(id)) {
-            // Use the collected element type instead of TNone
-            varTypes = varTypes + (id -> TArray(arrayElemTypes(id)))
-          } else {
-            varTypes.get(id) match {
-              case Some(existingType) =>
-                if (existingType != expectedType) {
-                  if (
-                    existingType == TArray(TNone) && expectedType
-                      .isInstanceOf[TArray]
-                  ) {
-                    // Update array with more specific element type
-                    varTypes = varTypes + (id -> expectedType)
-                  } else {
-                    // Need type conversion, create a new variable
-                    val newVarName = s"${id}_conv_$tempVarCounter"
-                    tempVarCounter += 1
-                    varTypes = varTypes + (newVarName -> expectedType)
-                  }
-                }
-              case None =>
-                varTypes = varTypes + (id -> expectedType)
-            }
+  // Now iterate over all constraints until the type map stabilizes.
+  var changed = true
+  var iterations = 0
+  val maxIterations = 10
+
+  while (changed && iterations < maxIterations) {
+    changed = false
+    iterations += 1
+    // Inside your fixed point loop:
+    for (constraint <- constraints) {
+      constraint match {
+        case Is(WVar(id), _*) =>
+          val expectedType = constraint.resolve(TNone, varTypes)
+          if (
+            (expectedType.isSome) && varTypes.getOrElse(
+              id,
+              TNone
+            ) != expectedType
+          ) {
+            varTypes = varTypes + (id -> expectedType)
+            changed = true
           }
-        }
-      case SameType(WVar(x), WVar(y)) =>
-        sameMap = sameMap + (x -> y)
+        case SameType(WVar(x), WVar(y)) =>
+          (varTypes.get(x), varTypes.get(y)) match {
+            case (Some(tx), Some(ty)) if (!tx.isSome) && (ty.isSome) =>
+              varTypes = varTypes + (x -> ty)
+              changed = true
+            case (Some(tx), Some(ty)) if (tx.isSome) && (!ty.isSome) =>
+              varTypes = varTypes + (y -> tx)
+              changed = true
+            case (None, Some(ty)) if (ty.isSome) =>
+              varTypes = varTypes + (x -> ty)
+              changed = true
+            case (Some(tx), None) if (tx.isSome) =>
+              varTypes = varTypes + (y -> tx)
+              changed = true
+            case _ =>
+          }
 
-      case _ => // Ignore other constraints
+        case SameType(WVar(id), expr) =>
+          val resolved = constraint.resolve(TNone, varTypes)
+          if ((resolved.isSome) && !(varTypes.getOrElse(id, TNone)).isSome) {
+            varTypes = varTypes + (id -> resolved)
+            changed = true
+          }
+        case SameType(expr, WVar(id)) =>
+          val resolved = constraint.resolve(TNone, varTypes)
+          if ((resolved.isSome) && !(varTypes.getOrElse(id, TNone)).isSome) {
+            varTypes = varTypes + (id -> resolved)
+            changed = true
+          }
+        // Handle Is constraints as before...
+        case _ =>
+      }
     }
   }
 
-  // Apply samemap
-  for ((x, y) <- sameMap) {
-    varTypes.get(x) match {
-      case Some(t) => varTypes = varTypes + (y -> t)
-      case None    => ()
-    }
-    varTypes.get(y) match {
-      case Some(t) => varTypes = varTypes + (x -> t)
-      case None    => ()
-    }
-  }
-
+  // After the fixed point, update any arrays with their collected element types.
   val finalVarTypes = varTypes.map {
     case (id, TArray(TNone)) if arrayElemTypes.contains(id) =>
       (id, TArray(arrayElemTypes(id)))
@@ -306,7 +326,7 @@ private def transformStatements(
     stmts: Seq[WaccStmt],
     varTypes: Map[String, Type],
     conversionMap: Map[String, List[String]]
-): Seq[WaccStmt] = {
+): (Type, Seq[WaccStmt]) = {
   var transformedStmts = Seq.empty[WaccStmt]
 
   val mutConv = mutable.Map.empty[String, List[String]]
@@ -322,7 +342,16 @@ private def transformStatements(
   }
 
   // Third pass: Remove all Malleable types
-  resolveMalleables(transformedStmts, mutVarTypes)
+  val f = resolveMalleables(transformedStmts, mutVarTypes)
+
+  // Last pass: Find return type by looking through returns
+  val returnType = f
+    .collectFirst { case WReturn(expr) =>
+      getExpressionType(expr, mutVarTypes.toMap)
+    }
+    .getOrElse(TNone)
+
+  (returnType, f)
 }
 
 private def transformStatement(
@@ -694,9 +723,13 @@ private def transformExpression(
       )
 
     case WCall(name, args) =>
+      def getArg(arg: (String, Type, WaccExpr)): (String, Type, WaccExpr) = {
+        val t = getExpressionType(arg._3, varTypes)
+        (arg._1, t, transformExpression(arg._3, varTypes, conversionMap, t))
+      }
       WCall(
         name,
-        args.map(a => transformExpression(a, varTypes, conversionMap, TNone))
+        args.map(getArg)
       )
 
     case other => other
@@ -992,7 +1025,7 @@ def resolveMalleables(
     case WLen(e)        => findUsedVarsInExpr(e)
     case WOrd(e)        => findUsedVarsInExpr(e)
     case WChr(e)        => findUsedVarsInExpr(e)
-    case WCall(_, args) => args.foreach(findUsedVarsInExpr)
+    case WCall(_, args) => args.foreach(x => findUsedVarsInExpr(x._3))
     case _              => // Other expression types don't use variables
   }
 

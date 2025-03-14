@@ -14,19 +14,19 @@ trait Instr[T <: Reg[T]] extends ASM[T] {
   val srcs: Seq[Operand[T]] = Nil
 
   def srcRegs: Seq[T] = srcs.flatMap {
-    case r: T @unchecked  => Seq(r)
-    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: T @unchecked            => Seq(r)
+    case r: MemoryBase[T]           => Seq(r.base.asInstanceOf[T])
     case MType[T](r: MemoryBase[T]) => Seq(r.base.asInstanceOf[T])
-    case _ => Seq()
+    case _                          => Seq()
   } ++ dsts.flatMap {
-    case r: MemoryBase[T] => Seq(r.base.asInstanceOf[T])
+    case r: MemoryBase[T]           => Seq(r.base.asInstanceOf[T])
     case MType[T](r: MemoryBase[T]) => Seq(r.base.asInstanceOf[T])
-    case _ => Seq()
+    case _                          => Seq()
   }
 
   def dstRegs: Seq[T] = dsts.collect {
-    case r: T @unchecked => r
-    case r: MemoryBase[T] => r.base.asInstanceOf[T]
+    case r: T @unchecked            => r
+    case r: MemoryBase[T]           => r.base.asInstanceOf[T]
     case MType[T](r: MemoryBase[T]) => r.base.asInstanceOf[T]
     case x => throw new Exception("WEE  WOO WEE WOO WEE WOO " + x)
   }
@@ -284,10 +284,10 @@ object Instr {
     *   The source operand.
     */
   case class Add[T <: Reg[T]](
-    dest: Dst[T],
-    src: Operand[T],
-    override val forcedSize: Option[Size] = None
-    ) extends BinOp[T](dest, src)
+      dest: Dst[T],
+      src: Operand[T],
+      override val forcedSize: Option[Size] = None
+  ) extends BinOp[T](dest, src)
 
   /** Represents a SUB instruction.
     * @tparam T
@@ -309,10 +309,10 @@ object Instr {
     *   The destination destination operand.
     */
   case class IMul[T <: Reg[T]](
-    dest: Dst[T],
-    src: Operand[T],
-    override val forcedSize: Option[Size] = None
-    ) extends BinOp[T](dest, src)
+      dest: Dst[T],
+      src: Operand[T],
+      override val forcedSize: Option[Size] = None
+  ) extends BinOp[T](dest, src)
 
   /** Represents an AND instruction.
     * @tparam T
@@ -860,6 +860,46 @@ object Instr {
     *   The destination operand.
     */
   case class Sete[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETNE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setne[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETG instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setg[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETL instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setl[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETGE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setge[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
+
+  /** Represents a SETLE instruction.
+    * @tparam T
+    *   the type of register being used, which must be a subtype of Reg[T]
+    * @param dest
+    *   The destination operand.
+    */
+  case class Setle[T <: Reg[T]](dest: Dst[T]) extends Flag[T](dest)
 
   /** Represents a SETZ instruction.
     * @tparam T

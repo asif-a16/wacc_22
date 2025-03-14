@@ -303,8 +303,9 @@ private def codegenStmts(
         }
       case _ => throw new Exception("Invalid read location")
     }
-    val inside = Seq(instr, save)
-    instrAccum = instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside)
+    val inside = Seq(instr)
+    instrAccum =
+      instrAccum ++ loads ++ codegenSaveAndLoadAllCallerRegs(inside) :+ save
   }
 
   def handleFree(stmt: Stmt.Free, st: SymbolTable)(using
@@ -351,9 +352,12 @@ private def codegenStmts(
     val thenBranch: Label[GR] = ctx.generateLabel()
     val elseBranch: Label[GR] = ctx.generateLabel()
 
-    instrAccum = instrAccum ++ (instrs :+ Cmp(rid, Imm(0)) :+ Je(elseBranch)) ++
-      (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
-      (yinstrs :+ thenBranch)
+    instrAccum =
+      instrAccum ++ (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(
+        elseBranch
+      )) ++
+        (xinstrs :+ Jmp(thenBranch) :+ elseBranch) ++
+        (yinstrs :+ thenBranch)
   }
 
   def handleWhile(
@@ -376,7 +380,7 @@ private def codegenStmts(
     ctx.continueJumpLabel = oldJumpLabel
 
     instrAccum = instrAccum ++ Seq(start) ++
-      (instrs :+ Cmp(rid, Imm(0)) :+ Je(end)) ++
+      (instrs :+ Cmp(rid.forceSize(BYTE), Imm(0)) :+ Je(end)) ++
       (xinstrs :+ Jmp(start) :+ end)
   }
 
@@ -634,14 +638,14 @@ def codegenExpr(
 
     case Expr.Div(e1, e2)     => codegenDiv(e1, e2, true, st)
     case Expr.Mod(e1, e2)     => codegenDiv(e1, e2, false, st)
-    case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Jg(_), None, st)
+    case Expr.Greater(e1, e2) => codegenCompare(e1, e2, Setg(_), st)
     case Expr.GreaterEq(e1, e2) =>
-      codegenCompare(e1, e2, Jg(_), Some(Je(_)), st)
-    case Expr.Less(e1, e2) => codegenCompare(e1, e2, Jl(_), None, st)
+      codegenCompare(e1, e2, Setge(_), st)
+    case Expr.Less(e1, e2) => codegenCompare(e1, e2, Setl(_), st)
     case Expr.LessEq(e1, e2) =>
-      codegenCompare(e1, e2, Jl(_), Some(Je(_)), st)
-    case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Je(_), None, st)
-    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Jne(_), None, st)
+      codegenCompare(e1, e2, Setle(_), st)
+    case Expr.Eq(e1, e2)  => codegenCompare(e1, e2, Sete(_), st)
+    case Expr.Neq(e1, e2) => codegenCompare(e1, e2, Setne(_), st)
 
     case Expr.And(e1, e2) => codegenBinary(e1, e2, And(_, _), st)
     case Expr.Or(e1, e2)  => codegenBinary(e1, e2, Or(_, _), st)
@@ -863,8 +867,7 @@ private def codegenBinary(
 private def codegenCompare(
     e1: Expr.Expr,
     e2: Expr.Expr,
-    instr: (Label[GR]) => Instr[GR],
-    instr2: Option[(Label[GR]) => Instr[GR]],
+    instr: Dst[GR] => Instr[GR],
     st: SymbolTable
 )(using ctx: CodegenCtx): (Seq[Instr[GR]], Dst[GR]) =
   val op = ctx.generateReg()
@@ -872,25 +875,20 @@ private def codegenCompare(
   val (instr3, op3) = codegenExpr(e2, st)
   val instrs = instr1 ++ instr3 :+ Cmp(op1, op3)
 
-  val end: Label[GR] = ctx.generateLabel()
-  val success: Label[GR] = ctx.generateLabel()
+  // val setInstr = instr match {
+  // case Jg(_) => Setg(op)
+  // case Jge(_) => Setge(op)
+  // case Jl(_) => Setl(op)
+  // case Jle(_) => Setle(op)
+  // case Je(_) => Sete(op)
+  // case Jne(_) => Setne(op)
+  // case _ => throw new Exception("Unsupported comparison instruction")
+  // }
 
-  instr2 match {
-    case Some(i) =>
-      (
-        instrs :+ instr(success) :+ i(success) :+ Mov(op, Imm(0)) :+ Jmp(
-          end
-        ) :+ success :+ Mov(op, Imm(1)) :+ end,
-        op
-      )
-    case None =>
-      (
-        instrs :+ instr(success) :+ Mov(op, Imm(0)) :+ Jmp(
-          end
-        ) :+ success :+ Mov(op, Imm(1)) :+ end,
-        op
-      )
-  }
+  (
+    instrs :+ instr(op),
+    op
+  )
 
 /** Generates the code for a division or modulus operation.
   * @param e1

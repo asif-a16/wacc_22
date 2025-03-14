@@ -82,6 +82,11 @@ private lazy val instr: Parsley[DeInstr] = directive |
   "je" ~> DeJe(label) |
   "jne" ~> DeJne(label) |
   "sete" ~> DeSete(dst) |
+  "setne" ~> DeSetne(dst) |
+  "setge" ~> DeSetge(dst) |
+  "setle" ~> DeSetle(dst) |
+  "setg" ~> DeSetg(dst) |
+  "setl" ~> DeSetl(dst) |
   "setz" ~> DeSetz(dst) |
   DeConv <# ("cbw" | "cqw" | "cwd" | "cdq") |
   "call" ~> DeCall(label) |

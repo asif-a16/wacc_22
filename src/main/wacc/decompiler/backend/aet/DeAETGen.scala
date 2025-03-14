@@ -21,8 +21,9 @@ class RegisterFile(val consts: Set[String]) {
   val cmpUnit = OptUnit[(AETExpr, AETExpr)]()
   var jumpCond: AETExpr = AET.Imm(0)
   val arrayRegisters = mutable.Set[String]()
+  val callStack = mutable.Stack[(String, AETExpr)]()
 
-  var printCounter = 0
+  var tmpCounter = 0
 
   /** Creates a copy of the current RegisterFile.
     * @return
@@ -39,6 +40,7 @@ class RegisterFile(val consts: Set[String]) {
 
     newRF.pushStack = pushStack
     newRF.inLoop = inLoop
+    newRF.tmpCounter = tmpCounter
     newRF
   }
 
@@ -52,8 +54,9 @@ class RegisterFile(val consts: Set[String]) {
         AET.Asgn(AET.Var(reg), expr)
       }
       .filter {
-        case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v => false
-        case _                                          => true
+        case AET.Asgn(AET.Var(n), _) if consts.contains(n) => false
+        case AET.Asgn(AET.Var(n), AET.Var(v)) if n == v    => false
+        case _                                             => true
       }
   }
 
@@ -66,6 +69,7 @@ class RegisterFile(val consts: Set[String]) {
       parentState(reg) = expr
     }
     newstate.arrayRegisters.foreach(arrayRegisters.add)
+    this.tmpCounter = newstate.tmpCounter
     this.jumpCond = newstate.jumpCond
     this.pushStack = newstate.pushStack
   }
@@ -104,12 +108,12 @@ class RegisterFile(val consts: Set[String]) {
     e match {
       case AET.Sub(AET.Array(_), _) => arrayRegisters.add(reg)
       case AET.Array(_)             => arrayRegisters.add(reg)
-      case AET.Var(v)  =>
+      case AET.Var(v) =>
         arrayRegisters.remove(v)
-        // arrayRegisters.add(reg)
+      // arrayRegisters.add(reg)
       case AET.ArrAccess(AET.Var(v), _) =>
         arrayRegisters.remove(v)
-        // arrayRegisters.add(reg)
+      // arrayRegisters.add(reg)
       case _ => ()
     }
   }
@@ -139,7 +143,6 @@ class RegisterFile(val consts: Set[String]) {
     reg
   ) match {
     case AET.Sub(AET.Array(xs), AET.Imm(x)) =>
-      val s = x / size
       AET.Sub(AET.Array(xs :+ value), AET.Imm(x))
     case x => x
   }
@@ -187,9 +190,9 @@ class RegisterFile(val consts: Set[String]) {
   ) = {
     if (cmpUnit.exists) {
       val (lhs, rhs) = cmpUnit.peek()
-      jumpCond = AET.Or(cons(lhs, rhs), jumpCond)
+      jumpCond = cons(lhs, rhs)
     } else {
-      jumpCond = AET.Or(AET.Imm(if default then 1 else 0), jumpCond)
+      jumpCond = AET.Imm(0)
     }
   }
 }
@@ -200,8 +203,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
   "_exit".r -> ((_, _) => Some(AET.Exit(AET.Var("rdi")))),
   "_read[ic]".r -> ((s, r) => {
     val t = if (s.endsWith("i")) Type.TInt else Type.TChar
-    r.write("rax", AET.Var("input"))
-    Some(AET.Read(t, AET.Var("input"), AET.Var("rdi")))
+    val v = s"tmp_${r.tmpCounter}"
+    r.tmpCounter += 1
+    r.write("rax", AET.Var(v))
+    Some(AET.Read(t, AET.Var(v), AET.Var("rdi")))
   }),
   "_print[ibspc]".r -> ((s, r) =>
     val t = s.last match {
@@ -211,10 +216,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
       case 'c' => Type.TChar
       case 'p' => Type.TArray(Type.TMalleable)
     }
-    val v = s"tmp_${r.printCounter}"
-    r.printCounter += 1
+    val v = s"tmp_${r.tmpCounter}"
+    r.tmpCounter += 1
     r.write(v, r.read("rdi"))
-    Some(      AET.Print(        t,        AET.Var(v)      )    )
+    Some(AET.Print(t, AET.Var(v)))
   ),
   "_println".r -> ((_, _) => Some(AET.Println())),
   "_malloc".r -> ((_, r) => {
@@ -226,12 +231,10 @@ val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
     None
   }),
   "_arrLoad[1248]".r -> ((s, r) => {
-    val t: Int = s.last - '0'
     r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
     None
   }),
   "_arrStore[1248]".r -> ((s, r) => {
-    val t: Int = s.last - '0'
     Some(AET.Asgn(AET.ArrAccess(AET.Var("r9"), r.read("r10")), r.read("rax")))
   })
 )
@@ -244,17 +247,32 @@ object Converter {
     * instructions.
     * @param func
     *   The CFA function.
+    * @param A
+    *   sequence of function parameters.
     * @param consts
     *   A set of constant strings.
+    * @param Whether
+    *   the function is the main function.
     * @return
     *   A sequence of AET instructions.
     */
-  def processFunction(func: CFAFunction, consts: Set[String]): Seq[AETInstr] = {
+  def processFunction(
+      func: CFAFunction,
+      params: Seq[(String, Type)],
+      consts: Set[String],
+      isMain: Boolean
+  ): Seq[AETInstr] = {
     if (builtins.keySet.exists(_.matches(func.name))) {
       return Nil
     }
     val state = RegisterFile(consts)
-    func.blocks.flatMap(processBlock(_, state))
+    val pre = params.map { case (n, t) => AET.Declare(t, AET.Var(n)) }
+    val res = pre ++ func.blocks.flatMap(processBlock(_, state))
+    if (isMain) {
+      res
+    } else {
+      res :+ AET.Return(AET.Var("rax"))
+    }
   }
 
   /** Processes a CFA block and converts it to a sequence of AET instructions.
@@ -315,7 +333,7 @@ object Converter {
         val state2 = state.copy(deep = false)
         val builder = mutable.ListBuffer[AETInstr]()
         processAsCondition(builder, state2, conditionBlock)
-        val c = state2.jumpCond
+        val c = AET.Not(state2.jumpCond)
 
         val bodyState = state.copy(deep = false)
         bodyState.startLoop()
@@ -372,6 +390,7 @@ object Converter {
       nodes: mutable.ListBuffer[AETInstr],
       resetCmp: Boolean = true
   ) =
+    // Perform generation
     instr match {
       case DeMov(DeMem1(DeReg(id), _), s) if regs.isArrayCons(id) =>
         regs.write(id, regs.setArrayCons(id, 8, regs.get(s)))
@@ -398,8 +417,8 @@ object Converter {
       case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
       case DeCmp(s1, s2) =>
-        if (resetCmp)
-          regs.jumpCond = AET.Imm(0)
+        // if (resetCmp)
+        //   regs.jumpCond = AET.Imm(0)
         regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
       case DePush(s) =>
@@ -410,8 +429,7 @@ object Converter {
         regs.write(d.repr, AET.Var(s"stack_${regs.pushStack}"))
 
       case DeJmp(_) =>
-      // TODO: Do we just ignore this?
-      // regs.jumpCond = AET.Not(regs.jumpCond)
+      // regs.jumpCond = AET.Imm(1)
 
       case DeJe(_) =>
         regs.cmpUnitOr(AET.Eq(_, _), false)
@@ -431,12 +449,41 @@ object Converter {
       case DeJle(_) =>
         regs.cmpUnitOr(AET.Lte(_, _), false)
 
+      case DeSete(d) =>
+        regs.cmpUnitOr(AET.Eq(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetne(d) =>
+        regs.cmpUnitOr(AET.Neq(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetg(d) =>
+        regs.cmpUnitOr(AET.Gt(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetge(d) =>
+        regs.cmpUnitOr(AET.Gte(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetl(d) =>
+        regs.cmpUnitOr(AET.Lt(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetle(d) =>
+        regs.cmpUnitOr(AET.Lte(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
       case DeCall(label) =>
         val matches = builtins.keySet.filter(_.matches(label))
         if (matches.size > 1) {
           println(s"[WARNING] Multiple matches for $label: $matches")
         } else if (matches.isEmpty) {
-          nodes += AET.Call(label, Seq())
+          regs.write("rax", AET.Var(s"call_$label"))
+          nodes += AET.Call(
+            AET.Var(s"call_$label"),
+            label,
+            regs.callStack.toSeq.reverse.map(x => (x._1, regs.read(x._1)))
+          )
         } else {
           builtins(matches.head)(label, regs) match {
             case Some(instr) => nodes += instr
@@ -447,6 +494,29 @@ object Converter {
       case x: DeIgnore => ()
 
       case x => println(s"Unimplemented: $x")
+    }
+
+    // Update call stack
+    instr match {
+      case DeMov(d, s) =>
+        d match {
+          case DeMem1(DeReg("rsp"), _) => ()
+          case _ =>
+            s match {
+              case _: DeImm => regs.callStack.push((d.repr, regs.get(s)))
+              case x: DeDst =>
+                if (
+                  !regs.callStack.isEmpty && regs.callStack.top._1 == x.repr
+                ) {
+                  regs.callStack.pop()
+                }
+                regs.callStack.push((d.repr, regs.get(s)))
+            }
+        }
+      case DeLea(d, s) =>
+        regs.callStack.push((d.repr, regs.get(s)))
+
+      case _ => regs.callStack.clear()
     }
 }
 

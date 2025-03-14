@@ -20,7 +20,7 @@ sealed trait WaccExpr extends WaccNode {
         case '\\' => "\\\\"
         case '\b' => "\\b"
         case '"'  => "\\\""
-        case '\''  => "\\'"
+        case '\'' => "\\'"
         case c    => c.toString
       } + "\""
     case WVar(id) => id
@@ -55,7 +55,7 @@ sealed trait WaccExpr extends WaccNode {
     case WChr(expr) => s"chr (${expr.name()})"
 
     case WCall(id, args) =>
-      s"$id(${args.map(_.name()).mkString(", ")})"
+      s"call $id(${args.map(_._3.name()).mkString(", ")})"
   }
 }
 
@@ -103,7 +103,14 @@ object Wacc {
   case class WBool(val value: Boolean) extends WaccExpr
   case class WChar(val value: Char) extends WaccExpr
   case class WString(val value: String) extends WaccExpr
-  case class WVar(val id: String) extends WaccExpr
+
+  case class WVar(val id: String) extends WaccExpr {
+    override def equals(obj: Any): Boolean = obj match {
+      case WVar(otherId) => id == otherId
+      case _             => false
+    }
+  }
+
   case class WNull() extends WaccExpr
 
   case class WPair(val fst: WaccExpr, val snd: WaccExpr) extends WaccExpr
@@ -132,7 +139,8 @@ object Wacc {
   case class WOrd(e: WaccExpr) extends WaccUnOp(e, Type.TChar)
   case class WChr(e: WaccExpr) extends WaccUnOp(e, Type.TInt)
 
-  case class WCall(val id: String, val args: Seq[WaccExpr]) extends WaccExpr
+  case class WCall(val id: String, val args: Seq[(String, Type, WaccExpr)])
+      extends WaccExpr
 
   case class WDeclare(val t: Type, val id: WaccExpr, val expr: WaccExpr)
       extends WaccStmt
@@ -229,11 +237,11 @@ def prettyPrint(funcs: Seq[Wacc.WFunc], main: Seq[WaccStmt]): String = {
   val sb = new StringBuilder()
   sb.append("begin\n")
   for (f <- funcs) {
-    sb.append(s"\t${f.t.name} ${f.id}(")
-    sb.append(f.params.map(p => s"${p._1.name} ${p._2}").mkString(", "))
+    sb.append(s"$tab${f.t.name} ${f.id}(")
+    sb.append(f.params.map(p => s"${p._1.name} ${p._2.name()}").mkString(", "))
     sb.append(") is\n")
     sb.append(prettyStmts(f.stmts, 1))
-    sb.append("\nend\n\n")
+    sb.append(s"\n${tab}end\n\n")
   }
   sb.append(prettyStmts(main, 0))
   sb.append("\nend\n")
