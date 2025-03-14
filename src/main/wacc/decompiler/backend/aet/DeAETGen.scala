@@ -189,9 +189,9 @@ class RegisterFile(val consts: Set[String]) {
   ) = {
     if (cmpUnit.exists) {
       val (lhs, rhs) = cmpUnit.peek()
-      jumpCond = AET.Or(cons(lhs, rhs), jumpCond)
+      jumpCond = cons(lhs, rhs)
     } else {
-      jumpCond = AET.Or(AET.Imm(0), jumpCond)
+      jumpCond = AET.Imm(0)
     }
   }
 }
@@ -327,7 +327,7 @@ object Converter {
         val state2 = state.copy(deep = false)
         val builder = mutable.ListBuffer[AETInstr]()
         processAsCondition(builder, state2, conditionBlock)
-        val c = state2.jumpCond
+        val c = AET.Not(state2.jumpCond)
 
         val bodyState = state.copy(deep = false)
         bodyState.startLoop()
@@ -411,8 +411,8 @@ object Converter {
       case DeNot(d) => regs.write(d.repr, AET.Not(regs.get(d)))
 
       case DeCmp(s1, s2) =>
-        if (resetCmp)
-          regs.jumpCond = AET.Imm(0)
+        // if (resetCmp)
+        //   regs.jumpCond = AET.Imm(0)
         regs.cmpUnit.push((regs.get(s1), regs.get(s2)))
 
       case DePush(s) =>
@@ -442,6 +442,30 @@ object Converter {
 
       case DeJle(_) =>
         regs.cmpUnitOr(AET.Lte(_, _), false)
+
+      case DeSete(d) =>
+        regs.cmpUnitOr(AET.Eq(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetne(d) =>
+        regs.cmpUnitOr(AET.Neq(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetg(d) =>
+        regs.cmpUnitOr(AET.Gt(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetge(d) =>
+        regs.cmpUnitOr(AET.Gte(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetl(d) =>
+        regs.cmpUnitOr(AET.Lt(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
+
+      case DeSetle(d) =>
+        regs.cmpUnitOr(AET.Lte(_, _), false)
+        regs.state.put(d.repr, regs.jumpCond)
 
       case DeCall(label) =>
         val matches = builtins.keySet.filter(_.matches(label))
