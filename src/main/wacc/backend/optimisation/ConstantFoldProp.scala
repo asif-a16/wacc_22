@@ -252,12 +252,15 @@ object Constants {
     }
 
     case s @ Begin[SymbolTabled](stmts) => {
-      val old = ctx.inLoop
-      ctx.inLoop = if (s.redefiner == None) old else false
+      val oldLoop = ctx.inLoop
+      val oldIf = ctx.inIf
+      ctx.inLoop = if (s.redefiner == None) oldLoop else false
+      ctx.inIf = if (s.redefiner == None) oldIf else false
       ctx.push(scala.collection.mutable.Map())
       val newStmts = stmts.stmts.map(fold_stmt)
       ctx.pop()
-      ctx.inLoop = old
+      ctx.inLoop = oldLoop
+      ctx.inIf = oldIf
       Begin[SymbolTabled](
         stmts.copy(stmts =
           if (s.redefiner == None) newStmts else newStmts.removeDeclarations()
