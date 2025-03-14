@@ -1,0 +1,19 @@
+# regular function using while loop with no recursive call
+
+# Output:
+# 10
+#
+
+# Program:
+
+begin
+    int f(int n) is
+        while (n < 10) do
+            n = n + 1
+        done;
+        return n
+    end
+
+    int i = call f(5);
+    println i
+end
