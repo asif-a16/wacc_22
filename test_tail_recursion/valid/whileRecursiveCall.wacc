@@ -1,4 +1,4 @@
-# regular function with no recursive call
+# regular function using while loop with recursive call
 
 # Output:
 # 0

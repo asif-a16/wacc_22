@@ -1,0 +1,22 @@
+# function with recursive call but not returned immediately
+
+# Output:
+# 6
+#
+
+# Program:
+
+begin
+    int f(int n) is
+        if (n > 5) then
+            return n
+        else 
+            int i = call f(n + 1);
+            i = i + 1;
+            return i
+        fi
+    end
+
+    int i = call f(1);
+    println i
+end
