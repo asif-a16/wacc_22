@@ -170,23 +170,42 @@ class RegisterFile(val consts: Set[String]) {
 
 /** A map of built-in functions with their corresponding AETInstr generators.
   */
-val builtins: Map[Regex, ((String, RegisterFile) => AETInstr)] = Map(
-  "_exit".r -> ((_, r) => AET.Exit(AET.Var("rdi"))),
+val builtins: Map[Regex, ((String, RegisterFile) => Option[AETInstr])] = Map(
+  "_exit".r -> ((_, _) => Some(AET.Exit(AET.Var("rdi")))),
   "_read[ic]".r -> ((s, r) => {
     val t = if (s.endsWith("i")) Type.TInt else Type.TChar
     r.write("rax", AET.Var("input"))
-    AET.Read(t, AET.Var("input"), AET.Var("rdi"))
+    Some(AET.Read(t, AET.Var("input"), AET.Var("rdi")))
   }),
-  "_print[ibsc]".r -> ((s, r) =>
+  "_print[ibsc]".r -> ((s, _) =>
     val t = s.last match {
       case 'i' => Type.TInt
       case 'b' => Type.TBool
       case 's' => Type.TString
       case 'c' => Type.TChar
     }
-    AET.Print(t, AET.Var("rdi"))
+    Some(AET.Print(t, AET.Var("rdi")))
   ),
-  "_println".r -> ((_, _) => AET.Println())
+  "_println".r -> ((_, _) => Some(AET.Println())),
+  "_malloc".r -> ((_, r) => {
+    // TODO: Malloc
+    None
+  }),
+  "_free".r -> ((_, r) => {
+    // TODO: Free
+    None
+  }),
+  "_arrLoad[1248]".r -> ((s, r) => {
+    val t: Int = s.last - '0'
+    r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
+    None
+  }),
+  "_arrStore[1248]".r -> ((s, r) => {
+    val t: Int = s.last - '0'
+    // r.write("r9", AET.ArrAccess(AET.Var("r9"), r.read("r10")))
+    Some(AET.ArrAsgn(AET.Var("r9"), r.read("r10"), r.read("rax")))
+  }),
+
 )
 
 /** Object containing methods to convert CFA to AET.
@@ -389,7 +408,10 @@ object Converter {
       } else if (matches.isEmpty) {
         nodes += AET.Call(label, Seq())
       } else {
-        nodes += builtins(matches.head)(label, regs)
+        builtins(matches.head)(label, regs) match {
+          case Some(instr) => nodes += instr
+          case None        => ()
+        }
       }
 
     case x: DeIgnore => ()
