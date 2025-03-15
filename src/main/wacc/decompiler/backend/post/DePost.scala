@@ -106,7 +106,7 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
 
   while (changed) {
     changed = false
-    val propagatedInstrs = constantPropagation(optimisingInstrs).toList
+    val propagatedInstrs = ConstantPropagation(optimisingInstrs).toList
     
     optimisingInstrs = processInstructions(propagatedInstrs, List.newBuilder)
   }
@@ -114,101 +114,108 @@ def optimise(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
   optimisingInstrs.asInstanceOf[Seq[WaccStmt]]
 }
 
-def constantPropagation(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
-  val constants = mutable.Map[WVar, WaccExpr]()
+object ConstantPropagation {
+  private var isInWhile: Boolean = false
 
-  def propagateExpr(expr: WaccExpr): WaccExpr = {
-    expr match {
-      case WVar(variable) if constants.contains(WVar(variable)) =>
-         constants(WVar(variable))
-      case WInt(value) => WInt(value) // Propagate WInt as is
-      case WPair(fst, snd) => WPair(propagateExpr(fst), propagateExpr(snd))
-      case WAdd(WInt(l), WInt(s)) => WInt(l + s)
-      case WAdd(l, s) => WAdd(propagateExpr(l), propagateExpr(s))
-      case WSub(WInt(l), WInt(s)) => WInt(l - s)
-      case WSub(l, s) => WSub(propagateExpr(l), propagateExpr(s))
-      case WMul(l, s) => WMul(propagateExpr(l), propagateExpr(s))
-      case WDiv(l, s) => WDiv(propagateExpr(l), propagateExpr(s))
-      case WMod(l, s) => WMod(propagateExpr(l), propagateExpr(s))
-      case WEq(l, s) => WEq(propagateExpr(l), propagateExpr(s))
-      case WNeq(l, s) => WNeq(propagateExpr(l), propagateExpr(s))
-      case WLt(l, s) => WLt(propagateExpr(l), propagateExpr(s))
-      case WLte(l, s) => WLte(propagateExpr(l), propagateExpr(s))
-      case WGt(l, s) => WGt(propagateExpr(l), propagateExpr(s))
-      case WGte(l, s) => WGte(propagateExpr(l), propagateExpr(s))
-      case WAnd(l, s) => WAnd(propagateExpr(l), propagateExpr(s))
-      case WOr(l, s) => WOr(propagateExpr(l), propagateExpr(s))
-      case WNeg(e) => WNeg(propagateExpr(e))
-      case WNot(e) => WNot(propagateExpr(e))
-      case WLen(e) => WLen(propagateExpr(e))
-      case WOrd(e) => WOrd(propagateExpr(e))
-      case WChr(e) => WChr(propagateExpr(e))
-      case WArray(elems) => WArray(elems.map(propagateExpr))
-      case WArrAccess(arr, idx) => WArrAccess(propagateExpr(arr), propagateExpr(idx))
-      case WPairAccess(pair, idx) => WPairAccess(propagateExpr(pair), idx)
-      case WCall(name, args) => WCall(name, args.map { case (t, n, e) => (t, n, propagateExpr(e)) })
-      case _ => expr
+  def apply(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
+    val constants = mutable.Map[WVar, WaccExpr]()
+
+    def propagateExpr(expr: WaccExpr): WaccExpr = {
+      expr match {
+        case WVar(variable) if constants.contains(WVar(variable)) =>
+          constants(WVar(variable))
+        case WInt(value) => WInt(value) // Propagate WInt as is
+        case WPair(fst, snd) => WPair(propagateExpr(fst), propagateExpr(snd))
+        case WAdd(WInt(l), WInt(s)) => WInt(l + s)
+        case WAdd(l, s) => WAdd(propagateExpr(l), propagateExpr(s))
+        case WSub(WInt(l), WInt(s)) => WInt(l - s)
+        case WSub(l, s) => WSub(propagateExpr(l), propagateExpr(s))
+        case WMul(l, s) => WMul(propagateExpr(l), propagateExpr(s))
+        case WDiv(l, s) => WDiv(propagateExpr(l), propagateExpr(s))
+        case WMod(l, s) => WMod(propagateExpr(l), propagateExpr(s))
+        case WEq(l, s) => WEq(propagateExpr(l), propagateExpr(s))
+        case WNeq(l, s) => WNeq(propagateExpr(l), propagateExpr(s))
+        case WLt(l, s) => WLt(propagateExpr(l), propagateExpr(s))
+        case WLte(l, s) => WLte(propagateExpr(l), propagateExpr(s))
+        case WGt(l, s) => WGt(propagateExpr(l), propagateExpr(s))
+        case WGte(l, s) => WGte(propagateExpr(l), propagateExpr(s))
+        case WAnd(l, s) => WAnd(propagateExpr(l), propagateExpr(s))
+        case WOr(l, s) => WOr(propagateExpr(l), propagateExpr(s))
+        case WNeg(e) => WNeg(propagateExpr(e))
+        case WNot(e) => WNot(propagateExpr(e))
+        case WLen(e) => WLen(propagateExpr(e))
+        case WOrd(e) => WOrd(propagateExpr(e))
+        case WChr(e) => WChr(propagateExpr(e))
+        case WArray(elems) => WArray(elems.map(propagateExpr))
+        case WArrAccess(arr, idx) => WArrAccess(propagateExpr(arr), propagateExpr(idx))
+        case WPairAccess(pair, idx) => WPairAccess(propagateExpr(pair), idx)
+        case WCall(name, args) => WCall(name, args.map { case (t, n, e) => (t, n, propagateExpr(e)) })
+        case _ => expr
+      }
     }
-  }
 
-  def propagateStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
-    stmts.map {
-
-      case WDeclare(t, id, expr) if !expr.isInstanceOf[WArray] && !expr.isInstanceOf[WCall] =>
-        if (expr.isInstanceOf[WCall]) {
-          val ident = id.asInstanceOf[WVar]
-          constants(ident) = WVar(ident.id)
-          WDeclare(t, id, propagateExpr(expr))
-        } else {
-          constants(id.asInstanceOf[WVar]) = expr
-          WDeclare(t, id, propagateExpr(expr))
-        }
-
-      case WAsgn(id, expr) if !expr.isInstanceOf[WArray] =>
-        val propagatedExpr = propagateExpr(expr)
-        if (expr.isInstanceOf[WCall]) {
-          val ident = id.asInstanceOf[WVar]
-          constants(ident) = WVar(ident.id)
-          WAsgn(id, propagatedExpr)
-        } else {
-          val ident = id.asInstanceOf[WVar]
-          propagatedExpr match {
-        case WAdd(WVar(variable), WInt(value)) if variable == ident.id && constants.contains(ident) =>
-          constants(ident) = WInt(constants(ident).asInstanceOf[WInt].value + value)
-        case WSub(WVar(variable), WInt(value)) if variable == ident.id && constants.contains(ident) =>
-          constants(ident) = WInt(constants(ident).asInstanceOf[WInt].value - value)
-        case _ =>
-          constants(ident) = propagatedExpr
+    def propagateStmts(stmts: Seq[WaccStmt]): Seq[WaccStmt] = {
+      stmts.map {
+        case WDeclare(t, id, expr) if !expr.isInstanceOf[WArray] && !expr.isInstanceOf[WCall] =>
+          if (expr.isInstanceOf[WCall]) {
+            val ident = id.asInstanceOf[WVar]
+            constants(ident) = WVar(ident.id)
+            WDeclare(t, id, propagateExpr(expr))
+          } else {
+            constants(id.asInstanceOf[WVar]) = expr
+            WDeclare(t, id, propagateExpr(expr))
           }
-          WAsgn(id, propagatedExpr)
-        }
 
-      case WRead(ty, id, deflt) if id.isInstanceOf[WVar] =>
-        val ident = id.asInstanceOf[WVar]
-        constants(ident) = WVar(ident.id)
-        WRead(ty, id, deflt)
-        
-      case WIfElse(cond, ifBlock, elseBlock) =>
-        WIfElse(propagateExpr(cond), propagateStmts(ifBlock), propagateStmts(elseBlock))
-      case WWhile(cond, body) =>
-        WWhile(cond, propagateStmts(body))
-      case WBegin(stmts) =>
-        WBegin(propagateStmts(stmts))
-      case WPrint(ty, expr) =>
-        WPrint(ty, propagateExpr(expr))
-      case WPrintln(ty, expr) =>
-        WPrintln(ty, propagateExpr(expr))
-      case WReturn(expr) =>
-        WReturn(propagateExpr(expr))
-      case WExit(expr) =>
-        WExit(propagateExpr(expr))
-      case WFree(expr) =>
-        WFree(propagateExpr(expr))
-      case other => other
+        case WAsgn(id, expr) if !expr.isInstanceOf[WArray] =>
+          val propagatedExpr = propagateExpr(expr)
+          if (expr.isInstanceOf[WCall]) {
+            val ident = id.asInstanceOf[WVar]
+            constants(ident) = WVar(ident.id)
+            WAsgn(id, propagatedExpr)
+          } else {
+            val ident = id.asInstanceOf[WVar]
+            propagatedExpr match {
+              case WAdd(WVar(variable), WInt(value)) if variable == ident.id && constants.contains(ident) =>
+                constants(ident) = WInt(constants(ident).asInstanceOf[WInt].value + value)
+              case WSub(WVar(variable), WInt(value)) if variable == ident.id && constants.contains(ident) =>
+                constants(ident) = WInt(constants(ident).asInstanceOf[WInt].value - value)
+              case _ =>
+                constants(ident) = propagatedExpr
+            }
+            WAsgn(id, propagatedExpr)
+          }
+
+        case WRead(ty, id, deflt) if id.isInstanceOf[WVar] =>
+          val ident = id.asInstanceOf[WVar]
+          constants(ident) = WVar(ident.id)
+          WRead(ty, id, deflt)
+
+        case WIfElse(cond, ifBlock, elseBlock) =>
+          WIfElse(propagateExpr(cond), propagateStmts(ifBlock), propagateStmts(elseBlock))
+        case WWhile(cond, body) =>
+          val previousIsInWhile = isInWhile
+          isInWhile = true
+          val result = WWhile(cond, propagateStmts(body))
+          isInWhile = previousIsInWhile
+          result
+        case WBegin(stmts) =>
+          WBegin(propagateStmts(stmts))
+        case WPrint(ty, expr) =>
+          WPrint(ty, propagateExpr(expr))
+        case WPrintln(ty, expr) =>
+          WPrintln(ty, propagateExpr(expr))
+        case WReturn(expr) =>
+          WReturn(propagateExpr(expr))
+        case WExit(expr) =>
+          WExit(propagateExpr(expr))
+        case WFree(expr) =>
+          WFree(propagateExpr(expr))
+        case other => other
+      }
     }
-  }
 
-  propagateStmts(stmts)
+    propagateStmts(stmts)
+  }
 }
 
 def extractDeclaredVars(stmts: Seq[WaccStmt]): Set[WVar] = {
